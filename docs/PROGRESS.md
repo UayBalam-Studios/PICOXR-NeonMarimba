@@ -1,6 +1,10 @@
 # Neon Marimba — Progress
 
-PRD: docs/PRD.md (v1.0)
+PRD: docs/PRD.md (v1.1)
+
+## PRD versions
+- **v1.1:** target device changed from PICO 4 Ultra to **PICO Swan** (not on the market yet). Device acceptance runs in the **PICO Emulator** until hardware is available, and perf gates wait for hardware. XR-12 now queries the supported refresh rates. The Swan's controllers keep the controller-based input design. New risks R16 (Swan specs) and R17 (Emulator vs hardware). Affected completed phases: **Phase 0**, only its device-acceptance target (PICO 4 Ultra → PICO Swan in the Emulator). `.pico-cli/config.json` `devices` is now `["pico swan"]`. The PICO SDK 6.1.1 already in use has a `ProjectSwan` device profile, and PICO XR mode stays the right mode for an immersive game.
+- v1.0: initial PRD.
 
 | Phase | Status |
 |---|---|
@@ -41,14 +45,14 @@ PRD: docs/PRD.md (v1.0)
   - [PICO Required] scene rules (one XR Origin holding the only MainCamera, PXR_Manager on its root) are met by SetupPhase0's rig. [PICO Required] keystore and key are met by dev signing (below).
 - **Signing.** PICO's build processor fails Android builds without a project keystore. A per-machine dev keystore (`scripts/create-dev-keystore.ps1`, loaded by `DevSigning`, git-ignored) signs headset builds. See docs/SIGNING.md. The release keystore (China and US stores) is Phase 9.
 - Task 10 (build): `Builds/NeonMarimba.apk`, 48 MB, 0 errors, 15 warnings (532 s with a warm IL2CPP cache; the first build took 51 min). The build saved URP prefiltering flags, the URP graphics settings list and PICO's `PXR_PlatformSetting.asset`.
-- Task 10 (device): **pending**. No headset was connected (`adb devices` empty). Install with `adb install -r Builds/NeonMarimba.apk` and run the device checklist below.
+- Task 10 (device): **pending**. Per PRD v1.1, run it on PICO Swan in the PICO Emulator (`pico-cli emulator …`, then `pico-cli app install Builds/NeonMarimba.apk`), then the checklist below.
 
 ### Additional deviations found in Phase 0
 - **XR Origin in Phase 0.** PICO Project Validation requires the Bootstrap scene to have exactly one XR Origin holding the only MainCamera, with PXR_Manager on its root. So Phase 0 uses XRI's "XR Origin (VR)" (Floor tracking origin, XR-01) instead of a bare camera with a TrackedPoseDriver. Phase 1 replaces it with the Starter Assets rig.
 - **URP asset versions.** The PICOXR template's URP assets were saved by URP 17.3 (Unity 6.3). SetupPhase0 lowers their serialized versions to URP 17.0.4's (asset 13 → 12, global settings 10 → 8); otherwise URP refuses to build. The higher versions only mark 6.3-only migrations, so no data used here is lost.
 
-### Device acceptance (PICO 4 Ultra), pending
-- [ ] Neon Marimba appears in Library > Unknown Sources and launches straight into VR.
+### Device acceptance (PICO Swan in the PICO Emulator), pending
+- [ ] Neon Marimba appears in the Library (Unknown Sources) and launches straight into VR.
 - [ ] PH_Cube is visible in correct stereo, with 6DoF tracking.
 - [ ] `adb logcat -s Unity` shows no exceptions during launch.
 
