@@ -4,7 +4,7 @@ PRD: docs/PRD.md (v1.0)
 
 | Phase | Status |
 |---|---|
-| 0 — Project setup | in progress |
+| 0 — Project setup | in progress: APK built; device acceptance pending |
 | 1 | not started |
 | 2 | not started |
 | 3 | not started |
@@ -32,7 +32,27 @@ PRD: docs/PRD.md (v1.0)
 - **Release regions: China and US PICO stores** (user requirement; Phase 9).
 
 ### Done
-- (filled in as tasks complete)
+- Tasks 2–8: folder tree (5.3) with `.gitkeep`, the 3 asmdefs, `SetupUtils`, `SetupRunner`, `SetupPhase0`, `ProjectValidationFixer`, `BuildScript`, `DevSigning`, `AssemblyMarker`, `SmokeTests`, CLAUDE.md, docs/PRD.md, docs/SIGNING.md, this file, `.gitignore`.
+- Task 9: `SetupPhase0.Run` in batch mode applied 5.2 PlayerSettings, ASTC, AUD-06, the PICO loader (`ByteDance.PICO.XR.PXR_Loader`, Initialize XR on Startup), the URP version alignment, the URP `Mobile_RPAsset` settings (Android default quality level) and Bootstrap.unity. A second run changes nothing. Compile check: 0 errors. EditMode: 1/1 passed (`SmokeTests.RuntimeAssembly_Loads`).
+- Audio settings are applied through the AudioManager **SerializedObject** (`ProjectSettings/AudioManager.asset`): m_SampleRate 48000, m_DSPBufferSize / m_RequestedDSPBufferSize 256, 48 real and 64 virtual voices, no spatializer.
+- **Checkpoint (done by Claude Code in batch mode at the human's request).** PICO is the Android XR loader. PICO Project Validation "Fix All" is reproduced by `ProjectValidationFixer` (Tools/NeonMarimba/Setup/Project Validation - Fix All). **0 issues remain.** Settings it changed:
+  - [XR Plug-in Management] Run In Background on.
+  - [PICO Recommend] Install Location automatic, Run Without Focus, Pixel Light Count 1, Anisotropic Textures per-texture, SSAO off (PC renderer).
+  - [PICO Required] scene rules (one XR Origin holding the only MainCamera, PXR_Manager on its root) are met by SetupPhase0's rig. [PICO Required] keystore and key are met by dev signing (below).
+- **Signing.** PICO's build processor fails Android builds without a project keystore. A per-machine dev keystore (`scripts/create-dev-keystore.ps1`, loaded by `DevSigning`, git-ignored) signs headset builds. See docs/SIGNING.md. The release keystore (China and US stores) is Phase 9.
+- Task 10 (build): `Builds/NeonMarimba.apk`, 48 MB, 0 errors, 15 warnings (532 s with a warm IL2CPP cache; the first build took 51 min). The build saved URP prefiltering flags, the URP graphics settings list and PICO's `PXR_PlatformSetting.asset`.
+- Task 10 (device): **pending**. No headset was connected (`adb devices` empty). Install with `adb install -r Builds/NeonMarimba.apk` and run the device checklist below.
+
+### Additional deviations found in Phase 0
+- **XR Origin in Phase 0.** PICO Project Validation requires the Bootstrap scene to have exactly one XR Origin holding the only MainCamera, with PXR_Manager on its root. So Phase 0 uses XRI's "XR Origin (VR)" (Floor tracking origin, XR-01) instead of a bare camera with a TrackedPoseDriver. Phase 1 replaces it with the Starter Assets rig.
+- **URP asset versions.** The PICOXR template's URP assets were saved by URP 17.3 (Unity 6.3). SetupPhase0 lowers their serialized versions to URP 17.0.4's (asset 13 → 12, global settings 10 → 8); otherwise URP refuses to build. The higher versions only mark 6.3-only migrations, so no data used here is lost.
+
+### Device acceptance (PICO 4 Ultra), pending
+- [ ] Neon Marimba appears in Library > Unknown Sources and launches straight into VR.
+- [ ] PH_Cube is visible in correct stereo, with 6DoF tracking.
+- [ ] `adb logcat -s Unity` shows no exceptions during launch.
 
 ### Known issues
-- (none yet)
+- The template's `PICO_SPATIALIZER` scripting define is still set. AUD-06/07 keep the spatializer plugin at None; the define is left alone until the PICO SDK source confirms what it toggles.
+- Batch-mode logs show harmless "fallback shader … FallbackError not found" lines while URP shaders import, `[Script Updater]` pre-pass compile errors that don't affect the real compile, and "Could not resolve host" for Unity cloud endpoints.
+- On this machine, Unity's Package Manager server sometimes starts too slowly for batch mode ("Could not connect to IPC stream"; Unity exits with code 1). Rerunning the same command works.
