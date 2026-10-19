@@ -110,3 +110,11 @@ InitTestScene*.unity*
 
 # VS Code workspace settings (from the PICO template .gitignore)
 .vscode/
+
+# Test results (Neon Marimba PRD Phase 0)
+/[Tt]est[Rr]esults/
+
+# Android signing (docs/SIGNING.md): keystores and their passwords never go into git
+/[Kk]eystores/
+*.keystore
+*.jks

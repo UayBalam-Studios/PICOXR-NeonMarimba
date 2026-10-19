@@ -1,0 +1,58 @@
+# Neon Marimba — Progress
+
+PRD: docs/PRD.md (v1.0)
+
+| Phase | Status |
+|---|---|
+| 0 — Project setup | in progress: APK built; device acceptance pending |
+| 1 | not started |
+| 2 | not started |
+| 3 | not started |
+| 4 | not started |
+| 5 | not started |
+| 6 | not started |
+| 7 | not started |
+| 8 | not started |
+| 9 | not started |
+
+## Phase 0 — Project setup
+
+### Recorded versions
+- Unity 6000.0.73f1 (`C:\Program Files\Unity\Hub\Editor\6000.0.73f1\Editor\Unity.exe`)
+- PICO Unity SDK `com.bytedance.pico.xr` 6.1.1 (git `Pico-Developer/PICO-Unity-SDK?path=/XR#main`); runtime asmdef `ByteDance.PICO.XR`; loader `ByteDance.PICO.XR.PXR_Loader`
+- XR Interaction Toolkit 3.4.0, XR Core Utils 2.5.3, XR Plug-in Management 4.6.1
+- URP 17.0.4, Input System 1.20.0, uGUI 2.0.0 (TextMeshPro included), Test Framework 1.6.0
+- Android minimum API level: 29 (from the PICOXR template)
+
+### Deviations from the PRD
+- **Unity 6000.0.73f1, not 6.3 LTS.** The user chose the installed editor. It is the PRD's own fallback (R14), and PICO MCP Extensions requires >= 6000.0.73f1.
+- **PICO SDK.** The project was created with the PICO CLI guide (`pico-cli setup` + `/pico-unity-init`, PICOXR template), so it uses the unified git package `com.bytedance.pico.xr` 6.1.1, not `com.unity.xr.picoxr` 3.4.0 under `LocalPackages/` (TECH-01, Phase 0 task 1).
+- **Packages.** The template's package set is kept: XRI 3.4.0, required by PICO MCP Extensions, and the PICO MCP, AI Assistant, Spatial Adapter and template packages. The PRD's "only 5.1 packages" and "XRI 3.6.1" are not applied. Post-init package changes go through the PICO `pico_xr_package` MCP tool.
+- **Android package id `com.uaybalam.marimba`** (user choice; PRD updated to match).
+- **Release regions: China and US PICO stores** (user requirement; Phase 9).
+
+### Done
+- Tasks 2–8: folder tree (5.3) with `.gitkeep`, the 3 asmdefs, `SetupUtils`, `SetupRunner`, `SetupPhase0`, `ProjectValidationFixer`, `BuildScript`, `DevSigning`, `AssemblyMarker`, `SmokeTests`, CLAUDE.md, docs/PRD.md, docs/SIGNING.md, this file, `.gitignore`.
+- Task 9: `SetupPhase0.Run` in batch mode applied 5.2 PlayerSettings, ASTC, AUD-06, the PICO loader (`ByteDance.PICO.XR.PXR_Loader`, Initialize XR on Startup), the URP version alignment, the URP `Mobile_RPAsset` settings (Android default quality level) and Bootstrap.unity. A second run changes nothing. Compile check: 0 errors. EditMode: 1/1 passed (`SmokeTests.RuntimeAssembly_Loads`).
+- Audio settings are applied through the AudioManager **SerializedObject** (`ProjectSettings/AudioManager.asset`): m_SampleRate 48000, m_DSPBufferSize / m_RequestedDSPBufferSize 256, 48 real and 64 virtual voices, no spatializer.
+- **Checkpoint (done by Claude Code in batch mode at the human's request).** PICO is the Android XR loader. PICO Project Validation "Fix All" is reproduced by `ProjectValidationFixer` (Tools/NeonMarimba/Setup/Project Validation - Fix All). **0 issues remain.** Settings it changed:
+  - [XR Plug-in Management] Run In Background on.
+  - [PICO Recommend] Install Location automatic, Run Without Focus, Pixel Light Count 1, Anisotropic Textures per-texture, SSAO off (PC renderer).
+  - [PICO Required] scene rules (one XR Origin holding the only MainCamera, PXR_Manager on its root) are met by SetupPhase0's rig. [PICO Required] keystore and key are met by dev signing (below).
+- **Signing.** PICO's build processor fails Android builds without a project keystore. A per-machine dev keystore (`scripts/create-dev-keystore.ps1`, loaded by `DevSigning`, git-ignored) signs headset builds. See docs/SIGNING.md. The release keystore (China and US stores) is Phase 9.
+- Task 10 (build): `Builds/NeonMarimba.apk`, 48 MB, 0 errors, 15 warnings (532 s with a warm IL2CPP cache; the first build took 51 min). The build saved URP prefiltering flags, the URP graphics settings list and PICO's `PXR_PlatformSetting.asset`.
+- Task 10 (device): **pending**. No headset was connected (`adb devices` empty). Install with `adb install -r Builds/NeonMarimba.apk` and run the device checklist below.
+
+### Additional deviations found in Phase 0
+- **XR Origin in Phase 0.** PICO Project Validation requires the Bootstrap scene to have exactly one XR Origin holding the only MainCamera, with PXR_Manager on its root. So Phase 0 uses XRI's "XR Origin (VR)" (Floor tracking origin, XR-01) instead of a bare camera with a TrackedPoseDriver. Phase 1 replaces it with the Starter Assets rig.
+- **URP asset versions.** The PICOXR template's URP assets were saved by URP 17.3 (Unity 6.3). SetupPhase0 lowers their serialized versions to URP 17.0.4's (asset 13 → 12, global settings 10 → 8); otherwise URP refuses to build. The higher versions only mark 6.3-only migrations, so no data used here is lost.
+
+### Device acceptance (PICO 4 Ultra), pending
+- [ ] Neon Marimba appears in Library > Unknown Sources and launches straight into VR.
+- [ ] PH_Cube is visible in correct stereo, with 6DoF tracking.
+- [ ] `adb logcat -s Unity` shows no exceptions during launch.
+
+### Known issues
+- The template's `PICO_SPATIALIZER` scripting define is still set. AUD-06/07 keep the spatializer plugin at None; the define is left alone until the PICO SDK source confirms what it toggles.
+- Batch-mode logs show harmless "fallback shader … FallbackError not found" lines while URP shaders import, `[Script Updater]` pre-pass compile errors that don't affect the real compile, and "Could not resolve host" for Unity cloud endpoints.
+- On this machine, Unity's Package Manager server sometimes starts too slowly for batch mode ("Could not connect to IPC stream"; Unity exits with code 1). Rerunning the same command works.
