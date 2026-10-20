@@ -20,6 +20,18 @@ namespace UayBalam.NeonMarimba.Config
         public float InstrumentSpread = 60f;
         public float StopAllFadeSeconds = 0.10f;
 
+        [Header("Ambience (AUD-03, XR-09)")]
+        [Tooltip("Crossfade between scenario ambience beds (s).")]
+        public float AmbienceCrossfadeSeconds = 0.5f;
+        [Tooltip("Ambience ducks by this much while paused (dB).")]
+        public float PauseAmbienceDuckDb = -12f;
+        [Tooltip("How fast the pause duck moves (s).")]
+        public float AmbienceDuckFadeSeconds = 0.3f;
+
+        [Header("Reverb (AUD-02)")]
+        public float ReverbZoneMinDistance = 50f;
+        public float ReverbZoneMaxDistance = 60f;
+
         [Header("Volume steps 0-10 (AUD-04)")]
         public int DefaultMasterStep = 8;
         public int DefaultInstrumentStep = 10;
