@@ -5,6 +5,7 @@
 //   _NM_RIM         emission on silhouettes
 //   _NM_PULSE       vertices contract along their normals with energy
 //   _NM_HEIGHTFILL  a fill that rises with energy (UV2.y = height fraction)
+// Uniform options: sway (kelp), a glow band rising through world height, idle glow and idle shimmer.
 // Meshes carry UV2 = (lane 0–15 or −1, height fraction). Unlit, SRP Batcher compatible, single-pass stereo.
 Shader "NeonMarimba/NM_NeonUnlit"
 {
@@ -20,8 +21,15 @@ Shader "NeonMarimba/NM_NeonUnlit"
         _Lane ("Lane (when the mesh has none)", Float) = -1
         _IdleBreath ("Idle Breath Depth", Range(0, 1)) = 0
         _IdleBreathPeriod ("Idle Breath Period (s)", Float) = 6
+        _IdleGlow ("Idle Glow (energy floor in Idle)", Float) = 0
+        _IdleShimmer ("Idle Shimmer", Float) = 0
         _SurgeGain ("Surge Gain", Float) = 0
         _VertexPulse ("Vertex Pulse (m per energy)", Float) = 0
+        _SwayAmplitude ("Sway Amplitude (m at the top)", Float) = 0
+        _SwayHz ("Sway Frequency (Hz)", Float) = 0.15
+        _BandSpeed ("Glow Band Speed (m/s, 0 = off)", Float) = 0
+        _BandPeriod ("Glow Band Period (m)", Float) = 16
+        _BandWidth ("Glow Band Width (m)", Float) = 1.5
         _WireWidth ("Wire Width (pixels)", Float) = 1.2
         _FillStrength ("Height Fill Strength", Float) = 0.35
         _RimPower ("Rim Power", Float) = 3
@@ -64,8 +72,15 @@ Shader "NeonMarimba/NM_NeonUnlit"
                 float _Lane;
                 float _IdleBreath;
                 float _IdleBreathPeriod;
+                float _IdleGlow;
+                float _IdleShimmer;
                 float _SurgeGain;
                 float _VertexPulse;
+                float _SwayAmplitude;
+                float _SwayHz;
+                float _BandSpeed;
+                float _BandPeriod;
+                float _BandWidth;
                 float _WireWidth;
                 float _FillStrength;
                 float _RimPower;
@@ -83,12 +98,14 @@ Shader "NeonMarimba/NM_NeonUnlit"
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
-                half3 emission : TEXCOORD0;      // color × intensity
-                float energy : TEXCOORD1;
-                float height : TEXCOORD2;
-                float3 barycentric : TEXCOORD3;
-                float3 normalWS : TEXCOORD4;
-                float3 viewDirWS : TEXCOORD5;
+                half3 color : TEXCOORD0;         // emission color × idle factors
+                half2 intensity : TEXCOORD1;     // (base + surge part, energy part)
+                float energy : TEXCOORD2;
+                float height : TEXCOORD3;
+                float3 barycentric : TEXCOORD4;
+                float3 normalWS : TEXCOORD5;
+                float3 viewDirWS : TEXCOORD6;
+                float worldY : TEXCOORD7;
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -100,6 +117,7 @@ Shader "NeonMarimba/NM_NeonUnlit"
 
                 int lane = _Lane >= 0 ? (int)round(_Lane) : (int)round(input.lane.x);
                 float energy = _UseSafeRegister > 0.5 ? NM_SafeBoost((int)round(_SafeChannel)) : NM_LaneEnergy(lane);
+                energy = max(energy, _IdleGlow * _NM_State.w);
 
                 float3 positionOS = input.positionOS.xyz;
             #if defined(_NM_PULSE)
@@ -107,9 +125,18 @@ Shader "NeonMarimba/NM_NeonUnlit"
             #endif
 
                 float3 positionWS = TransformObjectToWorld(positionOS);
+                if (_SwayAmplitude > 0.0)
+                {
+                    // Sway grows with height; the phase varies with position so neighbors don't move in lockstep.
+                    float phase = (positionWS.x * 0.37 + positionWS.z * 0.23);
+                    float sway = sin(6.2831853 * _SwayHz * _NM_Time.y + phase) * _SwayAmplitude * input.lane.y;
+                    positionWS.xz += float2(sway, sway * 0.6);
+                }
+
                 output.positionCS = TransformWorldToHClip(positionWS);
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 output.viewDirWS = GetWorldSpaceViewDir(positionWS);
+                output.worldY = positionWS.y;
 
                 int source = (int)round(_EmissionSource);
                 half3 color = source == 0 ? NM_LaneColor(lane)
@@ -117,10 +144,17 @@ Shader "NeonMarimba/NM_NeonUnlit"
                     : source == 2 ? _EmissionColor.rgb
                     : _NM_LineColor.rgb;
 
-                float intensity = _EmissionBase + _EmissionGain * energy + _SurgeGain * _NM_State.z;
-                intensity *= NM_IdleBreath(_IdleBreath, _IdleBreathPeriod);
+                half idle = NM_IdleBreath(_IdleBreath, _IdleBreathPeriod);
+                if (_IdleShimmer > 0.0)
+                {
+                    float t = _NM_Time.y * 6.2831853 * 0.3;
+                    float phase = dot(positionWS, float3(1.3, 0.7, 1.1));
+                    float shimmer = 0.6 * sin(t + phase) + 0.4 * sin(2.3 * t + 1.7 * phase);
+                    idle *= 1.0 + _IdleShimmer * _NM_State.w * shimmer;
+                }
 
-                output.emission = color * intensity;
+                output.color = color * idle;
+                output.intensity = half2(_EmissionBase + _SurgeGain * _NM_State.z, _EmissionGain * energy);
                 output.energy = energy;
                 output.height = input.lane.y;
                 output.barycentric = input.barycentric;
@@ -130,6 +164,15 @@ Shader "NeonMarimba/NM_NeonUnlit"
             half4 Frag(Varyings input) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+
+                half band = 1.0;
+                if (_BandSpeed > 0.0)
+                {
+                    float bandY = fmod(_NM_Time.y * _BandSpeed, max(_BandPeriod, 0.01));
+                    band = 1.0 - smoothstep(0.0, max(_BandWidth, 0.01), abs(input.worldY - bandY));
+                }
+
+                half3 emission = input.color * (input.intensity.x + input.intensity.y * band);
 
                 half mask = 1.0;
             #if defined(_NM_WIRE)
@@ -142,13 +185,13 @@ Shader "NeonMarimba/NM_NeonUnlit"
                 mask = pow(rim, _RimPower);
             #endif
 
-                half3 color = _BaseColor.rgb + input.emission * mask;
+                half3 color = _BaseColor.rgb + emission * mask;
 
             #if defined(_NM_HEIGHTFILL)
                 float level = saturate(input.energy);
                 float aa = max(fwidth(input.height), 1e-4);
                 half fill = level > 0.001 ? 1.0 - smoothstep(level - aa, level + aa, input.height) : 0.0;
-                color += input.emission * fill * _FillStrength;
+                color += emission * fill * _FillStrength;
             #endif
 
                 return half4(color, 1.0);

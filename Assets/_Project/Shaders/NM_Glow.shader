@@ -1,12 +1,14 @@
-// Neon Marimba additive glow (PRD GM-20 – GM-24, TECH-10): trails, particles, lasers and star quads. Color =
-// vertex color × (_Tint, or KeyColor × _Tint), with a soft profile across the strip and an optional fade along it;
-// optionally scaled by a lane's energy and/or the Surge envelope. Optional camera-facing billboard.
+// Neon Marimba additive glow (PRD GM-20 – GM-24, TECH-10): trails, particles, lasers, shafts and star quads.
+// Color = vertex color × (_Tint, KeyColor × _Tint or palette line color × _Tint), shaped by _Shape (a soft strip
+// across one UV axis with an optional fade along the other, a round dot, a four-point star, or flat), optionally
+// scaled by a lane's energy and/or the Surge envelope. Optional camera-facing billboard.
 Shader "NeonMarimba/NM_Glow"
 {
     Properties
     {
         [HDR] _Tint ("Tint", Color) = (1, 1, 1, 1)
-        [Enum(Tint, 0, KeyColor, 1)] _ColorSource ("Color Source", Float) = 0
+        [Enum(Tint, 0, KeyColor, 1, Line, 2)] _ColorSource ("Color Source", Float) = 0
+        [Enum(Strip, 0, Round, 1, Star, 2, Flat, 3)] _Shape ("Shape", Float) = 0
         _Intensity ("Intensity", Float) = 1
         [Toggle] _UseLaneEnergy ("Scale By Lane Energy", Float) = 0
         _Lane ("Lane", Float) = 0
@@ -42,6 +44,7 @@ Shader "NeonMarimba/NM_Glow"
             CBUFFER_START(UnityPerMaterial)
                 half4 _Tint;
                 float _ColorSource;
+                float _Shape;
                 float _Intensity;
                 float _UseLaneEnergy;
                 float _Lane;
@@ -88,7 +91,10 @@ Shader "NeonMarimba/NM_Glow"
                     output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
                 }
 
-                half3 source = _ColorSource > 0.5 ? _NM_KeyColor.rgb * _Tint.rgb : _Tint.rgb;
+                int colorSource = (int)round(_ColorSource);
+                half3 source = colorSource == 1 ? _NM_KeyColor.rgb * _Tint.rgb
+                    : colorSource == 2 ? _NM_LineColor.rgb * _Tint.rgb
+                    : _Tint.rgb;
                 half scale = _Intensity;
                 if (_UseLaneEnergy > 0.5) scale *= NM_LaneEnergy((int)round(_Lane));
                 if (_SurgeDrive > 0.5) scale *= _NM_State.z * _SurgeAlpha;
@@ -102,9 +108,31 @@ Shader "NeonMarimba/NM_Glow"
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
+                int shape = (int)round(_Shape);
                 float across = _AcrossAxis > 0.5 ? input.uv.y : input.uv.x;
                 float along = _AcrossAxis > 0.5 ? input.uv.x : input.uv.y;
-                half profile = smoothstep(0.0, _Softness, across) * smoothstep(0.0, _Softness, 1.0 - across);
+                half profile;
+                if (shape == 1)
+                {
+                    float r = length(input.uv * 2.0 - 1.0);
+                    profile = saturate(1.0 - r) * saturate(1.0 - r);
+                }
+                else if (shape == 2)
+                {
+                    float2 p = abs(input.uv * 2.0 - 1.0);
+                    half core = saturate(1.0 - length(p) * 2.5);
+                    half rays = saturate(1.0 - p.x * 12.0) * saturate(1.0 - p.y) + saturate(1.0 - p.y * 12.0) * saturate(1.0 - p.x);
+                    profile = saturate(core + rays);
+                }
+                else if (shape == 3)
+                {
+                    profile = 1.0;
+                }
+                else
+                {
+                    profile = smoothstep(0.0, _Softness, across) * smoothstep(0.0, _Softness, 1.0 - across);
+                }
+
                 profile *= lerp(1.0, 1.0 - saturate(along), _AlongFade);
                 return half4(input.color.rgb * profile, 1.0);
             }

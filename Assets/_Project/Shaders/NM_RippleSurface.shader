@@ -12,10 +12,13 @@ Shader "NeonMarimba/NM_RippleSurface"
         _FadeEnd ("Fade End (m)", Float) = 200
         [Toggle] _Use3DDistance ("Ripples Use 3D Distance", Float) = 0
         _SafeChannel ("Safe Channel (lines)", Float) = 3
+        _LineBase ("Line Base Brightness", Float) = 1
         _SafeLineGain ("Safe Line Gain", Float) = 1
         _SurgeLineGain ("Surge Line Gain", Float) = 0.5
         _IdleDim ("Idle Line Dim", Range(0, 1)) = 0.5
         _RippleGain ("Ripple Gain", Float) = 1
+        _Sparkle ("Surge Sparkle Gain", Float) = 0
+        _SparkleCell ("Sparkle Cell (m)", Float) = 0.6
     }
 
     SubShader
@@ -44,10 +47,13 @@ Shader "NeonMarimba/NM_RippleSurface"
                 float _FadeEnd;
                 float _Use3DDistance;
                 float _SafeChannel;
+                float _LineBase;
                 float _SafeLineGain;
                 float _SurgeLineGain;
                 float _IdleDim;
                 float _RippleGain;
+                float _Sparkle;
+                float _SparkleCell;
             CBUFFER_END
 
             struct Attributes
@@ -133,13 +139,26 @@ Shader "NeonMarimba/NM_RippleSurface"
                     pattern = Veins(p, _CellSize, _LineWidth);
                 }
 
-                half lineBrightness = (1.0 + _SafeLineGain * NM_SafeBoost((int)round(_SafeChannel)))
+                half lineBrightness = (_LineBase + _SafeLineGain * NM_SafeBoost((int)round(_SafeChannel)))
                     * (1.0 + _SurgeLineGain * _NM_State.z)
                     * (1.0 - _IdleDim * _NM_State.w);
                 color += _NM_LineColor.rgb * pattern * lineBrightness * fade;
 
                 half4 ripples = NM_Ripples(p, _Use3DDistance);
                 color += ripples.rgb * _RippleGain * fade;
+
+                // Surge sparkle layer (Abyss seabed): sparse twinkling points whose alpha is the Surge envelope.
+                if (_Sparkle > 0.0 && _NM_State.z > 0.001)
+                {
+                    float2 grid = p.xz / max(_SparkleCell, 0.01);
+                    float2 cell = floor(grid);
+                    float present = step(NM_Hash(cell), 0.12);
+                    float d = length(frac(grid) - (float2(NM_Hash(cell + 3.1), NM_Hash(cell + 9.7)) * 0.6 + 0.2));
+                    float aa = clamp(max(fwidth(grid.x), fwidth(grid.y)), 1e-4, 0.25);
+                    half spark = 1.0 - smoothstep(0.06 - aa, 0.06 + aa, d);
+                    half twinkle = 0.5 + 0.5 * sin(_NM_Time.y * 3.0 + NM_Hash(cell + 5.3) * 6.2831853);
+                    color += _NM_LineColor.rgb * present * spark * twinkle * _Sparkle * _NM_State.z * fade;
+                }
 
                 return half4(color, 1.0);
             }
