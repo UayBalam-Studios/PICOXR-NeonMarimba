@@ -45,18 +45,24 @@ PRD: docs/PRD.md (v1.1)
   - [PICO Required] scene rules (one XR Origin holding the only MainCamera, PXR_Manager on its root) are met by SetupPhase0's rig. [PICO Required] keystore and key are met by dev signing (below).
 - **Signing.** PICO's build processor fails Android builds without a project keystore. A per-machine dev keystore (`scripts/create-dev-keystore.ps1`, loaded by `DevSigning`, git-ignored) signs headset builds. See docs/SIGNING.md. The release keystore (China and US stores) is Phase 9.
 - Task 10 (build): `Builds/NeonMarimba.apk`, 48 MB, 0 errors, 15 warnings (532 s with a warm IL2CPP cache; the first build took 51 min). The build saved URP prefiltering flags, the URP graphics settings list and PICO's `PXR_PlatformSetting.asset`.
-- Task 10 (device): **pending**. Per PRD v1.1, run it on PICO Swan in the PICO Emulator (`pico-cli emulator …`, then `pico-cli app install Builds/NeonMarimba.apk`), then the checklist below.
+- Task 10 (device, PICO Emulator): the PICO 6.1 emulator image is the Swan (`adb devices -l`: `product:swan model:swan_x86_64`). It's an x86_64 image that runs our ARM64-only APK through its native bridge (`libhoudini`, ABIs `arm64-v8a,x86_64`), so no x86_64 build is needed.
+  - `pico-cli emulator start --avd PICO_6.1 --watch`, then `pico-cli app install Builds/NeonMarimba.apk`: Success.
+  - `pico-cli app launch com.uaybalam.marimba`: PICO OS first held the launch with `Intercepted for ControllerOnly: Controller paired but not connected`. The app is controller-only (no hand tracking, as the PRD intends), so the emulator's virtual controllers must be connected. The launch then went ahead.
+  - Running (pid alive). The screenshot shows PH_Cube ahead at eye height against the default sky.
+  - App log: no Unity exceptions. The PICO XR plugin initialises on Vulkan through its OpenXR loader. The only error lines are Android `BoostFramework` ClassNotFound (Qualcomm perf classes missing on the emulator).
 
 ### Additional deviations found in Phase 0
 - **XR Origin in Phase 0.** PICO Project Validation requires the Bootstrap scene to have exactly one XR Origin holding the only MainCamera, with PXR_Manager on its root. So Phase 0 uses XRI's "XR Origin (VR)" (Floor tracking origin, XR-01) instead of a bare camera with a TrackedPoseDriver. Phase 1 replaces it with the Starter Assets rig.
 - **URP asset versions.** The PICOXR template's URP assets were saved by URP 17.3 (Unity 6.3). SetupPhase0 lowers their serialized versions to URP 17.0.4's (asset 13 → 12, global settings 10 → 8); otherwise URP refuses to build. The higher versions only mark 6.3-only migrations, so no data used here is lost.
 
-### Device acceptance (PICO Swan in the PICO Emulator), pending
-- [ ] Neon Marimba appears in the Library (Unknown Sources) and launches straight into VR.
-- [ ] PH_Cube is visible in correct stereo, with 6DoF tracking.
-- [ ] `adb logcat -s Unity` shows no exceptions during launch.
+### Device acceptance (PICO Swan in the PICO Emulator)
+- [ ] Neon Marimba appears in the Library (Unknown Sources) and launches straight into VR. Launch into VR is verified with `pico-cli app launch` (once the virtual controllers are connected); the Library entry is still to be checked by the human in the emulator.
+- [ ] PH_Cube is visible in correct stereo, with 6DoF tracking. The cube is verified in an emulator screenshot; stereo and 6DoF are still to be checked by the human by moving the emulator's head pose.
+- [x] `adb logcat -s Unity` shows no exceptions during launch.
+- Perf gate: none in Phase 0. Later perf gates need Swan hardware (PRD v1.1, R17).
 
 ### Known issues
 - The template's `PICO_SPATIALIZER` scripting define is still set. AUD-06/07 keep the spatializer plugin at None; the define is left alone until the PICO SDK source confirms what it toggles.
 - Batch-mode logs show harmless "fallback shader … FallbackError not found" lines while URP shaders import, `[Script Updater]` pre-pass compile errors that don't affect the real compile, and "Could not resolve host" for Unity cloud endpoints.
+- On PICO OS (Swan), a controller-only app waits for connected controllers before launching. In the emulator, connect the virtual controllers first, or the launch stays held.
 - On this machine, Unity's Package Manager server sometimes starts too slowly for batch mode ("Could not connect to IPC stream"; Unity exits with code 1). Rerunning the same command works.
