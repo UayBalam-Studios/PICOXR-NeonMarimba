@@ -21,8 +21,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 {
     /// <summary>
     /// Phase 1: layers, config assets, NeonInput actions, the Bootstrap rig (XRI Starter XR Origin, PXR_Manager,
-    /// InstrumentAnchor + placeholder frame, services, routers, fade, pause placeholder, EventSystem) and the
-    /// Synth Horizon gray box. Idempotent.
+    /// InstrumentAnchor, services, routers, fade, pause placeholder, EventSystem) and the Synth Horizon gray box.
+    /// The instrument itself is built by SetupPhase2 (it replaced Phase 1's placeholder frame). Idempotent.
     /// </summary>
     public static class SetupPhase1
     {
@@ -225,16 +225,14 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             camera.backgroundColor = Color.black;
             SetupUtils.EnsureComponent<UniversalAdditionalCameraData>(camera.gameObject).renderPostProcessing = false;
 
-            // Camera Offset/InstrumentAnchor/Instrument + PH_InstrumentFrame (GM-03, XR-01).
+            // Camera Offset/InstrumentAnchor/Instrument (GM-03, XR-01).
             GameObject cameraOffset = origin.CameraFloorOffsetObject;
             GameObject anchorGo = SetupUtils.EnsureChild(cameraOffset, "InstrumentAnchor");
             GameObject instrument = SetupUtils.EnsureChild(anchorGo, "Instrument");
-            Transform[] legs = BuildPlaceholderFrame(instrument, placement);
             InstrumentAnchor anchor = SetupUtils.EnsureComponent<InstrumentAnchor>(anchorGo);
             Wire(anchor, "_config", placement);
             Wire(anchor, "_camera", camera.transform);
             Wire(anchor, "_instrument", instrument.transform);
-            WireArray(anchor, "_frameLegs", legs);
 
             // ScreenFade: child of the Main Camera, a quad 0.3 m ahead (XR-06).
             GameObject fadeGo = SetupUtils.EnsureChild(camera.gameObject, "ScreenFade");
@@ -322,48 +320,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             return instance.GetComponent<XROrigin>();
         }
 
-        /// <summary>
-        /// PH_InstrumentFrame: a PlaceholderWidth × 0.02 × 0.45 box outline at y = 0 (z 0 → 0.45) plus 4 legs
-        /// that InstrumentAnchor stretches down to the floor. Parts are updated in place on every run.
-        /// </summary>
-        static Transform[] BuildPlaceholderFrame(GameObject instrument, PlacementConfig placement)
-        {
-            GameObject frame = SetupUtils.EnsureChild(instrument, "PH_InstrumentFrame");
-
-            Material frameMat = EnsureColorMaterial("PH_InstrumentFrameMat", new Color32(0xB0, 0xB0, 0xC0, 0xFF));
-            float width = placement.PlaceholderWidth;
-            const float depth = 0.45f;
-            const float bar = 0.02f;
-
-            CreateFramePart(frame, "Front", new Vector3(0f, 0f, 0f), new Vector3(width, bar, bar), frameMat);
-            CreateFramePart(frame, "Back", new Vector3(0f, 0f, depth), new Vector3(width, bar, bar), frameMat);
-            CreateFramePart(frame, "Left", new Vector3(-width * 0.5f, 0f, depth * 0.5f), new Vector3(bar, bar, depth), frameMat);
-            CreateFramePart(frame, "Right", new Vector3(width * 0.5f, 0f, depth * 0.5f), new Vector3(bar, bar, depth), frameMat);
-
-            // Legs start at 1 m; InstrumentAnchor scales them to PlayHeight once it is known.
-            var legs = new Transform[4];
-            int i = 0;
-            foreach (float x in new[] { -width * 0.5f, width * 0.5f })
-            {
-                foreach (float z in new[] { 0f, depth })
-                {
-                    legs[i] = CreateFramePart(frame, $"Leg{i}", new Vector3(x, -0.5f, z), new Vector3(bar, 1f, bar), frameMat).transform;
-                    i++;
-                }
-            }
-
-            return legs;
-        }
-
-        static GameObject CreateFramePart(GameObject frame, string name, Vector3 position, Vector3 scale, Material material)
-        {
-            GameObject part = CreatePrimitive(PrimitiveType.Cube, name, frame.transform, material);
-            part.transform.localPosition = position;
-            part.transform.localScale = scale;
-            part.layer = LayerMask.NameToLayer("Instrument");
-            return part;
-        }
-
         static Material EnsureFadeMaterial()
         {
             Material material = SetupUtils.EnsureMaterial($"{PlaceholderFolder}/PH_Fade.mat", UnlitShader);
@@ -386,27 +342,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
         // ---------------------------------------------------------------- serialized wiring
 
-        internal static void Wire(Object target, string field, Object value)
-        {
-            var serialized = new SerializedObject(target);
-            SerializedProperty property = serialized.FindProperty(field);
-            if (property == null)
-            {
-                Debug.LogError($"[Setup] {target.GetType().Name} has no serialized field '{field}'.");
-                return;
-            }
-
-            property.objectReferenceValue = value;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        static void WireArray(Object target, string field, Object[] values)
-        {
-            var serialized = new SerializedObject(target);
-            SerializedProperty property = serialized.FindProperty(field);
-            property.arraySize = values.Length;
-            for (int i = 0; i < values.Length; i++) property.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-        }
+        internal static void Wire(Object target, string field, Object value) => SetupUtils.Wire(target, field, value);
     }
 }

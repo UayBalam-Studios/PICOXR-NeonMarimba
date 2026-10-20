@@ -71,7 +71,7 @@ namespace UayBalam.NeonMarimba.XR
 
         void OnRecenter(InputAction.CallbackContext context)
         {
-            if (_state != null && !_state.IsPaused) _anchor?.PlaceInFront();
+            if (_state != null && !_state.IsPaused) _anchor?.Recenter();
         }
     }
 }

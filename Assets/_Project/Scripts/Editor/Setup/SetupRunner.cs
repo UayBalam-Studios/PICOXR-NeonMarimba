@@ -20,6 +20,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 MethodInfo run = type?.GetMethod("Run", BindingFlags.Public | BindingFlags.Static, null, Type.EmptyTypes, null);
                 if (run == null) continue;
 
+                // Phase 2 builds the sample bank from generated clips; generate them first if any is missing.
+                if (phase == 2) Audio.MarimbaSampleGenerator.GenerateIfMissing();
+
                 Debug.Log($"[Setup] Running SetupPhase{phase}");
                 run.Invoke(null, null);
             }

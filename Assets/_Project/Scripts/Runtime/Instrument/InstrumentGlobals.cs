@@ -1,0 +1,110 @@
+using UayBalam.NeonMarimba.Config;
+using UayBalam.NeonMarimba.Core;
+using UayBalam.NeonMarimba.Reactive;
+using UnityEngine;
+
+namespace UayBalam.NeonMarimba.Instrument
+{
+    /// <summary>
+    /// Pushes the instrument shader globals (GM-11, GM-18): _NM_BarGlow, _NM_BarColor, _NM_BarHighlight, _NM_Mallet
+    /// and the mallet colors. Array globals are set once at full length in Awake, before anything draws.
+    /// </summary>
+    [DefaultExecutionOrder(1000)]
+    public sealed class InstrumentGlobals : MonoBehaviour
+    {
+        // ReactiveConfig.HueOffset arrives with the reactive engine (Phase 3); its default is 0.
+        const float HueOffset = 0f;
+
+        [SerializeField] InstrumentConfig _config;
+        [SerializeField] InstrumentView _view;
+
+        BarGlowState _glow;
+        readonly float[] _highlight = new float[BarGlowState.Capacity];
+        readonly Vector4[] _barColors = new Vector4[BarGlowState.Capacity];
+        float _flashLeft;
+        float _flashRight;
+        Color _colorLeft;
+        Color _colorRight;
+        StrikeBus _bus;
+
+        void Awake()
+        {
+            _glow = new BarGlowState(_config);
+            for (int i = 0; i < _highlight.Length; i++) _highlight[i] = 1f; // GM-28 highlight off
+
+            Shader.SetGlobalFloatArray(ShaderIds.BarGlow, _glow.Values);
+            Shader.SetGlobalFloatArray(ShaderIds.BarHighlight, _highlight);
+            Shader.SetGlobalVectorArray(ShaderIds.BarColor, _barColors);
+            Shader.SetGlobalVector(ShaderIds.Mallet, Vector4.zero);
+            Shader.SetGlobalColor(ShaderIds.MalletColorLeft, Color.black);
+            Shader.SetGlobalColor(ShaderIds.MalletColorRight, Color.black);
+
+            // ReactiveGlobals drives _NM_KeyColor from Phase 3 on; until then it holds the starting KeyColor.
+            Shader.SetGlobalColor(ShaderIds.KeyColor, _config.InitialKeyColor.linear);
+        }
+
+        void Start()
+        {
+            _bus = GameServices.Registry.Get<StrikeBus>();
+            _bus.Struck += OnStruck;
+            _bus.Damped += OnDamped;
+            _view.RangeChanged += OnRangeChanged;
+            OnRangeChanged(_view.Layout);
+        }
+
+        void OnDestroy()
+        {
+            if (_bus != null)
+            {
+                _bus.Struck -= OnStruck;
+                _bus.Damped -= OnDamped;
+            }
+
+            if (_view != null) _view.RangeChanged -= OnRangeChanged;
+        }
+
+        void LateUpdate()
+        {
+            float dt = Time.unscaledDeltaTime;
+            _glow.Tick(dt);
+            float flashDecay = Mathf.Exp(-dt / _config.MalletFlashTau);
+            _flashLeft *= flashDecay;
+            _flashRight *= flashDecay;
+
+            Shader.SetGlobalFloatArray(ShaderIds.BarGlow, _glow.Values);
+            Shader.SetGlobalVector(ShaderIds.Mallet, new Vector4(_flashLeft, _flashRight, 0f, 0f));
+        }
+
+        void OnStruck(StrikeEvent strike)
+        {
+            _glow.Strike(strike.BarIndex, strike.Velocity01);
+
+            Color color = PitchColorMap.NoteColor(strike.Midi, HueOffset).linear;
+            if (strike.Hand == Hand.Left)
+            {
+                _flashLeft = strike.Velocity01;
+                _colorLeft = color;
+                Shader.SetGlobalColor(ShaderIds.MalletColorLeft, _colorLeft);
+            }
+            else
+            {
+                _flashRight = strike.Velocity01;
+                _colorRight = color;
+                Shader.SetGlobalColor(ShaderIds.MalletColorRight, _colorRight);
+            }
+        }
+
+        void OnDamped(DampEvent damp) => _glow.Damp(damp.BarIndex);
+
+        void OnRangeChanged(InstrumentLayout layout)
+        {
+            _glow.Clear();
+            for (int i = 0; i < _barColors.Length; i++)
+            {
+                _barColors[i] = i < layout.BarCount ? (Vector4)PitchColorMap.NoteColor(layout[i].Midi, HueOffset).linear : Vector4.zero;
+            }
+
+            Shader.SetGlobalVectorArray(ShaderIds.BarColor, _barColors);
+        }
+    }
+}

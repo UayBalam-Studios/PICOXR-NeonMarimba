@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc6ba130e720d0d4a99b390aedc6b4ff, type: 3}
+  m_Name: AudioConfig
+  m_EditorClassIdentifier: 
+  VelocityDbMin: -24
+  VelocityDbExponent: 0.6
+  VoiceCount: 32
+  MaxVoicesPerNote: 2
+  InstrumentSpatialBlend: 0.6
+  InstrumentMinDistance: 1
+  InstrumentMaxDistance: 30
+  InstrumentSpread: 60
+  StopAllFadeSeconds: 0.1
+  DefaultMasterStep: 8
+  DefaultInstrumentStep: 10
+  DefaultAmbienceStep: 6
+  DefaultClicksStep: 6

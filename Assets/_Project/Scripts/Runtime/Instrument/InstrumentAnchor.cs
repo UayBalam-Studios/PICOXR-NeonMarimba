@@ -5,6 +5,14 @@ using UnityEngine;
 
 namespace UayBalam.NeonMarimba.Instrument
 {
+    /// <summary>A player adjustment of the instrument, for feedback (XR-11).</summary>
+    public enum InstrumentAdjustment
+    {
+        Slide,
+        HeightNudge,
+        Recenter,
+    }
+
     /// <summary>
     /// Places the instrument in Camera Offset space (GM-03). Lives on XR Origin/Camera Offset/InstrumentAnchor; the
     /// Instrument child slides along local x. Raises <see cref="Moved"/> whenever the anchor or the Instrument moves.
@@ -14,9 +22,7 @@ namespace UayBalam.NeonMarimba.Instrument
         [SerializeField] PlacementConfig _config;
         [SerializeField] Transform _camera;
         [SerializeField] Transform _instrument;
-
-        [Tooltip("Phase 1 placeholder frame legs (PH_InstrumentFrame), stretched from y = 0 down to the floor.")]
-        [SerializeField] Transform[] _frameLegs = Array.Empty<Transform>();
+        [SerializeField] InstrumentView _view;
 
         InstrumentPlacement _placement;
         float _playHeight = -1f;
@@ -27,16 +33,19 @@ namespace UayBalam.NeonMarimba.Instrument
         float _stableTime;
         bool _placed;
 
+        /// <summary>Any anchor or Instrument change; resamples the strike detector (GM-05).</summary>
         public event Action Moved;
+
+        /// <summary>Player-driven slides, nudges and re-centers (not system recenters).</summary>
+        public event Action<InstrumentAdjustment> Adjusted;
 
         public float PlayHeight => _playHeight;
         public float SlideOffset => _slideOffset;
         public bool IsPlaced => _placed;
 
-        /// <summary>Instrument TotalWidth; the Phase 1 placeholder until InstrumentLayout exists (Phase 2).</summary>
-        public float TotalWidth => _config.PlaceholderWidth;
+        public float TotalWidth => _view.Layout.TotalWidth;
 
-        public float OctaveWidth => _config.PlaceholderOctaveWidth;
+        public float OctaveWidth => _view.Layout.OctaveWidth;
 
         void Awake()
         {
@@ -63,7 +72,7 @@ namespace UayBalam.NeonMarimba.Instrument
             if (_slideElapsed >= 0f) StepSlide();
         }
 
-        /// <summary>Re-centers the anchor in front of the camera (stick click, system recenter). SlideOffset is kept.</summary>
+        /// <summary>Re-centers the anchor in front of the camera (system recenter). SlideOffset is kept.</summary>
         public void PlaceInFront()
         {
             if (_playHeight < 0f) return; // first placement still pending
@@ -76,12 +85,23 @@ namespace UayBalam.NeonMarimba.Instrument
             Moved?.Invoke();
         }
 
+        /// <summary>Player re-center (left stick click).</summary>
+        public void Recenter()
+        {
+            if (!_placed) return;
+
+            PlaceInFront();
+            Adjusted?.Invoke(InstrumentAdjustment.Recenter);
+        }
+
         /// <summary>Height nudge: ±HeightNudgeStep, clamped.</summary>
         public void NudgeHeight(int sign)
         {
             if (!_placed) return;
 
+            float before = _playHeight;
             SetPlayHeight(_playHeight + Mathf.Sign(sign) * _config.HeightNudgeStep);
+            if (!Mathf.Approximately(before, _playHeight)) Adjusted?.Invoke(InstrumentAdjustment.HeightNudge);
         }
 
         /// <summary>Slide one octave (sign +1: toward higher notes), eased over SlideEaseSeconds.</summary>
@@ -89,10 +109,12 @@ namespace UayBalam.NeonMarimba.Instrument
         {
             if (!_placed) return;
 
-            float target = _placement.SlideStep(_slideElapsed >= 0f ? _slideTo : _slideOffset, sign, TotalWidth, OctaveWidth);
-            _slideFrom = _slideOffset;
-            _slideTo = target;
-            _slideElapsed = 0f;
+            float current = _slideElapsed >= 0f ? _slideTo : _slideOffset;
+            float target = _placement.SlideStep(current, sign, TotalWidth, OctaveWidth);
+            if (Mathf.Approximately(target, current)) return; // at the clamp
+
+            BeginSlide(target);
+            Adjusted?.Invoke(InstrumentAdjustment.Slide);
         }
 
         public void SetPlayHeight(float height)
@@ -101,7 +123,16 @@ namespace UayBalam.NeonMarimba.Instrument
             Vector3 position = transform.localPosition;
             position.y = _playHeight;
             transform.localPosition = position;
-            UpdateFrameLegs();
+            Moved?.Invoke();
+        }
+
+        /// <summary>Called by InstrumentView after a range change: keeps SlideOffset within the new clamp.</summary>
+        public void OnLayoutChanged()
+        {
+            float clamped = _placement.ClampSlide(_slideElapsed >= 0f ? _slideTo : _slideOffset, TotalWidth);
+            _slideElapsed = -1f;
+            _slideOffset = clamped;
+            ApplySlide();
             Moved?.Invoke();
         }
 
@@ -119,11 +150,17 @@ namespace UayBalam.NeonMarimba.Instrument
             if (_playHeight < 0f)
             {
                 _playHeight = _placement.DefaultHeight(_camera.localPosition.y);
-                UpdateFrameLegs();
                 Log.Info($"First-run PlayHeight {_playHeight:F3} m from eye height {_camera.localPosition.y:F3} m.");
             }
 
             PlaceInFront();
+        }
+
+        void BeginSlide(float target)
+        {
+            _slideFrom = _slideOffset;
+            _slideTo = target;
+            _slideElapsed = 0f;
         }
 
         void StepSlide()
@@ -133,31 +170,17 @@ namespace UayBalam.NeonMarimba.Instrument
             float t = Mathf.Clamp01(_slideElapsed / duration);
             float eased = t * t * (3f - 2f * t); // ease-in-out
             _slideOffset = Mathf.Lerp(_slideFrom, _slideTo, eased);
-
-            Vector3 local = _instrument.localPosition;
-            local.x = -_slideOffset;
-            _instrument.localPosition = local;
+            ApplySlide();
 
             if (t >= 1f) _slideElapsed = -1f;
             Moved?.Invoke();
         }
 
-        void UpdateFrameLegs()
+        void ApplySlide()
         {
-            if (_playHeight <= 0f) return;
-
-            foreach (Transform leg in _frameLegs)
-            {
-                if (leg == null) continue;
-
-                Vector3 scale = leg.localScale;
-                scale.y = _playHeight;
-                leg.localScale = scale;
-
-                Vector3 position = leg.localPosition;
-                position.y = -_playHeight * 0.5f;
-                leg.localPosition = position;
-            }
+            Vector3 local = _instrument.localPosition;
+            local.x = -_slideOffset;
+            _instrument.localPosition = local;
         }
     }
 }

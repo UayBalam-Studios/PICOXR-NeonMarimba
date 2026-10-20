@@ -129,6 +129,47 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             }
         }
 
+        /// <summary>Sets a serialized object-reference field; logs an error if the field doesn't exist.</summary>
+        public static void Wire(Object target, string field, Object value)
+        {
+            var serialized = new SerializedObject(target);
+            SerializedProperty property = serialized.FindProperty(field);
+            if (property == null)
+            {
+                Debug.LogError($"[Setup] {target.GetType().Name} has no serialized field '{field}'.");
+                return;
+            }
+
+            property.objectReferenceValue = value;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>Sets a serialized enum field by its value's index.</summary>
+        public static void WireEnum(Object target, string field, int enumIndex)
+        {
+            var serialized = new SerializedObject(target);
+            SerializedProperty property = serialized.FindProperty(field);
+            if (property == null)
+            {
+                Debug.LogError($"[Setup] {target.GetType().Name} has no serialized field '{field}'.");
+                return;
+            }
+
+            property.enumValueIndex = enumIndex;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>Configures a renderer for the unlit NM shaders: no shadows, probes or motion vectors.</summary>
+        public static void ConfigureUnlitRenderer(Renderer renderer, Material material)
+        {
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+            renderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+            renderer.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;
+        }
+
         /// <summary>Saves the mesh as an asset at path, overwriting an existing mesh asset in place.</summary>
         public static Mesh SaveMeshAsset(Mesh mesh, string path)
         {

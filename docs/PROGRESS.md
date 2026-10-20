@@ -10,7 +10,7 @@ PRD: docs/PRD.md (v1.1)
 |---|---|
 | 0 — Project setup | in progress: APK built; emulator Library and stereo/6DoF checks pending (human) |
 | 1 — XR foundation & gray-box stage | done in the emulator; controller checks deferred until the Swan devkit |
-| 2 | not started |
+| 2 — Core mechanic: a playable marimba | done in the emulator; strike, audio and haptics checks deferred until the Swan devkit |
 | 3 | not started |
 | 4 | not started |
 | 5 | not started |
@@ -155,3 +155,79 @@ The human has no Swan devkit or controllers yet (2026-10-20). These checks need 
 - [ ] Temporarily set SeatedModeDefault = true and rebuild: the seated view is at about 1.55 m. Revert afterwards.
 - [ ] The 90 Hz request succeeds and the log shows the rate the Swan applied.
 - Perf gate (90 Hz on Metrics HUD): needs Swan hardware (R17).
+
+## Phase 2 — Core mechanic: a playable marimba
+
+### Confirmed APIs (task 1, read from the installed source)
+- **Starter "XR Origin (XR Rig)" controllers.** Camera Offset holds "Left Controller" and "Right Controller". Each has:
+  - Components: `ControllerInputActionManager`, `XRInteractionGroup`, `HapticImpulsePlayer` and the Input System `TrackedPoseDriver`.
+  - Children: "Poke Interactor", "Near-Far Interactor", "Teleport Interactor", and "Left/Right Controller Visual" (the XR Controller model).
+- **HapticImpulsePlayer** (XRI 3.4.0, `UnityEngine.XR.Interaction.Toolkit.Inputs.Haptics`). Its methods are `SendHapticImpulse(float amplitude, float duration[, float frequency]) : bool` and `amplitudeMultiplier`. It sends through the "XRI Left/Right/Haptic" action.
+- **XRPokeInteractor** (`...Interaction.Toolkit.Interactors`).
+  - Its attach transform is the child "Poke Point", at local z 0.0075, which carries the "Poke Point Affordances" visual.
+  - It pokes from `GetAttachTransform(null)` along the attach transform's forward, with `pokeDepth` 0.1. So MalletRig moves Poke Point to the mallet tip and points it along the shaft (XR-13).
+- **Tracking state** (Input System 1.20.0, `UnityEngine.InputSystem.XR.TrackedPoseDriver`).
+  - `trackingStateInput` is bound to "XRI Left/Right/Tracking State"; it's an `InputTrackingState` int, and Position = 1.
+  - The driver reads that action when it has a resolved control. Otherwise it treats a resolved position binding as tracked, and with no binding at all the controller counts as untracked.
+  - MalletRig mirrors this logic, because the driver's own state is private.
+
+### Interpretations and deviations
+- **Resonators + frame mesh.** Rebuilt on range change and also when PlayHeight changes, because the legs reach the tracking floor and the resonators are clipped above it (GM-02). It's a discrete event (first placement, nudges) and allocation-free (reusable lists). The bars mesh is rebuilt only on range change (TECH-09).
+- **Back rail.** It follows the accidentals' back ends, BackZ − 0.06, which taper with the range. So it's a slanted straight rail through the lowest and highest accidentals, extended to the rail ends.
+- **Mesh channels.** UV0 is a Vector4 (u, v, faceWidth, faceHeight) in meters per face; NM_Bars draws the edge line from it. UV2 is `TEXCOORD1` (Unity's `mesh.uv2`) = (bar index, 0), with −1 for frame parts.
+- **`BarSpec.CenterLocal`** is the center of the bar's top face, which is the strike WorldPos.
+- **New named values in the configs.** These are numbers the PRD leaves implicit:
+  - InstrumentConfig: ResonatorFloorClearance 0.10, ResonatorSides 12, the frame sizes, BarGlowStrikeBase/Scale 0.35/0.65, BarGlowDampedTau 0.08, BarEdgeWidth 0.0025, FrameColor, the mallet colors, MalletFlashTau 0.15, MalletKeyColorWeight 0.3, InitialKeyColor.
+  - StrikeConfig: MinVelocity01 0.02.
+  - AudioConfig: VoiceCount 32.
+- **Phase 3 values used early.**
+  - HueOffset is the constant 0 until ReactiveConfig exists.
+  - InstrumentGlobals sets `_NM_KeyColor` once, to the starting KeyColor HSV(0, 0.85, 1), until ReactiveGlobals drives it.
+- **`StrikeBus.Damped`** carries a `DampEvent` {Midi, BarIndex, Hand}, so the dead-stroke haptic reaches the right hand and the glow damps the right bar.
+- **`InstrumentAnchor.Adjusted`** (Slide, HeightNudge, Recenter) drives the left-hand haptics.
+  - The left stick click calls `Recenter()`, which gives the InstrumentSlide haptic (5.4). A system recenter stays silent.
+  - A slide or nudge blocked at the clamp has no haptic.
+- **Instrument visibility.** It stays hidden until the anchor's first placement, so it never shows at floor level.
+- **Placeholder frame removed.** PlacementConfig's placeholder widths are gone, and slides clamp to InstrumentLayout. SetupPhase1 no longer builds PH_InstrumentFrame; SetupPhase2 removes it and PH_InstrumentFrameMat.
+- **SetupRunner.** Run All generates the marimba samples if any is missing before SetupPhase2. SetupPhase2 itself fails loudly when a clip is missing.
+- **Prediction.** `StrikeConfig.PredictionSeconds` is implemented with a per-mallet lockout of the predicted bar, and stays off (0) until the Phase 8 experiment.
+- **Voice stealing.** A stolen voice stops at once (GM-09 gives no steal fade). Listen for clicks in Phase 8.
+- **Generated WAVs are committed** (183 clips, 27 MB). Unity deletes orphaned `.meta` files, so the clips can't be git-ignored while the bank references them.
+
+### Results
+- Compile: 0 errors. EditMode: **91/91 passed**: the 66 Phase 2 tests the PRD lists, plus the 25 from Phases 0–1. They include `NoAllocations_1000Frames`, which uses Unity's `Is.Not.AllocatingGCMemory()`.
+- Run All (Phases 0–2, with sample generation) runs cleanly. A second run leaves every file unchanged (idempotent).
+- Render check (a temporary batch script, not committed) confirms:
+  - NM_Bars draws the 52 bars with neon edges in their GM-12 pitch colors (C red, G orange, D yellow, E green, C# blue, A# magenta, F# cyan);
+  - struck bars fill with color, and accidentals sit raised in the back row;
+  - the resonators taper, the legs reach the floor, and the mallet head glows.
+
+- Development APK (`NM_DEV_BUILD=1`): built with 0 errors (105 MB, 794 s). The Performance Testing build hook's temporary `Assets/Resources/PerformanceTestRun*.json` and `preloadedAssets` entries are removed again when a build completes; an interrupted build leaves them behind (delete them and revert `ProjectSettings.asset`).
+- PICO Project Validation report: 1 warning, "Texture compression: ETC2 or ASTC". This is the known false alarm from Phase 1: the project-level Android format is ASTC, so the APK uses ASTC, but PICO's rule reads the machine-local build subtarget, which was reset. Don't apply its fix, which picks ETC2.
+- Swan emulator run (Continue Anyway). Log:
+  - no exceptions;
+  - `First-run PlayHeight 0.957 m from eye height 1.650 m`;
+  - `Scenario 'Scenario_SynthHorizon' loaded and active`.
+- Emulator screenshot: the 52-bar marimba renders at hip height with neon pitch-colored edges, raised accidentals, resonators, rails and legs, low notes on the left. A mallet is visible near the camera, so the emulator reports a tracked controller pose.
+- Run Project Validation's Fix only with Bootstrap open: on an Untitled scene it added an XR Origin, a `Camera0` tag and a `Teleport` interaction layer (cleaned up).
+
+### Device acceptance (PICO Swan; PICO Emulator until hardware is available)
+Verified in the emulator:
+- [x] A 52-bar marimba with resonators sits at hip height, low notes on the left and accidentals raised in the back row.
+- [ ] Human, editor steps: listen to PH_Marimba_36_S, 60_M and 96_H in the Inspector; open Bootstrap and check the mallet under each controller.
+
+#### Deferred until Swan devkit
+These need tracked controllers or hardware (no devkit yet, 2026-10-20) and don't block the next phases:
+- [ ] Striking each bar plays its pitch from its side of the instrument (C4 against a tuner: ±5 cents).
+- [ ] Soft taps are quiet and mellow; hard strikes are loud and bright; resting a mallet makes no sound.
+- [ ] Fast single strokes never miss or double-trigger.
+- [ ] A two-mallet roll on one bar sounds continuous; alternating thirds work.
+- [ ] Accidentals can be hit at their front edge without triggering the natural below.
+- [ ] Swinging up from under the instrument makes no sound.
+- [ ] Resting a mallet on a ringing low bar damps it within about 0.2 s.
+- [ ] Each strike buzzes the striking controller in proportion to how hard it was.
+- [ ] Struck bars glow in their pitch color and fade; resonators glow faintly.
+- [ ] Sliding the instrument and nudging its height never trigger notes.
+- [ ] Snap turning mid-roll keeps the notes going without phantom hits.
+- [ ] Sound feels simultaneous with the visual hit (note any lag here).
+- Perf gate (90 Hz during a two-mallet roll; 0 B GC in InstrumentController, VoicePool and InstrumentGlobals; audio DSP ≤ 25%): needs Swan hardware (R17).

@@ -1,0 +1,185 @@
+using UayBalam.NeonMarimba.Config;
+using UayBalam.NeonMarimba.Core;
+using UayBalam.NeonMarimba.Instrument;
+using UayBalam.NeonMarimba.XR;
+using UnityEngine;
+
+namespace UayBalam.NeonMarimba.Audio
+{
+    /// <summary>
+    /// Instrument voices (GM-09, AUD-01, TECH-09): a fixed pool of AudioSources created in Awake under
+    /// Bootstrap/Audio/Voices. Plays strikes in the frame they are detected, damps dead strokes, and fades everything
+    /// out on pause. Volume ramps are per-frame writes; nothing allocates after Awake.
+    /// </summary>
+    public sealed class VoicePool : MonoBehaviour
+    {
+        [SerializeField] AudioConfig _audio;
+        [SerializeField] StrikeConfig _strike;
+        [SerializeField] MarimbaSampleBank _bank;
+        [SerializeField] Transform _voicesRoot;
+
+        VoiceAllocator _allocator;
+        AudioSource[] _sources;
+        Transform[] _sourceTransforms;
+        float[] _fadeFrom;
+        float[] _fadeElapsed;
+        float[] _fadeDuration;
+        StrikeBus _bus;
+        SessionState _session;
+
+        /// <summary>Mallet hardness (Options, Phase 6).</summary>
+        public MalletHardness Hardness { get; set; }
+
+        /// <summary>Volume steps 0–10 (Options, Phase 6).</summary>
+        public int MasterStep { get; set; }
+
+        public int InstrumentStep { get; set; }
+
+        void Awake()
+        {
+            Hardness = _strike.HardnessDefault;
+            MasterStep = _audio.DefaultMasterStep;
+            InstrumentStep = _audio.DefaultInstrumentStep;
+
+            int count = _audio.VoiceCount;
+            _allocator = new VoiceAllocator(count, _audio.MaxVoicesPerNote);
+            _sources = new AudioSource[count];
+            _sourceTransforms = new Transform[count];
+            _fadeFrom = new float[count];
+            _fadeElapsed = new float[count];
+            _fadeDuration = new float[count];
+
+            for (int i = 0; i < count; i++)
+            {
+                var voice = new GameObject($"Voice{i:00}");
+                voice.transform.SetParent(_voicesRoot, false);
+                AudioSource source = voice.AddComponent<AudioSource>();
+                source.playOnAwake = false;
+                source.loop = false;
+                source.spatialBlend = _audio.InstrumentSpatialBlend;
+                source.rolloffMode = AudioRolloffMode.Logarithmic;
+                source.minDistance = _audio.InstrumentMinDistance;
+                source.maxDistance = _audio.InstrumentMaxDistance;
+                source.spread = _audio.InstrumentSpread;
+                source.dopplerLevel = 0f;
+                source.reverbZoneMix = 1f;
+                _sources[i] = source;
+                _sourceTransforms[i] = voice.transform;
+            }
+        }
+
+        void Start()
+        {
+            _bus = GameServices.Registry.Get<StrikeBus>();
+            _session = GameServices.Registry.Get<SessionState>();
+            _bus.Struck += OnStruck;
+            _bus.Damped += OnDamped;
+            _session.Changed += OnSessionChanged;
+        }
+
+        void OnDestroy()
+        {
+            if (_bus != null)
+            {
+                _bus.Struck -= OnStruck;
+                _bus.Damped -= OnDamped;
+            }
+
+            if (_session != null) _session.Changed -= OnSessionChanged;
+        }
+
+        void Update()
+        {
+            float dt = Time.unscaledDeltaTime;
+            for (int i = 0; i < _sources.Length; i++)
+            {
+                VoiceState state = _allocator[i].State;
+                if (state == VoiceState.Free) continue;
+
+                if (state == VoiceState.Playing)
+                {
+                    if (!_sources[i].isPlaying) _allocator.Release(i); // the clip ended
+                    continue;
+                }
+
+                // Fading
+                _fadeElapsed[i] += dt;
+                float t = _fadeDuration[i] > 0f ? _fadeElapsed[i] / _fadeDuration[i] : 1f;
+                if (t >= 1f)
+                {
+                    StopVoice(i);
+                    continue;
+                }
+
+                _sources[i].volume = _fadeFrom[i] * (1f - t);
+            }
+        }
+
+        /// <summary>Plays a note at <paramref name="worldPos"/> now.</summary>
+        public void Play(int midi, float velocity01, Vector3 worldPos)
+        {
+            SampleLayer layer = VoiceAllocator.SelectLayer(velocity01, Hardness, _strike);
+            AudioClip clip = _bank.Get(midi, layer);
+            if (clip == null) return;
+
+            float volume = AudioGain.InstrumentVolume(velocity01, MasterStep, InstrumentStep, _audio);
+            int voice = _allocator.Allocate(midi, volume, Time.unscaledTime);
+            _fadeDuration[voice] = 0f;
+
+            AudioSource source = _sources[voice];
+            source.Stop();
+            source.clip = clip;
+            source.volume = volume;
+            _sourceTransforms[voice].position = worldPos;
+            source.Play();
+        }
+
+        /// <summary>Ramps this note's voices to silence over DampFadeSeconds, then stops them (GM-08).</summary>
+        public void Damp(int midi)
+        {
+            if (_allocator.BeginFade(midi) > 0) StartPendingFades(_strike.DampFadeSeconds);
+        }
+
+        /// <summary>Ramps every voice to silence over <paramref name="fadeSeconds"/>, then stops it.</summary>
+        public void StopAll(float fadeSeconds)
+        {
+            _allocator.BeginFadeAll();
+            StartPendingFades(fadeSeconds);
+        }
+
+        /// <summary>Starts a ramp on every voice the allocator marked as fading that has no ramp yet.</summary>
+        void StartPendingFades(float seconds)
+        {
+            for (int i = 0; i < _sources.Length; i++)
+            {
+                if (_allocator[i].State != VoiceState.Fading || _fadeDuration[i] > 0f) continue;
+
+                if (seconds <= 0f)
+                {
+                    StopVoice(i);
+                    continue;
+                }
+
+                _fadeFrom[i] = _sources[i].volume;
+                _fadeElapsed[i] = 0f;
+                _fadeDuration[i] = seconds;
+            }
+        }
+
+        void StopVoice(int voice)
+        {
+            _sources[voice].Stop();
+            _fadeDuration[voice] = 0f;
+            _allocator.Release(voice);
+        }
+
+        void OnStruck(StrikeEvent strike) => Play(strike.Midi, strike.Velocity01, strike.WorldPos);
+
+        void OnDamped(DampEvent damp) => Damp(damp.Midi);
+
+        void OnSessionChanged(PauseReason previous, PauseReason next)
+        {
+            if (previous == PauseReason.None && next != PauseReason.None) StopAll(_audio.StopAllFadeSeconds); // XR-09
+        }
+    }
+}
