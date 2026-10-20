@@ -28,6 +28,10 @@ namespace UayBalam.NeonMarimba.Editor.Setup
     {
         public const string ScenarioScenePath = "Assets/_Project/Scenes/Scenario_SynthHorizon.unity";
         const string ConfigFolder = "Assets/_Project/Config";
+        const string ComfortConfigPath = ConfigFolder + "/ComfortConfig.asset";
+        const string PerformanceConfigPath = ConfigFolder + "/PerformanceConfig.asset";
+        const string PlacementConfigPath = ConfigFolder + "/PlacementConfig.asset";
+        const string DebugConfigPath = ConfigFolder + "/DebugConfig.asset";
         const string InputActionsPath = "Assets/_Project/Input/NeonInput.inputactions";
         const string PlaceholderFolder = "Assets/_Project/Art/Placeholder";
         const string StarterRigFilter = "\"XR Origin (XR Rig)\" t:Prefab";
@@ -42,16 +46,16 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             SetupUtils.EnsureLayer("Instrument");
             SetupUtils.EnsureLayer("PokeUI");
 
-            var comfort = SetupUtils.EnsureAsset<ComfortConfig>($"{ConfigFolder}/ComfortConfig.asset");
-            var performance = SetupUtils.EnsureAsset<PerformanceConfig>($"{ConfigFolder}/PerformanceConfig.asset");
-            var placement = SetupUtils.EnsureAsset<PlacementConfig>($"{ConfigFolder}/PlacementConfig.asset");
-            var debug = SetupUtils.EnsureAsset<DebugConfig>($"{ConfigFolder}/DebugConfig.asset");
+            SetupUtils.EnsureAsset<ComfortConfig>(ComfortConfigPath);
+            SetupUtils.EnsureAsset<PerformanceConfig>(PerformanceConfigPath);
+            SetupUtils.EnsureAsset<PlacementConfig>(PlacementConfigPath);
+            SetupUtils.EnsureAsset<DebugConfig>(DebugConfigPath);
 
             EnsureInputActions();
             AssetDatabase.SaveAssets();
 
             BuildScenarioScene();
-            BuildBootstrapScene(comfort, performance, placement, debug);
+            BuildBootstrapScene();
 
             SetupUtils.SetBuildScenes(SetupPhase0.BootstrapScenePath, ScenarioScenePath);
             AssetDatabase.SaveAssets();
@@ -196,9 +200,16 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
         // ---------------------------------------------------------------- bootstrap
 
-        static void BuildBootstrapScene(ComfortConfig comfort, PerformanceConfig performance, PlacementConfig placement, DebugConfig debug)
+        static void BuildBootstrapScene()
         {
             Scene scene = SetupUtils.OpenOrCreateScene(SetupPhase0.BootstrapScenePath);
+
+            // Load the configs only now: opening a scene in Single mode unloads unreferenced assets, so objects loaded
+            // earlier would be wired as null.
+            var comfort = AssetDatabase.LoadAssetAtPath<ComfortConfig>(ComfortConfigPath);
+            var performance = AssetDatabase.LoadAssetAtPath<PerformanceConfig>(PerformanceConfigPath);
+            var placement = AssetDatabase.LoadAssetAtPath<PlacementConfig>(PlacementConfigPath);
+            var debug = AssetDatabase.LoadAssetAtPath<DebugConfig>(DebugConfigPath);
 
             XROrigin origin = EnsureStarterRig(scene);
             if (origin == null) return;

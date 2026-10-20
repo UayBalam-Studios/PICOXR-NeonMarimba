@@ -550,7 +550,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 89ff4ffee1f8a904abb2fb379133e16a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _config: {fileID: 0}
+  _config: {fileID: 11400000, guid: 5f8f32304cf163f4babbb254fa752475, type: 2}
   _leftStick: {fileID: -7917848795943438422, guid: 9289220f7254e314d875ac9cdbfb4f28, type: 3}
   _recenterInstrument: {fileID: -4087310089661374834, guid: 9289220f7254e314d875ac9cdbfb4f28, type: 3}
 --- !u!114 &160030593
@@ -578,7 +578,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c09309a6d3b6076428ae97945552d9e8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _comfort: {fileID: 0}
+  _comfort: {fileID: 11400000, guid: 5c09c7caa3b9caf40b8d0bc901e37e13, type: 2}
   _placement: {fileID: 11400000, guid: 5f8f32304cf163f4babbb254fa752475, type: 2}
   _cameraOffset: {fileID: 88768279}
   _camera: {fileID: 88768278}
@@ -635,10 +635,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ce6f47dc8a7ba8144a75627fc6c9445f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _comfort: {fileID: 0}
-  _performance: {fileID: 0}
-  _placement: {fileID: 0}
-  _debug: {fileID: 0}
+  _comfort: {fileID: 11400000, guid: 5c09c7caa3b9caf40b8d0bc901e37e13, type: 2}
+  _performance: {fileID: 11400000, guid: fca1b66baec4ad94d845c2258007d8af, type: 2}
+  _placement: {fileID: 11400000, guid: 5f8f32304cf163f4babbb254fa752475, type: 2}
+  _debug: {fileID: 11400000, guid: e7396cde71e604941908f062a034cdd7, type: 2}
   _firstScenarioScene: Scenario_SynthHorizon
 --- !u!4 &160030598
 Transform:
@@ -1337,7 +1337,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b46bab4facd006146b0b041056ba5999, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _config: {fileID: 0}
+  _config: {fileID: 11400000, guid: 5f8f32304cf163f4babbb254fa752475, type: 2}
   _camera: {fileID: 88768278}
   _instrument: {fileID: 1779745119}
   _frameLegs:
