@@ -9,7 +9,7 @@ PRD: docs/PRD.md (v1.1)
 | Phase | Status |
 |---|---|
 | 0 — Project setup | in progress: APK built; emulator Library and stereo/6DoF checks pending (human) |
-| 1 — XR foundation & gray-box stage | in progress |
+| 1 — XR foundation & gray-box stage | done in the emulator; controller checks deferred until the Swan devkit |
 | 2 | not started |
 | 3 | not started |
 | 4 | not started |
@@ -64,7 +64,8 @@ PRD: docs/PRD.md (v1.1)
 ### Known issues
 - ~~The template's `PICO_SPATIALIZER` scripting define is still set.~~ Resolved in Phase 1. The PICO SDK adds or removes it automatically (`Editor/PXR_Utils.cs`, `[InitializeOnLoadMethod]`, based on the spatializer asmdef existing), and it only gates editor Building Blocks. The spatializer plugin stays None (AUD-06/07).
 - Batch-mode logs show harmless "fallback shader … FallbackError not found" lines while URP shaders import, `[Script Updater]` pre-pass compile errors that don't affect the real compile, and "Could not resolve host" for Unity cloud endpoints.
-- On PICO OS (Swan), a controller-only app waits for connected controllers before launching. In the emulator, connect the virtual controllers first, or the launch stays held.
+- On PICO OS (Swan), a controller-only app waits for connected controllers before launching. In the emulator, connect the virtual controllers first, or choose **Continue Anyway** on the "Controllers Required" prompt.
+- Start the emulator without `--watch` (`pico-cli emulator start --avd PICO_6.1`). Watch mode restart-looped the emulator and killed the app.
 - On this machine, Unity's Package Manager server sometimes starts too slowly for batch mode ("Could not connect to IPC stream"; Unity exits with code 1). Rerunning the same command works.
 
 ## Phase 1 — XR foundation & gray-box stage
@@ -113,16 +114,38 @@ PRD: docs/PRD.md (v1.1)
 - **Where setup ran.** `SetupPhase1` ran in the open Editor through the MCP bridge, at the human's request. Two runs leave every scene and setting byte-identical.
 
 ### Results
-- Compile: 0 errors. EditMode: **23/23 passed**: the 19 Phase 1 tests the PRD lists (ServiceRegistry 3, SessionState 4, InstrumentPlacement 6, StickFlick 3, SeatedHeightMath 3), plus RefreshRateChooser 3 and the Phase 0 smoke test.
+- Compile: 0 errors. EditMode: **25/25 passed**:
+  - the 19 Phase 1 tests the PRD lists (ServiceRegistry 3, SessionState 4, InstrumentPlacement 6, StickFlick 3, SeatedHeightMath 3);
+  - RefreshRateChooser 3;
+  - SceneWiringTests 2 (Bootstrap and Scenario_SynthHorizon have no unwired object references on project components);
+  - the Phase 0 smoke test.
 - Development APK (`NM_DEV_BUILD=1`): `Builds/NeonMarimba.apk` built with 0 errors (923 s).
-- Swan emulator: installs. The launch is held by PICO OS's "Controllers Required" prompt until the virtual controllers are connected (Phase 0 known issue).
+- **Fixed: null config wiring.** The first emulator run threw at startup: GameBootstrap's `Register(null)`, then NullReferenceExceptions in ComfortApplier, PlayInputRouter and InstrumentAnchor, with a black view. SetupPhase1 loaded the config assets before opening the Bootstrap scene, and the Single-mode scene open unloaded them, so null was wired. The configs now load after the scene opens. SceneWiringTests failed before the fix and passes after it.
+- **Swan emulator run** (no controllers; "Controllers Required" → Continue Anyway). Log (`adb logcat -s Unity`):
+  - no exceptions;
+  - `Audio: DSP buffer 256 x 4, output 48000 Hz`;
+  - HMD `userPresence` = True;
+  - system recenter received;
+  - `Seated False: Camera Offset Y 0.000 m (camera floor height 1.644 m)`;
+  - `First-run PlayHeight 0.953 m from eye height 1.644 m` (0.58 × 1.644, within the clamp);
+  - `Scenario 'Scenario_SynthHorizon' loaded and active`;
+  - `No supported refresh rate >= 72 Hz (supported: )`: the emulator reports no display rates, so the system default stays (XR-12 fallback path).
+- Emulator screenshot: the deck, the ground, the horizon and the G / D / A markers with readable labels at 20 m all render. The frame is out of this view: at hip height, 30 cm ahead, it sits about 66° below eye level.
 - PICO Project Validation (human step "Run PICO Project Validation"), first report: 2 recommendations.
   - Pixel Light Count was set to 1 on the Mobile level; the Phase 0 fix had gone to the PC level, which no longer exists.
   - Texture compression: PICO checks the machine-local `androidBuildSubtarget`, which had drifted from ASTC, and its fix picks ETC2. SetupPhase0 now also sets the project-level `PlayerSettings.Android.textureCompressionFormats = ASTC` (5.2), and the fixer skips that rule.
   - After Run All, Fix All and Report: **0 issues**, and the scenes are unchanged.
 
-### Device acceptance (PICO Swan; PICO Emulator until hardware is available), pending
-- [ ] Launch puts you on the deck facing the C marker, with the frame about 30 cm ahead at roughly hip height.
+### Device acceptance (PICO Swan; PICO Emulator until hardware is available)
+Verified in the emulator, without controllers:
+- [x] The app launches into VR (Continue Anyway), loads the scenario, and logs no exceptions.
+- [x] The deck, the horizon and the note markers render; the labels read correctly.
+- [x] The log shows the refresh-rate request (the emulator reports no rates) and the audio DSP buffer size (dev build).
+- [x] First placement measures the eye height and sets PlayHeight (0.953 m at 1.644 m).
+- [ ] Human, in the emulator: look down to see the frame about 30 cm ahead at roughly hip height. After a recenter you should face the C marker.
+
+#### Deferred until Swan devkit
+The human has no Swan devkit or controllers yet (2026-10-20). These checks need controllers or real hardware, and they don't block the next phases:
 - [ ] Each right-stick flick turns exactly 45°; the markers move and the frame stays in front.
 - [ ] No teleport arc appears, and the left stick doesn't move you.
 - [ ] Left flick up/down moves the frame 1 cm per flick; left/right slides it smoothly by about 39 cm, stopping at the clamp.
@@ -130,5 +153,5 @@ PRD: docs/PRD.md (v1.1)
 - [ ] Hold the PICO button to recenter while facing sideways → the frame reappears in front.
 - [ ] Removing the headset for 3 s and putting it back → PAUSED shows and stays until Menu is pressed. The system menu also pauses.
 - [ ] Temporarily set SeatedModeDefault = true and rebuild: the seated view is at about 1.55 m. Revert afterwards.
-- [ ] The log shows the refresh rate and the audio DSP buffer size (dev build).
+- [ ] The 90 Hz request succeeds and the log shows the rate the Swan applied.
 - Perf gate (90 Hz on Metrics HUD): needs Swan hardware (R17).
