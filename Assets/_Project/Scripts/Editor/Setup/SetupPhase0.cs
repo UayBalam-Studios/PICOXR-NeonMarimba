@@ -57,7 +57,12 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
             PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.Vulkan });
-            EditorUserBuildSettings.androidBuildSubtarget = MobileTextureSubtarget.ASTC;
+            EditorUserBuildSettings.androidBuildSubtarget = MobileTextureSubtarget.ASTC; // local (Library), checked by PICO
+            if (PlayerSettings.Android.textureCompressionFormats.Length != 1 ||
+                PlayerSettings.Android.textureCompressionFormats[0] != TextureCompressionFormat.ASTC)
+            {
+                PlayerSettings.Android.textureCompressionFormats = new[] { TextureCompressionFormat.ASTC }; // project-level
+            }
 
             Debug.Log($"[Setup] PlayerSettings applied. Android min API level: {PlayerSettings.Android.minSdkVersion}.");
         }

@@ -19,7 +19,13 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         const int MaxPasses = 5;
 
         // PICO's keystore/key rules "fix" by opening a documentation URL; signing needs a human-made keystore.
-        static readonly string[] k_SkippedRules = { "Project Keystore needs to be set up.", "Project Key needs to be set up." };
+        // The texture compression rule accepts ASTC or ETC2 but its fix picks ETC2; SetupPhase0 sets ASTC (PRD 5.2).
+        static readonly string[] k_SkippedRules =
+        {
+            "Project Keystore needs to be set up.",
+            "Project Key needs to be set up.",
+            "Using recommended 'Texture compression': ETC2 or ASTC.",
+        };
 
         [MenuItem("Tools/NeonMarimba/Setup/Project Validation - Report")]
         public static void Report()
