@@ -1,5 +1,6 @@
 using ByteDance.PICO.XR;
 using UayBalam.NeonMarimba.Config;
+using UayBalam.NeonMarimba.Instrument;
 using UayBalam.NeonMarimba.XR;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -7,7 +8,7 @@ using UnityEngine.SceneManagement;
 namespace UayBalam.NeonMarimba.Core
 {
     /// <summary>
-    /// Boot (TECH-03, TECH-04, TECH-05): builds the service registry, registers the configs and SessionState,
+    /// Boot (TECH-03, TECH-04, TECH-05): builds the service registry, registers the configs, SessionState and StrikeBus,
     /// requests the display refresh rate (XR-12), logs the audio configuration (AUD-06), and loads the first
     /// scenario scene additively and makes it active.
     /// </summary>
@@ -18,6 +19,10 @@ namespace UayBalam.NeonMarimba.Core
         [SerializeField] PerformanceConfig _performance;
         [SerializeField] PlacementConfig _placement;
         [SerializeField] DebugConfig _debug;
+        [SerializeField] InstrumentConfig _instrument;
+        [SerializeField] StrikeConfig _strike;
+        [SerializeField] AudioConfig _audio;
+        [SerializeField] FeedbackConfig _feedback;
         [SerializeField] string _firstScenarioScene = "Scenario_SynthHorizon";
 
         float _pendingRefreshRate = -1f;
@@ -29,7 +34,12 @@ namespace UayBalam.NeonMarimba.Core
             registry.Register(_performance);
             registry.Register(_placement);
             registry.Register(_debug);
+            registry.Register(_instrument);
+            registry.Register(_strike);
+            registry.Register(_audio);
+            registry.Register(_feedback);
             registry.Register(new SessionState());
+            registry.Register(new StrikeBus());
         }
 
         void Start()

@@ -35,12 +35,5 @@ namespace UayBalam.NeonMarimba.Config
 
         [Header("Calibration (UI-03)")]
         public float CalibrateHoldSeconds = 1.0f;
-
-        [Header("Phase 1 placeholders (replaced by InstrumentLayout in Phase 2)")]
-        [Tooltip("Placeholder instrument TotalWidth (m).")]
-        public float PlaceholderWidth = 1.73f;
-
-        [Tooltip("Placeholder OctaveWidth = 7 x InstrumentConfig.NaturalPitch (0.056) (m).")]
-        public float PlaceholderOctaveWidth = 0.392f;
     }
 }
