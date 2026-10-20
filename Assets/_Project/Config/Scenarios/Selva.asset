@@ -26,7 +26,7 @@ MonoBehaviour:
   KeyInfluence: 0.35
   StarDensity: 0.5
   ReverbPreset: 16
-  AmbienceClip: {fileID: 0}
+  AmbienceClip: {fileID: 8300000, guid: 2ab6f41340dfad84babc6dd79b1b9b86, type: 3}
   AmbienceDb: -20
   TileSwatch:
   - {r: 0.043137256, g: 0.23921569, b: 0.18039216, a: 1}
