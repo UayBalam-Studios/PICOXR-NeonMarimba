@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3903a3c171c844042928e55e06545006, type: 3}
+  m_Name: Selva
+  m_EditorClassIdentifier: 
+  Id: 3
+  DisplayName: "Selva Ne\xF3n"
+  SceneName: Scenario_Selva
+  MinorSkyTop: {r: 0.007843138, g: 0.03137255, b: 0.07058824, a: 1}
+  MinorSkyHorizon: {r: 0.043137256, g: 0.23921569, b: 0.18039216, a: 1}
+  MinorGround: {r: 0.03137255, g: 0.10980392, b: 0.08235294, a: 1}
+  MinorLine: {r: 0.1764706, g: 0.7764706, b: 0.3254902, a: 1}
+  MajorSkyTop: {r: 0.039215688, g: 0.05882353, b: 0.17254902, a: 1}
+  MajorSkyHorizon: {r: 0.3529412, g: 0.09411765, b: 0.6039216, a: 1}
+  MajorGround: {r: 0.105882354, g: 0.2627451, b: 0.19607843, a: 1}
+  MajorLine: {r: 1, g: 0.61960787, b: 0, a: 1}
+  KeyInfluence: 0.35
+  StarDensity: 0.5
+  ReverbPreset: 16
+  AmbienceClip: {fileID: 0}
+  AmbienceDb: -20
+  TileSwatch:
+  - {r: 0.043137256, g: 0.23921569, b: 0.18039216, a: 1}
+  - {r: 1, g: 0.61960787, b: 0, a: 1}
+  Seed: 3007

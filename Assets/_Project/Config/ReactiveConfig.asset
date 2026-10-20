@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8bca8ad6fff340a40939137b723c69f1, type: 3}
+  m_Name: ReactiveConfig
+  m_EditorClassIdentifier: 
+  HueOffset: 0
+  LowMaxMidi: 59
+  MidMaxMidi: 71
+  LaneGain: 1
+  RegisterGain: 1
+  GlobalGain: 0.5
+  LaneMax: 1.5
+  DecayPitch: 0.6
+  DecayLow: 1.2
+  DecayMid: 0.8
+  DecayHigh: 0.4
+  DecayGlobal: 1
+  VisibleAttackTau: 0.03
+  ChordConfidenceThreshold: 0.7
+  KeyHueTau: 0.8
+  KeySaturation: 0.85
+  StartHue: 0
+  MoodTau: 2.5
+  MoodStart: 0.5
+  MoodIdleTau: 6
+  HarmonyTau: 1.5
+  HarmonyEvalInterval: 0.1
+  HarmonyMinEnergy: 0.5
+  SafeMaxRisePerSecond: 1
+  RippleSpeed: 3
+  RippleWidth: 0.25
+  DensityWindow: 2
+  FullIntensityRate: 8
+  IntensityTau: 1
+  SurgeDecayPerSecond: 1.2
+  SurgeThreshold: 24
+  SurgeAttack: 1.5
+  SurgeHold: 5
+  SurgeRelease: 1.5
+  SurgeCooldown: 30
+  IdleDelay: 8
+  IdleRise: 3
+  IdleFall: 0.3
+  HighOneShotMinMidi: 72
+  ReactivityDefault: 1
+  Levels:
+  - Level: 0
+    SafeSmoothing: 0.35
+    SafeMaxBoost: 0.2
+    LaneGainScale: 0.6
+    RippleMaxAlpha: 0.35
+    RippleLifetime: 2.5
+  - Level: 1
+    SafeSmoothing: 0.18
+    SafeMaxBoost: 0.35
+    LaneGainScale: 1
+    RippleMaxAlpha: 0.6
+    RippleLifetime: 4
+  - Level: 2
+    SafeSmoothing: 0.12
+    SafeMaxBoost: 0.5
+    LaneGainScale: 1.3
+    RippleMaxAlpha: 0.8
+    RippleLifetime: 5

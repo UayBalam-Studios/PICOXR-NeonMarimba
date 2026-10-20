@@ -50,4 +50,3 @@ MonoBehaviour:
   MalletHeadBaseColor: {r: 0.1882353, g: 0.1882353, b: 0.21960784, a: 1}
   MalletKeyColorWeight: 0.3
   MalletFlashTau: 0.15
-  InitialKeyColor: {r: 1, g: 0.15, b: 0.15, a: 1}

@@ -13,3 +13,8 @@ MonoBehaviour:
   m_Name: DebugConfig
   m_EditorClassIdentifier: 
   DevForceSurgeHoldSeconds: 1
+  DebugPanelDistance: 1.6
+  DebugPanelAzimuth: -40
+  DebugPanelHeight: 1.4
+  DebugPanelRefreshHz: 10
+  DebugPanelFpsTau: 0.5

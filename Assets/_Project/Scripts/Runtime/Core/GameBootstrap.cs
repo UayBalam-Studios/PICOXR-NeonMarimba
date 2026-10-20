@@ -23,6 +23,8 @@ namespace UayBalam.NeonMarimba.Core
         [SerializeField] StrikeConfig _strike;
         [SerializeField] AudioConfig _audio;
         [SerializeField] FeedbackConfig _feedback;
+        [SerializeField] ReactiveConfig _reactive;
+        [SerializeField] LooperConfig _looper;
         [SerializeField] string _firstScenarioScene = "Scenario_SynthHorizon";
 
         float _pendingRefreshRate = -1f;
@@ -38,6 +40,8 @@ namespace UayBalam.NeonMarimba.Core
             registry.Register(_strike);
             registry.Register(_audio);
             registry.Register(_feedback);
+            registry.Register(_reactive);
+            registry.Register(_looper);
             registry.Register(new SessionState());
             registry.Register(new StrikeBus());
         }

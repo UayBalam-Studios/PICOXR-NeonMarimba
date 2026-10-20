@@ -72,8 +72,5 @@ namespace UayBalam.NeonMarimba.Config
         [Tooltip("Head emission = KeyColor x this + last note color x flash.")]
         public float MalletKeyColorWeight = 0.3f;
         public float MalletFlashTau = 0.15f;
-
-        [Tooltip("_NM_KeyColor until ReactiveGlobals drives it (Phase 3): the starting KeyColor, HSV(0, 0.85, 1).")]
-        public Color InitialKeyColor = new Color(1f, 0.15f, 0.15f, 1f);
     }
 }

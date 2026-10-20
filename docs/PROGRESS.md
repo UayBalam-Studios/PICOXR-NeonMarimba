@@ -11,7 +11,7 @@ PRD: docs/PRD.md (v1.1)
 | 0 — Project setup | in progress: APK built; emulator Library and stereo/6DoF checks pending (human) |
 | 1 — XR foundation & gray-box stage | done in the emulator; controller checks deferred until the Swan devkit |
 | 2 — Core mechanic: a playable marimba | done in the emulator; strike, audio and haptics checks deferred until the Swan devkit |
-| 3 | not started |
+| 3 — Reactive engine & Synth Horizon | done in the emulator; play-driven checks deferred until the Swan devkit |
 | 4 | not started |
 | 5 | not started |
 | 6 | not started |
@@ -231,3 +231,72 @@ These need tracked controllers or hardware (no devkit yet, 2026-10-20) and don't
 - [ ] Snap turning mid-roll keeps the notes going without phantom hits.
 - [ ] Sound feels simultaneous with the visual hit (note any lag here).
 - Perf gate (90 Hz during a two-mallet roll; 0 B GC in InstrumentController, VoicePool and InstrumentGlobals; audio DSP ≤ 25%): needs Swan hardware (R17).
+
+## Phase 3 — Reactive engine & Synth Horizon
+
+### Interpretations and deviations
+- **LooperConfig now.** LooperConfig exists from this phase, with only `LoopReactiveScale` and `LoopVisualScale` (GM-11, GM-13 and GM-16 already use them). Phase 7 adds the rest.
+- **Newly named values.**
+  - ReactiveConfig: `StartHue` 0, `MoodStart` 0.5, `IntensityTau` 1.0 (GM-17's "smoothed τ 1.0") and `HighOneShotMinMidi` 72 (the "midi ≥ 72" in GM-20 – GM-24).
+  - DebugConfig: the debug panel's distance 1.6 m, azimuth −40°, height 1.4 m, 10 Hz refresh and FPS smoothing.
+- **NM_NeonUnlit.**
+  - A fourth emission source, `Line` (the palette line color), for the horizon band's "line color × (0.4 + safe × boost × 2)".
+  - Extra properties: `_Lane`, `_IdleBreathPeriod`, `_WireWidth`, `_FillStrength` and `_RimPower`.
+- **ScenarioRoot.** The registry holds one instance per type, so ScenarioRoot registers itself with its definition and reactor list, and reactors are reached through it. It registers in Awake, unregisters in OnDestroy, and applies its palette on enable. In Phase 3 Bootstrap also applies Synth Horizon at boot (`ReactiveGlobals._startScenario`).
+- **Generated root.** It's rebuilt from the layout by updating objects in place by name and deleting anything else, instead of destroying and recreating them. A rerun then leaves the scene file byte-identical (TECH-06).
+- **Mountains.**
+  - All 12 cones are one combined mesh (lane in UV2), so they're one draw call. Each gets a seeded yaw.
+  - In "22 + 8 × (i mod 3)", i is the ring (fifths) index.
+  - They're lane elements per GM-20, although the tallest subtend about 15° vertically. Their fill follows visible lane energy, which saturates under a roll, so it doesn't strobe; this is flagged for the device check.
+- **Horizon band.** Its center is at y = 0.5 (0.2 – 0.8 m).
+- **Lasers.**
+  - 8 quads, 1.2 × 300 m, pivoting at their base 10 m behind the sun, rolled −35° … +35°, each with its own sweep phase.
+  - Peak sweep speed is 3.1°/s. XR-06's 2°/s limit is for rings around the player.
+- **Shooting stars.**
+  - Their direction starts from the instrument anchor's yaw, the way the player faced at placement.
+  - "Down-sideways" is 0.8 toward the struck side plus 0.6 down.
+  - Trails last 0.25 s and taper from 0.6 m to 0.
+- **Debug panel.** It sits under Camera Offset, so it turns with snap turn, at 1.4 m high.
+- **KeyColor ownership.** `_NM_KeyColor` is written only by ReactiveGlobals, and `InstrumentConfig.InitialKeyColor` is gone. InstrumentGlobals reads `HueOffset` and `LoopVisualScale` from the registry.
+- **Surge haptic.** HapticsService plays `FeedbackConfig.SurgeStart` on both hands when a Surge starts (XR-11).
+- **Time.** Reactive time (frozen on pause) drives ripples, sweeps and the sun's breath. Ambient time drives the shaders' idle breathing.
+- **Clearance.** Floors (deck, ground) are exempt from the 2.5 m rule; the GM-20 ground plane spans the origin by design.
+- **Stars.** About 12% of the 2° cells × StarDensity hold a star, 0.05 cell in radius. They're antialiased with the grid's derivative to avoid seams at cell edges.
+- **Palette color space.** PaletteBlender blends in gamma (authoring) space, and the globals are pushed as linear.
+
+### Results
+- Compile: 0 errors. EditMode: **132/132 passed**: 41 new ones plus the 91 from Phases 0–2.
+  - New: ReactiveState 6, HarmonyAnalyzer 5, KeyColor 3, Mood 2, FlashLimiter 4, RippleBuffer 3, DensityMeter 2, SurgeMeter 6, IdleTracker 2, PaletteBlender 2, SynthHorizonLayout 2, MeshGen 4.
+  - The GM-15 flash proofs pass at every reactivity level with the starting SafeSmoothing values, so none had to be raised.
+- Run All (Phases 0–3) runs cleanly, and a second run leaves every file unchanged.
+- Render check (a temporary batch script, not committed), from the play position, confirms:
+  - the mountain ring in circle-of-fifths order (C ahead, G 30° right, F 30° left) with lane-colored wire edges and energy fills;
+  - the grid ground with ripple rings;
+  - the sun's Mood gradient and cut bands;
+  - stars, and the Surge lasers fanned behind the sun.
+- Development APK (`NM_DEV_BUILD=1`): built with 0 errors (105 MB, 1508 s). No build leftovers.
+- PICO Project Validation report: only the known "Texture compression: ETC2 or ASTC" false alarm (see Phase 2).
+- Swan emulator run (Continue Anyway). Log:
+  - no exceptions;
+  - `First-run PlayHeight 1.067 m from eye height 1.840 m`;
+  - `Scenario 'Scenario_SynthHorizon' loaded and active`.
+- Emulator screenshot: Synth Horizon renders around the marimba. You can see the wire mountains in their lane colors, the sun with its cut bands, the grid ground with Idle-dimmed lines and the dev debug panel ("Chord C · Mood 0.50 · Idle 1.00 · Surge ready").
+- **Emulator frame rate is not representative.** The PICO metrics show 2–3 FPS. The app's own frame takes about 19–33 ms CPU and 18 ms GPU, and the runtime reports `Stuck` frames. The PICO system's own home environment (`com.pico.spatial.runtime`) logs the same 2–3 FPS in this emulator (`-gpu angle_indirect`), so the bottleneck is the emulator. Performance is judged on Swan hardware (R17).
+
+### Device acceptance (PICO Swan; PICO Emulator until hardware is available)
+Verified in the emulator, without controllers:
+- [x] The new shaders (NM_NeonUnlit wire/fill, NM_RippleSurface grid, NM_NeonSky, NM_Sun) render, with no pink or black materials, in the captured eye.
+- [x] With no playing, Idle rises to 1 and the debug panel updates (dev build).
+- [ ] Human, in the emulator: check both eyes (the capture shows one eye), and look around: the mountain ring with C straight ahead and G 30° to the right, the sun on the horizon, the grid.
+
+#### Deferred until Swan devkit
+These need strikes from tracked controllers or real hardware, and they don't block the next phases:
+- [ ] Each note flares its mountain; a C major scale lights a contiguous arc of mountains from F around to B.
+- [ ] Ripples run across the grid from under the struck bar: low notes from the left, high from the right.
+- [ ] A held C major chord warms the sky; A minor cools it within a few seconds; the debug panel names the chords.
+- [ ] Low notes pulse the sun; high notes (C5 and up) shoot stars in the direction of the bar.
+- [ ] A fast roll on one note doesn't strobe the sky or ground.
+- [ ] 10–20 s of dense playing triggers the laser Surge, and holding both grips (dev) forces it, with both controllers buzzing; the camera never moves.
+- [ ] After 8 s of silence the world dims into slow breathing; the first note brings it back.
+- [ ] Nothing in the scene scrolls or spins around you.
+- Perf gate (90 Hz during a Surge with dense playing; ≤ 120 draw calls; 0 B GC in ReactiveGlobals and the spawners): needs Swan hardware (R17).
