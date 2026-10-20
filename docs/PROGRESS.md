@@ -8,8 +8,8 @@ PRD: docs/PRD.md (v1.1)
 
 | Phase | Status |
 |---|---|
-| 0 — Project setup | in progress: APK built; device acceptance pending |
-| 1 | not started |
+| 0 — Project setup | in progress: APK built; emulator Library and stereo/6DoF checks pending (human) |
+| 1 — XR foundation & gray-box stage | done in the emulator; controller checks deferred until the Swan devkit |
 | 2 | not started |
 | 3 | not started |
 | 4 | not started |
@@ -62,7 +62,96 @@ PRD: docs/PRD.md (v1.1)
 - Perf gate: none in Phase 0. Later perf gates need Swan hardware (PRD v1.1, R17).
 
 ### Known issues
-- The template's `PICO_SPATIALIZER` scripting define is still set. AUD-06/07 keep the spatializer plugin at None; the define is left alone until the PICO SDK source confirms what it toggles.
+- ~~The template's `PICO_SPATIALIZER` scripting define is still set.~~ Resolved in Phase 1. The PICO SDK adds or removes it automatically (`Editor/PXR_Utils.cs`, `[InitializeOnLoadMethod]`, based on the spatializer asmdef existing), and it only gates editor Building Blocks. The spatializer plugin stays None (AUD-06/07).
 - Batch-mode logs show harmless "fallback shader … FallbackError not found" lines while URP shaders import, `[Script Updater]` pre-pass compile errors that don't affect the real compile, and "Could not resolve host" for Unity cloud endpoints.
-- On PICO OS (Swan), a controller-only app waits for connected controllers before launching. In the emulator, connect the virtual controllers first, or the launch stays held.
+- On PICO OS (Swan), a controller-only app waits for connected controllers before launching. In the emulator, connect the virtual controllers first, or choose **Continue Anyway** on the "Controllers Required" prompt.
+- Start the emulator without `--watch` (`pico-cli emulator start --avd PICO_6.1`). Watch mode restart-looped the emulator and killed the app.
 - On this machine, Unity's Package Manager server sometimes starts too slowly for batch mode ("Could not connect to IPC stream"; Unity exits with code 1). Rerunning the same command works.
+
+## Phase 1 — XR foundation & gray-box stage
+
+### Prerequisites
+- XRI 3.4.0 sample "Starter Assets" (`Assets/Samples/XR Interaction Toolkit/3.4.0/Starter Assets`) and TMP Essential Resources (`Assets/TextMesh Pro`) were imported in the open Editor through the Unity MCP bridge, at the human's request.
+- The Starter Assets runtime asmdef `Unity.XR.Interaction.Toolkit.Samples.StarterAssets` is referenced by `NeonMarimba.Runtime` (task 1).
+- The PC quality level was removed by the developer. Mobile is the only level (Android).
+
+### Confirmed APIs (task 1, read from the installed source)
+- **XR Core Utils 2.5.3:**
+  - `Unity.XR.CoreUtils.XROrigin`: `Camera`, `CameraFloorOffsetObject`, `RequestedTrackingOriginMode`, `CameraYOffset`, `Origin`.
+  - Nested enum `XROrigin.TrackingOriginMode { NotSpecified, Device, Floor, Unbounded }`.
+- **Starter "XR Origin (XR Rig)":**
+  - Under Camera Offset: Main Camera, plus Left and Right Controller. Each controller has a `ControllerInputActionManager`, a `HapticImpulsePlayer`, a Poke Interactor (`XRPokeInteractor`, attach "Poke Point"), a Near-Far Interactor and a Teleport Interactor (`XRRayInteractor`).
+  - Under Locomotion: Turn (`SnapTurnProvider` and `ContinuousTurnProvider` on the same object), Move (`DynamicMoveProvider`), Grab Move (inactive), Teleportation, Climb, Gravity, Jump. There's no tunneling vignette.
+- **XRI 3.4.0 types and members:**
+  - `UnityEngine.XR.Interaction.Toolkit.Locomotion.Turning.SnapTurnProvider`: `turnAmount`, `enableTurnLeftRight`, `enableTurnAround`, `leftHandTurnInput` / `rightHandTurnInput`. The input readers are `XRInputValueReader<Vector2>`, with `inputSourceMode` of type `XRInputValueReader.InputSourceMode` (`Unused`, …).
+  - `...Interactors.NearFarInteractor`: `enableNearCasting`, `enableFarCasting`, `enableUIInteraction`.
+  - `...Interactors.XRPokeInteractor`: `pokeDepth`, `pokeWidth`, `attachTransform`.
+  - `...Filtering.XRPokeFilter`: `pokeConfiguration.Value` is a `PokeThresholdData`; it has no `pokeDepth`.
+  - `...Inputs.Haptics.HapticImpulsePlayer.SendHapticImpulse(float amplitude, float duration[, float frequency])`.
+  - `...UI.XRUIInputModule`.
+  - Starter `ControllerInputActionManager`: `smoothMotionEnabled`, `smoothTurnEnabled`, `uiScrollingEnabled`. With smooth motion off it re-enables Teleport Mode and shows the teleport arc when the stick is pushed forward, so ComfortApplier disables these managers.
+- **PICO SDK 6.1.1** (namespace `ByteDance.PICO.XR`; `ENABLE_PICO_XR_SDK` is defined):
+  - `PXR_Manager : MonoBehaviour` has no refresh-rate or session events.
+  - Refresh rate: `PXR_System.GetDisplayFrequenciesAvailable() : float[]` (`{0}` in the Editor), `PXR_Plugin.System.UPxr_SetSystemDisplayFrequency(float) : int`, `PXR_System.GetSystemDisplayFrequency() : float`, and the `PXR_Plugin.System.DisplayRefreshRateChangedAction` event (`Action<float>`). Unity has no `TrySetDisplayRefreshRate` in 6000.0.
+  - HMD presence: `PXR_Plugin.System.UserPresenceChangedAction` (`Action<bool>`).
+  - Recenter: `PXR_Plugin.System.RecenterSuccess` (`Action`). The SDK never references `trackingOriginUpdated`, so both are subscribed.
+  - Focus: `FocusStateAcquired` / `FocusStateLost` exist but can fire twice per transition, so `Application.focusChanged` is used instead.
+  - These are static `Action` fields, raised from a native callback, so components set a flag and act in `Update`.
+  - Controllers: Input System layout `ByteDance.PICO.XR.Input.PXR_Controller`. `primary2DAxis` → `thumbstick`, `primary2DAxisClick` → `thumbstickClicked`, `primaryButton`, `secondaryButton` and `gripPressed` all resolve. Menu is the control `menu`, so Pause binds both `<XRController>{LeftHand}/menuButton` and `<PXR_Controller>{LeftHand}/menu`.
+  - There's no Swan-specific controller type yet (`PxrControllerType` ends at `PxrInputPICO_4U`).
+
+### Interpretations and deviations
+- **OctaveWidth.** Phase 1 has no InstrumentConfig, so slides use `PlacementConfig.PlaceholderOctaveWidth = 0.392` (7 × 0.056) and `TotalWidth = PlaceholderWidth = 1.73`. Phase 2 replaces both with InstrumentLayout.
+- **Named thresholds.** The unnamed GM-03 thresholds became `PlacementConfig.FirstHeightMinCameraY = 0.5` and `FirstHeightStableSeconds = 0.5`. The XR-12 floor is `PerformanceConfig.MinRefreshRateHz = 72`.
+- **`SlideStep` signature.** It takes the current offset: `SlideStep(current, dir, totalWidth, octaveWidth)`.
+- **Snap turn.** Right stick only; the left-hand turn input is `Unused`, and turn-around is off (XR-03 names left/right only).
+- **Locomotion.** Also disabled beyond the PRD list:
+  - Jump: it's bound to the right primary button, the same button as LooperRec.
+  - Gravity: with no colliders, the rig would sink, breaking XR-06.
+  - Climb: nothing is climbable.
+- **Logging.** Refresh-rate and audio logs use `Log.Info` (TECH-12), so they only appear in Editor and development builds. Phase 1 device checks use an `NM_DEV_BUILD=1` APK.
+- **SetupRunner.** No change needed: it already discovers `SetupPhaseN.Run` by reflection.
+- **Where setup ran.** `SetupPhase1` ran in the open Editor through the MCP bridge, at the human's request. Two runs leave every scene and setting byte-identical.
+
+### Results
+- Compile: 0 errors. EditMode: **25/25 passed**:
+  - the 19 Phase 1 tests the PRD lists (ServiceRegistry 3, SessionState 4, InstrumentPlacement 6, StickFlick 3, SeatedHeightMath 3);
+  - RefreshRateChooser 3;
+  - SceneWiringTests 2 (Bootstrap and Scenario_SynthHorizon have no unwired object references on project components);
+  - the Phase 0 smoke test.
+- Development APK (`NM_DEV_BUILD=1`): `Builds/NeonMarimba.apk` built with 0 errors (923 s).
+- **Fixed: null config wiring.** The first emulator run threw at startup: GameBootstrap's `Register(null)`, then NullReferenceExceptions in ComfortApplier, PlayInputRouter and InstrumentAnchor, with a black view. SetupPhase1 loaded the config assets before opening the Bootstrap scene, and the Single-mode scene open unloaded them, so null was wired. The configs now load after the scene opens. SceneWiringTests failed before the fix and passes after it.
+- **Swan emulator run** (no controllers; "Controllers Required" → Continue Anyway). Log (`adb logcat -s Unity`):
+  - no exceptions;
+  - `Audio: DSP buffer 256 x 4, output 48000 Hz`;
+  - HMD `userPresence` = True;
+  - system recenter received;
+  - `Seated False: Camera Offset Y 0.000 m (camera floor height 1.644 m)`;
+  - `First-run PlayHeight 0.953 m from eye height 1.644 m` (0.58 × 1.644, within the clamp);
+  - `Scenario 'Scenario_SynthHorizon' loaded and active`;
+  - `No supported refresh rate >= 72 Hz (supported: )`: the emulator reports no display rates, so the system default stays (XR-12 fallback path).
+- Emulator screenshot: the deck, the ground, the horizon and the G / D / A markers with readable labels at 20 m all render. The frame is out of this view: at hip height, 30 cm ahead, it sits about 66° below eye level.
+- PICO Project Validation (human step "Run PICO Project Validation"), first report: 2 recommendations.
+  - Pixel Light Count was set to 1 on the Mobile level; the Phase 0 fix had gone to the PC level, which no longer exists.
+  - Texture compression: PICO checks the machine-local `androidBuildSubtarget`, which had drifted from ASTC, and its fix picks ETC2. SetupPhase0 now also sets the project-level `PlayerSettings.Android.textureCompressionFormats = ASTC` (5.2), and the fixer skips that rule.
+  - After Run All, Fix All and Report: **0 issues**, and the scenes are unchanged.
+
+### Device acceptance (PICO Swan; PICO Emulator until hardware is available)
+Verified in the emulator, without controllers:
+- [x] The app launches into VR (Continue Anyway), loads the scenario, and logs no exceptions.
+- [x] The deck, the horizon and the note markers render; the labels read correctly.
+- [x] The log shows the refresh-rate request (the emulator reports no rates) and the audio DSP buffer size (dev build).
+- [x] First placement measures the eye height and sets PlayHeight (0.953 m at 1.644 m).
+- [ ] Human, in the emulator: look down to see the frame about 30 cm ahead at roughly hip height. After a recenter you should face the C marker.
+
+#### Deferred until Swan devkit
+The human has no Swan devkit or controllers yet (2026-10-20). These checks need controllers or real hardware, and they don't block the next phases:
+- [ ] Each right-stick flick turns exactly 45°; the markers move and the frame stays in front.
+- [ ] No teleport arc appears, and the left stick doesn't move you.
+- [ ] Left flick up/down moves the frame 1 cm per flick; left/right slides it smoothly by about 39 cm, stopping at the clamp.
+- [ ] Walk 50 cm sideways and click the left stick → the frame jumps back in front of you.
+- [ ] Hold the PICO button to recenter while facing sideways → the frame reappears in front.
+- [ ] Removing the headset for 3 s and putting it back → PAUSED shows and stays until Menu is pressed. The system menu also pauses.
+- [ ] Temporarily set SeatedModeDefault = true and rebuild: the seated view is at about 1.55 m. Revert afterwards.
+- [ ] The 90 Hz request succeeds and the log shows the rate the Swan applied.
+- Perf gate (90 Hz on Metrics HUD): needs Swan hardware (R17).
