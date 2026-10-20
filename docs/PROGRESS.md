@@ -116,6 +116,10 @@ PRD: docs/PRD.md (v1.1)
 - Compile: 0 errors. EditMode: **23/23 passed**: the 19 Phase 1 tests the PRD lists (ServiceRegistry 3, SessionState 4, InstrumentPlacement 6, StickFlick 3, SeatedHeightMath 3), plus RefreshRateChooser 3 and the Phase 0 smoke test.
 - Development APK (`NM_DEV_BUILD=1`): `Builds/NeonMarimba.apk` built with 0 errors (923 s).
 - Swan emulator: installs. The launch is held by PICO OS's "Controllers Required" prompt until the virtual controllers are connected (Phase 0 known issue).
+- PICO Project Validation (human step "Run PICO Project Validation"), first report: 2 recommendations.
+  - Pixel Light Count was set to 1 on the Mobile level; the Phase 0 fix had gone to the PC level, which no longer exists.
+  - Texture compression: PICO checks the machine-local `androidBuildSubtarget`, which had drifted from ASTC, and its fix picks ETC2. SetupPhase0 now also sets the project-level `PlayerSettings.Android.textureCompressionFormats = ASTC` (5.2), and the fixer skips that rule.
+  - After Run All, Fix All and Report: **0 issues**, and the scenes are unchanged.
 
 ### Device acceptance (PICO Swan; PICO Emulator until hardware is available), pending
 - [ ] Launch puts you on the deck facing the C marker, with the frame about 30 cm ahead at roughly hip height.
