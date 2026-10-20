@@ -1,0 +1,155 @@
+using UayBalam.NeonMarimba.Config;
+using UayBalam.NeonMarimba.Core;
+using UayBalam.NeonMarimba.Instrument;
+using UayBalam.NeonMarimba.Scenarios.Common;
+using UayBalam.NeonMarimba.XR;
+using UnityEngine;
+
+namespace UayBalam.NeonMarimba.Reactive
+{
+    /// <summary>
+    /// The reactive engine's adapter (GM-13 – GM-18). Owns the plain C# state (ReactiveState, FlashLimiter,
+    /// RippleBuffer, DensityMeter, SurgeMeter, IdleTracker, PaletteBlender), feeds it from StrikeBus, ticks it with
+    /// unscaled dt (frozen while paused) and writes every GM-18 global in LateUpdate. Array globals are set at full
+    /// length in Awake, before anything draws. Registered in the service registry for reactors and debug tools.
+    /// Allocates nothing per frame.
+    /// </summary>
+    [DefaultExecutionOrder(1000)]
+    public sealed class ReactiveGlobals : MonoBehaviour
+    {
+        [SerializeField] ReactiveConfig _config;
+        [SerializeField] LooperConfig _looper;
+
+        [Tooltip("Applied at boot; a loaded scenario's ScenarioRoot applies its own definition on enable.")]
+        [SerializeField] ScenarioDefinition _startScenario;
+
+        readonly Vector4[] _laneColors = new Vector4[ReactiveState.LaneCount];
+        StrikeBus _bus;
+        SessionState _session;
+        ReactivityLevelSettings _level;
+
+        public ReactiveState State { get; private set; }
+        public FlashLimiter Flash { get; private set; }
+        public RippleBuffer Ripples { get; private set; }
+        public DensityMeter Density { get; private set; }
+        public SurgeMeter Surge { get; private set; }
+        public IdleTracker Idle { get; private set; }
+        public PaletteBlender Palette { get; private set; }
+
+        /// <summary>Seconds of unpaused play: drives ripples and reactors; freezes on pause.</summary>
+        public float ReactiveTime { get; private set; }
+
+        /// <summary>Seconds since boot; never freezes.</summary>
+        public float AmbientTime { get; private set; }
+
+        public ReactivityLevel Level => _level.Level;
+
+        public float HueOffset => _config.HueOffset;
+
+        void Awake()
+        {
+            State = new ReactiveState(_config, _looper.LoopReactiveScale);
+            Flash = new FlashLimiter(_config);
+            Ripples = new RippleBuffer(_looper.LoopReactiveScale);
+            Density = new DensityMeter(_config);
+            Surge = new SurgeMeter(_config);
+            Idle = new IdleTracker(_config);
+            Palette = new PaletteBlender();
+            SetLevel(_config.ReactivityDefault);
+            ApplyScenario(_startScenario);
+
+            for (int pc = 0; pc < 12; pc++) _laneColors[pc] = PitchColorMap.LaneColor(pc, _config.HueOffset).linear;
+            Palette.Update(State.Mood, State.KeyColor);
+            PushGlobals();
+
+            GameServices.Registry.Unregister<ReactiveGlobals>();
+            GameServices.Registry.Register(this);
+        }
+
+        void Start()
+        {
+            _bus = GameServices.Registry.Get<StrikeBus>();
+            _session = GameServices.Registry.Get<SessionState>();
+            _bus.Struck += OnStruck;
+        }
+
+        void OnDestroy()
+        {
+            if (_bus != null) _bus.Struck -= OnStruck;
+            if (GameServices.Registry.TryGet(out ReactiveGlobals current) && current == this)
+            {
+                GameServices.Registry.Unregister<ReactiveGlobals>();
+            }
+        }
+
+        /// <summary>Reactivity level (XR-07; Options in Phase 6).</summary>
+        public void SetLevel(ReactivityLevel level)
+        {
+            _level = _config.GetLevel(level);
+            State?.SetLevel(level);
+            Flash?.SetLevel(level);
+        }
+
+        /// <summary>Uses a scenario's palette and clears its ripples (GM-25 calls this on every switch).</summary>
+        public void ApplyScenario(ScenarioDefinition definition)
+        {
+            if (definition == null) return;
+
+            Palette.SetPalette(definition.Palette);
+            Ripples.Clear();
+        }
+
+        void LateUpdate()
+        {
+            float dt = Time.unscaledDeltaTime;
+            AmbientTime += dt;
+
+            bool paused = _session != null && _session.IsPaused;
+            State.Paused = paused;
+            if (!paused)
+            {
+                ReactiveTime += dt;
+                Idle.Tick(dt);
+                State.Tick(dt, Idle.Idle);
+                Density.Tick(ReactiveTime, dt);
+                Surge.Tick(dt);
+                Flash.Tick(dt, State.Raw);
+                Palette.Update(State.Mood, State.KeyColor);
+            }
+
+            PushGlobals();
+        }
+
+        void OnStruck(StrikeEvent strike)
+        {
+            State.Strike(strike.Midi, strike.Velocity01, strike.FromLoop);
+            Color noteColor = PitchColorMap.NoteColor(strike.Midi, _config.HueOffset).linear;
+            Ripples.Push(strike.WorldPos, noteColor, strike.Velocity01, ReactiveTime, strike.FromLoop);
+            Density.AddStrike(ReactiveTime);
+            Surge.AddStrike(strike.Velocity01, strike.FromLoop);
+            Idle.OnStrike();
+        }
+
+        void PushGlobals()
+        {
+            Color key = State.KeyColor.linear;
+            for (int lane = 12; lane < ReactiveState.LaneCount; lane++) _laneColors[lane] = key;
+
+            Shader.SetGlobalFloatArray(ShaderIds.LaneEnergy, State.Visible);
+            Shader.SetGlobalVectorArray(ShaderIds.LaneColor, _laneColors);
+            Shader.SetGlobalVector(ShaderIds.RegisterSafe, Flash.RegisterSafe);
+            Shader.SetGlobalFloat(ShaderIds.SafeMaxBoost, _level.SafeMaxBoost);
+            Shader.SetGlobalColor(ShaderIds.KeyColor, key);
+            Shader.SetGlobalVector(ShaderIds.State, new Vector4(State.Mood, Density.Intensity, Surge.Envelope, Idle.Idle));
+            Shader.SetGlobalColor(ShaderIds.SkyTop, Palette.SkyTop.linear);
+            Shader.SetGlobalColor(ShaderIds.SkyHorizon, Palette.SkyHorizon.linear);
+            Shader.SetGlobalColor(ShaderIds.GroundColor, Palette.Ground.linear);
+            Shader.SetGlobalColor(ShaderIds.LineColor, Palette.Line.linear);
+            Shader.SetGlobalVectorArray(ShaderIds.Ripples, Ripples.Origins);
+            Shader.SetGlobalVectorArray(ShaderIds.RippleColors, Ripples.Colors);
+            Shader.SetGlobalVector(ShaderIds.RippleShape,
+                new Vector4(_config.RippleSpeed, _config.RippleWidth, _level.RippleLifetime, _level.RippleMaxAlpha));
+            Shader.SetGlobalVector(ShaderIds.Time, new Vector4(ReactiveTime, AmbientTime, 0f, 0f));
+        }
+    }
+}

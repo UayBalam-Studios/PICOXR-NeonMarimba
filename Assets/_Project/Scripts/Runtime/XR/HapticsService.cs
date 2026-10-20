@@ -1,6 +1,7 @@
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Core;
 using UayBalam.NeonMarimba.Instrument;
+using UayBalam.NeonMarimba.Reactive;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Inputs.Haptics;
 
@@ -32,6 +33,7 @@ namespace UayBalam.NeonMarimba.XR
         readonly PendingImpulse[] _pending = new PendingImpulse[MaxPending];
         StrikeBus _bus;
         InstrumentAnchor _anchor;
+        ReactiveGlobals _reactive;
 
         /// <summary>Haptics on or off (Options, Phase 6).</summary>
         public bool HapticsEnabled { get; set; }
@@ -61,6 +63,7 @@ namespace UayBalam.NeonMarimba.XR
             _bus.Struck += OnStruck;
             _bus.Damped += OnDamped;
             if (GameServices.Registry.TryGet(out _anchor)) _anchor.Adjusted += OnAdjusted;
+            if (GameServices.Registry.TryGet(out _reactive)) _reactive.Surge.SurgeStarted += OnSurgeStarted;
         }
 
         void OnDestroy()
@@ -72,6 +75,7 @@ namespace UayBalam.NeonMarimba.XR
             }
 
             if (_anchor != null) _anchor.Adjusted -= OnAdjusted;
+            if (_reactive != null) _reactive.Surge.SurgeStarted -= OnSurgeStarted;
         }
 
         void Update()
@@ -131,6 +135,8 @@ namespace UayBalam.NeonMarimba.XR
         }
 
         void OnDamped(DampEvent damp) => Play(_config.DeadStroke, damp.Hand);
+
+        void OnSurgeStarted() => PlayBoth(_config.SurgeStart);
 
         void OnAdjusted(InstrumentAdjustment adjustment)
         {

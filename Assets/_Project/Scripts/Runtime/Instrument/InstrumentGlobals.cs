@@ -12,9 +12,6 @@ namespace UayBalam.NeonMarimba.Instrument
     [DefaultExecutionOrder(1000)]
     public sealed class InstrumentGlobals : MonoBehaviour
     {
-        // ReactiveConfig.HueOffset arrives with the reactive engine (Phase 3); its default is 0.
-        const float HueOffset = 0f;
-
         [SerializeField] InstrumentConfig _config;
         [SerializeField] InstrumentView _view;
 
@@ -25,6 +22,8 @@ namespace UayBalam.NeonMarimba.Instrument
         float _flashRight;
         Color _colorLeft;
         Color _colorRight;
+        float _hueOffset;
+        float _loopVisualScale = 1f;
         StrikeBus _bus;
 
         void Awake()
@@ -38,13 +37,12 @@ namespace UayBalam.NeonMarimba.Instrument
             Shader.SetGlobalVector(ShaderIds.Mallet, Vector4.zero);
             Shader.SetGlobalColor(ShaderIds.MalletColorLeft, Color.black);
             Shader.SetGlobalColor(ShaderIds.MalletColorRight, Color.black);
-
-            // ReactiveGlobals drives _NM_KeyColor from Phase 3 on; until then it holds the starting KeyColor.
-            Shader.SetGlobalColor(ShaderIds.KeyColor, _config.InitialKeyColor.linear);
         }
 
         void Start()
         {
+            _hueOffset = GameServices.Registry.Get<ReactiveConfig>().HueOffset;
+            _loopVisualScale = GameServices.Registry.Get<LooperConfig>().LoopVisualScale;
             _bus = GameServices.Registry.Get<StrikeBus>();
             _bus.Struck += OnStruck;
             _bus.Damped += OnDamped;
@@ -77,9 +75,10 @@ namespace UayBalam.NeonMarimba.Instrument
 
         void OnStruck(StrikeEvent strike)
         {
-            _glow.Strike(strike.BarIndex, strike.Velocity01);
+            _glow.Strike(strike.BarIndex, strike.Velocity01, strike.FromLoop ? _loopVisualScale : 1f);
+            if (strike.FromLoop) return; // loop notes don't flash the mallets
 
-            Color color = PitchColorMap.NoteColor(strike.Midi, HueOffset).linear;
+            Color color = PitchColorMap.NoteColor(strike.Midi, _hueOffset).linear;
             if (strike.Hand == Hand.Left)
             {
                 _flashLeft = strike.Velocity01;
@@ -101,7 +100,7 @@ namespace UayBalam.NeonMarimba.Instrument
             _glow.Clear();
             for (int i = 0; i < _barColors.Length; i++)
             {
-                _barColors[i] = i < layout.BarCount ? (Vector4)PitchColorMap.NoteColor(layout[i].Midi, HueOffset).linear : Vector4.zero;
+                _barColors[i] = i < layout.BarCount ? (Vector4)PitchColorMap.NoteColor(layout[i].Midi, _hueOffset).linear : Vector4.zero;
             }
 
             Shader.SetGlobalVectorArray(ShaderIds.BarColor, _barColors);
