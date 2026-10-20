@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 92599a470cd166f4ba626847075b4624, type: 3}
+  m_Name: PlacementConfig
+  m_EditorClassIdentifier: 
+  DistanceDefault: 0.3
+  DistanceMin: 0.2
+  DistanceMax: 0.45
+  HeightFromEyeRatio: 0.58
+  HeightMin: 0.55
+  HeightMax: 1.25
+  HeightNudgeStep: 0.01
+  FirstHeightMinCameraY: 0.5
+  FirstHeightStableSeconds: 0.5
+  SlideEdgeMargin: 0.4
+  SlideEaseSeconds: 0.12
+  FlickThreshold: 0.75
+  FlickRearm: 0.25
+  CalibrateHoldSeconds: 1
+  PlaceholderWidth: 1.73
+  PlaceholderOctaveWidth: 0.392
