@@ -26,5 +26,3 @@ MonoBehaviour:
   FlickThreshold: 0.75
   FlickRearm: 0.25
   CalibrateHoldSeconds: 1
-  PlaceholderWidth: 1.73
-  PlaceholderOctaveWidth: 0.392

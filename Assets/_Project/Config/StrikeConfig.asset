@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0fbae8abf8ee5494d90cf53324f57a1d, type: 3}
+  m_Name: StrikeConfig
+  m_EditorClassIdentifier: 
+  GripLocalOffset: {x: 0, y: -0.01, z: -0.02}
+  MalletAngleDefault: 20
+  ShaftLength: 0.36
+  HeadRadius: 0.016
+  MaxHeadStep: 0.5
+  FootprintMargin: 0.002
+  PredictionSeconds: 0
+  MinStrikeSpeed: 0.25
+  MaxStrikeSpeed: 4
+  VelocityCurveExponent: 0.8
+  MinVelocity01: 0.02
+  RearmHeight: 0.012
+  MinRestrikeInterval: 0.025
+  DampContactBand: 0.006
+  DampSpeedMax: 0.08
+  DampHoldSeconds: 0.1
+  DampFadeSeconds: 0.06
+  HardnessDefault: 0
+  HardnessBiasSoft: -0.15
+  HardnessBiasMedium: 0
+  HardnessBiasHard: 0.2
+  LayerThresholdMedium: 0.33
+  LayerThresholdHard: 0.66
+  VisualClampMaxDegrees: 25

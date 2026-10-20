@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 567d5c7251dd3d04499683e7823ebf38, type: 3}
+  m_Name: InstrumentConfig
+  m_EditorClassIdentifier: 
+  A4Hz: 440
+  RangeDefault: 1
+  NaturalPitch: 0.056
+  BarWidthLow: 0.052
+  BarWidthHigh: 0.044
+  NaturalLengthLow: 0.38
+  NaturalLengthHigh: 0.24
+  AccidentalLengthScale: 0.95
+  AccidentalOverlap: 0.04
+  AccidentalRaise: 0.022
+  BarThickness: 0.02
+  ResonatorRadiusScale: 0.4
+  ResonatorLengthLow: 0.7
+  ResonatorLengthHigh: 0.08
+  ResonatorTopOffset: 0.06
+  ResonatorFloorClearance: 0.1
+  ResonatorSides: 12
+  FrameRailInset: 0.06
+  FrameRailSize: 0.03
+  FrameRailY: -0.035
+  FrameRailOverhang: 0.08
+  FrameLegSize: 0.03
+  BarGlowStrikeBase: 0.35
+  BarGlowStrikeScale: 0.65
+  BarGlowTau: 0.4
+  BarGlowDampedTau: 0.08
+  BarBaseColor: {r: 0.23137255, g: 0.13333334, b: 0.09803922, a: 1}
+  BarEdgeWidth: 0.0025
+  BarEdgeBase: 0.25
+  BarEdgeGlowScale: 0.75
+  ResonatorGlowScale: 0.5
+  OutOfScaleScale: 0.45
+  FrameColor: {r: 0.13333334, g: 0.08627451, b: 0.07058824, a: 1}
+  MalletShaftRadius: 0.005
+  MalletShaftColor: {r: 0.78431374, g: 0.65882355, b: 0.47843137, a: 1}
+  MalletHeadBaseColor: {r: 0.1882353, g: 0.1882353, b: 0.21960784, a: 1}
+  MalletKeyColorWeight: 0.3
+  MalletFlashTau: 0.15
+  InitialKeyColor: {r: 1, g: 0.15, b: 0.15, a: 1}
