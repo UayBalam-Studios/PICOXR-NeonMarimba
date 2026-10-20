@@ -1,0 +1,60 @@
+using UayBalam.NeonMarimba.Reactive;
+using UnityEngine;
+
+namespace UayBalam.NeonMarimba.Scenarios.Common
+{
+    /// <summary>
+    /// One world's definition (GM-19): its scene, minor and major palettes, KeyColor influence, stars, reverb, ambience,
+    /// tile swatch and layout seed. Assets live in Assets/_Project/Config/Scenarios/&lt;ScenarioId&gt;.asset.
+    /// </summary>
+    [CreateAssetMenu(menuName = "NeonMarimba/Scenarios/Scenario Definition", fileName = "ScenarioDefinition")]
+    public sealed class ScenarioDefinition : ScriptableObject
+    {
+        public ScenarioId Id;
+        public string DisplayName;
+        public string SceneName;
+
+        [Header("Minor palette (gamma)")]
+        public Color MinorSkyTop;
+        public Color MinorSkyHorizon;
+        public Color MinorGround;
+        public Color MinorLine;
+
+        [Header("Major palette (gamma)")]
+        public Color MajorSkyTop;
+        public Color MajorSkyHorizon;
+        public Color MajorGround;
+        public Color MajorLine;
+
+        [Tooltip("How strongly KeyColor tints the palette (GM-17).")]
+        public float KeyInfluence = 0.35f;
+
+        [Range(0f, 1f)] public float StarDensity;
+        public AudioReverbPreset ReverbPreset = AudioReverbPreset.Off;
+
+        [Tooltip("Phase 4 (AUD-03).")]
+        public AudioClip AmbienceClip;
+        public float AmbienceDb = -20f;
+
+        [Tooltip("The two swatch colors of this world's tile in the scenario select panel (Phase 6).")]
+        public Color[] TileSwatch = new Color[2];
+
+        [Tooltip("Layout seed; starts at the ScenarioId index × 1000 + 7.")]
+        public int Seed;
+
+        public static int DefaultSeed(ScenarioId id) => (int)id * 1000 + 7;
+
+        public ScenarioPalette Palette => new ScenarioPalette
+        {
+            MinorSkyTop = MinorSkyTop,
+            MinorSkyHorizon = MinorSkyHorizon,
+            MinorGround = MinorGround,
+            MinorLine = MinorLine,
+            MajorSkyTop = MajorSkyTop,
+            MajorSkyHorizon = MajorSkyHorizon,
+            MajorGround = MajorGround,
+            MajorLine = MajorLine,
+            KeyInfluence = KeyInfluence,
+        };
+    }
+}
