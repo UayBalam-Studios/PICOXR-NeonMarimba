@@ -120,6 +120,12 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             SetupUtils.EnsureComponent<ScenarioRoot>(root);
 
             GameObject generated = SetupUtils.EnsureChild(root, "Generated");
+            if (generated.transform.Find(SetupPhase3.ScenarioBuiltMarker) != null)
+            {
+                // SetupPhase3 replaced the gray box with the real Synth Horizon; leave it alone.
+                EditorSceneManager.SaveScene(scene);
+                return;
+            }
 
             Material deckMat = EnsureColorMaterial("PH_DeckMat", new Color32(0x20, 0x20, 0x2A, 0xFF));
             Material groundMat = EnsureColorMaterial("PH_GroundMat", new Color32(0x0A, 0x0A, 0x10, 0xFF));
