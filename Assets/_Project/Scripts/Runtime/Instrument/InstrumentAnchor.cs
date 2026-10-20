@@ -47,6 +47,16 @@ namespace UayBalam.NeonMarimba.Instrument
 
         public float OctaveWidth => _view.Layout.OctaveWidth;
 
+        /// <summary>
+        /// Where a world position falls across the instrument: 0 at the low (left) end, 1 at the high (right) end. Uses
+        /// the bar's x in instrument space, so slides don't change it (one-shots aim toward the struck side, GM-20 – GM-24).
+        /// </summary>
+        public float LateralFraction(Vector3 worldPos)
+        {
+            float barX = transform.InverseTransformPoint(worldPos).x + _slideOffset;
+            return TotalWidth > 0f ? Mathf.Clamp01(barX / TotalWidth + 0.5f) : 0.5f;
+        }
+
         void Awake()
         {
             _placement = new InstrumentPlacement(_config);
