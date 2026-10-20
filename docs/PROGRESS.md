@@ -8,8 +8,8 @@ PRD: docs/PRD.md (v1.1)
 
 | Phase | Status |
 |---|---|
-| 0 — Project setup | in progress: APK built; device acceptance pending |
-| 1 | not started |
+| 0 — Project setup | in progress: APK built; emulator Library and stereo/6DoF checks pending (human) |
+| 1 — XR foundation & gray-box stage | in progress |
 | 2 | not started |
 | 3 | not started |
 | 4 | not started |
@@ -62,7 +62,69 @@ PRD: docs/PRD.md (v1.1)
 - Perf gate: none in Phase 0. Later perf gates need Swan hardware (PRD v1.1, R17).
 
 ### Known issues
-- The template's `PICO_SPATIALIZER` scripting define is still set. AUD-06/07 keep the spatializer plugin at None; the define is left alone until the PICO SDK source confirms what it toggles.
+- ~~The template's `PICO_SPATIALIZER` scripting define is still set.~~ Resolved in Phase 1. The PICO SDK adds or removes it automatically (`Editor/PXR_Utils.cs`, `[InitializeOnLoadMethod]`, based on the spatializer asmdef existing), and it only gates editor Building Blocks. The spatializer plugin stays None (AUD-06/07).
 - Batch-mode logs show harmless "fallback shader … FallbackError not found" lines while URP shaders import, `[Script Updater]` pre-pass compile errors that don't affect the real compile, and "Could not resolve host" for Unity cloud endpoints.
 - On PICO OS (Swan), a controller-only app waits for connected controllers before launching. In the emulator, connect the virtual controllers first, or the launch stays held.
 - On this machine, Unity's Package Manager server sometimes starts too slowly for batch mode ("Could not connect to IPC stream"; Unity exits with code 1). Rerunning the same command works.
+
+## Phase 1 — XR foundation & gray-box stage
+
+### Prerequisites
+- XRI 3.4.0 sample "Starter Assets" (`Assets/Samples/XR Interaction Toolkit/3.4.0/Starter Assets`) and TMP Essential Resources (`Assets/TextMesh Pro`) were imported in the open Editor through the Unity MCP bridge, at the human's request.
+- The Starter Assets runtime asmdef `Unity.XR.Interaction.Toolkit.Samples.StarterAssets` is referenced by `NeonMarimba.Runtime` (task 1).
+- The PC quality level was removed by the developer. Mobile is the only level (Android).
+
+### Confirmed APIs (task 1, read from the installed source)
+- **XR Core Utils 2.5.3:**
+  - `Unity.XR.CoreUtils.XROrigin`: `Camera`, `CameraFloorOffsetObject`, `RequestedTrackingOriginMode`, `CameraYOffset`, `Origin`.
+  - Nested enum `XROrigin.TrackingOriginMode { NotSpecified, Device, Floor, Unbounded }`.
+- **Starter "XR Origin (XR Rig)":**
+  - Under Camera Offset: Main Camera, plus Left and Right Controller. Each controller has a `ControllerInputActionManager`, a `HapticImpulsePlayer`, a Poke Interactor (`XRPokeInteractor`, attach "Poke Point"), a Near-Far Interactor and a Teleport Interactor (`XRRayInteractor`).
+  - Under Locomotion: Turn (`SnapTurnProvider` and `ContinuousTurnProvider` on the same object), Move (`DynamicMoveProvider`), Grab Move (inactive), Teleportation, Climb, Gravity, Jump. There's no tunneling vignette.
+- **XRI 3.4.0 types and members:**
+  - `UnityEngine.XR.Interaction.Toolkit.Locomotion.Turning.SnapTurnProvider`: `turnAmount`, `enableTurnLeftRight`, `enableTurnAround`, `leftHandTurnInput` / `rightHandTurnInput`. The input readers are `XRInputValueReader<Vector2>`, with `inputSourceMode` of type `XRInputValueReader.InputSourceMode` (`Unused`, …).
+  - `...Interactors.NearFarInteractor`: `enableNearCasting`, `enableFarCasting`, `enableUIInteraction`.
+  - `...Interactors.XRPokeInteractor`: `pokeDepth`, `pokeWidth`, `attachTransform`.
+  - `...Filtering.XRPokeFilter`: `pokeConfiguration.Value` is a `PokeThresholdData`; it has no `pokeDepth`.
+  - `...Inputs.Haptics.HapticImpulsePlayer.SendHapticImpulse(float amplitude, float duration[, float frequency])`.
+  - `...UI.XRUIInputModule`.
+  - Starter `ControllerInputActionManager`: `smoothMotionEnabled`, `smoothTurnEnabled`, `uiScrollingEnabled`. With smooth motion off it re-enables Teleport Mode and shows the teleport arc when the stick is pushed forward, so ComfortApplier disables these managers.
+- **PICO SDK 6.1.1** (namespace `ByteDance.PICO.XR`; `ENABLE_PICO_XR_SDK` is defined):
+  - `PXR_Manager : MonoBehaviour` has no refresh-rate or session events.
+  - Refresh rate: `PXR_System.GetDisplayFrequenciesAvailable() : float[]` (`{0}` in the Editor), `PXR_Plugin.System.UPxr_SetSystemDisplayFrequency(float) : int`, `PXR_System.GetSystemDisplayFrequency() : float`, and the `PXR_Plugin.System.DisplayRefreshRateChangedAction` event (`Action<float>`). Unity has no `TrySetDisplayRefreshRate` in 6000.0.
+  - HMD presence: `PXR_Plugin.System.UserPresenceChangedAction` (`Action<bool>`).
+  - Recenter: `PXR_Plugin.System.RecenterSuccess` (`Action`). The SDK never references `trackingOriginUpdated`, so both are subscribed.
+  - Focus: `FocusStateAcquired` / `FocusStateLost` exist but can fire twice per transition, so `Application.focusChanged` is used instead.
+  - These are static `Action` fields, raised from a native callback, so components set a flag and act in `Update`.
+  - Controllers: Input System layout `ByteDance.PICO.XR.Input.PXR_Controller`. `primary2DAxis` → `thumbstick`, `primary2DAxisClick` → `thumbstickClicked`, `primaryButton`, `secondaryButton` and `gripPressed` all resolve. Menu is the control `menu`, so Pause binds both `<XRController>{LeftHand}/menuButton` and `<PXR_Controller>{LeftHand}/menu`.
+  - There's no Swan-specific controller type yet (`PxrControllerType` ends at `PxrInputPICO_4U`).
+
+### Interpretations and deviations
+- **OctaveWidth.** Phase 1 has no InstrumentConfig, so slides use `PlacementConfig.PlaceholderOctaveWidth = 0.392` (7 × 0.056) and `TotalWidth = PlaceholderWidth = 1.73`. Phase 2 replaces both with InstrumentLayout.
+- **Named thresholds.** The unnamed GM-03 thresholds became `PlacementConfig.FirstHeightMinCameraY = 0.5` and `FirstHeightStableSeconds = 0.5`. The XR-12 floor is `PerformanceConfig.MinRefreshRateHz = 72`.
+- **`SlideStep` signature.** It takes the current offset: `SlideStep(current, dir, totalWidth, octaveWidth)`.
+- **Snap turn.** Right stick only; the left-hand turn input is `Unused`, and turn-around is off (XR-03 names left/right only).
+- **Locomotion.** Also disabled beyond the PRD list:
+  - Jump: it's bound to the right primary button, the same button as LooperRec.
+  - Gravity: with no colliders, the rig would sink, breaking XR-06.
+  - Climb: nothing is climbable.
+- **Logging.** Refresh-rate and audio logs use `Log.Info` (TECH-12), so they only appear in Editor and development builds. Phase 1 device checks use an `NM_DEV_BUILD=1` APK.
+- **SetupRunner.** No change needed: it already discovers `SetupPhaseN.Run` by reflection.
+- **Where setup ran.** `SetupPhase1` ran in the open Editor through the MCP bridge, at the human's request. Two runs leave every scene and setting byte-identical.
+
+### Results
+- Compile: 0 errors. EditMode: **23/23 passed**: the 19 Phase 1 tests the PRD lists (ServiceRegistry 3, SessionState 4, InstrumentPlacement 6, StickFlick 3, SeatedHeightMath 3), plus RefreshRateChooser 3 and the Phase 0 smoke test.
+- Development APK (`NM_DEV_BUILD=1`): `Builds/NeonMarimba.apk` built with 0 errors (923 s).
+- Swan emulator: installs. The launch is held by PICO OS's "Controllers Required" prompt until the virtual controllers are connected (Phase 0 known issue).
+
+### Device acceptance (PICO Swan; PICO Emulator until hardware is available), pending
+- [ ] Launch puts you on the deck facing the C marker, with the frame about 30 cm ahead at roughly hip height.
+- [ ] Each right-stick flick turns exactly 45°; the markers move and the frame stays in front.
+- [ ] No teleport arc appears, and the left stick doesn't move you.
+- [ ] Left flick up/down moves the frame 1 cm per flick; left/right slides it smoothly by about 39 cm, stopping at the clamp.
+- [ ] Walk 50 cm sideways and click the left stick → the frame jumps back in front of you.
+- [ ] Hold the PICO button to recenter while facing sideways → the frame reappears in front.
+- [ ] Removing the headset for 3 s and putting it back → PAUSED shows and stays until Menu is pressed. The system menu also pauses.
+- [ ] Temporarily set SeatedModeDefault = true and rebuild: the seated view is at about 1.55 m. Revert afterwards.
+- [ ] The log shows the refresh rate and the audio DSP buffer size (dev build).
+- Perf gate (90 Hz on Metrics HUD): needs Swan hardware (R17).
