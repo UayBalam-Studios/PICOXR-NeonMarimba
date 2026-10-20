@@ -1,4 +1,4 @@
-# Neon Marimba — PRD v1.0
+# Neon Marimba — PRD v1.1
 > Human: paste this whole document into Claude Code once. In later sessions, say: "Continue with the next phase in docs/PRD.md."
 
 ## 0. How to execute this PRD (for Claude Code)
@@ -11,7 +11,7 @@
 7. If a newer PRD version is pasted: replace docs/PRD.md, log the new version in docs/PROGRESS.md, and list which completed phases the changes affect before continuing.
 
 ## 1. Product summary
-- **Pitch:** Neon Marimba is a VR marimba for PICO 4 Ultra. The player stands at a full-size, correctly laid-out and tuned marimba and plays it with two tracked mallets. Every note recolors, pulses and ripples through one of five neon worlds, and the key and mood of what they play steer each world's palette. A built-in looper lets players layer phrases and play over their own accompaniment while the world keeps reacting.
+- **Pitch:** Neon Marimba is a VR marimba for PICO Swan. The player stands at a full-size, correctly laid-out and tuned marimba and plays it with two tracked mallets. Every note recolors, pulses and ripples through one of five neon worlds, and the key and mood of what they play steer each world's palette. A built-in looper lets players layer phrases and play over their own accompaniment while the world keeps reacting.
 - **Design pillars:**
   1. A real instrument. Correct bar layout and tuning, velocity-sensitive strikes from swept mallet-head detection, a sound on the same frame as the hit, rolls and dead strokes that work.
   2. Every note changes the world. Each pitch class owns a lane of scenery, register drives scale (low = big and slow, high = small and quick), and the detected chord sets the key color and major/minor mood.
@@ -29,8 +29,9 @@
 - Grip is unused in release builds. In development builds, holding both grips for 1 s forces a Surge, for tuning.
 - Two mallets only. Four-mallet grips (Stevens/Burton) are out of scope: controllers can't separate the inner and outer mallet.
 - Single-player only: no netcode.
-- PICO 4 Ultra is the only target; PICO 4 is untested (Q2).
-- 90 Hz target (72 Hz fallback): fast mallet motion needs the higher tracking and render rate, and the worlds are unlit and cheap.
+- PICO Swan is the only target; PICO 4 Ultra and PICO 4 are untested (Q2). PICO Swan isn't on the market yet, so device acceptance runs in the PICO Emulator until hardware is available. Perf gates need hardware, so they stay open until then (R16, R17).
+- The PICO Swan uses tracked handheld controllers; the input design below assumes them. Confirm each binding against the Swan controller layout in the installed PICO SDK (R16).
+- 90 Hz target (72 Hz fallback): fast mallet motion needs the higher tracking and render rate, and the worlds are unlit and cheap. PICO Swan's supported refresh rates aren't confirmed yet, so XR-12 queries them at boot instead of assuming 90 Hz. "90 Hz" in the perf gates means the rate XR-12 selects.
 - PICO Unity Integration SDK 3.4.0 (latest on GitHub as of Oct 2026) is the XR provider, not the Unity OpenXR Plugin: no OpenXR-only feature is needed, and PXR_Manager exposes the PICO display settings. No PICO-specific feature beyond the core provider is scheduled, so no feature-support check is needed.
 - XRI Starter Assets "XR Origin (XR Rig)" is the base rig. Its teleport, continuous move, continuous turn and grab-move are disabled; snap turn, the far UI ray and the poke interactors stay.
 - The template's teleport and smooth-locomotion requirements don't apply. The player is anchored at the instrument, so there's nothing to travel to. Snap turn shows the rest of each world, and an octave slide moves the instrument rather than the camera. With no artificial translation, no tunneling vignette is needed.
@@ -340,7 +341,7 @@ Tunables use the form `ConfigClass.Field = value`. Every config class is a Scrip
   | `FeedbackConfig.QuickSwitch` | pressing hand | 0.25 | 0.03 | 2, with a 0.06 s gap |
 
   `FeedbackConfig.HapticsEnabledDefault = true`.
-- **XR-12 Display.** Request `PerformanceConfig.DisplayRefreshRateHz = 90` at boot through the PICO SDK (confirm the API or PXR_Manager setting in the source) and log the actual rate.
+- **XR-12 Display.** At boot, query the display refresh rates the device supports through the PICO SDK (confirm the API or PXR_Manager setting in the source). Request `PerformanceConfig.DisplayRefreshRateHz = 90` if it's supported; otherwise request the closest supported rate that is ≥ 72 Hz. Log the supported list and the actual rate.
 - **XR-13 Mallets and UI.**
   - Each controller's XRPokeInteractor attach transform moves to its mallet tip (GM-04), so mallets poke the looper console and any panel within reach.
   - Far panels use the NearFarInteractor UI ray from the controller aim pose, with trigger to select. Its line shows only while it hovers a UI target (confirm the 3.x line visual setting).
@@ -435,7 +436,7 @@ Tunables use the form `ConfigClass.Field = value`. Every config class is a Scrip
 - **TECH-12 Logging.** `UayBalam.NeonMarimba.Core.Log` wraps Debug.Log. Info calls carry `[Conditional("UNITY_EDITOR")]` and `[Conditional("DEVELOPMENT_BUILD")]`; warnings and errors always compile.
 
 ### PERF
-- **PERF-01** 90 Hz sustained on PICO 4 Ultra (fallback `PerformanceConfig.DisplayRefreshRateHz = 72`, logged as a deviation).
+- **PERF-01** 90 Hz (or the rate XR-12 selects) sustained on PICO Swan (fallback `PerformanceConfig.DisplayRefreshRateHz = 72`, logged as a deviation).
 - **PERF-02** ≤ 120 draw calls and ≤ 300k visible triangles in the worst view (any scenario during a Surge with the Options panel open).
 - **PERF-03** No realtime lights. All shaders are unlit; static scenery is marked BatchingStatic.
 - **PERF-04** MSAA 4x, HDR off, post-processing off, render scale 1.0, SRP Batcher on, depth and opaque textures off, foveated rendering on, single-pass multiview, Vulkan.
@@ -582,7 +583,7 @@ Every placeholder mesh, material, texture and audio clip uses the PH_ prefix.
 ## 7. Phases
 
 ### Phase 0 — Project setup
-**Goal:** An empty Bootstrap scene with a head-tracked camera and a cube builds, installs and runs on PICO 4 Ultra. Packages, folders, asmdefs, the BuildScript and the docs exist, and Project Validation is clean.
+**Goal:** An empty Bootstrap scene with a head-tracked camera and a cube builds, installs and runs on PICO Swan (in the PICO Emulator until hardware is available). Packages, folders, asmdefs, the BuildScript and the docs exist, and Project Validation is clean.
 **Depends on:** —
 **Implements:** TECH-01, TECH-02, TECH-06, TECH-07, PERF-04 (URP part), AUD-06
 **Claude Code tasks:**
@@ -614,7 +615,7 @@ Every placeholder mesh, material, texture and audio clip uses the PH_ prefix.
 - Before Claude Code starts: (a) create the project with Unity 6.3 LTS, template "Universal 3D", at the repo root, with Android Build Support; (b) download PICO Unity Integration SDK 3.4.0 and extract it to `LocalPackages/PICO-Unity-Integration-SDK-3.4.0/`; (c) enable developer mode on the headset, connect it over USB, and confirm `adb devices` lists it; (d) close the Editor.
 - At the checkpoint: 1. Open the project and accept any PICO SDK import prompts. 2. Project Settings > XR Plug-in Management > Android: confirm PICO is checked. 3. Open PICO Project Validation and Fix All until it's clean; tell Claude Code every setting it changed. 4. Close the Editor.
 
-**Device acceptance (PICO 4 Ultra):**
+**Device acceptance (PICO Swan; PICO Emulator until hardware is available):**
 - [ ] Neon Marimba appears in Library > Unknown Sources and launches straight into VR.
 - [ ] PH_Cube is visible in correct stereo, with 6DoF tracking.
 - [ ] `adb logcat -s Unity` shows no exceptions during launch.
@@ -655,7 +656,7 @@ Every placeholder mesh, material, texture and audio clip uses the PH_ prefix.
 - Before Claude Code starts: Package Manager > XR Interaction Toolkit > Samples > import "Starter Assets". Window > TextMeshPro > Import TMP Essential Resources. Close the Editor.
 - After: open both scenes and check the hierarchy (InstrumentAnchor under Camera Offset). Run PICO Project Validation.
 
-**Device acceptance (PICO 4 Ultra):**
+**Device acceptance (PICO Swan; PICO Emulator until hardware is available):**
 - [ ] Launch puts you on the deck facing the C marker, with the frame about 30 cm ahead at roughly hip height.
 - [ ] Each right-stick flick turns exactly 45°; the markers move and the frame stays in front.
 - [ ] No teleport arc appears, and the left stick doesn't move you.
@@ -719,7 +720,7 @@ Every placeholder mesh, material, texture and audio clip uses the PH_ prefix.
 - `MalletVisualSolverTests.HeadBelowPlane_ClampedToPlane`, `BeyondMaxDegrees_Unclamped`.
 
 **Human editor steps:** Listen to a few PH_Marimba clips in the Inspector (36_S, 60_M, 96_H). Open Bootstrap and check the mallets on both controllers. Run Project Validation.
-**Device acceptance (PICO 4 Ultra):**
+**Device acceptance (PICO Swan; PICO Emulator until hardware is available):**
 - [ ] A 52-bar marimba with resonators sits at hip height; low notes are on the left, and accidentals are raised in the back row.
 - [ ] Striking each bar plays its pitch (check C4 against a tuner app on a phone: ±5 cents) from its side of the instrument.
 - [ ] Soft taps are quiet and mellow; hard strikes are loud and bright; resting a mallet on a bar makes no sound.
@@ -769,7 +770,7 @@ Every placeholder mesh, material, texture and audio clip uses the PH_ prefix.
 - `MeshGenTests.ConeTriangleCount`, `Icosphere_Subdiv3_1280Tris`, `BarycentricBaker_UnsharedVertsAndUv3`, `LaneStamp_WritesUv2`.
 
 **Human editor steps:** Open Scenario_SynthHorizon and check the ring of mountains (C straight ahead along +Z, G at 30° clockwise), the sun on the horizon and the grid. Run Project Validation.
-**Device acceptance (PICO 4 Ultra):**
+**Device acceptance (PICO Swan; PICO Emulator until hardware is available):**
 - [ ] Both eyes render every new shader correctly (no single-eye black or pink).
 - [ ] Each note flares its mountain; a C major scale lights a contiguous arc of mountains from F around to B.
 - [ ] Ripples run across the grid from under the struck bar: low notes from the left, high from the right.
@@ -816,7 +817,7 @@ Every placeholder mesh, material, texture and audio clip uses the PH_ prefix.
 - `MeshGenTests.HexPrism_PointedTip`, `Lathe_ClosedEnds`, `Ribbon_SegmentCount`.
 
 **Human editor steps:** Listen to the 5 ambience beds. Open the Abyss and Crystal Cavern scenes and look over the layouts. Run Project Validation.
-**Device acceptance (PICO 4 Ultra):**
+**Device acceptance (PICO Swan; PICO Emulator until hardware is available):**
 - [ ] Holding B for about half a second fades to Abyss, with the title card; holding Y goes back; a quick tap does nothing.
 - [ ] The marimba sounds spacious in Synth Horizon, longer and darker in Abyss, and cave-like in the Cavern.
 - [ ] Each world's ambience crossfades on switch with no click.
@@ -850,7 +851,7 @@ Every placeholder mesh, material, texture and audio clip uses the PH_ prefix.
 - `MeshGenTests.StepPyramid_7Tiers`, `Annulus_48Segments`.
 
 **Human editor steps:** Open both scenes. In Selva, confirm the temple sits straight ahead past the steles; in Celestial, confirm the platform floats with nothing beneath it. Run Project Validation.
-**Device acceptance (PICO 4 Ultra):**
+**Device acceptance (PICO Swan; PICO Emulator until hardware is available):**
 - [ ] B/Y cycles through all 5 worlds in order and wraps.
 - [ ] Selva: steles light their motifs per note; the temple's edges climb with the bass; fireflies brighten with the mid register; flowers around the deck open on high notes; a Surge draws the jaguar constellation above the temple.
 - [ ] Celestial: the platform feels solid underfoot (no vertigo); orbs glow and throw halos on hard hits; the aurora brightens with the mid register; nebulae swell with the bass; high notes flare stars; a Surge reveals the galaxy.
@@ -893,7 +894,7 @@ Every placeholder mesh, material, texture and audio clip uses the PH_ prefix.
 - `RangeChangeTests.Compact_RebuildsAndClampsSlide`.
 
 **Human editor steps:** Open Bootstrap and check each panel prefab in the Scene view. Delete the app's data on the headset (`adb shell pm clear com.uaybalam.marimba`) before the first-run checks. Run Project Validation.
-**Device acceptance (PICO 4 Ultra):**
+**Device acceptance (PICO Swan; PICO Emulator until hardware is available):**
 - [ ] First launch: the safety panel (with the flashing-light warning) → calibration → hold A with the mallets at a comfortable height → bars appear there → the world-select panel.
 - [ ] Relaunching skips safety and calibration and opens the last world.
 - [ ] Pause → Worlds switches; Adjust Instrument recalibrates; Re-center works; Quit exits.
@@ -931,7 +932,7 @@ Every placeholder mesh, material, texture and audio clip uses the PH_ prefix.
 - `AllocationTests.LoopPlayer_4Layers_NoAlloc`.
 
 **Human editor steps:** Open Bootstrap and check the console's position at the right of the instrument. Run Project Validation.
-**Device acceptance (PICO 4 Ultra):**
+**Device acceptance (PICO Swan; PICO Emulator until hardware is available):**
 - [ ] Tapping REC with the mallet tip (or pressing A) arms it; the first note starts recording; pressing REC again loops the phrase seamlessly.
 - [ ] Overdubbing adds a second, third and fourth layer; a fifth shows "Loop: 4 layers max".
 - [ ] UNDO removes the last layer; holding CLEAR (or holding X) empties the loop.
@@ -966,7 +967,7 @@ Every placeholder mesh, material, texture and audio clip uses the PH_ prefix.
 - `StrikePredictionTests.Prediction0_Unchanged`, `Prediction10ms_TriggersOneFrameEarly_NoDouble`, `Prediction_StoppingAbove_NoPhantomWithin2cm`.
 
 **Human editor steps:** Run SetupPhase8 if it wasn't run in batchmode. Run Project Validation. Build with `NM_DEV_BUILD=1`, then connect the Profiler and Metrics HUD. For task 7, play the same 2-minute phrase on each prediction build and report.
-**Device acceptance (PICO 4 Ultra):**
+**Device acceptance (PICO Swan; PICO Emulator until hardware is available):**
 - [ ] In every world, 3 minutes of dense two-mallet playing, a Surge and a 4-layer loop stay at 90 on the Metrics HUD with no hitches.
 - [ ] LatencyProbe logs 0 frames between detection and Play().
 - [ ] Bar labels and panel text are sharp at the view center with foveation on.
@@ -999,7 +1000,7 @@ Every placeholder mesh, material, texture and audio clip uses the PH_ prefix.
 - Before Claude Code starts: in the PICO Developer Console, create the app and copy the App ID; create achievements WORLD_TOUR, FIRST_SURGE, LAYER_CAKE and THOUSAND_NOTES; add test accounts; create a release keystore outside the repo.
 - After: enter the App ID where task 1 recorded it (PICO XR Portal / platform settings). Run Project Validation. Set the NM_* environment variables and run the release build.
 
-**Device acceptance (PICO 4 Ultra, test account):**
+**Device acceptance (PICO Swan hardware, test account):**
 - [ ] The release APK launches past the entitlement check. A non-entitled account sees the failure panel, and the app quits after 10 s.
 - [ ] Visiting all 5 worlds unlocks WORLD_TOUR; a Surge unlocks FIRST_SURGE (both visible in the Developer Console).
 - [ ] Everything in docs/STORE_CHECKLIST.md is checked.
@@ -1025,15 +1026,17 @@ Every placeholder mesh, material, texture and audio clip uses the PH_ prefix.
 | R13 | The looper console gets poked by accident | Phase 7 | Raise the poke depth to 15 mm and move the console 10 cm further aside |
 | R14 | Unity 6.3 compatibility with PICO SDK 3.4.0 | Phase 0 | Unity 6000.0 LTS, logged |
 | R15 | Platform API differences in SDK 3.4.0 | Phase 9 | Entitlement only; achievements move to a later PRD version |
+| R16 | PICO Swan specs aren't public yet (supported refresh rates, controller layout and buttons, performance headroom) | Phase 1, Phase 8 | Confirm each item in the installed PICO SDK source (it has a `ProjectSwan` device profile) and on hardware; adjust bindings and the 5.5 budget in a PRD revision |
+| R17 | The PICO Emulator differs from Swan hardware (tracking, controllers, performance) | Phases 0–8 | Use the Emulator for build/install/launch, stereo and scene checks; run perf gates and feel checks (strike latency, haptics) on hardware before release |
 | Q1 | Recorded marimba samples: source and license (for example a commissioned recording of a Chiapas marimba)? | Post-v1 | Modal synthesis placeholder; MarimbaSampleBank swaps clips without code changes |
-| Q2 | Should PICO 4 (non-Ultra) be supported? | Phase 8 | PICO 4 Ultra only; on a yes, re-run every device checklist on PICO 4 in a PRD revision |
+| Q2 | Should PICO 4 Ultra or PICO 4 also be supported? | Phase 8 | PICO Swan only; on a yes, re-run every device checklist on those headsets in a PRD revision |
 | Q3 | Hand-tracked mallets as an option (needs a PICO SDK 3.4.0 hand-tracking check)? | Post-v1 | Controllers only |
 | Q4 | Final title, art direction and UI mockups | — | "Neon Marimba" with PH_ art and UI-11 tokens |
 | Q5 | Song lessons, call-and-response or MIDI export? | Post-v1 | Out of scope for v1 |
 | Q6 | Does PICO spatial audio improve the instrument's presence on SDK 3.4.0? | Phase 8 | Unity built-in 3D audio |
 
 ## Appendix A — CLAUDE.md
-Project: Neon Marimba. A VR marimba for PICO 4 Ultra: play a real, tuned marimba with two tracked mallets while every note recolors, pulses and ripples through one of five neon worlds; a looper lets you layer over yourself. Full spec: docs/PRD.md. Progress: docs/PROGRESS.md.
+Project: Neon Marimba. A VR marimba for PICO Swan: play a real, tuned marimba with two tracked mallets while every note recolors, pulses and ripples through one of five neon worlds; a looper lets you layer over yourself. Full spec: docs/PRD.md. Progress: docs/PROGRESS.md.
 Stack: exact installed versions of Unity, PICO SDK, XRI, URP, and Input System, recorded in Phase 0.
 Unity editor path: <recorded in Phase 0>
 
@@ -1059,3 +1062,4 @@ Definition of done: the project compiles, tests pass, the APK builds, docs/PROGR
 
 ## Appendix B — Changelog
 v1.0 — Initial PRD.
+v1.1 — Target device changed from PICO 4 Ultra to PICO Swan, which isn't on the market yet. Device acceptance runs in the PICO Emulator until hardware is available, and perf gates wait for hardware. XR-12 queries the supported refresh rates instead of assuming 90 Hz. The Swan's controllers keep the controller-based input design. Q2 reworded; R16 (Swan specs) and R17 (Emulator vs hardware) added. Affects completed Phase 0 only in its device-acceptance target.

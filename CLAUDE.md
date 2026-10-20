@@ -1,4 +1,4 @@
-Project: Neon Marimba. A VR marimba for PICO 4 Ultra: play a real, tuned marimba with two tracked mallets while every note recolors, pulses and ripples through one of five neon worlds; a looper lets you layer over yourself. Full spec: docs/PRD.md. Progress: docs/PROGRESS.md.
+Project: Neon Marimba. A VR marimba for PICO Swan (not on the market yet; test in the PICO Emulator until hardware is available): play a real, tuned marimba with two tracked mallets while every note recolors, pulses and ripples through one of five neon worlds; a looper lets you layer over yourself. Full spec: docs/PRD.md. Progress: docs/PROGRESS.md.
 Stack: Unity 6000.0.73f1 · PICO Unity SDK com.bytedance.pico.xr 6.1.1 (git, Pico-Developer/PICO-Unity-SDK#main) · XRI 3.4.0 · XR Core Utils 2.5.3 · XR Management 4.6.1 · URP 17.0.4 · Input System 1.20.0 · uGUI 2.0.0 (TextMeshPro included) · Test Framework 1.6.0
 Unity editor path: C:\Program Files\Unity\Hub\Editor\6000.0.73f1\Editor\Unity.exe
 
