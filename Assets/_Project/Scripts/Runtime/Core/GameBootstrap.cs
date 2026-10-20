@@ -1,16 +1,16 @@
 using ByteDance.PICO.XR;
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Instrument;
+using UayBalam.NeonMarimba.Scenarios.Common;
 using UayBalam.NeonMarimba.XR;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace UayBalam.NeonMarimba.Core
 {
     /// <summary>
     /// Boot (TECH-03, TECH-04, TECH-05): builds the service registry, registers the configs, SessionState and StrikeBus,
-    /// requests the display refresh rate (XR-12), logs the audio configuration (AUD-06), and loads the first
-    /// scenario scene additively and makes it active.
+    /// requests the display refresh rate (XR-12), logs the audio configuration (AUD-06), and boots the first
+    /// scenario through ScenarioService.
     /// </summary>
     [DefaultExecutionOrder(-1000)]
     public sealed class GameBootstrap : MonoBehaviour
@@ -25,7 +25,6 @@ namespace UayBalam.NeonMarimba.Core
         [SerializeField] FeedbackConfig _feedback;
         [SerializeField] ReactiveConfig _reactive;
         [SerializeField] LooperConfig _looper;
-        [SerializeField] string _firstScenarioScene = "Scenario_SynthHorizon";
 
         float _pendingRefreshRate = -1f;
 
@@ -51,7 +50,7 @@ namespace UayBalam.NeonMarimba.Core
             PXR_Plugin.System.DisplayRefreshRateChangedAction += OnRefreshRateChanged;
             RequestRefreshRate();
             LogAudioConfiguration();
-            LoadFirstScenario();
+            BootFirstScenario();
         }
 
         void OnDestroy()
@@ -91,21 +90,11 @@ namespace UayBalam.NeonMarimba.Core
             Log.Info($"Audio: DSP buffer {bufferLength} x {numBuffers}, output {AudioSettings.outputSampleRate} Hz.");
         }
 
-        void LoadFirstScenario()
+        /// <summary>The first scenario loads through ScenarioService (GM-25), behind a black fade.</summary>
+        static void BootFirstScenario()
         {
-            AsyncOperation load = SceneManager.LoadSceneAsync(_firstScenarioScene, LoadSceneMode.Additive);
-            if (load == null)
-            {
-                Log.Error($"Scenario scene '{_firstScenarioScene}' isn't in Build Settings.");
-                return;
-            }
-
-            load.completed += _ =>
-            {
-                Scene scene = SceneManager.GetSceneByName(_firstScenarioScene);
-                SceneManager.SetActiveScene(scene);
-                Log.Info($"Scenario '{_firstScenarioScene}' loaded and active.");
-            };
+            if (GameServices.Registry.TryGet(out ScenarioService scenarios)) scenarios.Boot();
+            else Log.Error("No ScenarioService in Bootstrap; no scenario loaded.");
         }
 
         void OnRefreshRateChanged(float rate) => _pendingRefreshRate = rate;
