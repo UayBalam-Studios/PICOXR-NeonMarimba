@@ -150,11 +150,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         static void SetColor(SerializedObject serialized, string field, string hex) =>
             serialized.FindProperty(field).colorValue = Hex(hex);
 
-        static Color Hex(string hex)
-        {
-            if (!ColorUtility.TryParseHtmlString(hex, out Color color)) throw new ArgumentException($"Bad color {hex}");
-            return color;
-        }
+        static Color Hex(string hex) => ScenarioSetupUtils.Hex(hex);
 
         // ---------------------------------------------------------------- meshes and materials
 
@@ -289,31 +285,12 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             return material;
         }
 
-        static void SetFloat(Material material, string property, float value)
-        {
-            if (Mathf.Approximately(material.GetFloat(property), value)) return;
+        static void SetFloat(Material material, string property, float value) => ScenarioSetupUtils.SetFloat(material, property, value);
 
-            material.SetFloat(property, value);
-            EditorUtility.SetDirty(material);
-        }
+        static void SetColor(Material material, string property, Color value) => ScenarioSetupUtils.SetColor(material, property, value);
 
-        static void SetColor(Material material, string property, Color value)
-        {
-            if (material.GetColor(property) == value) return;
-
-            material.SetColor(property, value);
-            EditorUtility.SetDirty(material);
-        }
-
-        static void SetKeyword(Material material, string toggleProperty, string keyword, bool on)
-        {
-            SetFloat(material, toggleProperty, on ? 1f : 0f);
-            if (material.IsKeywordEnabled(keyword) == on) return;
-
-            if (on) material.EnableKeyword(keyword);
-            else material.DisableKeyword(keyword);
-            EditorUtility.SetDirty(material);
-        }
+        static void SetKeyword(Material material, string toggleProperty, string keyword, bool on) =>
+            ScenarioSetupUtils.SetKeyword(material, toggleProperty, keyword, on);
 
         // ---------------------------------------------------------------- Scenario_SynthHorizon (GM-19, GM-20)
 
@@ -505,20 +482,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
         // ---------------------------------------------------------------- serialized helpers
 
-        static void WireArray(Object target, string field, Object[] values)
-        {
-            var serialized = new SerializedObject(target);
-            SerializedProperty property = serialized.FindProperty(field);
-            property.arraySize = values.Length;
-            for (int i = 0; i < values.Length; i++) property.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-        }
+        static void WireArray(Object target, string field, Object[] values) => ScenarioSetupUtils.WireArray(target, field, values);
 
-        static void SetFloatProperty(Object target, string field, float value)
-        {
-            var serialized = new SerializedObject(target);
-            serialized.FindProperty(field).floatValue = value;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-        }
+        static void SetFloatProperty(Object target, string field, float value) =>
+            ScenarioSetupUtils.SetFloatProperty(target, field, value);
     }
 }
