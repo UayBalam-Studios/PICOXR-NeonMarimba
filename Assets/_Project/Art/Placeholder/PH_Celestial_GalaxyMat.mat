@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: PH_Celestial_GalaxyMat
+  m_Shader: {fileID: 4800000, guid: 542024b7aca07fe4cae8559c7c9c1a9d, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords:
+  - _SURGEDRIVE_ON
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _Arms: 2
+    - _ColorSource: 0
+    - _Contrast: 1.8
+    - _Intensity: 1.5
+    - _NoiseScale: 3
+    - _SafeBase: 0.4
+    - _SafeChannel: 0
+    - _SafeGain: 1.5
+    - _SurgeAlpha: 1
+    - _SurgeDrive: 1
+    - _Twist: 5
+    - _UseSafeRegister: 0
+    m_Colors: []
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
