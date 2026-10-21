@@ -154,6 +154,46 @@ namespace UayBalam.NeonMarimba.Tests
         }
 
         [Test]
+        public void StepPyramid_7Tiers()
+        {
+            var data = new MeshData(512);
+            StepPyramidBuilder.Build(data, 7, 34f, 8f, 24f);
+            Assert.AreEqual(7 * 12, data.TriangleCount, "7 boxes");
+
+            // Eight distinct heights: the ground and the top of each tier.
+            var heights = new System.Collections.Generic.HashSet<int>();
+            foreach (Vector3 v in data.Vertices) heights.Add(Mathf.RoundToInt(v.y * 1000f));
+            Assert.AreEqual(8, heights.Count);
+
+            float tier = 24f / 7f;
+            foreach (Vector3 v in data.Vertices)
+            {
+                Assert.LessOrEqual(Mathf.Abs(v.x), 17f + 1e-4f, "the base is 34 × 34");
+                Assert.LessOrEqual(Mathf.Abs(v.z), 17f + 1e-4f);
+                Assert.LessOrEqual(v.y, 24f + 1e-4f);
+                if (v.y > 24f - tier + 1e-3f) Assert.LessOrEqual(Mathf.Abs(v.x), 4f + 1e-4f, "the top tier is 8 × 8");
+            }
+        }
+
+        [Test]
+        public void Annulus_48Segments()
+        {
+            var data = new MeshData();
+            AnnulusBuilder.Build(data, 1.4f, 1.6f, 48, false);
+            Assert.AreEqual(96, data.TriangleCount);
+            Assert.AreEqual(2 * 49, data.VertexCount);
+            foreach (Vector3 v in data.Vertices)
+            {
+                Assert.AreEqual(0f, v.y);
+                Assert.That(new Vector2(v.x, v.z).magnitude, Is.InRange(1.4f - 1e-4f, 1.6f + 1e-4f));
+            }
+
+            data.Clear();
+            AnnulusBuilder.Build(data, 1.4f, 1.6f, 48, true);
+            Assert.AreEqual(192, data.TriangleCount, "double-sided doubles the triangles");
+        }
+
+        [Test]
         public void LaneStamp_WritesUv2()
         {
             var data = new MeshData();
