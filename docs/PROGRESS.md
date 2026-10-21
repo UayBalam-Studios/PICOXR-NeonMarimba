@@ -13,7 +13,7 @@ PRD: docs/PRD.md (v1.1)
 | 2 — Core mechanic: a playable marimba | done in the emulator; strike, audio and haptics checks deferred until the Swan devkit |
 | 3 — Reactive engine & Synth Horizon | done in the emulator; play-driven checks deferred until the Swan devkit |
 | 4 — Switching, ambience & reverb; Abyss and Crystal Cavern | done in the emulator; switching and play-driven checks deferred until the Swan devkit |
-| 5 | not started |
+| 5 — Selva Neón & Celestial Observatory | done in the emulator; switching and play-driven checks deferred until the Swan devkit |
 | 6 | not started |
 | 7 | not started |
 | 8 | not started |
@@ -367,3 +367,93 @@ Switching needs held B/Y buttons, and the world reactions need strikes:
 - [ ] Notes keep sounding during the fade, and a switch takes under 1.5 s.
 - [ ] Nothing rotates around you faster than the slow whale orbit.
 - Perf gate (90 Hz in each world during a Surge; ≤ 120 draw calls; ≤ 800 particles; switch ≤ 1.5 s): needs Swan hardware (R17).
+
+## Phase 5 — Selva Neón & Celestial Observatory
+
+### Interpretations and deviations
+- **"i" in the GM-23/GM-24 formulas** is the ring (circle-of-fifths) index, as in Phase 4: stele motif = ring mod 4; orb radius and height follow the ring index.
+- **Selva deck.** GM-19's deck (disc r 2.0, grid cell 0.5) sits on the sand ground, which is 5 mm lower so the two never z-fight.
+- **Treeline.**
+  - Seeded with a 4 m minimum spacing.
+  - Kept out of a ±14° sightline toward the temple and out of the pyramid's footprint plus 6 m, so the temple stays in view (the human editor step).
+  - All 64 trees are one mesh: one draw call.
+- **Pyramid tier edges.** "Fill bottom to top with safe × boost × 2.5" is read as the fill level.
+  - New NM_NeonUnlit `_FillScale` (2.5) sets that level. `_FillGate` lights the energy part only inside the fill, so the lit edges glow at 0.08 + 2.5 × safe × boost in the line color.
+  - The temple's edges are included, and all edges are one mesh stamped bottom (0) to roof (1).
+- **Steles.**
+  - The 12 slabs are one mesh, and the motifs another, each motif stamped with its stele's lane.
+  - Motif quads sit 1 cm in front of the face. Grid cell (0, 0) is the face's bottom-left as seen from the player.
+  - Idle: the motif material breathes at 0.1 Hz.
+- **Fireflies.** "One persistent ParticleSystem, 220 particles" is read as a steady population, so the 0.2 m/s noise drift never carries them away:
+  - each firefly lives 8 s, fading in and out;
+  - it respawns at one of 220 seeded points: the vertices of `PH_Selva_FireflyPoints`, emitted by the Mesh shape in Vertex mode, with no script;
+  - NM_Glow's new `_LaneBase` gives brightness 0.4 + lane 13 energy, in the palette line color.
+- **Flowers.**
+  - Flower (midi − 72) mod 24 always has pitch class index mod 12, so each flower is lane-stamped and glows in the note's color without per-object colors.
+  - The 24 flower objects share 12 meshes and one material, and FlowerBloom scales them. The index walks clockwise around the deck.
+  - BloomTimeline (plain C#): a retrigger while opening or open restarts the hold; while closing, it reopens from where it is.
+- **Jaguar constellation.**
+  - The line is 0.3 m wide, as specified. The star quads are 3 m (the size is unspecified; 1.8 m read too faint in the render check).
+  - While drawing, the moving tip slides along the current segment.
+- **Celestial platform.**
+  - The top disc carries the Plain ripple surface. The side and underside are a separate dark mesh.
+  - Rim torus (tube 0.04) and railing torus (r 2.45, tube 0.03, at 1.0 m).
+  - **8 thin posts were added** so the railing reads as attached and solid underfoot (not in GM-24).
+- **Celestial sky.** New NM_NeonSky `_Mirror` repeats the gradient and the stars below the horizon, since nothing but the sky lies below the platform.
+- **Orbs.**
+  - The 12 spheres are one mesh and the 12 rings another.
+  - Rings are tilted 20° about the horizontal axis across the line of sight, so they open toward the player.
+  - "Emission banding" is 6 latitude stripes (new NM_NeonUnlit `_StripeCount`, gaps at 25%). Idle breath is 0.1 Hz.
+  - **Flash note for Phase 8:** the largest orbs (r 1.75 at 18 m) subtend about 11°, just over the 10° large-element line. They keep GM-24's lane drive, and the stripes keep the lit area to about half the disc.
+- **Halos.**
+  - Billboard particles from a pool of 12, drawn by NM_Glow's new Ring shape.
+  - The size curve takes them from 1× to 3× the orb radius, and the color curve fades them out over 1.2 s.
+  - At SurgeStarted the pool is cleared so all 12 orbs fire.
+- **Constellation stars.** 48 persistent particles in one draw. StarFlareSet rewrites sizes and colors only while a flare is live; the flare levels are plain C# (`StarFlareState`).
+- **Aurora.**
+  - The vertex wave runs in NM_Glow (new `_WaveAmplitude`/`_WaveHz`/`_WaveCycles`) on the ambient-time global, so the PRD's optional `AuroraWave.cs` isn't needed.
+  - Brightness uses NM_Glow's new safe-register scale, 0.3 + safe × boost × 2 on Mid.
+  - Four arcs, 90° apart ±20°, with soft top, bottom and ends.
+- **Nebulae and galaxy.**
+  - NM_Nebula tints between the palette line color and the KeyColor.
+  - The three nebula quads aren't static-batched, because the shader seeds its noise with each object's position.
+  - The galaxy is NM_Nebula's spiral mode, 400 m away (the distance is unspecified).
+- **Shared sky fix.** Stars near the zenith were streaked and crowded: azimuth cells narrow by cos(elevation). Celestial's upward views exposed it. NM_NeonSky now thins them by that factor and measures the star disc in true angle. This changes every sky, near the zenith only.
+- **Reverb and ambience.** Selva (Forest) and Celestial (Concerthall) already had their presets (Phase 3) and beds (Phase 4). SetupPhase5 checks them and fixes them if needed.
+- **SetupRunner** needed no change: it already runs every SetupPhaseN. **Build scenes** are Bootstrap plus the five worlds in ScenarioId order (indices 1–5), now checked by a test.
+- **Budgets.** Neither world needed the R12 fallback (halving the treeline):
+  - Selva: about 21k environment triangles and 35 draws (24 of them flowers, SRP-batched).
+  - Celestial: about 23k triangles and 13 draws.
+
+### Results
+- Compile: 0 errors. EditMode: **173/173 passed**, 18 of them new:
+  - MeshGen 2, SelvaLayout 5, BloomTimeline 2, FlowerIndex 1, CelestialLayout 3, StarFlareSet 2;
+  - scene wiring for Selva and Celestial, and the build-scene order.
+- Run All (Phases 0–5) runs cleanly, and a second run leaves every file unchanged.
+- Render check (a temporary batch script, not committed):
+  - Selva: steles with their motifs in lane colors, the temple straight ahead past the C stele, tier edges half filled, the treeline's KeyColor rims, fireflies, open and closed flowers, and the jaguar constellation in the Surge view.
+  - Celestial: the floating platform with rim and railing and stars below the horizon, striped orbs with tilted rings, halos, nebulae, the aurora, and the spiral galaxy in the Surge view.
+  - Edit-mode particles need SetParticles to show, so the halos and flared stars were placed by hand for the check.
+- Development APK (`NM_DEV_BUILD=1`): built with 0 errors (105 MB, 1676 s). No build leftovers.
+- PICO Project Validation report: only the known "Texture compression: ETC2 or ASTC" false alarm (see Phase 2).
+- Swan emulator run. Log:
+  - no exceptions;
+  - `Scenario 'Scenario_SynthHorizon' loaded and active`;
+  - `First-run PlayHeight 0.600 m from eye height 1.035 m` (the emulator's head pose was lower this time).
+- Emulator screenshot: Synth Horizon with the marimba in view. Selva and Celestial need B/Y switching to reach, so on the device they wait for controllers.
+- The Unity Editor's AI-assistant relay crashed during the phase, and the Editor then sat blocked for 30 minutes on its close request. It was force-quit with only an empty, unmodified scene open; nothing was lost.
+- The branch switch to the old `main` had rewritten Phase 4 assets with different line endings. Staging normalized them, and no content changed.
+
+### Device acceptance (PICO Swan; PICO Emulator until hardware is available)
+Verified in the emulator, without controllers:
+- [x] The build with all five worlds boots through ScenarioService into Synth Horizon with no exceptions.
+- [ ] Human, editor steps: open Scenario_Selva and confirm the temple sits straight ahead past the steles; open Scenario_Celestial and confirm the platform floats with nothing beneath it; run Project Validation (expect only the ETC2/ASTC false alarm).
+
+#### Deferred until Swan devkit
+Reaching Selva and Celestial needs held B/Y buttons, and their reactions need strikes:
+- [ ] B/Y cycles through all 5 worlds in order and wraps.
+- [ ] Selva: steles light their motifs per note; the temple's edges climb with the bass; fireflies brighten with the mid register; flowers around the deck open on high notes; a Surge draws the jaguar constellation above the temple.
+- [ ] Celestial: the platform feels solid underfoot (no vertigo); orbs glow and throw halos on hard hits; the aurora brightens with the mid register; nebulae swell with the bass; high notes flare stars; a Surge reveals the galaxy.
+- [ ] Forest reverb in Selva and concert-hall reverb in Celestial are audible.
+- [ ] Nothing strobes on fast rolls in either world. Watch the largest Celestial orbs (see the flash note above).
+- Perf gate (90 Hz, ≤ 120 draw calls and ≤ 250k environment triangles in Selva and Celestial during a Surge): needs Swan hardware (R17). The R12 fallback (halving the treeline) is ready if Selva misses 90 Hz.
