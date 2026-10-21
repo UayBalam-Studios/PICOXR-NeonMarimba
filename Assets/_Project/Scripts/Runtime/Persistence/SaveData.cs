@@ -1,0 +1,68 @@
+using System;
+using UayBalam.NeonMarimba.Config;
+using UayBalam.NeonMarimba.Instrument;
+using UayBalam.NeonMarimba.Scenarios.Common;
+
+namespace UayBalam.NeonMarimba.Persistence
+{
+    /// <summary>The save file (§5.6, TECH-08), serialized with JsonUtility. Loops aren't saved.</summary>
+    [Serializable]
+    public sealed class SaveData
+    {
+        public int Version = SaveSerializer.CurrentVersion;
+        public SettingsData Settings = new SettingsData();
+        public ProgressData Progress = new ProgressData();
+    }
+
+    /// <summary>Every option the player can change (§5.6). First-run values come from <see cref="SettingsRules"/>.</summary>
+    [Serializable]
+    public sealed class SettingsData
+    {
+        public RangePreset Range = RangePreset.Standard;
+        public MalletHardness MalletHardness = MalletHardness.Soft;
+        public float MalletAngleDeg = 20f;
+
+        /// <summary>Camera Offset space (m); −1 = not set yet (GM-03 picks one).</summary>
+        public float PlayHeight = -1f;
+
+        public float Distance = 0.30f;
+        public NoteLabelMode NoteLabels = NoteLabelMode.Off;
+        public bool ScaleHighlight;
+        public int ScaleRoot;
+        public ScaleType ScaleType = ScaleType.MajorPentatonic;
+        public ReactivityLevel Reactivity = ReactivityLevel.Standard;
+        public bool ReverbEnabled = true;
+        public int MasterStep = 8;
+        public int InstrumentStep = 10;
+        public int AmbienceStep = 6;
+        public int ClicksStep = 6;
+        public bool HapticsEnabled = true;
+        public bool SeatedMode;
+        public Handedness DominantHand = Handedness.Right;
+        public int BpmLast = 100;
+        public bool SafetyNoticeSeen;
+        public bool CalibrationDone;
+
+        /// <summary>Development builds only: the reactive debug panel (not in §5.6; recorded in PROGRESS.md).</summary>
+        public bool ReactiveDebug;
+
+        public SettingsData Clone() => (SettingsData)MemberwiseClone();
+    }
+
+    /// <summary>Stats (GM-29).</summary>
+    [Serializable]
+    public sealed class ProgressData
+    {
+        /// <summary>Live strikes only; loop playback doesn't count.</summary>
+        public long TotalNotes;
+
+        /// <summary>One bit per ScenarioId.</summary>
+        public int VisitedMask;
+
+        public int SurgesTriggered;
+        public int MaxLoopLayers;
+        public ScenarioId LastScenario = ScenarioId.SynthHorizon;
+
+        public ProgressData Clone() => (ProgressData)MemberwiseClone();
+    }
+}

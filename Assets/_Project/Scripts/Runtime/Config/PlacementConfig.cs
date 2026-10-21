@@ -10,6 +10,8 @@ namespace UayBalam.NeonMarimba.Config
         public float DistanceDefault = 0.30f;
         public float DistanceMin = 0.20f;
         public float DistanceMax = 0.45f;
+        [Tooltip("UI-06: the Distance stepper's step; saved distances snap to this grid from DistanceMin.")]
+        public float DistanceStep = 0.025f;
 
         [Header("Height (m)")]
         [Tooltip("First-run PlayHeight = eye height × this, clamped.")]

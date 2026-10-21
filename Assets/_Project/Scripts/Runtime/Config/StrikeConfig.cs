@@ -18,6 +18,10 @@ namespace UayBalam.NeonMarimba.Config
         public Vector3 GripLocalOffset = new Vector3(0f, -0.01f, -0.02f);
         [Tooltip("Positive pitches the head down (degrees).")]
         public float MalletAngleDefault = 20f;
+        [Tooltip("UI-06: the Mallet angle stepper's range and step (degrees).")]
+        public float MalletAngleMin = 0f;
+        public float MalletAngleMax = 40f;
+        public float MalletAngleStep = 10f;
         public float ShaftLength = 0.36f;
         public float HeadRadius = 0.016f;
 

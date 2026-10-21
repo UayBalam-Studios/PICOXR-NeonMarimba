@@ -14,5 +14,11 @@ namespace UayBalam.NeonMarimba.Config
 
         [Tooltip("Loop notes light the bars at this scale (GM-11).")]
         public float LoopVisualScale = 0.6f;
+
+        [Header("Metronome (GM-27; the saved BpmLast starts here)")]
+        public int BpmDefault = 100;
+        public int BpmMin = 50;
+        public int BpmMax = 200;
+        public int BpmStep = 5;
     }
 }
