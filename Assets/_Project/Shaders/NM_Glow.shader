@@ -1,22 +1,34 @@
-// Neon Marimba additive glow (PRD GM-20 – GM-24, TECH-10): trails, particles, lasers, shafts and star quads.
-// Color = vertex color × (_Tint, KeyColor × _Tint or palette line color × _Tint), shaped by _Shape (a soft strip
-// across one UV axis with an optional fade along the other, a round dot, a four-point star, or flat), optionally
-// scaled by a lane's energy and/or the Surge envelope. Optional camera-facing billboard.
+// Neon Marimba additive glow (PRD GM-20 – GM-24, TECH-10): trails, particles, lasers, shafts, star quads, halos and
+// the aurora. Color = vertex color × (_Tint, KeyColor × _Tint or palette line color × _Tint), shaped by _Shape (a soft
+// strip across one UV axis with optional fades along the other, a round dot, a four-point star, flat, or a thin ring),
+// optionally scaled by a lane's energy (_LaneBase + energy), a flash-limited register (_SafeBase + _SafeGain × safe ×
+// boost, for large elements, GM-15) and/or the Surge envelope. Optional camera-facing billboard, or a vertical vertex
+// wave traveling along the strip on ambient time.
 Shader "NeonMarimba/NM_Glow"
 {
     Properties
     {
         [HDR] _Tint ("Tint", Color) = (1, 1, 1, 1)
         [Enum(Tint, 0, KeyColor, 1, Line, 2)] _ColorSource ("Color Source", Float) = 0
-        [Enum(Strip, 0, Round, 1, Star, 2, Flat, 3)] _Shape ("Shape", Float) = 0
+        [Enum(Strip, 0, Round, 1, Star, 2, Flat, 3, Ring, 4)] _Shape ("Shape", Float) = 0
         _Intensity ("Intensity", Float) = 1
         [Toggle] _UseLaneEnergy ("Scale By Lane Energy", Float) = 0
         _Lane ("Lane", Float) = 0
+        _LaneBase ("Lane Base (added to the energy)", Float) = 0
+        [Toggle] _UseSafeRegister ("Scale By Safe Register", Float) = 0
+        [Enum(Low, 0, Mid, 1, High, 2, Global, 3)] _SafeChannel ("Safe Channel", Float) = 3
+        _SafeBase ("Safe Base", Float) = 1
+        _SafeGain ("Safe Gain", Float) = 1
         [Toggle] _SurgeDrive ("Scale By Surge Envelope", Float) = 0
         _SurgeAlpha ("Surge Alpha", Float) = 0.8
         [Enum(U, 0, V, 1)] _AcrossAxis ("Across Axis", Float) = 0
         _Softness ("Edge Softness (0..0.5)", Range(0.001, 0.5)) = 0.5
         _AlongFade ("Fade Along (0..1)", Range(0, 1)) = 0
+        _EndSoftness ("Soft Ends Along (0 = off)", Range(0, 0.5)) = 0
+        _RingWidth ("Ring Width (UV radius)", Range(0.01, 0.5)) = 0.08
+        _WaveAmplitude ("Vertical Wave Amplitude (m)", Float) = 0
+        _WaveHz ("Wave Frequency (Hz)", Float) = 0.08
+        _WaveCycles ("Wave Cycles Along The Strip", Float) = 2
         [Toggle] _Billboard ("Billboard", Float) = 0
     }
 
@@ -48,11 +60,21 @@ Shader "NeonMarimba/NM_Glow"
                 float _Intensity;
                 float _UseLaneEnergy;
                 float _Lane;
+                float _LaneBase;
+                float _UseSafeRegister;
+                float _SafeChannel;
+                float _SafeBase;
+                float _SafeGain;
                 float _SurgeDrive;
                 float _SurgeAlpha;
                 float _AcrossAxis;
                 float _Softness;
                 float _AlongFade;
+                float _EndSoftness;
+                float _RingWidth;
+                float _WaveAmplitude;
+                float _WaveHz;
+                float _WaveCycles;
                 float _Billboard;
             CBUFFER_END
 
@@ -88,7 +110,14 @@ Shader "NeonMarimba/NM_Glow"
                 }
                 else
                 {
-                    output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+                    float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                    if (_WaveAmplitude > 0.0)
+                    {
+                        float along = _AcrossAxis > 0.5 ? input.uv.x : input.uv.y;
+                        positionWS.y += _WaveAmplitude * sin(6.2831853 * (_WaveHz * _NM_Time.y + _WaveCycles * along));
+                    }
+
+                    output.positionCS = TransformWorldToHClip(positionWS);
                 }
 
                 int colorSource = (int)round(_ColorSource);
@@ -96,7 +125,8 @@ Shader "NeonMarimba/NM_Glow"
                     : colorSource == 2 ? _NM_LineColor.rgb * _Tint.rgb
                     : _Tint.rgb;
                 half scale = _Intensity;
-                if (_UseLaneEnergy > 0.5) scale *= NM_LaneEnergy((int)round(_Lane));
+                if (_UseLaneEnergy > 0.5) scale *= _LaneBase + NM_LaneEnergy((int)round(_Lane));
+                if (_UseSafeRegister > 0.5) scale *= _SafeBase + _SafeGain * NM_SafeBoost((int)round(_SafeChannel));
                 if (_SurgeDrive > 0.5) scale *= _NM_State.z * _SurgeAlpha;
 
                 output.color = half4(input.color.rgb * source * scale * input.color.a, 1.0);
@@ -128,12 +158,20 @@ Shader "NeonMarimba/NM_Glow"
                 {
                     profile = 1.0;
                 }
+                else if (shape == 4)
+                {
+                    // A thin ring at 85% of the quad's half-size (Celestial orb halos).
+                    float r = length(input.uv * 2.0 - 1.0);
+                    float aa = max(fwidth(r), 1e-4);
+                    profile = 1.0 - smoothstep(_RingWidth - aa, _RingWidth + aa, abs(r - 0.85));
+                }
                 else
                 {
                     profile = smoothstep(0.0, _Softness, across) * smoothstep(0.0, _Softness, 1.0 - across);
                 }
 
                 profile *= lerp(1.0, 1.0 - saturate(along), _AlongFade);
+                if (_EndSoftness > 0.0) profile *= smoothstep(0.0, _EndSoftness, along) * smoothstep(0.0, _EndSoftness, 1.0 - along);
                 return half4(input.color.rgb * profile, 1.0);
             }
             ENDHLSL

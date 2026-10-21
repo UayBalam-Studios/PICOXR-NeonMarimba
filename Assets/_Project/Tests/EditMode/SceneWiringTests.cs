@@ -19,6 +19,8 @@ namespace UayBalam.NeonMarimba.Tests
         [TestCase("Assets/_Project/Scenes/Scenario_SynthHorizon.unity")]
         [TestCase("Assets/_Project/Scenes/Scenario_Abyss.unity")]
         [TestCase("Assets/_Project/Scenes/Scenario_CrystalCavern.unity")]
+        [TestCase("Assets/_Project/Scenes/Scenario_Selva.unity")]
+        [TestCase("Assets/_Project/Scenes/Scenario_Celestial.unity")]
         public void ProjectComponents_HaveNoNullReferences(string scenePath)
         {
             Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive);
@@ -41,6 +43,20 @@ namespace UayBalam.NeonMarimba.Tests
             finally
             {
                 EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        [Test]
+        public void BuildScenes_BootstrapThenScenariosInIdOrder()
+        {
+            EditorBuildSettingsScene[] scenes = EditorBuildSettings.scenes;
+            var ids = (Scenarios.Common.ScenarioId[])System.Enum.GetValues(typeof(Scenarios.Common.ScenarioId));
+            Assert.AreEqual(1 + ids.Length, scenes.Length);
+            Assert.AreEqual("Assets/_Project/Scenes/Bootstrap.unity", scenes[0].path);
+            foreach (Scenarios.Common.ScenarioId id in ids)
+            {
+                Assert.AreEqual($"Assets/_Project/Scenes/Scenario_{id}.unity", scenes[(int)id + 1].path, id.ToString());
+                Assert.IsTrue(scenes[(int)id + 1].enabled);
             }
         }
 

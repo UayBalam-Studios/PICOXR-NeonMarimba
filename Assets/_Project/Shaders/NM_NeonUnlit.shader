@@ -5,7 +5,8 @@
 //   _NM_RIM         emission on silhouettes
 //   _NM_PULSE       vertices contract along their normals with energy
 //   _NM_HEIGHTFILL  a fill that rises with energy (UV2.y = height fraction)
-// Uniform options: sway (kelp), a glow band rising through world height, idle glow and idle shimmer.
+// Uniform options: sway (kelp), a glow band rising through world height, idle glow and idle shimmer, a fill gate (the
+// energy part lights only the filled height, Selva tier edges) and latitude stripes (Celestial orb banding).
 // Meshes carry UV2 = (lane 0–15 or −1, height fraction). Unlit, SRP Batcher compatible, single-pass stereo.
 Shader "NeonMarimba/NM_NeonUnlit"
 {
@@ -32,6 +33,10 @@ Shader "NeonMarimba/NM_NeonUnlit"
         _BandWidth ("Glow Band Width (m)", Float) = 1.5
         _WireWidth ("Wire Width (pixels)", Float) = 1.2
         _FillStrength ("Height Fill Strength", Float) = 0.35
+        _FillScale ("Fill Level Per Energy", Float) = 1
+        [Toggle] _FillGate ("Energy Only Inside The Fill", Float) = 0
+        _StripeCount ("Latitude Stripes (0 = off)", Float) = 0
+        _StripeFloor ("Stripe Gap Brightness", Range(0, 1)) = 0.25
         _RimPower ("Rim Power", Float) = 3
         [Toggle(_NM_WIRE)] _Wire ("Wire Edges", Float) = 0
         [Toggle(_NM_RIM)] _Rim ("Rim", Float) = 0
@@ -83,6 +88,10 @@ Shader "NeonMarimba/NM_NeonUnlit"
                 float _BandWidth;
                 float _WireWidth;
                 float _FillStrength;
+                float _FillScale;
+                float _FillGate;
+                float _StripeCount;
+                float _StripeFloor;
                 float _RimPower;
             CBUFFER_END
 
@@ -172,7 +181,22 @@ Shader "NeonMarimba/NM_NeonUnlit"
                     band = 1.0 - smoothstep(0.0, max(_BandWidth, 0.01), abs(input.worldY - bandY));
                 }
 
+            #if defined(_NM_HEIGHTFILL)
+                float level = saturate(input.energy * _FillScale);
+                float aa = max(fwidth(input.height), 1e-4);
+                half fill = level > 0.001 ? 1.0 - smoothstep(level - aa, level + aa, input.height) : 0.0;
+                band *= lerp(1.0, fill, _FillGate);
+            #endif
+
                 half3 emission = input.color * (input.intensity.x + input.intensity.y * band);
+                if (_StripeCount > 0.0)
+                {
+                    // Bands of latitude: lit for the middle half of each period, antialiased.
+                    float s = frac(input.height * _StripeCount);
+                    float w = max(fwidth(input.height * _StripeCount), 1e-4);
+                    half stripe = smoothstep(0.25 - w, 0.25 + w, s) * (1.0 - smoothstep(0.75 - w, 0.75 + w, s));
+                    emission *= lerp(_StripeFloor, 1.0, stripe);
+                }
 
                 half mask = 1.0;
             #if defined(_NM_WIRE)
@@ -188,9 +212,6 @@ Shader "NeonMarimba/NM_NeonUnlit"
                 half3 color = _BaseColor.rgb + emission * mask;
 
             #if defined(_NM_HEIGHTFILL)
-                float level = saturate(input.energy);
-                float aa = max(fwidth(input.height), 1e-4);
-                half fill = level > 0.001 ? 1.0 - smoothstep(level - aa, level + aa, input.height) : 0.0;
                 color += emission * fill * _FillStrength;
             #endif
 
