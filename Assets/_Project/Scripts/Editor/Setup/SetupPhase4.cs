@@ -577,7 +577,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             TextMeshPro text = SetupUtils.EnsureComponent<TextMeshPro>(textGo);
             text.text = "Neon Marimba";
             text.fontSize = ui.TitleCardFontSize;
-            text.color = ui.TitleCardColor;
+            text.color = Color.white;
             text.alignment = TextAlignmentOptions.Center;
             text.textWrappingMode = TextWrappingModes.NoWrap;
             text.rectTransform.sizeDelta = new Vector2(4f, 1f);
