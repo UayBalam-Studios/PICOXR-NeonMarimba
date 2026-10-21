@@ -1,6 +1,7 @@
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Core;
 using UayBalam.NeonMarimba.Instrument;
+using UayBalam.NeonMarimba.Persistence;
 using UayBalam.NeonMarimba.Reactive;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Inputs.Haptics;
@@ -34,13 +35,23 @@ namespace UayBalam.NeonMarimba.XR
         StrikeBus _bus;
         InstrumentAnchor _anchor;
         ReactiveGlobals _reactive;
+        SettingsModel _settings;
 
-        /// <summary>Haptics on or off (Options, Phase 6).</summary>
+        /// <summary>Haptics on or off (Options; follows the saved setting).</summary>
         public bool HapticsEnabled { get; set; }
 
         void Awake()
         {
             HapticsEnabled = _config.HapticsEnabledDefault;
+            if (!GameServices.Registry.TryGet(out _settings)) return;
+
+            HapticsEnabled = _settings.HapticsEnabled;
+            _settings.Changed += OnSettingChanged;
+        }
+
+        void OnSettingChanged(SettingField field)
+        {
+            if (field == SettingField.HapticsEnabled) HapticsEnabled = _settings.HapticsEnabled;
         }
 
         void OnEnable()
@@ -76,6 +87,7 @@ namespace UayBalam.NeonMarimba.XR
 
             if (_anchor != null) _anchor.Adjusted -= OnAdjusted;
             if (_reactive != null) _reactive.Surge.SurgeStarted -= OnSurgeStarted;
+            if (_settings != null) _settings.Changed -= OnSettingChanged;
         }
 
         void Update()
@@ -108,6 +120,21 @@ namespace UayBalam.NeonMarimba.XR
         {
             Play(pattern, Hand.Left, velocity01);
             Play(pattern, Hand.Right, velocity01);
+        }
+
+        /// <summary>Which controller <paramref name="child"/> belongs to (an interactor or a mallet), if either.</summary>
+        public bool TryGetHand(Transform child, out Hand hand)
+        {
+            hand = Hand.Right;
+            if (child == null) return false;
+
+            if (_left != null && child.IsChildOf(_left.transform))
+            {
+                hand = Hand.Left;
+                return true;
+            }
+
+            return _right != null && child.IsChildOf(_right.transform);
         }
 
         void Schedule(HapticImpulsePlayer player, float amplitude, float duration, float gap, int repeats)

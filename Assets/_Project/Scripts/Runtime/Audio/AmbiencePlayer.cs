@@ -1,5 +1,6 @@
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Core;
+using UayBalam.NeonMarimba.Persistence;
 using UayBalam.NeonMarimba.XR;
 using UnityEngine;
 
@@ -25,7 +26,9 @@ namespace UayBalam.NeonMarimba.Audio
         float _crossfadeElapsed = -1f;
         float _duck = 1f;
         SessionState _session;
+        SettingsModel _settings;
 
+        /// <summary>Volume steps 0–10 (AUD-04; follow the saved settings).</summary>
         public int MasterStep { get; set; }
         public int AmbienceStep { get; set; }
 
@@ -33,6 +36,12 @@ namespace UayBalam.NeonMarimba.Audio
         {
             MasterStep = _config.DefaultMasterStep;
             AmbienceStep = _config.DefaultAmbienceStep;
+            if (GameServices.Registry.TryGet(out _settings))
+            {
+                ApplySettings();
+                _settings.Changed += OnSettingChanged;
+            }
+
             for (int i = 0; i < SlotCount; i++)
             {
                 var slot = new GameObject(i == 0 ? "AmbienceA" : "AmbienceB");
@@ -51,6 +60,22 @@ namespace UayBalam.NeonMarimba.Audio
         void Start()
         {
             GameServices.Registry.TryGet(out _session);
+        }
+
+        void OnDestroy()
+        {
+            if (_settings != null) _settings.Changed -= OnSettingChanged;
+        }
+
+        void OnSettingChanged(SettingField field)
+        {
+            if (field == SettingField.MasterStep || field == SettingField.AmbienceStep) ApplySettings();
+        }
+
+        void ApplySettings()
+        {
+            MasterStep = _settings.MasterStep;
+            AmbienceStep = _settings.AmbienceStep;
         }
 
         /// <summary>Crossfades to <paramref name="clip"/> at <paramref name="levelDb"/> (ScenarioDefinition.AmbienceDb).</summary>

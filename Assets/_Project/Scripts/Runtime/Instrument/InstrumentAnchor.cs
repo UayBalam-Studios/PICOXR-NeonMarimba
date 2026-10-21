@@ -1,6 +1,7 @@
 using System;
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Core;
+using UayBalam.NeonMarimba.Persistence;
 using UnityEngine;
 
 namespace UayBalam.NeonMarimba.Instrument
@@ -16,6 +17,8 @@ namespace UayBalam.NeonMarimba.Instrument
     /// <summary>
     /// Places the instrument in Camera Offset space (GM-03). Lives on XR Origin/Camera Offset/InstrumentAnchor; the
     /// Instrument child slides along local x. Raises <see cref="Moved"/> whenever the anchor or the Instrument moves.
+    /// PlayHeight and Distance follow the saved settings (§5.6): player changes (height nudges, calibration, Options)
+    /// go through SettingsModel, and the anchor applies them in its Changed handler, so there is one write path.
     /// </summary>
     public sealed class InstrumentAnchor : MonoBehaviour
     {
@@ -25,6 +28,10 @@ namespace UayBalam.NeonMarimba.Instrument
         [SerializeField] InstrumentView _view;
 
         InstrumentPlacement _placement;
+        SettingsModel _settings;
+        float _distance;
+        Vector3 _placedFloor;
+        float _placedYaw;
         float _playHeight = -1f;
         float _slideOffset;
         float _slideFrom;
@@ -57,9 +64,22 @@ namespace UayBalam.NeonMarimba.Instrument
             return TotalWidth > 0f ? Mathf.Clamp01(barX / TotalWidth + 0.5f) : 0.5f;
         }
 
+        public float Distance => _distance;
+
         void Awake()
         {
             _placement = new InstrumentPlacement(_config);
+            _distance = _config.DistanceDefault;
+            if (!GameServices.Registry.TryGet(out _settings)) return;
+
+            _distance = _settings.Distance;
+            if (_settings.HasPlayHeight) _playHeight = _settings.PlayHeight;
+            _settings.Changed += OnSettingChanged;
+        }
+
+        void OnDestroy()
+        {
+            if (_settings != null) _settings.Changed -= OnSettingChanged;
         }
 
         void OnEnable()
@@ -88,11 +108,17 @@ namespace UayBalam.NeonMarimba.Instrument
             if (_playHeight < 0f) return; // first placement still pending
 
             Vector3 cameraPos = _camera.localPosition;
-            float yaw = _camera.localEulerAngles.y;
-            Pose pose = InstrumentPlacement.AnchorPose(cameraPos, yaw, _config.DistanceDefault, _playHeight);
-            transform.SetLocalPositionAndRotation(pose.position, pose.rotation);
+            _placedFloor = new Vector3(cameraPos.x, 0f, cameraPos.z);
+            _placedYaw = _camera.localEulerAngles.y;
+            ApplyPose();
             _placed = true;
             Moved?.Invoke();
+        }
+
+        void ApplyPose()
+        {
+            Pose pose = InstrumentPlacement.AnchorPose(_placedFloor, _placedYaw, _distance, _playHeight);
+            transform.SetLocalPositionAndRotation(pose.position, pose.rotation);
         }
 
         /// <summary>Player re-center (left stick click).</summary>
@@ -104,7 +130,7 @@ namespace UayBalam.NeonMarimba.Instrument
             Adjusted?.Invoke(InstrumentAdjustment.Recenter);
         }
 
-        /// <summary>Height nudge: ±HeightNudgeStep, clamped.</summary>
+        /// <summary>Height nudge: ±HeightNudgeStep, clamped; saved as the player's PlayHeight.</summary>
         public void NudgeHeight(int sign)
         {
             if (!_placed) return;
@@ -127,13 +153,37 @@ namespace UayBalam.NeonMarimba.Instrument
             Adjusted?.Invoke(InstrumentAdjustment.Slide);
         }
 
+        /// <summary>Sets the player's PlayHeight: through SettingsModel when it exists (saved), else directly.</summary>
         public void SetPlayHeight(float height)
+        {
+            if (_settings != null) _settings.PlayHeight = height;
+            else ApplyPlayHeight(height);
+        }
+
+        void ApplyPlayHeight(float height)
         {
             _playHeight = _placement.ClampHeight(height);
             Vector3 position = transform.localPosition;
             position.y = _playHeight;
             transform.localPosition = position;
             Moved?.Invoke();
+        }
+
+        void OnSettingChanged(SettingField field)
+        {
+            if (field == SettingField.PlayHeight)
+            {
+                if (_settings.HasPlayHeight && !Mathf.Approximately(_settings.PlayHeight, _playHeight)) ApplyPlayHeight(_settings.PlayHeight);
+            }
+            else if (field == SettingField.Distance)
+            {
+                _distance = _settings.Distance;
+                if (!_placed) return;
+
+                // Keep the last placement's floor point and yaw: only the distance changes.
+                ApplyPose();
+                Moved?.Invoke();
+            }
         }
 
         /// <summary>Called by InstrumentView after a range change: keeps SlideOffset within the new clamp.</summary>

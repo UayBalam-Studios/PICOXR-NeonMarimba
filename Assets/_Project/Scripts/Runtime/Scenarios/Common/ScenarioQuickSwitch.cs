@@ -1,6 +1,7 @@
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Core;
 using UayBalam.NeonMarimba.Instrument;
+using UayBalam.NeonMarimba.UI;
 using UayBalam.NeonMarimba.XR;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -9,7 +10,7 @@ namespace UayBalam.NeonMarimba.Scenarios.Common
 {
     /// <summary>
     /// Quick switch (GM-25, 5.4): hold B (next) or Y (previous) for QuickSwitchHoldSeconds; a tap does nothing. Plays
-    /// the QuickSwitch haptic on the pressing hand when a switch starts. Ignored while paused.
+    /// the QuickSwitch haptic on the pressing hand when a switch starts. Only in Play, and ignored while paused.
     /// </summary>
     public sealed class ScenarioQuickSwitch : MonoBehaviour
     {
@@ -23,6 +24,7 @@ namespace UayBalam.NeonMarimba.Scenarios.Common
         ScenarioService _service;
         HapticsService _haptics;
         SessionState _session;
+        GameFlow _flow;
 
         void Awake()
         {
@@ -41,13 +43,14 @@ namespace UayBalam.NeonMarimba.Scenarios.Common
             GameServices.Registry.TryGet(out _service);
             GameServices.Registry.TryGet(out _haptics);
             GameServices.Registry.TryGet(out _session);
+            GameServices.Registry.TryGet(out _flow);
         }
 
         void Update()
         {
             if (_service == null) return;
 
-            bool active = _session == null || !_session.IsPaused;
+            bool active = (_session == null || !_session.IsPaused) && (_flow == null || _flow.AllowsPlayInput);
             float dt = Time.unscaledDeltaTime;
 
             if (_previousHold.Update(active && _previous.action.IsPressed(), dt) && _service.Previous())

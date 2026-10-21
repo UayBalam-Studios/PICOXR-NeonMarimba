@@ -1,4 +1,6 @@
 using UayBalam.NeonMarimba.Config;
+using UayBalam.NeonMarimba.Core;
+using UayBalam.NeonMarimba.Persistence;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.XR;
@@ -8,7 +10,8 @@ namespace UayBalam.NeonMarimba.Instrument
     /// <summary>
     /// One mallet on one controller (GM-04, XR-13). Exposes the head and grip world poses from <see cref="MalletModel"/>,
     /// hides the mallet while the controller is untracked, keeps the XRPokeInteractor attach transform on the mallet
-    /// tip, and applies the visual clamp pitch from <see cref="MalletVisualSolver"/>.
+    /// tip, and applies the visual clamp pitch from <see cref="MalletVisualSolver"/>. The mallet angle follows the saved
+    /// setting (UI-06).
     /// </summary>
     public sealed class MalletRig : MonoBehaviour
     {
@@ -30,6 +33,7 @@ namespace UayBalam.NeonMarimba.Instrument
         [SerializeField] Transform _pokeAttach;
 
         MalletModel _model;
+        SettingsModel _settings;
         float _visualPitch;
 
         public Hand Hand => _hand;
@@ -57,8 +61,24 @@ namespace UayBalam.NeonMarimba.Instrument
         void Awake()
         {
             _model = new MalletModel(_config);
+            if (GameServices.Registry.TryGet(out _settings))
+            {
+                _model.AngleDegrees = _settings.MalletAngleDeg;
+                _settings.Changed += OnSettingChanged;
+            }
+
             ApplyGeometry();
             SetVisible(false);
+        }
+
+        void OnDestroy()
+        {
+            if (_settings != null) _settings.Changed -= OnSettingChanged;
+        }
+
+        void OnSettingChanged(SettingField field)
+        {
+            if (field == SettingField.MalletAngle) AngleDegrees = _settings.MalletAngleDeg;
         }
 
         void Update()

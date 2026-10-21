@@ -1,6 +1,7 @@
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Core;
 using UayBalam.NeonMarimba.Instrument;
+using UayBalam.NeonMarimba.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -8,7 +9,7 @@ namespace UayBalam.NeonMarimba.XR
 {
     /// <summary>
     /// Left stick → StickFlick → InstrumentAnchor (slide left/right, height up/down); stick click re-centers
-    /// (GM-03, XR-04). Ignored while paused.
+    /// (GM-03, XR-04). Only in Play, and ignored while paused.
     /// </summary>
     public sealed class PlayInputRouter : MonoBehaviour
     {
@@ -19,6 +20,9 @@ namespace UayBalam.NeonMarimba.XR
         StickFlick _flick;
         SessionState _state;
         InstrumentAnchor _anchor;
+        GameFlow _flow;
+
+        bool Active => _state != null && !_state.IsPaused && (_flow == null || _flow.AllowsPlayInput);
 
         void Awake()
         {
@@ -29,6 +33,7 @@ namespace UayBalam.NeonMarimba.XR
         {
             _state = GameServices.Registry.Get<SessionState>();
             _anchor = GameServices.Registry.Get<InstrumentAnchor>();
+            GameServices.Registry.TryGet(out _flow);
         }
 
         void OnEnable()
@@ -50,7 +55,7 @@ namespace UayBalam.NeonMarimba.XR
             if (_anchor == null || _leftStick == null) return;
 
             FlickDirection flick = _flick.Update(_leftStick.action.ReadValue<Vector2>());
-            if (flick == FlickDirection.None || _state.IsPaused) return;
+            if (flick == FlickDirection.None || !Active) return;
 
             switch (flick)
             {
@@ -71,7 +76,7 @@ namespace UayBalam.NeonMarimba.XR
 
         void OnRecenter(InputAction.CallbackContext context)
         {
-            if (_state != null && !_state.IsPaused) _anchor?.Recenter();
+            if (Active) _anchor?.Recenter();
         }
     }
 }

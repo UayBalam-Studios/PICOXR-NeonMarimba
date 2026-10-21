@@ -1,6 +1,7 @@
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Core;
 using UayBalam.NeonMarimba.Instrument;
+using UayBalam.NeonMarimba.Persistence;
 using UayBalam.NeonMarimba.XR;
 using UnityEngine;
 
@@ -26,11 +27,12 @@ namespace UayBalam.NeonMarimba.Audio
         float[] _fadeDuration;
         StrikeBus _bus;
         SessionState _session;
+        SettingsModel _settings;
 
-        /// <summary>Mallet hardness (Options, Phase 6).</summary>
+        /// <summary>Mallet hardness (Options; follows the saved setting).</summary>
         public MalletHardness Hardness { get; set; }
 
-        /// <summary>Volume steps 0–10 (Options, Phase 6).</summary>
+        /// <summary>Volume steps 0–10 (Options, AUD-04; follow the saved settings).</summary>
         public int MasterStep { get; set; }
 
         public int InstrumentStep { get; set; }
@@ -40,6 +42,11 @@ namespace UayBalam.NeonMarimba.Audio
             Hardness = _strike.HardnessDefault;
             MasterStep = _audio.DefaultMasterStep;
             InstrumentStep = _audio.DefaultInstrumentStep;
+            if (GameServices.Registry.TryGet(out _settings))
+            {
+                ApplySettings();
+                _settings.Changed += OnSettingChanged;
+            }
 
             int count = _audio.VoiceCount;
             _allocator = new VoiceAllocator(count, _audio.MaxVoicesPerNote);
@@ -86,6 +93,19 @@ namespace UayBalam.NeonMarimba.Audio
             }
 
             if (_session != null) _session.Changed -= OnSessionChanged;
+            if (_settings != null) _settings.Changed -= OnSettingChanged;
+        }
+
+        void OnSettingChanged(SettingField field)
+        {
+            if (field == SettingField.MalletHardness || field == SettingField.MasterStep || field == SettingField.InstrumentStep) ApplySettings();
+        }
+
+        void ApplySettings()
+        {
+            Hardness = _settings.MalletHardness;
+            MasterStep = _settings.MasterStep;
+            InstrumentStep = _settings.InstrumentStep;
         }
 
         void Update()

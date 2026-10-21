@@ -1,13 +1,15 @@
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Core;
+using UayBalam.NeonMarimba.Persistence;
 using UayBalam.NeonMarimba.Reactive;
 using UnityEngine;
 
 namespace UayBalam.NeonMarimba.Instrument
 {
     /// <summary>
-    /// Pushes the instrument shader globals (GM-11, GM-18): _NM_BarGlow, _NM_BarColor, _NM_BarHighlight, _NM_Mallet
-    /// and the mallet colors. Array globals are set once at full length in Awake, before anything draws.
+    /// Pushes the instrument shader globals (GM-11, GM-18, GM-28): _NM_BarGlow, _NM_BarColor, _NM_BarHighlight (from the
+    /// scale-highlight settings), _NM_Mallet and the mallet colors. Array globals are set once at full length in Awake,
+    /// before anything draws.
     /// </summary>
     [DefaultExecutionOrder(1000)]
     public sealed class InstrumentGlobals : MonoBehaviour
@@ -25,6 +27,8 @@ namespace UayBalam.NeonMarimba.Instrument
         float _hueOffset;
         float _loopVisualScale = 1f;
         StrikeBus _bus;
+        SettingsModel _settings;
+        InstrumentLayout _layout;
 
         void Awake()
         {
@@ -47,6 +51,7 @@ namespace UayBalam.NeonMarimba.Instrument
             _bus.Struck += OnStruck;
             _bus.Damped += OnDamped;
             _view.RangeChanged += OnRangeChanged;
+            if (GameServices.Registry.TryGet(out _settings)) _settings.Changed += OnSettingChanged;
             OnRangeChanged(_view.Layout);
         }
 
@@ -59,6 +64,7 @@ namespace UayBalam.NeonMarimba.Instrument
             }
 
             if (_view != null) _view.RangeChanged -= OnRangeChanged;
+            if (_settings != null) _settings.Changed -= OnSettingChanged;
         }
 
         void LateUpdate()
@@ -97,6 +103,7 @@ namespace UayBalam.NeonMarimba.Instrument
 
         void OnRangeChanged(InstrumentLayout layout)
         {
+            _layout = layout;
             _glow.Clear();
             for (int i = 0; i < _barColors.Length; i++)
             {
@@ -104,6 +111,21 @@ namespace UayBalam.NeonMarimba.Instrument
             }
 
             Shader.SetGlobalVectorArray(ShaderIds.BarColor, _barColors);
+            UpdateHighlight();
+        }
+
+        void OnSettingChanged(SettingField field)
+        {
+            if (field == SettingField.ScaleHighlight || field == SettingField.ScaleRoot || field == SettingField.ScaleType) UpdateHighlight();
+        }
+
+        /// <summary>GM-28: _NM_BarHighlight from the scale settings (all 1 when highlighting is off).</summary>
+        void UpdateHighlight()
+        {
+            if (_settings == null) return;
+
+            ScaleMath.FillHighlight(_layout, _settings.ScaleHighlight, _settings.ScaleRoot, _settings.ScaleType, _highlight);
+            Shader.SetGlobalFloatArray(ShaderIds.BarHighlight, _highlight);
         }
     }
 }
