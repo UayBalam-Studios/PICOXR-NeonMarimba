@@ -12,7 +12,7 @@ PRD: docs/PRD.md (v1.1)
 | 1 — XR foundation & gray-box stage | done in the emulator; controller checks deferred until the Swan devkit |
 | 2 — Core mechanic: a playable marimba | done in the emulator; strike, audio and haptics checks deferred until the Swan devkit |
 | 3 — Reactive engine & Synth Horizon | done in the emulator; play-driven checks deferred until the Swan devkit |
-| 4 | not started |
+| 4 — Switching, ambience & reverb; Abyss and Crystal Cavern | done in the emulator; switching and play-driven checks deferred until the Swan devkit |
 | 5 | not started |
 | 6 | not started |
 | 7 | not started |
@@ -300,3 +300,70 @@ These need strikes from tracked controllers or real hardware, and they don't blo
 - [ ] After 8 s of silence the world dims into slow breathing; the first note brings it back.
 - [ ] Nothing in the scene scrolls or spins around you.
 - Perf gate (90 Hz during a Surge with dense playing; ≤ 120 draw calls; 0 B GC in ReactiveGlobals and the spawners): needs Swan hardware (R17).
+
+## Phase 4 — Scenario switching, ambience & reverb; Abyss and Crystal Cavern
+
+### Interpretations and deviations
+- **Available scenarios.** ScenarioSwitcher cycles only through the scenarios whose scenes are in this build: Synth Horizon, Abyss and Crystal Cavern until Phase 5 adds Selva and Celestial. ScenarioService finds them with `Application.CanStreamedLevelBeLoaded`.
+- **Boot.** The first scenario loads behind a black fade, with no fade-out or unload, then fades in and shows its title card. GameBootstrap no longer loads a scene itself. Until Phase 6 restores the saved scenario, `ScenarioService._bootScenario` is Synth Horizon.
+- **Transition.** `IScenarioTransition` sits beside `IScenarioLoader`, so the GM-25 sequence (fade, unload, load, apply, fade, title) is plain C# and fully tested with one fake.
+- **Newly named values.**
+  - AudioConfig: `AmbienceCrossfadeSeconds` 0.5, `PauseAmbienceDuckDb` −12, `AmbienceDuckFadeSeconds` 0.3, `ReverbZoneMinDistance` 50, `ReverbZoneMaxDistance` 60.
+  - New UIConfig: the UI-09 title card values, plus a placeholder font size and color until UITheme (Phase 6).
+- **Ambience.**
+  - The beds are dry (`reverbZoneMix` 0), and only the instrument voices go through the reverb zone.
+  - Crossfades are equal-power.
+  - All five definitions get their clips, not only the three Phase 4 worlds.
+- **Loop seams.** Within ±5 ms of the nominal length, the generator picks the loop end where neighboring samples are closest, so the loops are 12 s (Celestial 16 s) ± 5 ms. Every bed's seam step is under 0.01.
+- **Deck.** Abyss and Crystal Cavern have no separate GM-19 deck: their seabed and floor at y = 0 carry the ripples, so they serve as the deck.
+- **Abyss.**
+  - Each jelly is its own mesh with its lane in UV2, sharing one material: 12 draws with the SRP Batcher.
+  - All 48 kelp ribbons are one mesh. Sway and the rising glow band run in NM_NeonUnlit, with the band in the key color (lane 13's color).
+  - The whale's side stripe is a slightly larger lathe band over the body's middle, glowing in the palette line color with the Low safe register.
+  - The seabed Surge sparkle is a layer of NM_RippleSurface, not a separate mesh.
+  - Light shafts are flipped so they fade toward the bottom.
+- **Crystal Cavern.**
+  - Each cluster is its own object so SurgeScale grows it in place.
+  - Glints are a 32-particle pool with a 0 → 1 → 0 size curve (one draw call) instead of 32 quad objects.
+  - Cluster "i" is the ring (fifths) index.
+  - Vein width is 0.035 of a 1.5 m cell. At 0.06 the veins buried the crystals in the render check.
+  - The column runs from the floor to the dome surface above it, about 21 m.
+- **Shaders.**
+  - NM_NeonUnlit gained sway, a rising glow band, an idle glow floor and idle shimmer.
+  - NM_Glow gained Round, Star and Flat shapes and a palette line-color source.
+  - NM_RippleSurface gained a line base level and the Surge sparkle.
+- **Shared code.** `InstrumentAnchor.LateralFraction` (which side of the instrument a strike is on) is shared by the shooting stars, plankton and glints. The scene-building helpers moved to `ScenarioSetupUtils`, and SetupPhase3 delegates to them with the same asset paths.
+
+### Results
+- Compile: 0 errors. EditMode: **155/155 passed**: 21 new plus 2 new scene-wiring cases.
+  - New: ScenarioSwitcher 6, HoldButton 2, AbyssLayout 3, CrystalCavernLayout 3, JellyRise 2, AmbienceGenerator 2, MeshGen 3.
+  - The new scene-wiring cases cover Abyss and Crystal Cavern.
+- Run All (Phases 0–4, with ambience generation) runs cleanly, and a second run leaves every file unchanged, particle systems included.
+- Render check (a temporary batch script, not committed):
+  - Abyss: jellyfish in lane colors, kelp with the key-colored glow band, light shafts, and the manta in the Surge view.
+  - Crystal Cavern: the veined dome, crystal clusters in fifths order, stalactites filling from their tips, and the Surge column.
+- Development APK (`NM_DEV_BUILD=1`): built with 0 errors (105 MB, 1653 s). No build leftovers.
+- PICO Project Validation report: only the known "Texture compression: ETC2 or ASTC" false alarm (see Phase 2).
+- Swan emulator run (Continue Anyway). Log:
+  - no exceptions;
+  - the boot goes through ScenarioService: `Scenario 'Scenario_SynthHorizon' loaded and active` comes from SceneScenarioLoader;
+  - `First-run PlayHeight 0.957 m from eye height 1.650 m`.
+- Emulator screenshot: Synth Horizon around the marimba after the boot fade.
+- The emulator quit once during the 27-minute build and was restarted from its terminal tab.
+
+### Device acceptance (PICO Swan; PICO Emulator until hardware is available)
+Verified in the emulator, without controllers:
+- [x] Boot fades in from black into Synth Horizon through ScenarioService, with no exceptions.
+- [ ] Human, in the emulator: the "Synth Horizon" title card appears right after the boot fade, and the ambience bed is audible.
+- [ ] Human, editor steps: listen to the 5 PH_Amb beds; open Scenario_Abyss and Scenario_CrystalCavern and look over the layouts.
+
+#### Deferred until Swan devkit
+Switching needs held B/Y buttons, and the world reactions need strikes:
+- [ ] Holding B for about half a second fades to Abyss with the title card; holding Y goes back; a quick tap does nothing.
+- [ ] The marimba sounds spacious in Synth Horizon, longer and darker in Abyss, and cave-like in the Cavern.
+- [ ] Each world's ambience crossfades on switch with no click.
+- [ ] Abyss: jellyfish pulse and rise with their notes; kelp glows with the mid register; plankton bursts on high notes; the whale glows with the bass; a Surge lights the seabed and a manta passes overhead.
+- [ ] Cavern: crystal clusters glow in circle-of-fifths order; high notes sparkle on that note's cluster; veins pulse with the bass; a Surge grows the crystals and raises a light column.
+- [ ] Notes keep sounding during the fade, and a switch takes under 1.5 s.
+- [ ] Nothing rotates around you faster than the slow whale orbit.
+- Perf gate (90 Hz in each world during a Surge; ≤ 120 draw calls; ≤ 800 particles; switch ≤ 1.5 s): needs Swan hardware (R17).
