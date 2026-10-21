@@ -14,3 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   LoopReactiveScale: 0.6
   LoopVisualScale: 0.6
+  BpmDefault: 100
+  BpmMin: 50
+  BpmMax: 200
+  BpmStep: 5

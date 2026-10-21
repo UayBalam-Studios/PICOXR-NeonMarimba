@@ -68,7 +68,14 @@ namespace UayBalam.NeonMarimba.Tests
             while (property.NextVisible(enterChildren))
             {
                 enterChildren = true;
-                if (property.propertyPath == "m_Script") continue;
+
+                // Fields a project type inherits from Unity's own components (UiButton : Button, with m_Navigation,
+                // m_SpriteState, ...) are optional by design; project fields are named _camelCase.
+                if (property.depth == 0 && property.name.StartsWith("m_"))
+                {
+                    enterChildren = false;
+                    continue;
+                }
 
                 if (property.propertyType == SerializedPropertyType.ObjectReference && property.objectReferenceValue == null)
                 {
