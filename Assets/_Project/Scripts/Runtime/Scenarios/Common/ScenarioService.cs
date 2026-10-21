@@ -23,7 +23,7 @@ namespace UayBalam.NeonMarimba.Scenarios.Common
         [SerializeField] ScreenFade _fade;
         [SerializeField] AmbiencePlayer _ambience;
         [SerializeField] ReverbController _reverb;
-        [SerializeField] TitleCardPlaceholderView _titleCard;
+        [SerializeField] TitleCardView _titleCard;
 
         [Tooltip("Booted when the saved last scenario isn't in this build.")]
         [SerializeField] ScenarioId _bootScenario = ScenarioId.SynthHorizon;
@@ -40,6 +40,9 @@ namespace UayBalam.NeonMarimba.Scenarios.Common
         public ScenarioDefinition Current => _switcher.HasCurrent ? _catalog.Get(_switcher.Current) : null;
 
         public bool IsSwitching => _switcher.IsBusy;
+
+        /// <summary>Whether <paramref name="id"/>'s scene is in this build.</summary>
+        public bool IsAvailable(ScenarioId id) => _available.Contains(id);
 
         void Awake()
         {

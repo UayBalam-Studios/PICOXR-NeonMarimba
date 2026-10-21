@@ -31,6 +31,10 @@ namespace UayBalam.NeonMarimba.Instrument
         SettingsModel _settings;
         bool _strikesEnabled = true;
 
+        public MalletRig LeftMallet => _leftMallet;
+
+        public MalletRig RightMallet => _rightMallet;
+
         /// <summary>Off in Safety and Calibrate (PanelRouter): no strikes, no dead strokes, no visual clamp.</summary>
         public bool StrikesEnabled
         {
@@ -57,6 +61,20 @@ namespace UayBalam.NeonMarimba.Instrument
             _visual = new MalletVisualSolver(_config);
             _mallets[0] = _leftMallet;
             _mallets[1] = _rightMallet;
+        }
+
+        void OnEnable()
+        {
+            GameServices.Registry.Unregister<InstrumentController>();
+            GameServices.Registry.Register(this);
+        }
+
+        void OnDisable()
+        {
+            if (GameServices.Registry.TryGet(out InstrumentController current) && current == this)
+            {
+                GameServices.Registry.Unregister<InstrumentController>();
+            }
         }
 
         void Start()

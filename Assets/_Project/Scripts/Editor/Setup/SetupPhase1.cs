@@ -272,18 +272,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             Wire(playRouter, "_leftStick", ActionReference("LeftStick"));
             Wire(playRouter, "_recenterInstrument", ActionReference("RecenterInstrument"));
 
-            // Pause placeholder (Phase 6 replaces it).
-            GameObject pauseGo = SetupUtils.EnsureRootObject(scene, "PausePlaceholder");
-            GameObject pauseLabelGo = SetupUtils.EnsureChild(pauseGo, "Label");
-            TextMeshPro pauseLabel = SetupUtils.EnsureComponent<TextMeshPro>(pauseLabelGo);
-            pauseLabel.text = "PAUSED — press Menu to resume";
-            pauseLabel.fontSize = 2f;
-            pauseLabel.alignment = TextAlignmentOptions.Center;
-            pauseLabel.rectTransform.sizeDelta = new Vector2(2f, 0.5f);
-            pauseLabelGo.SetActive(false);
-            PausePlaceholderView pauseView = SetupUtils.EnsureComponent<PausePlaceholderView>(pauseGo);
-            Wire(pauseView, "_camera", camera.transform);
-            Wire(pauseView, "_label", pauseLabel);
+            // The pause menu arrives in Phase 6 (SetupPhase6 builds the panels).
 
             // EventSystem with only XRUIInputModule.
             GameObject eventSystemGo = SetupUtils.EnsureRootObject(scene, "EventSystem");
