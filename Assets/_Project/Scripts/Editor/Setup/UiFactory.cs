@@ -71,10 +71,11 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             if (framed)
             {
                 float frame = _theme.PanelFrameWidth;
+                const float separation = UITheme.SliceSeparation;
                 Rounded(canvasRect, "Base", size + Vector2.one * (2f * frame), new Vector2(0f, -_theme.PanelBaseOffset), _theme.PanelBase,
-                    _theme.PanelRadius + frame, false).transform.SetSiblingIndex(0);
-                Rounded(canvasRect, "Frame", size + Vector2.one * (2f * frame), Vector2.zero, _theme.PanelFrame, _theme.PanelRadius + frame, false)
-                    .transform.SetSiblingIndex(1);
+                    _theme.PanelRadius + frame + 2f * separation, false).transform.SetSiblingIndex(0);
+                Rounded(canvasRect, "Frame", size + Vector2.one * (2f * frame), Vector2.zero, _theme.PanelFrame,
+                    _theme.PanelRadius + frame + separation, false).transform.SetSiblingIndex(1);
                 Rounded(canvasRect, "Fill", size, Vector2.zero, _theme.PanelFill, _theme.PanelRadius, interactive).transform.SetSiblingIndex(2);
             }
 
@@ -96,15 +97,18 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             SetLayer(go);
 
             float ring = _theme.HoverRingWidth;
-            Image ringImage = Rounded((RectTransform)go.transform, "Ring", size + Vector2.one * (2f * ring), Vector2.zero, _theme.Accent, radius + ring, false);
-            Image baseImage = Rounded((RectTransform)go.transform, "Base", size, new Vector2(0f, -_theme.ButtonBaseOffset), _theme.SecondaryBase, radius, false);
+            const float separation = UITheme.SliceSeparation;
+            Image ringImage = Rounded((RectTransform)go.transform, "Ring", size + Vector2.one * (2f * ring), Vector2.zero, _theme.Accent,
+                radius + ring + 2f * separation, false);
+            Image baseImage = Rounded((RectTransform)go.transform, "Base", size, new Vector2(0f, -_theme.ButtonBaseOffset), _theme.SecondaryBase,
+                radius + separation, false);
             Image face = Rounded((RectTransform)go.transform, "Face", size, Vector2.zero, _theme.Secondary, radius, true);
             ringImage.transform.SetSiblingIndex(0);
             baseImage.transform.SetSiblingIndex(1);
             face.transform.SetSiblingIndex(2);
 
             TextMeshProUGUI label = Label((RectTransform)face.transform, "Label", text, fontSize, _theme.Ink, size, Vector2.zero,
-                TextAlignmentOptions.Center, style == UiButtonStyle.Segment);
+                TextAlignmentOptions.Center, false);
 
             UiButton button = SetupUtils.EnsureComponent<UiButton>(go);
             button.transition = Selectable.Transition.None;
@@ -135,7 +139,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             UiButton button = CreateButton(parent, name, string.Empty, UiButtonStyle.Toggle, size, position, size.y * 0.5f);
             var face = (RectTransform)button.transform.Find("Face");
             float knobSize = size.y - 12f;
-            Image knob = Rounded(face, "Knob", Vector2.one * knobSize, Vector2.zero, _theme.TextPrimary, knobSize * 0.5f, false);
+            Image knob = Rounded(face, "Knob", Vector2.one * knobSize, Vector2.zero, _theme.TextPrimary, knobSize * 0.5f - UITheme.SliceSeparation, false);
 
             UiToggle toggle = SetupUtils.EnsureComponent<UiToggle>(button.gameObject);
             SetupUtils.Wire(toggle, "_config", _config);
@@ -206,16 +210,16 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
         /// <summary>
         /// A world tile (UI-04): a Tile-style button with the world's name, a two-color swatch strip and a "NOW" tag (the
-        /// tag is returned for the view to show on the current world).
+        /// tag is returned for the view to show on the current world, the name for <see cref="FitLongestWords"/>).
         /// </summary>
         public UiButton CreateTile(RectTransform parent, string name, string title, Color swatchA, Color swatchB, Vector2 position,
-            out GameObject nowTag)
+            out GameObject nowTag, out TextMeshProUGUI nameLabel)
         {
             Vector2 size = _config.TileSize;
             UiButton tile = CreateButton(parent, name, string.Empty, UiButtonStyle.Tile, size, position);
             var face = (RectTransform)tile.transform.Find("Face");
 
-            Label(face, "Name", title, _config.LabelFontSize, _theme.TextPrimary, new Vector2(size.x - 16f, size.y * 0.5f),
+            nameLabel = Label(face, "Name", title, _config.LabelFontSize, _theme.TextPrimary, new Vector2(size.x - 16f, size.y * 0.5f),
                 new Vector2(0f, size.y * 0.18f), TextAlignmentOptions.Center, true);
 
             float stripWidth = size.x - 30f;
@@ -236,15 +240,37 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         {
             Vector2 size = _config.NoticeSize;
             float frame = _theme.PanelFrameWidth * 0.5f;
-            Rounded(canvas, "Frame", size + Vector2.one * (2f * frame), Vector2.zero, _theme.PanelFrame, size.y * 0.5f + frame, false)
-                .transform.SetSiblingIndex(0);
+            Rounded(canvas, "Frame", size + Vector2.one * (2f * frame), Vector2.zero, _theme.PanelFrame,
+                size.y * 0.5f + frame + UITheme.SliceSeparation, false).transform.SetSiblingIndex(0);
             Rounded(canvas, "Fill", size, Vector2.zero, _theme.PanelFill, size.y * 0.5f, false).transform.SetSiblingIndex(1);
             return Label(canvas, "Text", "Notice", _config.NoticeFontSize, _theme.TextPrimary, size, Vector2.zero, TextAlignmentOptions.Center, false);
         }
 
-        /// <summary>The Options tabs: a segmented control with header-sized labels.</summary>
+        /// <summary>The Options tabs: a segmented control with label-sized text.</summary>
         public UiSegmented CreateTabs(RectTransform parent, string name, string[] labels, Vector2 position, Vector2 tabSize) =>
             CreateSegmented(parent, name, labels, position, tabSize, _config.LabelFontSize);
+
+        /// <summary>
+        /// Gives <paramref name="labels"/> one font size: the largest, up to their current size, at which every label's longest
+        /// word fits its width (TMP otherwise breaks a word that's too long, e.g. "Bioluminescent", mid-word).
+        /// </summary>
+        public static void FitLongestWords(TMP_Text[] labels)
+        {
+            float size = float.MaxValue;
+            foreach (TMP_Text label in labels)
+            {
+                float width = label.rectTransform.rect.width;
+                size = Mathf.Min(size, label.fontSize);
+                foreach (string word in label.text.Split(' '))
+                {
+                    float wordWidth = label.GetPreferredValues(word).x;
+                    if (wordWidth > width) size = Mathf.Min(size, label.fontSize * width / wordWidth);
+                }
+            }
+
+            size = Mathf.Floor(size);
+            foreach (TMP_Text label in labels) label.fontSize = size;
+        }
 
         /// <summary>A rounded rectangle from the theme's 9-slice sprite, with a corner radius in millimeters.</summary>
         public Image Rounded(RectTransform parent, string name, Vector2 size, Vector2 position, Color color, float radius, bool raycastTarget)

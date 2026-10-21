@@ -4,6 +4,7 @@
     "references": [
         "NeonMarimba.Runtime",
         "NeonMarimba.Editor",
+        "UnityEngine.UI",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

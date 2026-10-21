@@ -105,6 +105,7 @@ MonoBehaviour:
   _ring: {fileID: 6673953823317954407}
   _ringImage: {fileID: 4602124442127656551}
   _label: {fileID: 5559794502974457275}
+  _selected: 0
 --- !u!1 &495871286712854429
 GameObject:
   m_ObjectHideFlags: 0
@@ -179,7 +180,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 5.3333335
+  m_PixelsPerUnitMultiplier: 5.12
 --- !u!1 &545536558144720469
 GameObject:
   m_ObjectHideFlags: 0
@@ -441,7 +442,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 2.7826087
+  m_PixelsPerUnitMultiplier: 2.7234042
 --- !u!1 &1717045664711655920
 GameObject:
   m_ObjectHideFlags: 0
@@ -767,7 +768,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 4.571429
+  m_PixelsPerUnitMultiplier: 4.266667
 --- !u!1 &4570723762245310258
 GameObject:
   m_ObjectHideFlags: 0
@@ -981,7 +982,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 4.571429
+  m_PixelsPerUnitMultiplier: 4.266667
 --- !u!1 &5675360646519239395
 GameObject:
   m_ObjectHideFlags: 0
@@ -1268,7 +1269,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 2.7826087
+  m_PixelsPerUnitMultiplier: 2.6666667
 --- !u!1 &6369521137572772690
 GameObject:
   m_ObjectHideFlags: 0
@@ -1374,6 +1375,7 @@ MonoBehaviour:
   _ring: {fileID: 6646799731750267632}
   _ringImage: {fileID: 8677125400893150979}
   _label: {fileID: 9058445252223150021}
+  _selected: 0
 --- !u!1 &7344269325924490265
 GameObject:
   m_ObjectHideFlags: 0
@@ -1448,7 +1450,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 5.3333335
+  m_PixelsPerUnitMultiplier: 5.12
 --- !u!1 &8768786498898539287
 GameObject:
   m_ObjectHideFlags: 0

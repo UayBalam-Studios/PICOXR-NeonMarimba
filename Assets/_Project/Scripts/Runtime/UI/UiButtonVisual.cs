@@ -39,10 +39,12 @@ namespace UayBalam.NeonMarimba.UI
         [SerializeField] Image _ringImage;
         [SerializeField] TMP_Text _label;
 
+        // Serialized so the prefab stores the selection it shows: Selected skips a refresh when the value is unchanged.
+        [SerializeField] bool _selected;
+
         bool _interactable = true;
         bool _hovered;
         bool _pressed;
-        bool _selected;
 
         /// <summary>Selected segment or toggle on.</summary>
         public bool Selected

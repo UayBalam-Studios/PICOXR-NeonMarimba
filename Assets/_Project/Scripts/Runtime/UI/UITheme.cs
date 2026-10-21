@@ -14,6 +14,12 @@ namespace UayBalam.NeonMarimba.UI
         /// <summary>The rounded sprite's corner radius in pixels (UiSpriteGenerator).</summary>
         public const float SpriteRadiusPixels = 128f;
 
+        /// <summary>
+        /// Stacked rounded shapes (a frame under a fill, a base under a face) get corner radii this many mm apart, so their
+        /// 9-slice edges never line up: coinciding slice edges leave hairline seams under MSAA.
+        /// </summary>
+        public const float SliceSeparation = 1f;
+
         [Header("Colors (UI-11)")]
         public Color PanelFill = new Color32(0x0E, 0x0B, 0x1F, 0xFF);
         public Color PanelFrame = new Color32(0xFF, 0x3E, 0xA5, 0xFF);

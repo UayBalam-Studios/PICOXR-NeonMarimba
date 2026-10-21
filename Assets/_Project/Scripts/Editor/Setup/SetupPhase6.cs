@@ -257,14 +257,18 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             int count = catalog.Count;
             var tiles = new Object[count];
             var tags = new Object[count];
+            var names = new TMP_Text[count];
             float pitch = f.Config.TileSize.x + 20f;
             for (int i = 0; i < count; i++)
             {
                 ScenarioDefinition definition = catalog.Get((ScenarioId)i);
                 tiles[i] = f.CreateTile(canvas, $"Tile{i}", definition.DisplayName, definition.MinorSkyHorizon, definition.MajorSkyHorizon,
-                    new Vector2((i - (count - 1) * 0.5f) * pitch, 20f), out GameObject now);
+                    new Vector2((i - (count - 1) * 0.5f) * pitch, 20f), out GameObject now, out TextMeshProUGUI name);
                 tags[i] = now;
+                names[i] = name;
             }
+
+            UiFactory.FitLongestWords(names);
 
             UiButton close = f.CreateButton(canvas, "Close", "Close", UiButtonStyle.Secondary, new Vector2(220f, 80f), new Vector2(0f, -size.y * 0.5f + 75f));
 
@@ -301,14 +305,15 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             SetupUtils.Wire(view, "_quit", quit);
         }
 
-        // Options layout (mm): rows step down from RowTop; labels on the left, controls start at ControlLeft.
+        // Options layout (mm): rows step down from RowTop; labels on the left (from x = -480), controls start at ControlLeft.
+        // The five scale segments are the widest control: they end at 472.
         const float RowTop = 100f;
         const float RowPitch = 100f;
-        const float LabelCenterX = -280f;
-        const float ControlLeft = -40f;
-        static readonly Vector2 LabelSize = new Vector2(400f, 80f);
+        const float LabelCenterX = -337.5f;
+        const float ControlLeft = -180f;
+        static readonly Vector2 LabelSize = new Vector2(285f, 80f);
         static readonly Vector2 SegmentSize = new Vector2(160f, 76f);
-        static readonly Vector2 ScaleSegmentSize = new Vector2(104f, 76f);
+        static readonly Vector2 ScaleSegmentSize = new Vector2(128f, 76f);
         const float StepperValueWidth = 170f;
 
         static void BuildOptions(UiFactory f, GameObject root)
@@ -318,7 +323,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             f.CreateLabel(canvas, "Title", "Options", LabelRole.Title, new Vector2(0f, size.y * 0.5f - 60f), new Vector2(400f, 80f));
             UiButton back = f.CreateButton(canvas, "Back", "Back", UiButtonStyle.Secondary, new Vector2(170f, 80f),
                 new Vector2(-size.x * 0.5f + 120f, size.y * 0.5f - 60f));
-            UiSegmented tabs = f.CreateTabs(canvas, "Tabs", new[] { "INSTRUMENT", "PRACTICE", "VISUALS", "SOUND", "COMFORT" },
+            // Title case: "INSTRUMENT" in capitals is wider than a 180 mm tab at LabelFontSize.
+            UiSegmented tabs = f.CreateTabs(canvas, "Tabs", new[] { "Instrument", "Practice", "Visuals", "Sound", "Comfort" },
                 new Vector2(0f, size.y * 0.5f - 155f), new Vector2(180f, 70f));
 
             RectTransform instrument = Page(canvas, "PageInstrument", size);
@@ -360,6 +366,13 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             // COMFORT
             UiToggle seated = Toggle(f, comfort, 0, "Seated mode");
             UiSegmented hand = Segmented(f, comfort, 1, "Dominant hand", new[] { "Left", "Right" });
+
+            // The prefab stores the first page open, like OptionsPanelView.ShowPage(0).
+            instrument.gameObject.SetActive(true);
+            practice.gameObject.SetActive(false);
+            visuals.gameObject.SetActive(false);
+            sound.gameObject.SetActive(false);
+            comfort.gameObject.SetActive(false);
 
             OptionsPanelView view = SetupUtils.EnsureComponent<OptionsPanelView>(root);
             WirePanel(view, canvas);
