@@ -91,6 +91,69 @@ namespace UayBalam.NeonMarimba.Tests
         }
 
         [Test]
+        public void HexPrism_PointedTip()
+        {
+            var data = new MeshData();
+            HexPrismBuilder.Build(data, 0.2f, 1.5f, 0.3f);
+
+            float maxY = float.MinValue;
+            foreach (Vector3 v in data.Vertices) maxY = Mathf.Max(maxY, v.y);
+            Assert.AreEqual(1.8f, maxY, 1e-5f, "the tip is length + tip length up");
+            foreach (Vector3 v in data.Vertices)
+            {
+                if (Mathf.Abs(v.y - maxY) > 1e-5f) continue;
+                Assert.AreEqual(0f, v.x, 1e-5f, "the tip is on the axis");
+                Assert.AreEqual(0f, v.z, 1e-5f);
+            }
+
+            Assert.AreEqual(6 * 4, data.TriangleCount, "6 side quads, 6 tip facets, 6 base wedges");
+        }
+
+        [Test]
+        public void Lathe_ClosedEnds()
+        {
+            // Both ends have a radius, so both get caps: every edge must be shared by exactly two triangles.
+            var data = new MeshData();
+            LatheBuilder.Build(data, new[] { new Vector2(0.5f, 0f), new Vector2(1f, 1f), new Vector2(0.4f, 2f) }, 12);
+            AssertClosed(data);
+
+            // Pointed ends (radius 0) close with poles.
+            data.Clear();
+            LatheBuilder.Build(data, new[] { new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0f, 2f) }, 12);
+            AssertClosed(data);
+        }
+
+        static void AssertClosed(MeshData data)
+        {
+            var edges = new System.Collections.Generic.Dictionary<long, int>();
+            for (int t = 0; t < data.Triangles.Count; t += 3)
+            {
+                for (int k = 0; k < 3; k++)
+                {
+                    int a = data.Triangles[t + k];
+                    int b = data.Triangles[t + (k + 1) % 3];
+                    long key = a < b ? ((long)a << 32) | (uint)b : ((long)b << 32) | (uint)a;
+                    edges[key] = edges.TryGetValue(key, out int count) ? count + 1 : 1;
+                }
+            }
+
+            foreach (int count in edges.Values) Assert.AreEqual(2, count, "an open edge");
+        }
+
+        [Test]
+        public void Ribbon_SegmentCount()
+        {
+            var data = new MeshData();
+            RibbonBuilder.BuildVertical(data, Vector3.zero, 10f, Vector3.right, 0.25f, 10, false);
+            Assert.AreEqual(22, data.VertexCount);
+            Assert.AreEqual(20, data.TriangleCount);
+
+            data.Clear();
+            RibbonBuilder.BuildVertical(data, Vector3.zero, 10f, Vector3.right, 0.25f, 10, true);
+            Assert.AreEqual(40, data.TriangleCount, "double-sided doubles the triangles");
+        }
+
+        [Test]
         public void LaneStamp_WritesUv2()
         {
             var data = new MeshData();

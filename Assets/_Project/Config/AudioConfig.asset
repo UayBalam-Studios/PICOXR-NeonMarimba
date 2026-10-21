@@ -21,6 +21,11 @@ MonoBehaviour:
   InstrumentMaxDistance: 30
   InstrumentSpread: 60
   StopAllFadeSeconds: 0.1
+  AmbienceCrossfadeSeconds: 0.5
+  PauseAmbienceDuckDb: -12
+  AmbienceDuckFadeSeconds: 0.3
+  ReverbZoneMinDistance: 50
+  ReverbZoneMaxDistance: 60
   DefaultMasterStep: 8
   DefaultInstrumentStep: 10
   DefaultAmbienceStep: 6

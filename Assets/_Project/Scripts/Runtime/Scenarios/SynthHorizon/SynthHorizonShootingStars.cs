@@ -38,10 +38,8 @@ namespace UayBalam.NeonMarimba.Scenarios.SynthHorizon
         {
             if (strike.Midi < _config.HighOneShotMinMidi || _anchor == null) return;
 
-            // The bar's x across the instrument: anchor-local x plus the slide offset.
             Transform anchor = _anchor.transform;
-            float barX = anchor.InverseTransformPoint(strike.WorldPos).x + _anchor.SlideOffset;
-            float lateral = _anchor.TotalWidth > 0f ? Mathf.Clamp01(barX / _anchor.TotalWidth + 0.5f) : 0.5f;
+            float lateral = _anchor.LateralFraction(strike.WorldPos);
 
             float azimuth = anchor.eulerAngles.y + Mathf.Lerp(-SynthHorizonLayout.ShootingStarLateralDegrees,
                 SynthHorizonLayout.ShootingStarLateralDegrees, lateral);
