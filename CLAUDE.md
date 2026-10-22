@@ -1,9 +1,11 @@
-Project: Neon Marimba. A VR marimba for PICO Swan (not on the market yet; test in the PICO Emulator until hardware is available): play a real, tuned marimba with two tracked mallets while every note recolors, pulses and ripples through one of five neon worlds; a looper lets you layer over yourself. Full spec: docs/PRD.md. Progress: docs/PROGRESS.md.
-Stack: Unity 6000.0.73f1 · PICO Unity SDK com.bytedance.pico.xr 6.1.1 (git, Pico-Developer/PICO-Unity-SDK#main) · XRI 3.4.0 · XR Core Utils 2.5.3 · XR Management 4.6.1 · URP 17.0.4 · Input System 1.20.0 · uGUI 2.0.0 (TextMeshPro included) · Test Framework 1.6.0
+Project: Neon Marimba. A VR marimba for PICO Swan (not on the market yet; test in the PICO Emulator until hardware is available): play a real, tuned Chiapas-style marimba with two tracked mallets in Selva Lacandona, an audio-reactive industrial jungle; a looper lets you layer over yourself. Full spec: docs/PRD.md. Progress: docs/PROGRESS.md. Art pipeline: docs/ART_PIPELINE.md (Phase 7).
+Stack: Unity 6000.0.73f1 · PICO Unity SDK com.bytedance.pico.xr 6.1.1 (git, Pico-Developer/PICO-Unity-SDK#main) · XRI 3.4.0 · XR Core Utils 2.5.3 · XR Management 4.6.1 · URP 17.0.4 · Input System 1.20.0 · uGUI 2.0.0 (TextMeshPro included) · Test Framework 1.6.0 · Blender 5.2 LTS + Blender Lab MCP (art, from Phase 7)
 Unity editor path: C:\Program Files\Unity\Hub\Editor\6000.0.73f1\Editor\Unity.exe
+Blender path: <recorded in Phase 7>
 
 Commands:
 - First time on a machine: powershell -ExecutionPolicy Bypass -File scripts/create-dev-keystore.ps1 (dev signing; PICO blocks unsigned Android builds; see docs/SIGNING.md)
+- Build art (from Phase 7): "<BLENDER>" --background --factory-startup --python ArtSource/Blender/build_all.py
 - Compile check: "<UNITY>" -batchmode -nographics -quit -projectPath . -logFile -
   This fails if the Editor has the project open. In that case, ask the human to check the Console.
 - EditMode tests: "<UNITY>" -batchmode -nographics -projectPath . -runTests -testPlatform EditMode -testResults TestResults/editmode.xml -logFile -
@@ -14,12 +16,14 @@ Commands:
 Rules:
 - Work one phase at a time. Stop at the end of each phase and wait for the human.
 - Never hand-edit .unity, .prefab, .asset, or .meta files, and never invent GUIDs. Use idempotent Editor setup scripts under Tools/NeonMarimba/Setup.
-- Confirm every PICO SDK and XRI API in the installed package source before using it. Stop and report if it's missing. XRI is 3.x.
+- Confirm every PICO SDK and XRI API in the installed package source before using it, and every bpy API with the Blender MCP's API docs. Stop and report if it's missing. XRI is 3.x.
 - Don't add packages or change project settings unless the current phase says to.
 - Game logic lives in plain C# (testable in EditMode). MonoBehaviours are thin adapters.
 - All gameplay numbers live in ScriptableObjects.
 - No runtime Find* or SendMessage, no per-frame allocations, and no singletons beyond the service registry.
-- Placeholder assets use the PH_ prefix.
+- Art comes from Blender build scripts under ArtSource/Blender; never hand-edit exported FBX, textures or baked meshes. Unity code writes every reactive shader channel.
+- Placeholder assets use the PH_ prefix; final Blender art doesn't.
+- Every PRD change is mirrored in the UI mockups and the product PRD (D:\Freelance\PICO_XR_SpatialApps\05_MarimbaSimulator).
 
 Definition of done: the project compiles, tests pass, the APK builds, docs/PROGRESS.md is updated, and the human checklist is printed.
 

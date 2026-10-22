@@ -1,8 +1,15 @@
 # Neon Marimba — Progress
 
-PRD: docs/PRD.md (v1.1)
+PRD: docs/PRD.md (v2.0; v1.1 archived in docs/archive/PRD_v1.1.md)
 
 ## PRD versions
+- **v2.0 (2026-10-22): Selva Lacandona.** v1 refocuses on one hand-crafted world, **Selva Lacandona**, in the art direction of the reference demo (`05_MarimbaSimulator/Reference/marimba_selva_lacandona_standalone.html`) and the V2 design language of the updated UI mockups.
+  - One shipping world. Synth Horizon, Abyss, Crystal Cavern and Celestial stay in the repo, out of the build, for a later update. Selva Neón is replaced by Selva Lacandona (same ScenarioId and scene).
+  - A lit, baked PBR-lite look within mobile budgets (PERF-02/03/09 revised), built with Blender and the official Blender Lab MCP (5.7).
+  - Reactive channels from the demo (6 bands, rms, onset, pitch classes; GM-13b, GM-18), chromatic note colours (GM-12), the charleo buzz (GM-10), the marimba kit (GM-11b), the world (GM-20), and the V2 UI (UI-02/03/05/06/08/11/12).
+  - Phases 7–13 replace v1.1's 7–9: 7 Selva-only build, channels and art pipeline; 8 V2 interface; 9 the marimba; 10 Selva Lacandona; 11 looper; 12 performance; 13 store.
+  - **Affected completed phases** (no rework of finished work; later phases replace parts of it): Phase 2 (note colours and samples in P7, bar visuals in P9); Phases 3–5 (four worlds out of the build, Selva Neón removed in P7); Phase 6 (every panel restyled in P8; calibration becomes the height setup; the world-select panel hidden while one world ships).
+  - The product PRD (`NeonMarimba_Product_PRD_v2.0.md`) and the UI mockups were updated to match. The mockups' world pages are marked "Later update · not in v1"; the pause menu lost "Choose world" and the world-switch control; the art pages point to the demo. A backup of the pre-v2.0 mockups is in the same folder.
 - **v1.1:** target device changed from PICO 4 Ultra to **PICO Swan** (not on the market yet). Device acceptance runs in the **PICO Emulator** until hardware is available, and perf gates wait for hardware. XR-12 now queries the supported refresh rates. The Swan's controllers keep the controller-based input design. New risks R16 (Swan specs) and R17 (Emulator vs hardware). Affected completed phases: **Phase 0**, only its device-acceptance target (PICO 4 Ultra → PICO Swan in the Emulator). `.pico-cli/config.json` `devices` is now `["pico swan"]`. The PICO SDK 6.1.1 already in use has a `ProjectSwan` device profile, and PICO XR mode stays the right mode for an immersive game.
 - v1.0: initial PRD.
 
@@ -15,9 +22,13 @@ PRD: docs/PRD.md (v1.1)
 | 4 — Switching, ambience & reverb; Abyss and Crystal Cavern | done in the emulator; switching and play-driven checks deferred until the Swan devkit |
 | 5 — Selva Neón & Celestial Observatory | done in the emulator; switching and play-driven checks deferred until the Swan devkit |
 | 6 — Menus, options, practice aids & persistence | done in the emulator; panel interaction and play checks deferred until the Swan devkit |
-| 7 | not started |
-| 8 | not started |
-| 9 | not started |
+| 7 — Selva-only build, reactive channels & art pipeline | not started |
+| 8 — V2 interface | not started |
+| 9 — The marimba | not started |
+| 10 — Selva Lacandona | not started |
+| 11 — Looper & metronome | not started |
+| 12 — Performance & comfort | not started |
+| 13 — Platform services & store readiness | not started |
 
 ## Phase 0 — Project setup
 
