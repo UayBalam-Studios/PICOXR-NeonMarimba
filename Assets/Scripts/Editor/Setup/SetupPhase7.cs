@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Core;
+using UayBalam.NeonMarimba.Editor.Art;
 using UayBalam.NeonMarimba.Reactive;
 using UayBalam.NeonMarimba.Scenarios.Common;
 using UayBalam.NeonMarimba.Scenarios.MeshGen;
@@ -19,8 +20,11 @@ namespace UayBalam.NeonMarimba.Editor.Setup
     /// <summary>
     /// Phase 7 (PRD v2.0): the Selva-only build. Sets Build Settings to Bootstrap and the shipping scenes; boots
     /// Selva Lacandona (ScenarioService, ReactiveGlobals with the SelvaConfig fog and key light) and gives GameBootstrap the
-    /// catalog so GameFlow skips the world select; deletes Selva Neón's generated PH_Selva_ assets; rebuilds Scenario_Selva's Generated root as the GM-20 gray
-    /// box (hex deck, ground, NM_Sky dome, PH_Lacandona_ markers). Objects update in place by name. Idempotent.
+    /// catalog so GameFlow skips the world select; deletes Selva Neón's generated PH_Selva_ assets; rebuilds
+    /// Scenario_Selva's Generated root as the GM-20 gray box (hex deck, ground, NM_Sky dome, PH_Lacandona_ markers).
+    /// Art (PRD 5.7): seeds the ReactiveMaterialTable from the demo's groups (once; Phase 10 tunes the asset), bakes the
+    /// Blender stela into Art/Meshes, builds its NM_Lit material from the table and places four stelae at the GM-20
+    /// positions. Objects update in place by name. Idempotent.
     /// </summary>
     public static class SetupPhase7
     {
@@ -31,6 +35,12 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         const string SelvaConfigPath = ConfigFolder + "/SelvaConfig.asset";
         const string OldSelvaPrefix = "PH_Selva_";
         const string SkyShader = "NeonMarimba/NM_Sky";
+        const string LitShader = "NeonMarimba/NM_Lit";
+        const string ReactiveConfigPath = ConfigFolder + "/ReactiveConfig.asset";
+        const string TablePath = ConfigFolder + "/ReactiveMaterialTable.asset";
+        const string TableSeedPath = "ArtSource/reactive_groups.json";
+        const string ArtMaterialsFolder = "Assets/Art/Materials";
+        const string StelaRow = "AR_Stela_Glyphs";
 
         [MenuItem("Tools/NeonMarimba/Setup/Phase 7 - Selva Lacandona")]
         public static void Run()
@@ -42,7 +52,11 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             if (shipping.Length == 0) throw new InvalidOperationException("[Setup] No shipping scenario in the catalog.");
 
             SetupUtils.EnsureAsset<SelvaConfig>(SelvaConfigPath);
+            EditorUtility.SetDirty(AssetDatabase.LoadAssetAtPath<ReactiveConfig>(ReactiveConfigPath)); // GM-13b fields
+            ReactiveMaterialTable table = BuildReactiveTable();
             BuildSelvaAssets();
+            ArtMeshBaker.Bake("Selva", "MayaStela");
+            BuildArtMaterial("Selva", "MayaStela", StelaRow, table, true);
             AssetDatabase.SaveAssets();
             BuildSelvaScene();
             DeleteSelvaNeonAssets();
@@ -105,11 +119,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             {
                 AppendSlab(data, part, Layout.Lamp(i), new Vector3(0f, 1.3f, 0f), new Vector3(0.15f, 2.6f, 0.15f));
                 AppendSlab(data, part, Layout.Lamp(i), new Vector3(0f, 2.75f, 0f), new Vector3(0.4f, 0.3f, 0.4f));
-            }
-
-            for (int i = 0; i < Layout.StelaAzimuths.Length; i++)
-            {
-                AppendSlab(data, part, Layout.Stela(i), new Vector3(0f, 1.5f, 0f), new Vector3(1.2f, 3.0f, 0.4f));
             }
 
             foreach (Layout.Placement sign in Layout.Signs)
@@ -202,6 +211,81 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             SetFloat(mandala, "_SafeChannel", 0f);
         }
 
+        // ---------------------------------------------------------------- art (PRD 5.7)
+
+        [Serializable]
+        sealed class TableSeed
+        {
+            public ReactiveMaterialTable.Entry[] Entries;
+        }
+
+        /// <summary>The table, seeded from the demo's 81 groups only while it is empty, so tuning in the asset stays.</summary>
+        static ReactiveMaterialTable BuildReactiveTable()
+        {
+            var table = SetupUtils.EnsureAsset<ReactiveMaterialTable>(TablePath);
+            if (table.Entries != null && table.Entries.Length > 0) return table;
+
+            var seed = JsonUtility.FromJson<TableSeed>(System.IO.File.ReadAllText(TableSeedPath));
+            table.Entries = seed.Entries;
+            EditorUtility.SetDirty(table);
+            return table;
+        }
+
+        /// <summary>
+        /// The NM_Lit material Assets/Art/Materials/&lt;Area&gt;/&lt;row&gt;.mat: the asset's baked maps and its reactive
+        /// table row (linear colours are set as gamma, which Unity linearizes).
+        /// </summary>
+        static Material BuildArtMaterial(string area, string asset, string row, ReactiveMaterialTable table, bool isStatic)
+        {
+            if (!table.TryGet(row, out ReactiveMaterialTable.Entry entry))
+            {
+                throw new InvalidOperationException($"[Setup] No '{row}' row in {TablePath}.");
+            }
+
+            string folder = $"{ArtMaterialsFolder}/{area}";
+            SetupUtils.EnsureFolder(folder);
+            Material material = SetupUtils.EnsureMaterial($"{folder}/{row}.mat", LitShader);
+            foreach ((string property, string map) in new[]
+                     {
+                         ("_BaseMap", "Albedo"), ("_NormalMap", "Normal"), ("_ORMMap", "ORM"), ("_EmissionMap", "Emissive"),
+                     })
+            {
+                string path = $"Assets/Art/Textures/{area}/{asset}_{map}.png";
+                var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+                if (texture == null) throw new InvalidOperationException($"[Setup] Missing {path}. Build the art first (docs/ART_PIPELINE.md).");
+                if (material.GetTexture(property) != texture) material.SetTexture(property, texture);
+            }
+
+            SetFloat(material, "_Channel", entry.Channel);
+            SetFloat(material, "_SafeChannel", entry.LargeArea ? entry.SafeChannel : -1);
+            SetColor(material, "_EmissionColor", entry.EmissionColor.gamma);
+            SetFloat(material, "_EmissionIdle", entry.EmissionIdle);
+            SetFloat(material, "_EmissionPeak", entry.EmissionPeak);
+            SetColor(material, "_AlbedoIdle", entry.AlbedoIdle.gamma);
+            SetColor(material, "_AlbedoPeak", entry.AlbedoPeak.gamma);
+            SetKeyword(material, "_Lightmapped", "_NM_LIGHTMAP", isStatic);
+            material.enableInstancing = true;
+            return material;
+        }
+
+        /// <summary>A static, lit renderer: probes until Phase 10 bakes the lightmaps; no shadows (5.5).</summary>
+        static GameObject LitStaticObject(GameObject parent, string name, Vector3 position, Quaternion rotation, Mesh mesh, Material material)
+        {
+            GameObject go = SetupUtils.EnsureChild(parent, name);
+            go.transform.SetLocalPositionAndRotation(position, rotation);
+            go.transform.localScale = Vector3.one;
+            SetupUtils.EnsureComponent<MeshFilter>(go).sharedMesh = mesh;
+            var renderer = SetupUtils.EnsureComponent<MeshRenderer>(go);
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.BlendProbes;
+            renderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.BlendProbes;
+            renderer.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;
+            GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.ContributeGI);
+            return go;
+        }
+
         static void AppendSlab(MeshData into, MeshData part, Layout.Placement placement, Vector3 center, Vector3 size)
         {
             part.Clear();
@@ -225,8 +309,16 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             // Selva Neón's objects (and anything else not built here) go.
             RemoveUnexpectedChildren(generated, new HashSet<string>
             {
-                "Deck", "Ground", "Sky", "Heliconias", "Markers", "Temple", "TempleEdges", "Mandala",
+                "Deck", "Ground", "Sky", "Heliconias", "Markers", "Temple", "TempleEdges", "Mandala", "Stelae",
             });
+
+            // Until Phase 10 bakes the lighting, NM_Lit's probe path sees this ambient: the palette's night, teal at the
+            // horizon.
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = Hex("#1A0B2E");
+            RenderSettings.ambientEquatorColor = Hex("#0E2A2A");
+            RenderSettings.ambientGroundColor = Hex("#070D13");
+            RenderSettings.ambientIntensity = 1f;
 
             // The ground sits just under the deck's plane so their edges never z-fight.
             StaticMeshObject(generated, "Deck", Vector3.zero, Quaternion.identity, LoadMesh(L("Deck")), LoadMaterial(L("DeckMat")));
@@ -241,6 +333,17 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 LoadMaterial(L("TempleEdgeMat")));
             Quaternion facingDeck = Quaternion.FromToRotation(Vector3.up, -Layout.MandalaPosition.normalized);
             StaticMeshObject(generated, "Mandala", Layout.MandalaPosition, facingDeck, LoadMesh(L("Mandala")), LoadMaterial(L("MandalaMat")));
+
+            // The Maya numeral stelae (GM-20): the Blender pilot asset, its panel toward the deck.
+            GameObject stelae = SetupUtils.EnsureChild(generated, "Stelae");
+            stelae.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            var stelaMesh = AssetDatabase.LoadAssetAtPath<Mesh>(ArtMeshBaker.MeshPath("Selva", "MayaStela"));
+            var stelaMaterial = AssetDatabase.LoadAssetAtPath<Material>($"{ArtMaterialsFolder}/Selva/{StelaRow}.mat");
+            for (int i = 0; i < Layout.StelaAzimuths.Length; i++)
+            {
+                Layout.Placement placement = Layout.Stela(i);
+                LitStaticObject(stelae, $"Stela{i}", placement.Position, placement.FacingDeck, stelaMesh, stelaMaterial);
+            }
 
             SetupUtils.Wire(scenarioRoot, "_definition", definition);
             WireArray(scenarioRoot, "_reactors", Array.Empty<Object>());

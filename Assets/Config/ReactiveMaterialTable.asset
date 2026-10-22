@@ -1,0 +1,825 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 039215f24dd5ad649a17e5f9fbb906e3, type: 3}
+  m_Name: ReactiveMaterialTable
+  m_EditorClassIdentifier: 
+  Entries:
+  - Name: AR_Deck
+    Channel: 0
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 0
+    EmissionColor: {r: 0.0409, g: 0.9131, b: 0.7454, a: 1}
+    EmissionIdle: 0.45
+    EmissionPeak: 3.5
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 0.6867, b: 0.8714, a: 1}
+  - Name: AR_SodiumLamps
+    Channel: 6
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.3613, b: 0.0423, a: 1}
+    EmissionIdle: 3.5
+    EmissionPeak: 8
+    AlbedoIdle: {r: 0.0232, g: 0.008, b: 0.0018, a: 1}
+    AlbedoPeak: {r: 0.0232, g: 0.008, b: 0.0018, a: 1}
+  - Name: AR_StatusLeds
+    Channel: 5
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.0409, g: 0.9131, b: 0.7454, a: 1}
+    EmissionIdle: 2
+    EmissionPeak: 9
+    AlbedoIdle: {r: 0.0012, g: 0.0056, b: 0.0048, a: 1}
+    AlbedoPeak: {r: 0.0012, g: 0.0056, b: 0.0048, a: 1}
+  - Name: AR_DeckRim
+    Channel: 7
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.3515, b: 0.0331, a: 1}
+    EmissionIdle: 1.2
+    EmissionPeak: 10
+    AlbedoIdle: {r: 0.0103, g: 0.003, b: 0.0012, a: 1}
+    AlbedoPeak: {r: 0.0103, g: 0.003, b: 0.0012, a: 1}
+  - Name: AR_SpeakerRings
+    Channel: 0
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.0273, b: 0.3095, a: 1}
+    EmissionIdle: 1
+    EmissionPeak: 10
+    AlbedoIdle: {r: 0.016, g: 0.0012, b: 0.0048, a: 1}
+    AlbedoPeak: {r: 0.016, g: 0.0012, b: 0.0048, a: 1}
+  - Name: AR_Terrain_Mycelium
+    Channel: 6
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 6
+    EmissionColor: {r: 0.0356, g: 1, b: 0.4342, a: 1}
+    EmissionIdle: 0.3
+    EmissionPeak: 4
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 0.5776, g: 1, b: 0.807, a: 1}
+  - Name: AR_River
+    Channel: 2
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 2
+    EmissionColor: {r: 0.0409, g: 0.9131, b: 0.7454, a: 1}
+    EmissionIdle: 0.18
+    EmissionPeak: 3.5
+    AlbedoIdle: {r: 0.3231, g: 0.7379, b: 0.7454, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_HazardLamps
+    Channel: 7
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.4342, b: 0.0144, a: 1}
+    EmissionIdle: 1.5
+    EmissionPeak: 9
+    AlbedoIdle: {r: 0.0144, g: 0.0052, b: 0.0012, a: 1}
+    AlbedoPeak: {r: 0.0144, g: 0.0052, b: 0.0012, a: 1}
+  - Name: AR_Displays
+    Channel: 3
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 1.4
+    EmissionPeak: 4.5
+    AlbedoIdle: {r: 0.0006, g: 0.0012, b: 0.0015, a: 1}
+    AlbedoPeak: {r: 0.0006, g: 0.0012, b: 0.0015, a: 1}
+  - Name: AR_Beacons
+    Channel: 7
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.0232, b: 0.0103, a: 1}
+    EmissionIdle: 3
+    EmissionPeak: 14
+    AlbedoIdle: {r: 0.0144, g: 0.0012, b: 0.0012, a: 1}
+    AlbedoPeak: {r: 0.0144, g: 0.0012, b: 0.0012, a: 1}
+  - Name: AR_Sap_low
+    Channel: 0
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.0273, b: 0.3095, a: 1}
+    EmissionIdle: 1
+    EmissionPeak: 9
+    AlbedoIdle: {r: 0.08, g: 0.0022, b: 0.0248, a: 1}
+    AlbedoPeak: {r: 0.08, g: 0.0022, b: 0.0248, a: 1}
+  - Name: AR_Canopy_low
+    Channel: 0
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 0
+    EmissionColor: {r: 1, g: 0.0273, b: 0.3095, a: 1}
+    EmissionIdle: 0.25
+    EmissionPeak: 5
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 0.624, g: 0.7758, b: 1, a: 1}
+  - Name: AR_Sap_lowmid
+    Channel: 1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.1946, b: 0.0232, a: 1}
+    EmissionIdle: 1
+    EmissionPeak: 9
+    AlbedoIdle: {r: 0.08, g: 0.0156, b: 0.0019, a: 1}
+    AlbedoPeak: {r: 0.08, g: 0.0156, b: 0.0019, a: 1}
+  - Name: AR_Canopy_lowmid
+    Channel: 1
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 1
+    EmissionColor: {r: 1, g: 0.1946, b: 0.0232, a: 1}
+    EmissionIdle: 0.25
+    EmissionPeak: 5
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 0.624, g: 0.7758, b: 1, a: 1}
+  - Name: AR_Sap_mid
+    Channel: 2
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.3813, g: 1, b: 0, a: 1}
+    EmissionIdle: 1
+    EmissionPeak: 9
+    AlbedoIdle: {r: 0.0305, g: 0.08, b: 0, a: 1}
+    AlbedoPeak: {r: 0.0305, g: 0.08, b: 0, a: 1}
+  - Name: AR_Canopy_mid
+    Channel: 2
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 2
+    EmissionColor: {r: 0.3813, g: 1, b: 0, a: 1}
+    EmissionIdle: 0.25
+    EmissionPeak: 5
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 0.624, g: 0.7758, b: 1, a: 1}
+  - Name: AR_Sap_presence
+    Channel: 3
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.0409, g: 0.9131, b: 0.7454, a: 1}
+    EmissionIdle: 1
+    EmissionPeak: 9
+    AlbedoIdle: {r: 0.0033, g: 0.073, b: 0.0596, a: 1}
+    AlbedoPeak: {r: 0.0033, g: 0.073, b: 0.0596, a: 1}
+  - Name: AR_Canopy_presence
+    Channel: 3
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 3
+    EmissionColor: {r: 0.0409, g: 0.9131, b: 0.7454, a: 1}
+    EmissionIdle: 0.25
+    EmissionPeak: 5
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 0.624, g: 0.7758, b: 1, a: 1}
+  - Name: AR_Sap_brilliance
+    Channel: 4
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.0742, g: 0.2016, b: 1, a: 1}
+    EmissionIdle: 1
+    EmissionPeak: 9
+    AlbedoIdle: {r: 0.0059, g: 0.0161, b: 0.08, a: 1}
+    AlbedoPeak: {r: 0.0059, g: 0.0161, b: 0.08, a: 1}
+  - Name: AR_Canopy_brilliance
+    Channel: 4
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 4
+    EmissionColor: {r: 0.0742, g: 0.2016, b: 1, a: 1}
+    EmissionIdle: 0.25
+    EmissionPeak: 5
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 0.624, g: 0.7758, b: 1, a: 1}
+  - Name: AR_Sap_click
+    Channel: 5
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.4342, g: 0.107, b: 1, a: 1}
+    EmissionIdle: 1
+    EmissionPeak: 9
+    AlbedoIdle: {r: 0.0347, g: 0.0086, b: 0.08, a: 1}
+    AlbedoPeak: {r: 0.0347, g: 0.0086, b: 0.08, a: 1}
+  - Name: AR_Canopy_click
+    Channel: 5
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 5
+    EmissionColor: {r: 0.4342, g: 0.107, b: 1, a: 1}
+    EmissionIdle: 0.25
+    EmissionPeak: 5
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 0.624, g: 0.7758, b: 1, a: 1}
+  - Name: AR_LianaFiber_low
+    Channel: 0
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.0273, b: 0.3095, a: 1}
+    EmissionIdle: 0.9
+    EmissionPeak: 8
+    AlbedoIdle: {r: 0.08, g: 0.0022, b: 0.0248, a: 1}
+    AlbedoPeak: {r: 0.08, g: 0.0022, b: 0.0248, a: 1}
+  - Name: AR_LianaFiber_lowmid
+    Channel: 1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.1946, b: 0.0232, a: 1}
+    EmissionIdle: 0.9
+    EmissionPeak: 8
+    AlbedoIdle: {r: 0.08, g: 0.0156, b: 0.0019, a: 1}
+    AlbedoPeak: {r: 0.08, g: 0.0156, b: 0.0019, a: 1}
+  - Name: AR_LianaFiber_mid
+    Channel: 2
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.3813, g: 1, b: 0, a: 1}
+    EmissionIdle: 0.9
+    EmissionPeak: 8
+    AlbedoIdle: {r: 0.0305, g: 0.08, b: 0, a: 1}
+    AlbedoPeak: {r: 0.0305, g: 0.08, b: 0, a: 1}
+  - Name: AR_LianaFiber_presence
+    Channel: 3
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.0409, g: 0.9131, b: 0.7454, a: 1}
+    EmissionIdle: 0.9
+    EmissionPeak: 8
+    AlbedoIdle: {r: 0.0033, g: 0.073, b: 0.0596, a: 1}
+    AlbedoPeak: {r: 0.0033, g: 0.073, b: 0.0596, a: 1}
+  - Name: AR_LianaFiber_brilliance
+    Channel: 4
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.0742, g: 0.2016, b: 1, a: 1}
+    EmissionIdle: 0.9
+    EmissionPeak: 8
+    AlbedoIdle: {r: 0.0059, g: 0.0161, b: 0.08, a: 1}
+    AlbedoPeak: {r: 0.0059, g: 0.0161, b: 0.08, a: 1}
+  - Name: AR_LianaFiber_click
+    Channel: 5
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.4342, g: 0.107, b: 1, a: 1}
+    EmissionIdle: 0.9
+    EmissionPeak: 8
+    AlbedoIdle: {r: 0.0347, g: 0.0086, b: 0.08, a: 1}
+    AlbedoPeak: {r: 0.0347, g: 0.0086, b: 0.08, a: 1}
+  - Name: AR_BromeliadCore
+    Channel: 5
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.0782, b: 0.4342, a: 1}
+    EmissionIdle: 1.2
+    EmissionPeak: 10
+    AlbedoIdle: {r: 0.0296, g: 0.0024, b: 0.0116, a: 1}
+    AlbedoPeak: {r: 0.0296, g: 0.0024, b: 0.0116, a: 1}
+  - Name: AR_PalmFrond
+    Channel: 4
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.0742, g: 1, b: 0.4793, a: 1}
+    EmissionIdle: 0.12
+    EmissionPeak: 4
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 0.6867, g: 1, b: 0.8714, a: 1}
+  - Name: AR_Understory
+    Channel: 3
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.0409, g: 0.9131, b: 0.7454, a: 1}
+    EmissionIdle: 0.12
+    EmissionPeak: 4
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 0.6867, g: 1, b: 0.8714, a: 1}
+  - Name: AR_Fern
+    Channel: 2
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.3813, g: 1, b: 0, a: 1}
+    EmissionIdle: 0.1
+    EmissionPeak: 3.5
+    AlbedoIdle: {r: 0.6867, g: 0.8714, b: 0.5271, a: 1}
+    AlbedoPeak: {r: 0.8714, g: 1, b: 0.6308, a: 1}
+  - Name: AR_PitchClass_00_C
+    Channel: 8
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.0072, b: 0.0072, a: 1}
+    EmissionIdle: 0.8
+    EmissionPeak: 10
+    AlbedoIdle: {r: 0.1, g: 0.0007, b: 0.0007, a: 1}
+    AlbedoPeak: {r: 0.5, g: 0.0036, b: 0.0036, a: 1}
+  - Name: AR_PitchClass_01_Cs
+    Channel: 9
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.253, b: 0.0072, a: 1}
+    EmissionIdle: 0.8
+    EmissionPeak: 10
+    AlbedoIdle: {r: 0.1, g: 0.0253, b: 0.0007, a: 1}
+    AlbedoPeak: {r: 0.5, g: 0.1265, b: 0.0036, a: 1}
+  - Name: AR_PitchClass_02_D
+    Channel: 10
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 0.0072, a: 1}
+    EmissionIdle: 0.8
+    EmissionPeak: 10
+    AlbedoIdle: {r: 0.1, g: 0.1, b: 0.0007, a: 1}
+    AlbedoPeak: {r: 0.5, g: 0.5, b: 0.0036, a: 1}
+  - Name: AR_PitchClass_03_Ds
+    Channel: 11
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.253, g: 1, b: 0.0072, a: 1}
+    EmissionIdle: 0.8
+    EmissionPeak: 10
+    AlbedoIdle: {r: 0.0253, g: 0.1, b: 0.0007, a: 1}
+    AlbedoPeak: {r: 0.1265, g: 0.5, b: 0.0036, a: 1}
+  - Name: AR_PitchClass_04_E
+    Channel: 12
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.0072, g: 1, b: 0.0072, a: 1}
+    EmissionIdle: 0.8
+    EmissionPeak: 10
+    AlbedoIdle: {r: 0.0007, g: 0.1, b: 0.0007, a: 1}
+    AlbedoPeak: {r: 0.0036, g: 0.5, b: 0.0036, a: 1}
+  - Name: AR_PitchClass_05_F
+    Channel: 13
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.0072, g: 1, b: 0.253, a: 1}
+    EmissionIdle: 0.8
+    EmissionPeak: 10
+    AlbedoIdle: {r: 0.0007, g: 0.1, b: 0.0253, a: 1}
+    AlbedoPeak: {r: 0.0036, g: 0.5, b: 0.1265, a: 1}
+  - Name: AR_PitchClass_06_Fs
+    Channel: 14
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.0072, g: 1, b: 1, a: 1}
+    EmissionIdle: 0.8
+    EmissionPeak: 10
+    AlbedoIdle: {r: 0.0007, g: 0.1, b: 0.1, a: 1}
+    AlbedoPeak: {r: 0.0036, g: 0.5, b: 0.5, a: 1}
+  - Name: AR_PitchClass_07_G
+    Channel: 15
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.0072, g: 0.253, b: 1, a: 1}
+    EmissionIdle: 0.8
+    EmissionPeak: 10
+    AlbedoIdle: {r: 0.0007, g: 0.0253, b: 0.1, a: 1}
+    AlbedoPeak: {r: 0.0036, g: 0.1265, b: 0.5, a: 1}
+  - Name: AR_PitchClass_08_Gs
+    Channel: 16
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.0072, g: 0.0072, b: 1, a: 1}
+    EmissionIdle: 0.8
+    EmissionPeak: 10
+    AlbedoIdle: {r: 0.0007, g: 0.0007, b: 0.1, a: 1}
+    AlbedoPeak: {r: 0.0036, g: 0.0036, b: 0.5, a: 1}
+  - Name: AR_PitchClass_09_A
+    Channel: 17
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.253, g: 0.0072, b: 1, a: 1}
+    EmissionIdle: 0.8
+    EmissionPeak: 10
+    AlbedoIdle: {r: 0.0253, g: 0.0007, b: 0.1, a: 1}
+    AlbedoPeak: {r: 0.1265, g: 0.0036, b: 0.5, a: 1}
+  - Name: AR_PitchClass_10_As
+    Channel: 18
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.0072, b: 1, a: 1}
+    EmissionIdle: 0.8
+    EmissionPeak: 10
+    AlbedoIdle: {r: 0.1, g: 0.0007, b: 0.1, a: 1}
+    AlbedoPeak: {r: 0.5, g: 0.0036, b: 0.5, a: 1}
+  - Name: AR_PitchClass_11_B
+    Channel: 19
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.0072, b: 0.253, a: 1}
+    EmissionIdle: 0.8
+    EmissionPeak: 10
+    AlbedoIdle: {r: 0.1, g: 0.0007, b: 0.0253, a: 1}
+    AlbedoPeak: {r: 0.5, g: 0.0036, b: 0.1265, a: 1}
+  - Name: AR_Fungi
+    Channel: 4
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.1946, g: 0.107, b: 1, a: 1}
+    EmissionIdle: 0.5
+    EmissionPeak: 9
+    AlbedoIdle: {r: 0.0103, g: 0.0052, b: 0.0296, a: 1}
+    AlbedoPeak: {r: 0.117, g: 0.0513, b: 0.5271, a: 1}
+  - Name: AR_Note_048_C3
+    Channel: -1
+    Note: 48
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.0072, b: 0.0072, a: 1}
+    EmissionIdle: 0.5
+    EmissionPeak: 12
+    AlbedoIdle: {r: 0.08, g: 0.0006, b: 0.0006, a: 1}
+    AlbedoPeak: {r: 0.5, g: 0.0036, b: 0.0036, a: 1}
+  - Name: AR_Note_049_Cs3
+    Channel: -1
+    Note: 49
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.253, b: 0.0072, a: 1}
+    EmissionIdle: 0.5
+    EmissionPeak: 12
+    AlbedoIdle: {r: 0.08, g: 0.0202, b: 0.0006, a: 1}
+    AlbedoPeak: {r: 0.5, g: 0.1265, b: 0.0036, a: 1}
+  - Name: AR_Note_050_D3
+    Channel: -1
+    Note: 50
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 0.0072, a: 1}
+    EmissionIdle: 0.5
+    EmissionPeak: 12
+    AlbedoIdle: {r: 0.08, g: 0.08, b: 0.0006, a: 1}
+    AlbedoPeak: {r: 0.5, g: 0.5, b: 0.0036, a: 1}
+  - Name: AR_Note_051_Ds3
+    Channel: -1
+    Note: 51
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.253, g: 1, b: 0.0072, a: 1}
+    EmissionIdle: 0.5
+    EmissionPeak: 12
+    AlbedoIdle: {r: 0.0202, g: 0.08, b: 0.0006, a: 1}
+    AlbedoPeak: {r: 0.1265, g: 0.5, b: 0.0036, a: 1}
+  - Name: AR_Note_052_E3
+    Channel: -1
+    Note: 52
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.0072, g: 1, b: 0.0072, a: 1}
+    EmissionIdle: 0.5
+    EmissionPeak: 12
+    AlbedoIdle: {r: 0.0006, g: 0.08, b: 0.0006, a: 1}
+    AlbedoPeak: {r: 0.0036, g: 0.5, b: 0.0036, a: 1}
+  - Name: AR_Note_053_F3
+    Channel: -1
+    Note: 53
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.0072, g: 1, b: 0.253, a: 1}
+    EmissionIdle: 0.5
+    EmissionPeak: 12
+    AlbedoIdle: {r: 0.0006, g: 0.08, b: 0.0202, a: 1}
+    AlbedoPeak: {r: 0.0036, g: 0.5, b: 0.1265, a: 1}
+  - Name: AR_Note_054_Fs3
+    Channel: -1
+    Note: 54
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.0072, g: 1, b: 1, a: 1}
+    EmissionIdle: 0.5
+    EmissionPeak: 12
+    AlbedoIdle: {r: 0.0006, g: 0.08, b: 0.08, a: 1}
+    AlbedoPeak: {r: 0.0036, g: 0.5, b: 0.5, a: 1}
+  - Name: AR_Note_055_G3
+    Channel: -1
+    Note: 55
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.0072, g: 0.253, b: 1, a: 1}
+    EmissionIdle: 0.5
+    EmissionPeak: 12
+    AlbedoIdle: {r: 0.0006, g: 0.0202, b: 0.08, a: 1}
+    AlbedoPeak: {r: 0.0036, g: 0.1265, b: 0.5, a: 1}
+  - Name: AR_Note_056_Gs3
+    Channel: -1
+    Note: 56
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.0072, g: 0.0072, b: 1, a: 1}
+    EmissionIdle: 0.5
+    EmissionPeak: 12
+    AlbedoIdle: {r: 0.0006, g: 0.0006, b: 0.08, a: 1}
+    AlbedoPeak: {r: 0.0036, g: 0.0036, b: 0.5, a: 1}
+  - Name: AR_Note_057_A3
+    Channel: -1
+    Note: 57
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.253, g: 0.0072, b: 1, a: 1}
+    EmissionIdle: 0.5
+    EmissionPeak: 12
+    AlbedoIdle: {r: 0.0202, g: 0.0006, b: 0.08, a: 1}
+    AlbedoPeak: {r: 0.1265, g: 0.0036, b: 0.5, a: 1}
+  - Name: AR_Note_058_As3
+    Channel: -1
+    Note: 58
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.0072, b: 1, a: 1}
+    EmissionIdle: 0.5
+    EmissionPeak: 12
+    AlbedoIdle: {r: 0.08, g: 0.0006, b: 0.08, a: 1}
+    AlbedoPeak: {r: 0.5, g: 0.0036, b: 0.5, a: 1}
+  - Name: AR_Note_059_B3
+    Channel: -1
+    Note: 59
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.0072, b: 0.253, a: 1}
+    EmissionIdle: 0.5
+    EmissionPeak: 12
+    AlbedoIdle: {r: 0.08, g: 0.0006, b: 0.0202, a: 1}
+    AlbedoPeak: {r: 0.5, g: 0.0036, b: 0.1265, a: 1}
+  - Name: AR_Note_060_C4
+    Channel: -1
+    Note: 60
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.0072, b: 0.0072, a: 1}
+    EmissionIdle: 0.5
+    EmissionPeak: 12
+    AlbedoIdle: {r: 0.08, g: 0.0006, b: 0.0006, a: 1}
+    AlbedoPeak: {r: 0.5, g: 0.0036, b: 0.0036, a: 1}
+  - Name: AR_Note_061_Cs4
+    Channel: -1
+    Note: 61
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.253, b: 0.0072, a: 1}
+    EmissionIdle: 0.5
+    EmissionPeak: 12
+    AlbedoIdle: {r: 0.08, g: 0.0202, b: 0.0006, a: 1}
+    AlbedoPeak: {r: 0.5, g: 0.1265, b: 0.0036, a: 1}
+  - Name: AR_Note_062_D4
+    Channel: -1
+    Note: 62
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 0.0072, a: 1}
+    EmissionIdle: 0.5
+    EmissionPeak: 12
+    AlbedoIdle: {r: 0.08, g: 0.08, b: 0.0006, a: 1}
+    AlbedoPeak: {r: 0.5, g: 0.5, b: 0.0036, a: 1}
+  - Name: AR_Note_063_Ds4
+    Channel: -1
+    Note: 63
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.253, g: 1, b: 0.0072, a: 1}
+    EmissionIdle: 0.5
+    EmissionPeak: 12
+    AlbedoIdle: {r: 0.0202, g: 0.08, b: 0.0006, a: 1}
+    AlbedoPeak: {r: 0.1265, g: 0.5, b: 0.0036, a: 1}
+  - Name: AR_Note_064_E4
+    Channel: -1
+    Note: 64
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.0072, g: 1, b: 0.0072, a: 1}
+    EmissionIdle: 0.5
+    EmissionPeak: 12
+    AlbedoIdle: {r: 0.0006, g: 0.08, b: 0.0006, a: 1}
+    AlbedoPeak: {r: 0.0036, g: 0.5, b: 0.0036, a: 1}
+  - Name: AR_Note_065_F4
+    Channel: -1
+    Note: 65
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.0072, g: 1, b: 0.253, a: 1}
+    EmissionIdle: 0.5
+    EmissionPeak: 12
+    AlbedoIdle: {r: 0.0006, g: 0.08, b: 0.0202, a: 1}
+    AlbedoPeak: {r: 0.0036, g: 0.5, b: 0.1265, a: 1}
+  - Name: AR_Note_066_Fs4
+    Channel: -1
+    Note: 66
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.0072, g: 1, b: 1, a: 1}
+    EmissionIdle: 0.5
+    EmissionPeak: 12
+    AlbedoIdle: {r: 0.0006, g: 0.08, b: 0.08, a: 1}
+    AlbedoPeak: {r: 0.0036, g: 0.5, b: 0.5, a: 1}
+  - Name: AR_Note_067_G4
+    Channel: -1
+    Note: 67
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.0072, g: 0.253, b: 1, a: 1}
+    EmissionIdle: 0.5
+    EmissionPeak: 12
+    AlbedoIdle: {r: 0.0006, g: 0.0202, b: 0.08, a: 1}
+    AlbedoPeak: {r: 0.0036, g: 0.1265, b: 0.5, a: 1}
+  - Name: AR_Note_068_Gs4
+    Channel: -1
+    Note: 68
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.0072, g: 0.0072, b: 1, a: 1}
+    EmissionIdle: 0.5
+    EmissionPeak: 12
+    AlbedoIdle: {r: 0.0006, g: 0.0006, b: 0.08, a: 1}
+    AlbedoPeak: {r: 0.0036, g: 0.0036, b: 0.5, a: 1}
+  - Name: AR_Note_069_A4
+    Channel: -1
+    Note: 69
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.253, g: 0.0072, b: 1, a: 1}
+    EmissionIdle: 0.5
+    EmissionPeak: 12
+    AlbedoIdle: {r: 0.0202, g: 0.0006, b: 0.08, a: 1}
+    AlbedoPeak: {r: 0.1265, g: 0.0036, b: 0.5, a: 1}
+  - Name: AR_Note_070_As4
+    Channel: -1
+    Note: 70
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.0072, b: 1, a: 1}
+    EmissionIdle: 0.5
+    EmissionPeak: 12
+    AlbedoIdle: {r: 0.08, g: 0.0006, b: 0.08, a: 1}
+    AlbedoPeak: {r: 0.5, g: 0.0036, b: 0.5, a: 1}
+  - Name: AR_Note_071_B4
+    Channel: -1
+    Note: 71
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.0072, b: 0.253, a: 1}
+    EmissionIdle: 0.5
+    EmissionPeak: 12
+    AlbedoIdle: {r: 0.08, g: 0.0006, b: 0.0202, a: 1}
+    AlbedoPeak: {r: 0.5, g: 0.0036, b: 0.1265, a: 1}
+  - Name: AR_Note_072_C5
+    Channel: -1
+    Note: 72
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.0072, b: 0.0072, a: 1}
+    EmissionIdle: 0.5
+    EmissionPeak: 12
+    AlbedoIdle: {r: 0.08, g: 0.0006, b: 0.0006, a: 1}
+    AlbedoPeak: {r: 0.5, g: 0.0036, b: 0.0036, a: 1}
+  - Name: AR_Stela_Glyphs
+    Channel: 7
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.4508, b: 0.063, a: 1}
+    EmissionIdle: 0.9
+    EmissionPeak: 8
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 0.7454, b: 0.4342, a: 1}
+  - Name: AR_Sign_Lacandona
+    Channel: 3
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 1.6
+    EmissionPeak: 5
+    AlbedoIdle: {r: 0.0006, g: 0.0009, b: 0.0012, a: 1}
+    AlbedoPeak: {r: 0.0006, g: 0.0009, b: 0.0012, a: 1}
+  - Name: AR_Sign_CeibaNet
+    Channel: 1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 1.6
+    EmissionPeak: 5
+    AlbedoIdle: {r: 0.0006, g: 0.0009, b: 0.0012, a: 1}
+    AlbedoPeak: {r: 0.0006, g: 0.0009, b: 0.0012, a: 1}
+  - Name: AR_Megastructure_Windows
+    Channel: 6
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 6
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0.8
+    EmissionPeak: 4
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_Megastructure_Edges
+    Channel: 0
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 0
+    EmissionColor: {r: 1, g: 0.0273, b: 0.3095, a: 1}
+    EmissionIdle: 1.6
+    EmissionPeak: 10
+    AlbedoIdle: {r: 0.0144, g: 0.0012, b: 0.0052, a: 1}
+    AlbedoPeak: {r: 0.0144, g: 0.0012, b: 0.0052, a: 1}
+  - Name: AR_Mandala_Spikes
+    Channel: 3
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 3
+    EmissionColor: {r: 0.0409, g: 0.9131, b: 0.7454, a: 1}
+    EmissionIdle: 1.2
+    EmissionPeak: 9
+    AlbedoIdle: {r: 0.0012, g: 0.0091, b: 0.0103, a: 1}
+    AlbedoPeak: {r: 0.0012, g: 0.0091, b: 0.0103, a: 1}
+  - Name: AR_Mandala_Halo
+    Channel: 0
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 0
+    EmissionColor: {r: 1, g: 0.0273, b: 0.3095, a: 1}
+    EmissionIdle: 1.2
+    EmissionPeak: 9
+    AlbedoIdle: {r: 0.0116, g: 0.0012, b: 0.0052, a: 1}
+    AlbedoPeak: {r: 0.0116, g: 0.0012, b: 0.0052, a: 1}
+  - Name: AR_Mandala_Core
+    Channel: 6
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 6
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 1.2
+    EmissionPeak: 7
+    AlbedoIdle: {r: 0.0006, g: 0.0009, b: 0.0012, a: 1}
+    AlbedoPeak: {r: 0.0006, g: 0.0009, b: 0.0012, a: 1}
+  - Name: AR_Firefly_A
+    Channel: 5
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.3813, g: 1, b: 0, a: 1}
+    EmissionIdle: 2
+    EmissionPeak: 12
+    AlbedoIdle: {r: 0.0381, g: 0.1, b: 0, a: 1}
+    AlbedoPeak: {r: 0.0381, g: 0.1, b: 0, a: 1}
+  - Name: AR_Firefly_B
+    Channel: 4
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.0409, g: 0.9131, b: 0.7454, a: 1}
+    EmissionIdle: 2
+    EmissionPeak: 12
+    AlbedoIdle: {r: 0.0041, g: 0.0913, b: 0.0745, a: 1}
+    AlbedoPeak: {r: 0.0041, g: 0.0913, b: 0.0745, a: 1}
+  - Name: AR_Firefly_C
+    Channel: 7
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.6584, b: 0.063, a: 1}
+    EmissionIdle: 2
+    EmissionPeak: 12
+    AlbedoIdle: {r: 0.1, g: 0.0658, b: 0.0063, a: 1}
+    AlbedoPeak: {r: 0.1, g: 0.0658, b: 0.0063, a: 1}
