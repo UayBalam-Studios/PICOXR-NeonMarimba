@@ -7,7 +7,7 @@ There are two keystores, with different jobs:
 | | Dev keystore | Release keystore |
 |---|---|---|
 | Purpose | Sideloading builds onto a headset for testing | PICO store uploads (China and US stores) |
-| Who makes it | Each developer, with `scripts/create-dev-keystore.ps1` | The studio, once (PRD Phase 9) |
+| Who makes it | Each developer, with `scripts/create-dev-keystore.ps1` | The studio, once (PRD Phase 13) |
 | Where it lives | `Keystores/` in the project, git-ignored | Outside the repo, backed up securely |
 | Passwords | Random, in `Keystores/dev-signing.json` (git-ignored) | Never in files in the repo; environment variables or CI secrets |
 
@@ -48,9 +48,9 @@ To check: **Project Settings > XR Plug-in Management > Project Validation** (And
 - Replacing your own dev key (`-Force`) has the same effect: uninstall builds signed with the old key.
 - The dev keystore is **not** for store releases. Never upload a dev-signed APK to the PICO Developer Platform.
 
-## Release keystore (PRD Phase 9)
+## Release keystore (PRD Phase 13)
 
-Phase 9 (TECH-07 `NM_RELEASE=1`, TECH-11 platform services) adds signed release builds for the China and US PICO stores. Plan:
+Phase 13 (TECH-07 `NM_RELEASE=1`, TECH-11 platform services) adds signed release builds for the China and US PICO stores. Plan:
 
 - Create one release keystore for `com.uaybalam.marimba` with Unity's Keystore Manager or `keytool`. Store it **outside the repository**, with at least one offline backup. If the key is lost, the app can never be updated on the store.
 - Supply its path, alias and passwords to `BuildScript` through environment variables or CI secrets, never through committed files.

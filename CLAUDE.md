@@ -4,6 +4,7 @@ Unity editor path: C:\Program Files\Unity\Hub\Editor\6000.0.73f1\Editor\Unity.ex
 Blender path: <recorded in Phase 7>
 
 Commands:
+- New machine: follow docs/SETUP.md and check it with powershell -ExecutionPolicy Bypass -File scripts/check-setup.ps1
 - First time on a machine: powershell -ExecutionPolicy Bypass -File scripts/create-dev-keystore.ps1 (dev signing; PICO blocks unsigned Android builds; see docs/SIGNING.md)
 - Build art (from Phase 7): "<BLENDER>" --background --factory-startup --python ArtSource/Blender/build_all.py
 - Compile check: "<UNITY>" -batchmode -nographics -quit -projectPath . -logFile -

@@ -258,7 +258,8 @@ Assets/
   Art/UI/Icons/               Icon_*.png (Blender renders)
   Scripts/Editor/Art/         ArtModelPostprocessor, ArtTextureImporter, ArtMeshBaker, ReactiveMaterialTable tools
   Scripts/Runtime/Scenarios/Selva/   SelvaLacandonaLayout and reactors (replacing Selva Neón)
-docs/                         PRD.md, PROGRESS.md, SIGNING.md, ART_PIPELINE.md (Phase 7), archive/PRD_v1.1.md
+docs/                         PRD.md, PROGRESS.md, SETUP.md, SIGNING.md, ART_PIPELINE.md (Phase 7), archive/PRD_v1.1.md
+README.md, scripts/          Overview; create-dev-keystore.ps1, check-setup.ps1 (a new machine's prerequisites)
 ```
 
 ### 5.4 Input map
@@ -439,6 +440,7 @@ Unity editor path: C:\Program Files\Unity\Hub\Editor\6000.0.73f1\Editor\Unity.ex
 Blender path: <recorded in Phase 7>
 
 Commands:
+- New machine: follow docs/SETUP.md and check it with powershell -ExecutionPolicy Bypass -File scripts/check-setup.ps1
 - First time on a machine: powershell -ExecutionPolicy Bypass -File scripts/create-dev-keystore.ps1 (dev signing; PICO blocks unsigned Android builds; see docs/SIGNING.md)
 - Build art: "<BLENDER>" --background --factory-startup --python ArtSource/Blender/build_all.py
 - Compile check: "<UNITY>" -batchmode -nographics -quit -projectPath . -logFile -
@@ -466,4 +468,4 @@ Definition of done: the project compiles, tests pass, the APK builds, docs/PROGR
 v1.0 — Initial PRD.
 v1.1 — Target device PICO 4 Ultra → PICO Swan; device acceptance in the PICO Emulator until hardware; XR-12 queries refresh rates; R16, R17.
 v2.0 — Refocus v1 on one hand-crafted world, **Selva Lacandona**, in the art direction of the reference demo and the V2 design language of the UI mockups. Changes: one shipping world (the other four kept out of the build; Selva Neón removed); a lit, baked PBR-lite look within mobile budgets (PERF-02/03/09 revised); Blender + the official Blender Lab MCP as the art pipeline (5.7, TECH-13); reactive channels from the demo (GM-13b, GM-18); chromatic note colours (GM-12); charleo (GM-10); the marimba kit (GM-11b); the Selva Lacandona world (GM-20); V2 UI (UI-02, UI-03, UI-05, UI-06, UI-08, UI-11, UI-12); achievements (TECH-11); stack and as-built decisions recorded (2.1, 5.1). Phases 7–13 replace v1.1's 7–9. Completed phases affected (no rework of finished work, but later phases replace parts of it): Phase 2 (colours, samples, bar visuals), Phases 3–5 (worlds out of the build, Selva Neón removed), Phase 6 (every panel restyled; calibration becomes the height setup; the select panel hidden).
-  - Revision (2026-10-22): project folders moved from `Assets/_Project/` to `Assets/`; the Editor opens and plays from Bootstrap (5.3).
+  - Revision (2026-10-22): project folders moved from `Assets/_Project/` to `Assets/`; the Editor opens and plays from Bootstrap (5.3); README, docs/SETUP.md and scripts/check-setup.ps1 describe a new machine's setup (Appendix A).

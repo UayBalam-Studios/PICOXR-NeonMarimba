@@ -562,4 +562,5 @@ Every panel button needs a controller ray or a mallet poke, and calibration need
   - The path constants in the setup scripts, generators and tests now use `Assets/…`, and Run All rewrote the Build Settings paths.
   - Earlier sections of this file keep the old `_Project` paths.
 - **Start scene.** `E/BootstrapSceneStartup.cs` makes Play always start from Bootstrap (`EditorSceneManager.playModeStartScene`), whatever scene is open, because the scenario scenes need its services. An Editor that opens on an empty Untitled scene opens Bootstrap instead (once per session, never in batch mode).
+- **Onboarding.** `README.md`, `docs/SETUP.md` (prerequisites, first build, the PICO Emulator, daily commands, the Claude Code and MCP setup, known pitfalls) and `scripts/check-setup.ps1` (a read-only prerequisite check; all required items pass on the development machine). `docs/SIGNING.md` now points the release keystore at Phase 13.
 - **Results.** Compile: 0 errors. EditMode: **209/209 passed** (new: `SceneWiringTests.EditorStartScene_IsBuildScene0`). Run All runs cleanly, and a second run leaves every file unchanged.
