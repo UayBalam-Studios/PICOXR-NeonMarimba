@@ -6,8 +6,9 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.Editor.Audio
 {
     /// <summary>
-    /// Placeholder marimba voice (GM-10): three decaying modal partials at ratios {1, 4, 9.9} plus a filtered mallet
-    /// noise burst, a linear attack, a 20 ms cosine fade and a −1 dBFS peak. Renders mono at 48 kHz into a
+    /// Placeholder marimba voice (GM-10): three decaying modal partials at ratios {1, 4, 9.9}, the Chiapas charleo (a
+    /// copy of partial 1 through a tanh waveshaper and a band-pass around 6 f, after the reference demo), a filtered
+    /// mallet noise burst, a linear attack, a 20 ms cosine fade and a −1 dBFS peak. Renders mono at 48 kHz into a
     /// preallocated buffer.
     /// </summary>
     public sealed class ModalMarimbaSynth
@@ -38,12 +39,25 @@ namespace UayBalam.NeonMarimba.Editor.Audio
         // T60 of partials 1, 2, 3 relative to the fundamental's.
         static readonly float[] DecayDivisor = { 1f, 3f, 6f };
 
-        readonly float _a4Hz;
+        // The charleo (GM-10): partial 1's copy, its waveshaper and band-pass, and its level per layer.
+        const double CharleoAmplitude = 0.9;
+        const double CharleoDrive = 6.0;
+        const double CharleoMaxHz = 5000.0;
+        const double CharleoQ = 1.2;
+        static readonly float[] CharleoLayerScale = { 0.6f, 1.0f, 1.3f };
 
-        public ModalMarimbaSynth(float a4Hz = 440f)
+        readonly float _a4Hz;
+        readonly float _charleoGain;
+
+        /// <param name="charleoGain">InstrumentConfig.CharleoGain; 0 renders without the buzz.</param>
+        public ModalMarimbaSynth(float a4Hz, float charleoGain)
         {
             _a4Hz = a4Hz;
+            _charleoGain = charleoGain;
         }
+
+        /// <summary>The charleo's T60 (s): max(0.15, 0.55 − 0.25 k), k = clamp01((midi − 48) / 24).</summary>
+        public static float CharleoT60(int midi) => Mathf.Max(0.15f, 0.55f - 0.25f * Mathf.Clamp01((midi - 48) / 24f));
 
         /// <summary>Clip length: min(T60Fundamental × 1.05, 3.2) s.</summary>
         public static int LengthSamples(int midi) =>
@@ -78,6 +92,8 @@ namespace UayBalam.NeonMarimba.Editor.Audio
                 }
             }
 
+            AddCharleo(buffer, length, midi, l, f);
+
             double attack = AttackSeconds[l];
             for (int n = 0; n < length; n++)
             {
@@ -90,6 +106,41 @@ namespace UayBalam.NeonMarimba.Editor.Audio
             ApplyFade(buffer, length);
             Normalize(buffer, length);
             return length;
+        }
+
+        /// <summary>
+        /// The membrane buzz: partial 1's copy (amplitude 0.9, its own T60) → tanh(drive 6) → RBJ band-pass at
+        /// min(6 f, 5 kHz), Q 1.2, mixed at CharleoGain × the layer scale.
+        /// </summary>
+        void AddCharleo(float[] buffer, int length, int midi, int layer, double f)
+        {
+            double gain = _charleoGain * CharleoLayerScale[layer];
+            if (gain <= 0.0) return;
+
+            double dt = 1.0 / SampleRate;
+            double omega = 2.0 * Math.PI * f;
+            double decay = 6.907755278982137 / CharleoT60(midi);
+
+            double w0 = 2.0 * Math.PI * Math.Min(6.0 * f, CharleoMaxHz) / SampleRate;
+            double alpha = Math.Sin(w0) / (2.0 * CharleoQ);
+            double a0 = 1.0 + alpha;
+            double b0 = alpha / a0;
+            double b2 = -alpha / a0;
+            double a1 = -2.0 * Math.Cos(w0) / a0;
+            double a2 = (1.0 - alpha) / a0;
+
+            double x1 = 0.0, x2 = 0.0, y1 = 0.0, y2 = 0.0;
+            for (int n = 0; n < length; n++)
+            {
+                double t = n * dt;
+                double x = Math.Tanh(CharleoDrive * CharleoAmplitude * Math.Sin(omega * t) * Math.Exp(-decay * t));
+                double y = b0 * x + b2 * x2 - a1 * y1 - a2 * y2;
+                x2 = x1;
+                x1 = x;
+                y2 = y1;
+                y1 = y;
+                buffer[n] += (float)(gain * y);
+            }
         }
 
         /// <summary>Seeded white noise → one-pole high-pass at f → one-pole low-pass at min(6f, 9 kHz), decaying.</summary>

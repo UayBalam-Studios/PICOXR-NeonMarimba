@@ -22,7 +22,7 @@ namespace UayBalam.NeonMarimba.Editor.Audio
         {
             Directory.CreateDirectory(Folder);
             var config = AssetDatabase.LoadAssetAtPath<InstrumentConfig>(InstrumentConfigPath);
-            var synth = new ModalMarimbaSynth(config != null ? config.A4Hz : 440f);
+            var synth = new ModalMarimbaSynth(config != null ? config.A4Hz : 440f, config != null ? config.CharleoGain : 0.09f);
             var buffer = new float[ModalMarimbaSynth.MaxLengthSamples];
 
             for (int midi = MarimbaSampleBank.LowMidi; midi <= MarimbaSampleBank.HighMidi; midi++)

@@ -18,7 +18,7 @@ namespace UayBalam.NeonMarimba.Tests
         public void SetUp()
         {
             _buffer ??= new float[ModalMarimbaSynth.MaxLengthSamples];
-            _synth = new ModalMarimbaSynth(440f);
+            _synth = new ModalMarimbaSynth(440f, 0.09f);
         }
 
         int Render(int midi, SampleLayer layer) => _synth.Render(midi, layer, _buffer);
@@ -53,6 +53,34 @@ namespace UayBalam.NeonMarimba.Tests
             int window = Math.Min(length, Rate / 2);
 
             Assert.Greater(Power(_buffer, window, 440.0), 20.0 * Power(_buffer, window, 466.0));
+        }
+
+        /// <summary>
+        /// GM-10: the charleo adds energy around 6 f (its band-pass passes the waveshaper's 5th and 7th harmonics) and
+        /// leaves the fundamental the strongest component.
+        /// </summary>
+        [Test]
+        public void Charleo_BandEnergyAround6f()
+        {
+            const int midi = 60;
+            double f = NoteMath.MidiToHz(midi, 440f);
+            int window = Rate / 4;
+
+            // The waveshaper's odd harmonics either side of the band-pass center: 5 f and 7 f.
+            double BandToFundamental(float[] samples) =>
+                (Power(samples, window, 5.0 * f) + Power(samples, window, 7.0 * f)) / Power(samples, window, f);
+
+            var plain = new ModalMarimbaSynth(440f, 0f);
+            plain.Render(midi, SampleLayer.Medium, _buffer);
+            double without = BandToFundamental(_buffer);
+
+            Render(midi, SampleLayer.Medium);
+            double with = BandToFundamental(_buffer);
+
+            Assert.Greater(with, 3.0 * without, $"band/fundamental power: {with:E2} with the charleo, {without:E2} without");
+            Assert.Less(with, 0.1, "the fundamental stays dominant");
+            Assert.AreEqual(0.55f - 0.25f * 0.5f, ModalMarimbaSynth.CharleoT60(60), 1e-6f);
+            Assert.AreEqual(0.30f, ModalMarimbaSynth.CharleoT60(96), 1e-6f, "k clamps at 1, so the 0.15 s floor is never reached");
         }
 
         [Test]
