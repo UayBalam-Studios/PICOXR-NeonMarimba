@@ -15,6 +15,7 @@ MonoBehaviour:
   DistanceDefault: 0.3
   DistanceMin: 0.2
   DistanceMax: 0.45
+  DistanceStep: 0.025
   HeightFromEyeRatio: 0.58
   HeightMin: 0.55
   HeightMax: 1.25

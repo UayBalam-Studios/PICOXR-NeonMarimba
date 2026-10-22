@@ -1,20 +1,25 @@
 using ByteDance.PICO.XR;
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Instrument;
+using UayBalam.NeonMarimba.Persistence;
 using UayBalam.NeonMarimba.Scenarios.Common;
+using UayBalam.NeonMarimba.UI;
 using UayBalam.NeonMarimba.XR;
+using Unity.XR.CoreUtils;
 using UnityEngine;
 
 namespace UayBalam.NeonMarimba.Core
 {
     /// <summary>
-    /// Boot (TECH-03, TECH-04, TECH-05): builds the service registry, registers the configs, SessionState and StrikeBus,
-    /// requests the display refresh rate (XR-12), logs the audio configuration (AUD-06), and boots the first
-    /// scenario through ScenarioService.
+    /// Boot (TECH-03 – TECH-05, TECH-08): builds the service registry; registers the configs, the XR Origin,
+    /// SessionState and StrikeBus; loads the save into SettingsModel and ProgressService (registered with SaveService
+    /// and GameFlow), all in Awake, before any other component's Awake reads them; requests the display refresh rate
+    /// (XR-12), logs the audio configuration (AUD-06), and boots the last world through ScenarioService.
     /// </summary>
     [DefaultExecutionOrder(-1000)]
     public sealed class GameBootstrap : MonoBehaviour
     {
+        [SerializeField] XROrigin _origin;
         [SerializeField] ComfortConfig _comfort;
         [SerializeField] PerformanceConfig _performance;
         [SerializeField] PlacementConfig _placement;
@@ -41,8 +46,28 @@ namespace UayBalam.NeonMarimba.Core
             registry.Register(_feedback);
             registry.Register(_reactive);
             registry.Register(_looper);
+            if (_origin != null) registry.Register(_origin);
+            else Log.Error("GameBootstrap has no XR Origin; run Tools/NeonMarimba/Setup/Run All.");
             registry.Register(new SessionState());
             registry.Register(new StrikeBus());
+            RegisterPersistence(registry);
+        }
+
+        /// <summary>Loads the save (§5.6, TECH-08); a missing, corrupt or unknown save starts from the config defaults.</summary>
+        void RegisterPersistence(ServiceRegistry registry)
+        {
+            var rules = new SettingsRules(_instrument, _strike, _placement, _reactive, _audio, _feedback, _comfort, _looper);
+            var storage = new FileSaveStorage(Application.persistentDataPath);
+            SaveData save = SaveSerializer.Load(storage, rules.CreateDefaultSave(), out LoadStatus status);
+            Log.Info($"Save {status}: {storage.SavePath}");
+
+            var settings = new SettingsModel(save.Settings, rules);
+            var progress = new ProgressService(save.Progress);
+            registry.Register(rules);
+            registry.Register(settings);
+            registry.Register(progress);
+            registry.Register(new SaveService(storage, settings, progress, _performance.SaveDebounceSeconds, _performance.SavePeriodSeconds));
+            registry.Register(new GameFlow(settings, progress));
         }
 
         void Start()
@@ -90,11 +115,17 @@ namespace UayBalam.NeonMarimba.Core
             Log.Info($"Audio: DSP buffer {bufferLength} x {numBuffers}, output {AudioSettings.outputSampleRate} Hz.");
         }
 
-        /// <summary>The first scenario loads through ScenarioService (GM-25), behind a black fade.</summary>
+        /// <summary>The last world played loads through ScenarioService (GM-25), behind a black fade.</summary>
         static void BootFirstScenario()
         {
-            if (GameServices.Registry.TryGet(out ScenarioService scenarios)) scenarios.Boot();
-            else Log.Error("No ScenarioService in Bootstrap; no scenario loaded.");
+            if (!GameServices.Registry.TryGet(out ScenarioService scenarios))
+            {
+                Log.Error("No ScenarioService in Bootstrap; no scenario loaded.");
+                return;
+            }
+
+            ScenarioId boot = GameServices.Registry.TryGet(out GameFlow flow) ? flow.BootScenario : ScenarioId.SynthHorizon;
+            scenarios.Boot(boot);
         }
 
         void OnRefreshRateChanged(float rate) => _pendingRefreshRate = rate;

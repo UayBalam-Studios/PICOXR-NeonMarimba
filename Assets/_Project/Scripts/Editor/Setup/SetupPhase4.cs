@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using TMPro;
 using UayBalam.NeonMarimba.Audio;
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Editor.Audio;
@@ -9,7 +8,6 @@ using UayBalam.NeonMarimba.Scenarios.Abyss;
 using UayBalam.NeonMarimba.Scenarios.Common;
 using UayBalam.NeonMarimba.Scenarios.CrystalCavern;
 using UayBalam.NeonMarimba.Scenarios.MeshGen;
-using UayBalam.NeonMarimba.UI;
 using UayBalam.NeonMarimba.XR;
 using Unity.XR.CoreUtils;
 using UnityEditor;
@@ -25,8 +23,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
     /// <summary>
     /// Phase 4: scenario switching, ambience and reverb, Bioluminescent Abyss and Crystal Cavern. Assigns the generated
     /// ambience beds; builds Scenario_Abyss and Scenario_CrystalCavern from their layouts (meshes, PH_ materials,
-    /// BatchingStatic, ScenarioRoot and reactors); adds ScenarioService, ScenarioQuickSwitch, AmbiencePlayer, the reverb
-    /// zone and the title card to Bootstrap; sets the build scenes. Objects update in place by name. Idempotent.
+    /// BatchingStatic, ScenarioRoot and reactors); adds ScenarioService, ScenarioQuickSwitch, AmbiencePlayer and the reverb
+    /// zone to Bootstrap (SetupPhase6 adds the title card); sets the build scenes. Objects update in place by name.
+    /// Idempotent.
     /// </summary>
     public static class SetupPhase4
     {
@@ -545,7 +544,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         {
             Scene scene = SetupUtils.OpenOrCreateScene(SetupPhase0.BootstrapScenePath);
 
-            var ui = AssetDatabase.LoadAssetAtPath<UIConfig>(UIConfigPath);
             var audio = AssetDatabase.LoadAssetAtPath<AudioConfig>(AudioConfigPath);
             var comfort = AssetDatabase.LoadAssetAtPath<ComfortConfig>(ComfortConfigPath);
             var feedback = AssetDatabase.LoadAssetAtPath<FeedbackConfig>(FeedbackConfigPath);
@@ -571,22 +569,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             AmbiencePlayer ambience = SetupUtils.EnsureComponent<AmbiencePlayer>(ambienceGo);
             SetupUtils.Wire(ambience, "_config", audio);
 
-            // Title card (UI-09), placeholder TMP.
-            GameObject titleRoot = SetupUtils.EnsureRootObject(scene, "TitleCard");
-            GameObject textGo = SetupUtils.EnsureChild(titleRoot, "Text");
-            TextMeshPro text = SetupUtils.EnsureComponent<TextMeshPro>(textGo);
-            text.text = "Neon Marimba";
-            text.fontSize = ui.TitleCardFontSize;
-            text.color = ui.TitleCardColor;
-            text.alignment = TextAlignmentOptions.Center;
-            text.textWrappingMode = TextWrappingModes.NoWrap;
-            text.rectTransform.sizeDelta = new Vector2(4f, 1f);
-            TitleCardPlaceholderView titleCard = SetupUtils.EnsureComponent<TitleCardPlaceholderView>(titleRoot);
-            SetupUtils.Wire(titleCard, "_config", ui);
-            SetupUtils.Wire(titleCard, "_camera", camera.transform);
-            SetupUtils.Wire(titleCard, "_text", text);
-
-            // Scenario service and quick switch.
+            // Scenario service and quick switch. Its title card (UI-09) is built and wired by SetupPhase6.
             GameObject scenarios = SetupUtils.EnsureRootObject(scene, "Scenarios");
             ScenarioService service = SetupUtils.EnsureComponent<ScenarioService>(scenarios);
             SetupUtils.Wire(service, "_catalog", catalog);
@@ -594,7 +577,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             SetupUtils.Wire(service, "_fade", fade);
             SetupUtils.Wire(service, "_ambience", ambience);
             SetupUtils.Wire(service, "_reverb", reverb);
-            SetupUtils.Wire(service, "_titleCard", titleCard);
 
             ScenarioQuickSwitch quickSwitch = SetupUtils.EnsureComponent<ScenarioQuickSwitch>(scenarios);
             SetupUtils.Wire(quickSwitch, "_comfort", comfort);

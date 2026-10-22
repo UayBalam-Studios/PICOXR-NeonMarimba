@@ -63,6 +63,17 @@ namespace UayBalam.NeonMarimba.Config
         public float ResonatorGlowScale = 0.5f;
         [Tooltip("Base and edge multiplier for out-of-scale bars (GM-28).")]
         public float OutOfScaleScale = 0.45f;
+        [Header("Practice aids (GM-28; first-run settings)")]
+        public NoteLabelMode NoteLabelsDefault = NoteLabelMode.Off;
+        public bool ScaleHighlightDefault = false;
+        [Range(0, 11)] public int ScaleRootDefault = 0;
+        public ScaleType ScaleTypeDefault = ScaleType.MajorPentatonic;
+        [Tooltip("Label center distance from each bar's front edge (m).")]
+        public float LabelFrontInset = 0.03f;
+        [Tooltip("Cap height of the bar labels (m).")]
+        public float LabelCapHeight = 0.018f;
+        [Tooltip("Labels float this far above the bar tops (m).")]
+        public float LabelLift = 0.0005f;
         public Color FrameColor = new Color32(0x22, 0x16, 0x12, 0xFF);
 
         [Header("Mallets (GM-11)")]

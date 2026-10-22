@@ -3,6 +3,7 @@ using TMPro;
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Core;
 using UayBalam.NeonMarimba.Instrument;
+using UayBalam.NeonMarimba.Persistence;
 using UnityEngine;
 
 namespace UayBalam.NeonMarimba.Reactive
@@ -10,7 +11,8 @@ namespace UayBalam.NeonMarimba.Reactive
     /// <summary>
     /// Development builds only: a world-space panel showing the 16 lanes, the detected chord and its confidence, mood,
     /// intensity, the Surge meter, Idle and FPS. Refreshes at DebugPanelRefreshHz into a cached StringBuilder with
-    /// hand-formatted numbers, so it allocates nothing per refresh. Visible by default until Phase 6 adds the toggle.
+    /// hand-formatted numbers, so it allocates nothing per refresh. Shown only while the dev-only "Reactive debug"
+    /// option is on (default off); the text is toggled, not the GameObject, so it keeps hearing the setting.
     /// </summary>
     public sealed class ReactiveDebugPanel : MonoBehaviour
     {
@@ -26,6 +28,7 @@ namespace UayBalam.NeonMarimba.Reactive
 
         readonly StringBuilder _builder = new StringBuilder(1024);
         ReactiveGlobals _globals;
+        SettingsModel _settings;
         float _sinceRefresh;
         float _fps;
 
@@ -33,6 +36,15 @@ namespace UayBalam.NeonMarimba.Reactive
         {
 #if !(UNITY_EDITOR || DEVELOPMENT_BUILD)
             gameObject.SetActive(false);
+#else
+            bool on = false;
+            if (GameServices.Registry.TryGet(out _settings))
+            {
+                on = _settings.ReactiveDebug;
+                _settings.Changed += OnSettingChanged;
+            }
+
+            _text.enabled = on;
 #endif
         }
 
@@ -41,13 +53,23 @@ namespace UayBalam.NeonMarimba.Reactive
             GameServices.Registry.TryGet(out _globals);
         }
 
+        void OnDestroy()
+        {
+            if (_settings != null) _settings.Changed -= OnSettingChanged;
+        }
+
+        void OnSettingChanged(SettingField field)
+        {
+            if (field == SettingField.ReactiveDebug) _text.enabled = _settings.ReactiveDebug;
+        }
+
         void Update()
         {
             float dt = Time.unscaledDeltaTime;
             if (dt > 0f) _fps = Mathf.Lerp(_fps, 1f / dt, 1f - Mathf.Exp(-dt / _config.DebugPanelFpsTau));
 
             _sinceRefresh += dt;
-            if (_globals == null || _sinceRefresh < 1f / _config.DebugPanelRefreshHz) return;
+            if (_globals == null || !_text.enabled || _sinceRefresh < 1f / _config.DebugPanelRefreshHz) return;
 
             _sinceRefresh = 0f;
             Rebuild();

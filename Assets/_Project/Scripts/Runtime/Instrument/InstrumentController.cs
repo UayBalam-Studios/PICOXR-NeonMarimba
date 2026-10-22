@@ -1,5 +1,6 @@
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Core;
+using UayBalam.NeonMarimba.Persistence;
 using UayBalam.NeonMarimba.XR;
 using UnityEngine;
 
@@ -27,6 +28,31 @@ namespace UayBalam.NeonMarimba.Instrument
         readonly bool[] _wasTracked = new bool[MalletCount];
         SessionState _session;
         StrikeBus _bus;
+        SettingsModel _settings;
+        bool _strikesEnabled = true;
+
+        public MalletRig LeftMallet => _leftMallet;
+
+        public MalletRig RightMallet => _rightMallet;
+
+        /// <summary>Off in Safety and Calibrate (PanelRouter): no strikes, no dead strokes, no visual clamp.</summary>
+        public bool StrikesEnabled
+        {
+            get => _strikesEnabled;
+            set
+            {
+                if (_strikesEnabled == value) return;
+
+                _strikesEnabled = value;
+                if (value)
+                {
+                    ResetSamples(); // the first frame back must not see a jump as a strike
+                    return;
+                }
+
+                for (int i = 0; i < MalletCount; i++) _mallets[i].SetVisualPitch(0f);
+            }
+        }
 
         void Awake()
         {
@@ -35,6 +61,20 @@ namespace UayBalam.NeonMarimba.Instrument
             _visual = new MalletVisualSolver(_config);
             _mallets[0] = _leftMallet;
             _mallets[1] = _rightMallet;
+        }
+
+        void OnEnable()
+        {
+            GameServices.Registry.Unregister<InstrumentController>();
+            GameServices.Registry.Register(this);
+        }
+
+        void OnDisable()
+        {
+            if (GameServices.Registry.TryGet(out InstrumentController current) && current == this)
+            {
+                GameServices.Registry.Unregister<InstrumentController>();
+            }
         }
 
         void Start()
@@ -46,6 +86,7 @@ namespace UayBalam.NeonMarimba.Instrument
             _view.RangeChanged += SetLayout;
             _anchor.Moved += ResetSamples;
             _session.Changed += OnSessionChanged;
+            if (GameServices.Registry.TryGet(out _settings)) _settings.Changed += OnSettingChanged;
         }
 
         void OnDestroy()
@@ -53,11 +94,12 @@ namespace UayBalam.NeonMarimba.Instrument
             if (_view != null) _view.RangeChanged -= SetLayout;
             if (_anchor != null) _anchor.Moved -= ResetSamples;
             if (_session != null) _session.Changed -= OnSessionChanged;
+            if (_settings != null) _settings.Changed -= OnSettingChanged;
         }
 
         void LateUpdate()
         {
-            if (_session.IsPaused) return;
+            if (_session.IsPaused || !_strikesEnabled) return;
 
             float dt = Time.unscaledDeltaTime;
             float time = Time.unscaledTime;
@@ -113,6 +155,11 @@ namespace UayBalam.NeonMarimba.Instrument
         void OnSessionChanged(PauseReason previous, PauseReason next)
         {
             if (next == PauseReason.None) ResetSamples(); // XR-09: resume resets every mallet sample
+        }
+
+        void OnSettingChanged(SettingField field)
+        {
+            if (field == SettingField.MalletAngle) ResetSamples(); // the head jumps to its new place
         }
     }
 }

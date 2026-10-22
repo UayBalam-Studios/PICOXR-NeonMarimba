@@ -1,6 +1,7 @@
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Core;
 using UayBalam.NeonMarimba.Instrument;
+using UayBalam.NeonMarimba.Persistence;
 using UayBalam.NeonMarimba.Scenarios.Common;
 using UayBalam.NeonMarimba.XR;
 using UnityEngine;
@@ -26,6 +27,7 @@ namespace UayBalam.NeonMarimba.Reactive
         readonly Vector4[] _laneColors = new Vector4[ReactiveState.LaneCount];
         StrikeBus _bus;
         SessionState _session;
+        SettingsModel _settings;
         ReactivityLevelSettings _level;
 
         public ReactiveState State { get; private set; }
@@ -55,7 +57,14 @@ namespace UayBalam.NeonMarimba.Reactive
             Surge = new SurgeMeter(_config);
             Idle = new IdleTracker(_config);
             Palette = new PaletteBlender();
-            SetLevel(_config.ReactivityDefault);
+            ReactivityLevel level = _config.ReactivityDefault;
+            if (GameServices.Registry.TryGet(out _settings))
+            {
+                level = _settings.Reactivity;
+                _settings.Changed += OnSettingChanged;
+            }
+
+            SetLevel(level);
             ApplyScenario(_startScenario);
 
             for (int pc = 0; pc < 12; pc++) _laneColors[pc] = PitchColorMap.LaneColor(pc, _config.HueOffset).linear;
@@ -76,13 +85,19 @@ namespace UayBalam.NeonMarimba.Reactive
         void OnDestroy()
         {
             if (_bus != null) _bus.Struck -= OnStruck;
+            if (_settings != null) _settings.Changed -= OnSettingChanged;
             if (GameServices.Registry.TryGet(out ReactiveGlobals current) && current == this)
             {
                 GameServices.Registry.Unregister<ReactiveGlobals>();
             }
         }
 
-        /// <summary>Reactivity level (XR-07; Options in Phase 6).</summary>
+        void OnSettingChanged(SettingField field)
+        {
+            if (field == SettingField.Reactivity) SetLevel(_settings.Reactivity);
+        }
+
+        /// <summary>Reactivity level (XR-07; follows the saved setting).</summary>
         public void SetLevel(ReactivityLevel level)
         {
             _level = _config.GetLevel(level);

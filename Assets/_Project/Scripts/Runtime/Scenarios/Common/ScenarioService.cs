@@ -23,9 +23,9 @@ namespace UayBalam.NeonMarimba.Scenarios.Common
         [SerializeField] ScreenFade _fade;
         [SerializeField] AmbiencePlayer _ambience;
         [SerializeField] ReverbController _reverb;
-        [SerializeField] TitleCardPlaceholderView _titleCard;
+        [SerializeField] TitleCardView _titleCard;
 
-        [Tooltip("Boot scenario until Phase 6 restores the saved last scenario.")]
+        [Tooltip("Booted when the saved last scenario isn't in this build.")]
         [SerializeField] ScenarioId _bootScenario = ScenarioId.SynthHorizon;
 
         readonly List<ScenarioId> _available = new List<ScenarioId>();
@@ -40,6 +40,9 @@ namespace UayBalam.NeonMarimba.Scenarios.Common
         public ScenarioDefinition Current => _switcher.HasCurrent ? _catalog.Get(_switcher.Current) : null;
 
         public bool IsSwitching => _switcher.IsBusy;
+
+        /// <summary>Whether <paramref name="id"/>'s scene is in this build.</summary>
+        public bool IsAvailable(ScenarioId id) => _available.Contains(id);
 
         void Awake()
         {
@@ -72,12 +75,14 @@ namespace UayBalam.NeonMarimba.Scenarios.Common
             }
         }
 
-        /// <summary>Loads the boot scenario behind a black screen and fades in.</summary>
-        public void Boot()
+        /// <summary>Loads <paramref name="scenario"/> (the saved last world, GM-25) behind a black screen and fades in.</summary>
+        public void Boot(ScenarioId scenario)
         {
             GameServices.Registry.TryGet(out _reactive);
             _fade.FadeTo(1f, 0f);
-            ScenarioId boot = _available.Contains(_bootScenario) ? _bootScenario : _available[0];
+            ScenarioId boot = _available.Contains(scenario) ? scenario
+                : _available.Contains(_bootScenario) ? _bootScenario
+                : _available[0];
             _switcher.Boot(boot);
         }
 

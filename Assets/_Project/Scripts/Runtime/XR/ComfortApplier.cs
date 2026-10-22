@@ -1,5 +1,6 @@
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Core;
+using UayBalam.NeonMarimba.Persistence;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Inputs.Readers;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
@@ -31,6 +32,7 @@ namespace UayBalam.NeonMarimba.XR
                  "stick is pushed forward, so they are switched off.")]
         [SerializeField] Behaviour[] _disabledBehaviours = new Behaviour[0];
 
+        SettingsModel _settings;
         bool _seated;
         bool _seatedMeasured;
         float _seatedOffset;
@@ -66,6 +68,20 @@ namespace UayBalam.NeonMarimba.XR
             }
 
             _seated = _comfort.SeatedModeDefault;
+            if (!GameServices.Registry.TryGet(out _settings)) return;
+
+            _seated = _settings.SeatedMode;
+            _settings.Changed += OnSettingChanged;
+        }
+
+        void OnDestroy()
+        {
+            if (_settings != null) _settings.Changed -= OnSettingChanged;
+        }
+
+        void OnSettingChanged(SettingField field)
+        {
+            if (field == SettingField.SeatedMode) SetSeated(_settings.SeatedMode);
         }
 
         void OnEnable()

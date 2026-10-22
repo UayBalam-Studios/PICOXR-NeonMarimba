@@ -14,7 +14,7 @@ PRD: docs/PRD.md (v1.1)
 | 3 — Reactive engine & Synth Horizon | done in the emulator; play-driven checks deferred until the Swan devkit |
 | 4 — Switching, ambience & reverb; Abyss and Crystal Cavern | done in the emulator; switching and play-driven checks deferred until the Swan devkit |
 | 5 — Selva Neón & Celestial Observatory | done in the emulator; switching and play-driven checks deferred until the Swan devkit |
-| 6 | not started |
+| 6 — Menus, options, practice aids & persistence | done in the emulator; panel interaction and play checks deferred until the Swan devkit |
 | 7 | not started |
 | 8 | not started |
 | 9 | not started |
@@ -457,3 +457,90 @@ Reaching Selva and Celestial needs held B/Y buttons, and their reactions need st
 - [ ] Forest reverb in Selva and concert-hall reverb in Celestial are audible.
 - [ ] Nothing strobes on fast rolls in either world. Watch the largest Celestial orbs (see the flash note above).
 - Perf gate (90 Hz, ≤ 120 draw calls and ≤ 250k environment triangles in Selva and Celestial during a Surge): needs Swan hardware (R17). The R12 fallback (halving the treeline) is ready if Selva misses 90 Hz.
+
+## Phase 6 — Menus, options, practice aids & persistence
+
+### Interpretations and deviations
+- **Persistence.**
+  - `SettingsData` has every 5.6 field plus `ReactiveDebug` (dev builds only, default off), so the Options debug toggle persists like the other settings.
+  - First-run values and clamping live in `SettingsRules` (CreateDefaults, Sanitize, the grid snaps), not a `SettingsDefaults` class.
+  - A loaded file is laid over the defaults (`JsonUtility.FromJsonOverwrite`), so fields missing from an older file keep their defaults. Every loaded value is then clamped and snapped.
+  - Writes go to a flushed `.tmp`, then `File.Replace` (or `File.Move` for the first save). If the main file is missing, a leftover `.tmp` is recovered. Storage errors are logged, never thrown into gameplay.
+  - SaveService: a setting change saves after a 0.5 s debounce (`PerformanceConfig.SaveDebounceSeconds`), so a run of stepper presses writes once. A scenario switch, pause or quit saves at once (Android can suspend the app right after a pause). The periodic save runs every 60 s while playing, only if TotalNotes changed.
+  - `PersistenceDriver` (on GameServices) ticks the SaveService and forwards strikes, pauses, scenario changes and Surges to ProgressService. TotalNotes counts live strikes only.
+  - **LooperConfig BPM fields** (default 100, 50–200 in steps of 5) were added now, because `BpmLast` is in SettingsData; Phase 7 uses them.
+- **Systems follow the settings.** Each reads SettingsModel in Awake (falling back to its config when there's no registry entry, as in tests) and follows `SettingsModel.Changed`.
+  - InstrumentAnchor applies PlayHeight and Distance; a Distance change moves the instrument along its last placement yaw.
+  - Nudges (Phase 1 thumbstick) now write `settings.PlayHeight`, so they persist too.
+  - A Mallet angle change resets the strike samples, so the angle jump never reads as a swing.
+- **RangeChangeTests** uses the existing InstrumentLayout and placement classes (rebuild, then re-clamp the slide). No separate `RangeChange` class was needed.
+- **Test name `Solfege_FSharpUsesFaSharp`**: C# identifiers can't contain `#` (PRD: `Solfege_F#UsesFa#`).
+- **Label atlas.** LabelAtlasBaker composes the 24 labels on the CPU from a temporary dynamic TMP font asset, not a camera render. This works in `-nographics` batch mode and writes the same file every time.
+  - Imported as a single-channel alpha texture without mipmaps, not a sprite atlas (NM_BarLabels samples it directly).
+  - Wide labels shrink to fit their cell (94% of its width).
+- **Bar labels** are one mesh and one draw call: a flat quad per bar, 3 cm from the front edge, 18 mm cap height, with UV2.x carrying the bar index for the highlight. The values are in InstrumentConfig.
+- **UI kit.**
+  - Prefabs are `Prefabs/UI/{SafetyPanel, CalibrationPanel, ScenarioSelectPanel, PauseMenu, OptionsPanel, Notice, TitleCard}.prefab`. The PRD's inventory names some without "Panel". They aren't placeholder art, so there's no PH_ prefix. The sprites, label atlas and UI sound keep PH_.
+  - `PH_UI_Ring` (the calibration hold ring) replaces the inventory's `PH_UI_Circle`. A filled circle is the rounded sprite at full radius.
+  - **Seam fix:** stacked rounded shapes (panel base, frame and fill; button ring, base and face; notice frame and fill; toggle knob) get corner radii 1 mm apart (`UITheme.SliceSeparation`). When two 9-slice images' edges coincide exactly, 4× MSAA left hairline seams; the render check found them.
+  - `UiButtonVisual` serializes its selected state, so a prefab stores the selection it shows.
+  - **Options tabs are title case** ("Instrument", …). "INSTRUMENT" in capitals is wider than a 180 mm tab at LabelFontSize 28.
+  - Options has a **Back** button (top left). It returns to the pause menu at the same pose.
+  - World-tile names share one font size (22 mm): the largest at which the longest word, "Bioluminescent", fits the tile.
+- **Flow (GameFlow + PanelRouter).**
+  - The first launch goes Safety → Calibrate → Play, with the world-select panel on entering Play. Later launches boot straight into Play in LastScenario.
+  - If safety was accepted but calibration never finished, the next launch resumes at Calibrate.
+  - In Safety and Calibrate the instrument is hidden and strikes are off. PlayInputRouter (moves, nudges) and ScenarioQuickSwitch act only in Play while not paused.
+  - **Calibration reveal:** a completed 1 s hold shows the bars at the new height, with strikes still off, so the player sees where they landed before pressing Done. This is the reading of "bars appear there".
+  - The pause menu overlays any state. Options replaces it at the same pose.
+  - Pause actions:
+    - Worlds resumes and opens the select panel.
+    - Adjust Instrument resumes into Calibrate.
+    - Re-center stays paused and shows the notice.
+    - Quit saves first.
+  - The pause menu is re-placed in front of the head when the app regains focus after the PICO system menu.
+  - The title card shows only in Play, so it never covers the safety or calibration panels.
+- **Notices.** The 1.5 s lifetime includes the 0.2 s fade in and out. Text is formatted with TMP `SetText`, so posting a notice allocates nothing.
+- **UI press feedback.**
+  - PH_UiPress plays on a 2D source with ignoreListenerPause, at the Master gain only: AUD-04 has no UI category.
+  - The UiPress haptic goes to the hand that pressed, taken from the XRI tracked-device event's interactor handedness.
+- **Ray line (XR-13).** XRI's CurveVisualController has no "only on UI" option. New `UiRayLineGate` shows each controller's line only while its ray ends on UI.
+- **SceneWiringTests** now skips serialized fields inherited from Unity's own components (`m_…`, e.g. UiButton's `m_Navigation`). Those are optional by design; project fields are `_camelCase`.
+
+### Results
+- Compile: 0 errors. EditMode: **208/208 passed**, 35 of them new:
+  - SaveSerializer 4, SettingsModel 2, SaveService 4, ProgressService 3;
+  - ScaleMath 3, BarLabelMeshBuilder 4, RangeChange 1;
+  - CalibrationModel 3, NoticeQueue 2, GameFlow 3, ButtonStateModel 3, PanelPlacement 2;
+  - UiPrefabTests 1 (a regression test from the render check).
+- Run All (Phases 0–6) runs cleanly, and a second run leaves every file unchanged, prefabs included.
+- Render check (a temporary batch script, not committed). Every panel prefab was rendered in front of a camera, plus the bars with labels and a C major pentatonic highlight.
+  - Safety, Calibration, Pause, Notice and the title card looked right.
+  - It found the Options pages overlapping in the prefab, wrapped tab and segment labels, "Bioluminescent" broken mid-word, the MSAA seams, and a segment selection that didn't redraw. All of these are fixed and re-rendered.
+  - Letters and solfège read on both rows, and out-of-scale bars and labels are dimmed.
+- Development APK (`NM_DEV_BUILD=1`): built with 0 errors (105 MB, 1051 s). No build leftovers.
+- PICO Project Validation report: only the known "Texture compression: ETC2 or ASTC" false alarm (see Phase 2).
+- Swan emulator run, first launch after `pm clear`:
+  - The launch needs the emulator's virtual controllers connected (or "Continue Anyway"): PICO holds controller-only apps (`ControllerOnly`) until then.
+  - Log: `Save Missing` (expected on a first launch), `First-run PlayHeight 0.957 m from eye height 1.650 m`, `Scenario 'Scenario_SynthHorizon' loaded and active`. No managed exceptions.
+  - Screenshot: Synth Horizon with the "Before you play" safety panel, its body text and both buttons.
+  - `neonmarimba_save_v1.json` (836 bytes) was written under `/sdcard/Android/data/com.uaybalam.marimba/files/` right after the first-run height was set.
+  - **Known issue (PICO SDK):** Unity's crash handler logged native SIGSEGV reports from `libPxrPlatform.so` (`SysActivity_NativeLogLevelChange` calling into IL2CPP) on PICO log-level events. They weren't fatal: the process kept running and loaded the world after them. Watch for it on hardware; it's inside the PICO platform library, not project code.
+
+### Device acceptance (PICO Swan; PICO Emulator until hardware is available)
+Verified in the emulator, without controllers:
+- [x] A first launch with cleared data boots into Synth Horizon and shows the safety panel, with no managed exceptions.
+- [x] The save file is created under `/sdcard/Android/data/com.uaybalam.marimba/files/`.
+- [ ] Human, editor steps: open Bootstrap and check each panel prefab in the Scene view (under `UI`); run Project Validation (expect only the ETC2/ASTC false alarm).
+
+#### Deferred until Swan devkit
+Every panel button needs a controller ray or a mallet poke, and calibration needs A:
+- [ ] First launch: the safety panel (with the flashing-light warning) → calibration → hold A with the mallets at a comfortable height → bars appear there → the world-select panel.
+- [ ] Relaunching skips safety and calibration and opens the last world.
+- [ ] Pause → Worlds switches; Adjust Instrument recalibrates; Re-center works; Quit exits.
+- [ ] Options: Range rebuilds the instrument live; Mallets Hard sounds brighter; Mallet angle changes the mallet pitch; labels show letters, then solfège, on the bars; scale highlight dims the bars outside C major pentatonic.
+- [ ] Reactivity Calm visibly softens reactions; Vivid intensifies them without strobing large areas.
+- [ ] Volume steppers and the Reverb and Haptics toggles apply instantly; seated mode works.
+- [ ] Everything persists after quitting from the PICO menu, and the save exists under `/sdcard/Android/data/com.uaybalam.marimba/files/`.
+- [ ] Only notices follow the head. The controller ray line shows only when pointing at a panel; buttons click and buzz the pressing hand.
+- Perf gate (≤ 120 draw calls with Options open in Selva; the label mesh is one draw call; saving causes no visible hitch): needs Swan hardware (R17).

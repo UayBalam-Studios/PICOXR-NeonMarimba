@@ -12,9 +12,40 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5553ee0cd4565cc4cb5d570edb350f87, type: 3}
   m_Name: UIConfig
   m_EditorClassIdentifier: 
+  CanvasScale: 0.001
+  MinButtonSizeMm: 80
+  PokeDepthMm: 10
+  TitleFontSize: 60
+  HeaderFontSize: 44
+  BodyFontSize: 34
+  ButtonFontSize: 34
+  LabelFontSize: 28
+  NoticeFontSize: 44
+  TitleCardFontSize: 120
+  ConsoleFontSize: 18
+  SafetySize: {x: 760, y: 520}
+  SafetyDistance: 1.4
+  SafetyHeight: -0.1
+  CalibrationSize: {x: 700, y: 420}
+  CalibrationDistance: 1.3
+  CalibrationHeight: -0.15
+  CalibrationGhostSize: {x: 1.6, y: 0.5}
+  CalibrationGhostAlpha: 0.3
+  SelectSize: {x: 1000, y: 560}
+  SelectDistance: 1.5
+  SelectHeight: 0.05
+  TileSize: {x: 170, y: 220}
+  PauseSize: {x: 600, y: 700}
+  PauseDistance: 1.2
+  PauseHeightBelowEye: 0.15
+  OptionsSize: {x: 1000, y: 720}
+  ToggleSize: {x: 120, y: 64}
+  NoticeDistance: 1.5
+  NoticeBelowEye: 0.3
+  NoticeSeconds: 1.5
+  NoticeFadeSeconds: 0.2
+  NoticeSize: {x: 560, y: 90}
   TitleCardDistance: 1.8
   TitleCardAboveEye: 0.3
   TitleCardHoldSeconds: 2
   TitleCardFadeSeconds: 0.3
-  TitleCardFontSize: 1.2
-  TitleCardColor: {r: 1, g: 1, b: 1, a: 1}

@@ -44,6 +44,13 @@ MonoBehaviour:
   BarEdgeGlowScale: 0.75
   ResonatorGlowScale: 0.5
   OutOfScaleScale: 0.45
+  NoteLabelsDefault: 0
+  ScaleHighlightDefault: 0
+  ScaleRootDefault: 0
+  ScaleTypeDefault: 2
+  LabelFrontInset: 0.03
+  LabelCapHeight: 0.018
+  LabelLift: 0.0005
   FrameColor: {r: 0.13333334, g: 0.08627451, b: 0.07058824, a: 1}
   MalletShaftRadius: 0.005
   MalletShaftColor: {r: 0.78431374, g: 0.65882355, b: 0.47843137, a: 1}
