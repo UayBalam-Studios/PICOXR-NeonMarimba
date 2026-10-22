@@ -136,7 +136,7 @@ namespace UayBalam.NeonMarimba.Scenarios.Celestial
             if (strike.Midi < _config.HighOneShotMinMidi) return;
 
             int index = IndexFor(strike.Midi);
-            _colors[index] = PitchColorMap.NoteColor(strike.Midi, _config.HueOffset);
+            _colors[index] = PitchColorMap.NoteColor(strike.Midi);
             _state.Trigger(index);
             _dirty = true;
         }

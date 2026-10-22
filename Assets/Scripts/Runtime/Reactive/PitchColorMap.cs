@@ -4,27 +4,22 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.Reactive
 {
     /// <summary>
-    /// Pitch colors (GM-12): hue(pc) = (FifthsIndex(pc) × 30° + HueOffset) mod 360. Colors are returned in gamma
-    /// (sRGB) space; use <c>.linear</c> for shader globals.
+    /// Pitch colors (GM-12): one hue per pitch class in chromatic order, hue(pc) = pc × 30° (C red, C♯ orange, D yellow
+    /// … B rose), the reference demo's bar emissives. Every octave of a pitch class has the same color. Colors are
+    /// returned in gamma (sRGB) space; use <c>.linear</c> for shader globals.
     /// </summary>
     public static class PitchColorMap
     {
-        public static float Hue(int pitchClass, float hueOffset)
-        {
-            float hue = (NoteMath.FifthsIndex(pitchClass) * 30f + hueOffset) % 360f;
-            return hue < 0f ? hue + 360f : hue;
-        }
+        /// <summary>Saturation of every note color: the demo's #FF1414 for C.</summary>
+        public const float Saturation = 0.92f;
 
-        /// <summary>Note color: HSV(hue, lerp(1.0, 0.6, u), lerp(0.75, 1.0, u)), u = clamp01((m − 36) / 60).</summary>
-        public static Color NoteColor(int midi, float hueOffset)
-        {
-            float u = NoteMath.RegisterT(midi);
-            return Color.HSVToRGB(Hue(NoteMath.PitchClass(midi), hueOffset) / 360f, Mathf.Lerp(1.0f, 0.6f, u), Mathf.Lerp(0.75f, 1.0f, u));
-        }
+        public static float Hue(int pitchClass) => NoteMath.PitchClass(pitchClass) * 30f;
 
-        /// <summary>Lane color (pitch class only): HSV(hue, 0.9, 1.0).</summary>
-        public static Color LaneColor(int pitchClass, float hueOffset) =>
-            Color.HSVToRGB(Hue(pitchClass, hueOffset) / 360f, 0.9f, 1.0f);
+        /// <summary>Note color: HSV(hue, Saturation, 1.0) for every octave.</summary>
+        public static Color NoteColor(int midi) => LaneColor(NoteMath.PitchClass(midi));
+
+        /// <summary>Lane color (pitch class only): the same as the note color.</summary>
+        public static Color LaneColor(int pitchClass) => Color.HSVToRGB(Hue(pitchClass) / 360f, Saturation, 1.0f);
 
         /// <summary>Circular hue interpolation in degrees along the shortest arc; the result is in [0, 360).</summary>
         public static float LerpHue(float from, float to, float t)

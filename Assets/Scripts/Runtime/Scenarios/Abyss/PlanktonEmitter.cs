@@ -46,7 +46,7 @@ namespace UayBalam.NeonMarimba.Scenarios.Abyss
             {
                 position = position,
                 applyShapeToPosition = true,
-                startColor = PitchColorMap.NoteColor(strike.Midi, _config.HueOffset),
+                startColor = PitchColorMap.NoteColor(strike.Midi),
             };
             _particles.Emit(emit, AbyssLayout.PlanktonPerStrike);
         }

@@ -15,6 +15,7 @@ MonoBehaviour:
   Id: 2
   DisplayName: Crystal Cavern
   SceneName: Scenario_CrystalCavern
+  Shipping: 0
   MinorSkyTop: {r: 0.019607844, g: 0, b: 0.05882353, a: 1}
   MinorSkyHorizon: {r: 0.0627451, g: 0, b: 0.16862746, a: 1}
   MinorGround: {r: 0.0627451, g: 0, b: 0.16862746, a: 1}

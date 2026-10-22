@@ -30,6 +30,7 @@ namespace UayBalam.NeonMarimba.Core
         [SerializeField] FeedbackConfig _feedback;
         [SerializeField] ReactiveConfig _reactive;
         [SerializeField] LooperConfig _looper;
+        [SerializeField] ScenarioCatalog _scenarios;
 
         float _pendingRefreshRate = -1f;
 
@@ -67,7 +68,7 @@ namespace UayBalam.NeonMarimba.Core
             registry.Register(settings);
             registry.Register(progress);
             registry.Register(new SaveService(storage, settings, progress, _performance.SaveDebounceSeconds, _performance.SavePeriodSeconds));
-            registry.Register(new GameFlow(settings, progress));
+            registry.Register(new GameFlow(settings, progress, _scenarios == null || _scenarios.ShippingCount > 1));
         }
 
         void Start()

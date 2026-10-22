@@ -6,7 +6,6 @@ using UayBalam.NeonMarimba.Editor.Audio;
 using UayBalam.NeonMarimba.Scenarios.Celestial;
 using UayBalam.NeonMarimba.Scenarios.Common;
 using UayBalam.NeonMarimba.Scenarios.MeshGen;
-using UayBalam.NeonMarimba.Scenarios.Selva;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -17,36 +16,29 @@ using Object = UnityEngine.Object;
 namespace UayBalam.NeonMarimba.Editor.Setup
 {
     /// <summary>
-    /// Phase 5: Selva Neón and Celestial Observatory. Checks both definitions' reverb and ambience; builds
-    /// Scenario_Selva and Scenario_Celestial from their layouts (meshes, PH_ materials, BatchingStatic, ScenarioRoot and
-    /// reactors); sets the build scenes in ScenarioId order. Objects update in place by name. Idempotent.
+    /// Phase 5: Celestial Observatory. Checks the Selva and Celestial definitions' reverb and ambience and builds
+    /// Scenario_Celestial from its layout (meshes, PH_ materials, BatchingStatic, ScenarioRoot and reactors). Objects
+    /// update in place by name. Idempotent. Phase 7 builds Scenario_Selva (Selva Lacandona) and sets the build scenes.
     /// </summary>
     public static class SetupPhase5
     {
-        public const string SelvaScenePath = "Assets/Scenes/Scenario_Selva.unity";
         public const string CelestialScenePath = "Assets/Scenes/Scenario_Celestial.unity";
 
         const string ConfigFolder = "Assets/Config";
         const string ReactiveConfigPath = ConfigFolder + "/ReactiveConfig.asset";
 
-        [MenuItem("Tools/NeonMarimba/Setup/Phase 5 - Selva & Celestial")]
+        [MenuItem("Tools/NeonMarimba/Setup/Phase 5 - Celestial")]
         public static void Run()
         {
             EnsureDefinition(ScenarioId.Selva, AudioReverbPreset.Forest);
             EnsureDefinition(ScenarioId.Celestial, AudioReverbPreset.Concerthall);
 
-            var selva = new SelvaLayout(ScenarioDefinition.DefaultSeed(ScenarioId.Selva));
             var celestial = new CelestialLayout(ScenarioDefinition.DefaultSeed(ScenarioId.Celestial));
-            BuildSelvaAssets(selva);
             BuildCelestialAssets(celestial);
             AssetDatabase.SaveAssets();
 
-            BuildSelvaScene(selva);
             BuildCelestialScene(celestial);
 
-            // Build index = ScenarioId + 1, after Bootstrap.
-            SetupUtils.SetBuildScenes(SetupPhase0.BootstrapScenePath, SetupPhase1.ScenarioScenePath, SetupPhase4.AbyssScenePath,
-                SetupPhase4.CavernScenePath, SelvaScenePath, CelestialScenePath);
             AssetDatabase.SaveAssets();
             Debug.Log("[Setup] Phase 5 complete.");
         }
@@ -73,323 +65,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             serialized.FindProperty(nameof(ScenarioDefinition.ReverbPreset)).intValue = (int)reverb;
             serialized.FindProperty(nameof(ScenarioDefinition.AmbienceClip)).objectReferenceValue = clip;
             serialized.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        // ---------------------------------------------------------------- Selva Neón (GM-23)
-
-        static string S(string element) => $"PH_Selva_{element}";
-
-        static void BuildSelvaAssets(SelvaLayout layout)
-        {
-            var data = new MeshData(16384);
-            var part = new MeshData(512);
-
-            DiscBuilder.Build(data, SelvaLayout.GroundRadius, SelvaLayout.GroundSegments);
-            SaveMesh(data, S("Ground"));
-
-            data.Clear();
-            DiscBuilder.Build(data, SelvaLayout.DeckRadius, SelvaLayout.DeckSegments);
-            SaveMesh(data, S("Deck"));
-
-            data.Clear();
-            IcosphereBuilder.Build(data, 3, 450f, true);
-            SaveMesh(data, S("Sky"));
-
-            // The treeline in one mesh: 64 trees placed in world space.
-            data.Clear();
-            foreach (SelvaLayout.Tree tree in layout.Trees)
-            {
-                part.Clear();
-                TreeBuilder.Build(part, tree.Height, tree.Seed);
-                data.Append(part, Matrix4x4.TRS(tree.Base, Quaternion.Euler(0f, tree.Yaw, 0f), Vector3.one));
-            }
-
-            SaveMesh(data, S("Treeline"));
-
-            // The pyramid with its temple, around its own base center; the tier edges as a separate mesh whose height
-            // fraction runs from the ground (0) to the temple roof (1), so the Low register fills it bottom to top.
-            var temple = new Vector3(0f, SelvaLayout.PyramidHeight, 0f);
-            data.Clear();
-            StepPyramidBuilder.Build(data, SelvaLayout.PyramidTiers, SelvaLayout.PyramidBase, SelvaLayout.PyramidTop, SelvaLayout.PyramidHeight);
-            SlabBuilder.Build(data, temple, SelvaLayout.TempleWidth, SelvaLayout.TempleHeight, SelvaLayout.TempleWidth);
-            SaveMesh(data, S("Pyramid"));
-
-            data.Clear();
-            StepPyramidBuilder.BuildEdges(data, SelvaLayout.PyramidTiers, SelvaLayout.PyramidBase, SelvaLayout.PyramidTop,
-                SelvaLayout.PyramidHeight, SelvaLayout.PyramidEdgeThickness);
-            SlabBuilder.BuildEdges(data, temple, SelvaLayout.TempleWidth, SelvaLayout.TempleHeight, SelvaLayout.TempleWidth,
-                SelvaLayout.PyramidEdgeThickness);
-            LaneStamp.Stamp(data, 12);
-            SaveMesh(data, S("PyramidEdges"));
-
-            // Steles and their motifs, each in one mesh; every motif is stamped with its stele's lane.
-            data.Clear();
-            var motifs = new MeshData(1024);
-            float motifZ = -(SelvaLayout.SteleDepth * 0.5f + SelvaLayout.MotifOffset);
-            foreach (SelvaLayout.Stele stele in layout.Steles)
-            {
-                Matrix4x4 placement = Matrix4x4.TRS(stele.Position, stele.Rotation, Vector3.one);
-                part.Clear();
-                SlabBuilder.Build(part, Vector3.zero, SelvaLayout.SteleWidth, SelvaLayout.SteleHeight, SelvaLayout.SteleDepth);
-                data.Append(part, placement);
-
-                part.Clear();
-                MotifQuadBuilder.Build(part, SelvaLayout.Motifs[stele.Motif], SelvaLayout.MotifGridWidth, SelvaLayout.MotifCell, 0f, motifZ);
-                LaneStamp.Stamp(part, stele.PitchClass);
-                motifs.Append(part, placement);
-            }
-
-            SaveMesh(data, S("Steles"));
-            SaveMesh(motifs, S("Motifs"));
-
-            // One flower mesh per pitch class (flowers k and k + 12 share one).
-            for (int pc = 0; pc < 12; pc++)
-            {
-                data.Clear();
-                PetalClusterBuilder.Build(data, SelvaLayout.FlowerPetals, SelvaLayout.PetalLength, SelvaLayout.PetalWidth,
-                    SelvaLayout.PetalTiltDegrees, SelvaLayout.FlowerCenterHeight);
-                LaneStamp.Stamp(data, pc);
-                SaveMesh(data, S($"Flower{pc:00}"));
-            }
-
-            // The fireflies' spawn points, as the vertices of a mesh for the particle system's Mesh shape.
-            data.Clear();
-            foreach (Vector3 point in layout.Fireflies) data.AddVertex(point, Vector3.up, Vector2.zero);
-            for (int i = 0; i + 2 < data.VertexCount; i += 3)
-            {
-                data.Triangles.Add(i);
-                data.Triangles.Add(i + 1);
-                data.Triangles.Add(i + 2);
-            }
-
-            SaveMesh(data, S("FireflyPoints"));
-
-            // Constellation stars: one quad facing the origin at each distinct jaguar point.
-            data.Clear();
-            Vector3[] points = SelvaLayout.ConstellationPoints();
-            for (int i = 0; i < points.Length - 1; i++)
-            {
-                part.Clear();
-                QuadBuilder.Build(part, SelvaLayout.ConstellationStarSize, SelvaLayout.ConstellationStarSize, new Vector2(0.5f, 0.5f));
-                data.Append(part, Matrix4x4.TRS(points[i], Quaternion.LookRotation(points[i].normalized), Vector3.one));
-            }
-
-            SaveMesh(data, S("ConstellationStars"));
-
-            // Materials.
-            Material ground = EnsureMaterial(S("GroundMat"), RippleSurface);
-            SetFloat(ground, "_Mode", 1f);
-            SetFloat(ground, "_FadeStart", SelvaLayout.GroundFadeStart);
-            SetFloat(ground, "_FadeEnd", SelvaLayout.GroundFadeEnd);
-
-            Material deck = EnsureMaterial(S("DeckMat"), RippleSurface);
-            SetFloat(deck, "_Mode", 0f);
-            SetFloat(deck, "_CellSize", SelvaLayout.DeckGridCell);
-            SetFloat(deck, "_LineWidth", SelvaLayout.DeckLineWidth);
-            SetFloat(deck, "_FadeStart", SelvaLayout.GroundFadeStart);
-            SetFloat(deck, "_FadeEnd", SelvaLayout.GroundFadeEnd);
-
-            Material sky = EnsureMaterial(S("SkyMat"), NeonSky);
-            SetFloat(sky, "_StarDensity", Definition(ScenarioId.Selva).StarDensity);
-            SetFloat(sky, "_StarSize", 0.05f);
-
-            Material treeMat = EnsureMaterial(S("TreeMat"), NeonUnlit);
-            SetColor(treeMat, "_BaseColor", Hex("#030B07"));
-            SetFloat(treeMat, "_EmissionSource", 1f);
-            SetFloat(treeMat, "_EmissionBase", SelvaLayout.TreeEdgeGlow);
-            SetFloat(treeMat, "_EmissionGain", 0f);
-            SetFloat(treeMat, "_RimPower", 2.5f);
-            SetKeyword(treeMat, "_Rim", "_NM_RIM", true);
-
-            Material pyramid = EnsureMaterial(S("PyramidMat"), NeonUnlit);
-            SetColor(pyramid, "_BaseColor", Hex("#08140F"));
-            SetFloat(pyramid, "_EmissionBase", 0f);
-            SetFloat(pyramid, "_EmissionGain", 0f);
-
-            Material edges = EnsureMaterial(S("PyramidEdgeMat"), NeonUnlit);
-            SetColor(edges, "_BaseColor", Hex("#050C08"));
-            SetFloat(edges, "_EmissionSource", 3f);
-            SetFloat(edges, "_EmissionBase", 0.08f);
-            SetFloat(edges, "_EmissionGain", SelvaLayout.PyramidEdgeGain);
-            SetFloat(edges, "_UseSafeRegister", 1f);
-            SetFloat(edges, "_SafeChannel", 0f);
-            SetFloat(edges, "_FillScale", SelvaLayout.PyramidEdgeGain);
-            SetFloat(edges, "_FillGate", 1f);
-            SetFloat(edges, "_FillStrength", 0f);
-            SetKeyword(edges, "_HeightFill", "_NM_HEIGHTFILL", true);
-
-            Material steleMat = EnsureMaterial(S("SteleMat"), NeonUnlit);
-            SetColor(steleMat, "_BaseColor", Hex("#0C1813"));
-            SetFloat(steleMat, "_EmissionBase", 0f);
-            SetFloat(steleMat, "_EmissionGain", 0f);
-
-            Material motif = EnsureMaterial(S("MotifMat"), NeonUnlit);
-            SetFloat(motif, "_EmissionSource", 0f);
-            SetFloat(motif, "_EmissionBase", 0.15f);
-            SetFloat(motif, "_EmissionGain", 1.2f);
-            SetFloat(motif, "_IdleBreath", 0.5f);
-            SetFloat(motif, "_IdleBreathPeriod", SelvaLayout.SteleIdleBreathPeriod);
-
-            Material flower = EnsureMaterial(S("FlowerMat"), NeonUnlit);
-            SetFloat(flower, "_EmissionSource", 0f);
-            SetFloat(flower, "_EmissionBase", 0.3f);
-            SetFloat(flower, "_EmissionGain", 1f);
-
-            Material firefly = EnsureMaterial(S("FireflyMat"), Glow);
-            SetFloat(firefly, "_Shape", 1f);
-            SetFloat(firefly, "_ColorSource", 2f);
-            SetFloat(firefly, "_Intensity", 1.5f);
-            SetFloat(firefly, "_UseLaneEnergy", 1f);
-            SetFloat(firefly, "_Lane", 13f);
-            SetFloat(firefly, "_LaneBase", SelvaLayout.FireflyIdleBrightness);
-
-            Material line = EnsureMaterial(S("ConstellationLineMat"), Glow);
-            SetFloat(line, "_ColorSource", 1f);
-            SetFloat(line, "_Shape", 0f);
-            SetFloat(line, "_AcrossAxis", 1f);
-            SetFloat(line, "_Softness", 0.35f);
-            SetFloat(line, "_Intensity", 3f);
-            SetFloat(line, "_SurgeDrive", 1f);
-            SetFloat(line, "_SurgeAlpha", 1f);
-
-            Material star = EnsureMaterial(S("ConstellationStarMat"), Glow);
-            SetFloat(star, "_ColorSource", 1f);
-            SetFloat(star, "_Shape", 2f);
-            SetFloat(star, "_Intensity", 2f);
-            SetFloat(star, "_SurgeDrive", 1f);
-            SetFloat(star, "_SurgeAlpha", 1f);
-        }
-
-        static void BuildSelvaScene(SelvaLayout layout)
-        {
-            Scene scene = SetupUtils.OpenOrCreateScene(SelvaScenePath);
-            RenderSettings.skybox = null;
-            RenderSettings.fog = false;
-
-            var reactive = AssetDatabase.LoadAssetAtPath<ReactiveConfig>(ReactiveConfigPath);
-            GameObject root = SetupUtils.EnsureRootObject(scene, "ScenarioRoot");
-            ScenarioRoot scenarioRoot = SetupUtils.EnsureComponent<ScenarioRoot>(root);
-            GameObject generated = SetupUtils.EnsureChild(root, "Generated");
-            RemoveUnexpectedChildren(generated, new HashSet<string>
-            {
-                "Ground", "Deck", "Sky", "Treeline", "Pyramid", "PyramidEdges", "Steles", "Motifs", "Fireflies", "Flowers", "Surge",
-            });
-
-            // The ground sits just under the deck so the two never z-fight.
-            StaticMeshObject(generated, "Ground", new Vector3(0f, -0.005f, 0f), Quaternion.identity, LoadMesh(S("Ground")), LoadMaterial(S("GroundMat")));
-            StaticMeshObject(generated, "Deck", Vector3.zero, Quaternion.identity, LoadMesh(S("Deck")), LoadMaterial(S("DeckMat")));
-            StaticMeshObject(generated, "Sky", Vector3.zero, Quaternion.identity, LoadMesh(S("Sky")), LoadMaterial(S("SkyMat")));
-            StaticMeshObject(generated, "Treeline", Vector3.zero, Quaternion.identity, LoadMesh(S("Treeline")), LoadMaterial(S("TreeMat")));
-            StaticMeshObject(generated, "Pyramid", SelvaLayout.PyramidPosition, Quaternion.identity, LoadMesh(S("Pyramid")), LoadMaterial(S("PyramidMat")));
-            StaticMeshObject(generated, "PyramidEdges", SelvaLayout.PyramidPosition, Quaternion.identity, LoadMesh(S("PyramidEdges")),
-                LoadMaterial(S("PyramidEdgeMat")));
-            StaticMeshObject(generated, "Steles", Vector3.zero, Quaternion.identity, LoadMesh(S("Steles")), LoadMaterial(S("SteleMat")));
-            StaticMeshObject(generated, "Motifs", Vector3.zero, Quaternion.identity, LoadMesh(S("Motifs")), LoadMaterial(S("MotifMat")));
-
-            GameObject firefliesGo = SetupUtils.EnsureChild(generated, "Fireflies");
-            firefliesGo.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
-            ConfigureFireflies(firefliesGo, LoadMaterial(S("FireflyMat")), LoadMesh(S("FireflyPoints")));
-
-            var reactors = new List<Behaviour>();
-            GameObject flowersGo = SetupUtils.EnsureChild(generated, "Flowers");
-            flowersGo.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
-            var flowerTransforms = new List<Object>();
-            foreach (SelvaLayout.Flower flower in layout.Flowers)
-            {
-                GameObject go = MeshObject(flowersGo, $"Flower{flower.Index:00}", flower.Position, Quaternion.Euler(0f, flower.Yaw, 0f),
-                    LoadMesh(S($"Flower{flower.PitchClass:00}")), LoadMaterial(S("FlowerMat")));
-                flowerTransforms.Add(go.transform);
-            }
-
-            FlowerBloom bloom = SetupUtils.EnsureComponent<FlowerBloom>(flowersGo);
-            SetupUtils.Wire(bloom, "_config", reactive);
-            WireArray(bloom, "_flowers", flowerTransforms.ToArray());
-            reactors.Add(bloom);
-
-            GameObject surgeGo = SetupUtils.EnsureChild(generated, "Surge");
-            surgeGo.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
-            GameObject lineGo = SetupUtils.EnsureChild(surgeGo, "Line");
-            lineGo.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
-            LineRenderer line = SetupUtils.EnsureComponent<LineRenderer>(lineGo);
-            line.useWorldSpace = true;
-            line.positionCount = 0;
-            line.loop = false;
-            line.widthMultiplier = SelvaLayout.ConstellationLineWidth;
-            line.widthCurve = AnimationCurve.Constant(0f, 1f, 1f);
-            line.startColor = Color.white;
-            line.endColor = Color.white;
-            line.numCapVertices = 0;
-            line.numCornerVertices = 0;
-            line.alignment = LineAlignment.View;
-            line.textureMode = LineTextureMode.Stretch;
-            SetupUtils.ConfigureUnlitRenderer(line, LoadMaterial(S("ConstellationLineMat")));
-            line.enabled = false;
-
-            GameObject stars = MeshObject(surgeGo, "Stars", Vector3.zero, Quaternion.identity, LoadMesh(S("ConstellationStars")),
-                LoadMaterial(S("ConstellationStarMat")));
-            stars.GetComponent<MeshRenderer>().enabled = false;
-
-            ConstellationDraw draw = SetupUtils.EnsureComponent<ConstellationDraw>(surgeGo);
-            SetupUtils.Wire(draw, "_line", line);
-            WireArray(draw, "_renderers", new Object[] { line, stars.GetComponent<MeshRenderer>() });
-            reactors.Add(draw);
-
-            SetupUtils.Wire(scenarioRoot, "_definition", Definition(ScenarioId.Selva));
-            WireArray(scenarioRoot, "_reactors", reactors.Cast<Object>().ToArray());
-
-            EditorSceneManager.MarkSceneDirty(scene);
-            EditorSceneManager.SaveScene(scene);
-        }
-
-        /// <summary>
-        /// A steady population of fireflies: each lives FireflyLifetime seconds, fading in and out, spawning at one of
-        /// the layout's points and drifting on noise, so the count stays near FireflyCount and they never wander off.
-        /// </summary>
-        static void ConfigureFireflies(GameObject go, Material material, Mesh points)
-        {
-            ParticleSystem particles = SetupUtils.EnsureComponent<ParticleSystem>(go);
-            ParticleSystem.MainModule main = particles.main;
-            main.loop = true;
-            main.prewarm = true;
-            main.playOnAwake = true;
-            main.duration = SelvaLayout.FireflyLifetime;
-            main.startLifetime = SelvaLayout.FireflyLifetime;
-            main.startSpeed = 0f;
-            main.startSize = new ParticleSystem.MinMaxCurve(SelvaLayout.FireflyMinSize, SelvaLayout.FireflyMaxSize);
-            main.startColor = Color.white;
-            main.maxParticles = SelvaLayout.FireflyCount;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.scalingMode = ParticleSystemScalingMode.Hierarchy;
-
-            ParticleSystem.EmissionModule emission = particles.emission;
-            emission.rateOverTime = SelvaLayout.FireflyCount / SelvaLayout.FireflyLifetime;
-
-            ParticleSystem.ShapeModule shape = particles.shape;
-            shape.enabled = true;
-            shape.shapeType = ParticleSystemShapeType.Mesh;
-            shape.meshShapeType = ParticleSystemMeshShapeType.Vertex;
-            shape.mesh = points;
-            shape.useMeshColors = false;
-            shape.position = Vector3.zero;
-            shape.rotation = Vector3.zero;
-            shape.scale = Vector3.one;
-
-            ParticleSystem.NoiseModule noise = particles.noise;
-            noise.enabled = true;
-            noise.strength = SelvaLayout.FireflyDrift;
-            noise.frequency = 0.25f;
-            noise.scrollSpeed = 0.1f;
-            noise.damping = true;
-            noise.quality = ParticleSystemNoiseQuality.Medium;
-
-            ParticleSystem.ColorOverLifetimeModule color = particles.colorOverLifetime;
-            color.enabled = true;
-            var fade = new Gradient();
-            fade.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.2f), new GradientAlphaKey(1f, 0.8f), new GradientAlphaKey(0f, 1f) });
-            color.color = fade;
-
-            ConfigureParticleRenderer(go, material);
         }
 
         static void ConfigureParticleRenderer(GameObject go, Material material)

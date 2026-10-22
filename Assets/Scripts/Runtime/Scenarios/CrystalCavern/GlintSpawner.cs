@@ -50,7 +50,7 @@ namespace UayBalam.NeonMarimba.Scenarios.CrystalCavern
             if (strike.Midi < _config.HighOneShotMinMidi) return;
 
             int pc = NoteMath.PitchClass(strike.Midi);
-            Color color = PitchColorMap.NoteColor(strike.Midi, _config.HueOffset);
+            Color color = PitchColorMap.NoteColor(strike.Midi);
             for (int i = 0; i < CrystalCavernLayout.GlintsPerStrike; i++)
             {
                 int prism = Random.Range(0, CrystalCavernLayout.PrismsPerCluster);

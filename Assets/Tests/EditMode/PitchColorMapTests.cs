@@ -8,12 +8,26 @@ namespace UayBalam.NeonMarimba.Tests
     public class PitchColorMapTests
     {
         [Test]
-        public void C_Hue0_G_Hue30_F_Hue330()
+        public void Chromatic_C_Red_B_Rose()
         {
-            Assert.AreEqual(0f, PitchColorMap.Hue(0, 0f), 1e-4f);
-            Assert.AreEqual(30f, PitchColorMap.Hue(7, 0f), 1e-4f);
-            Assert.AreEqual(330f, PitchColorMap.Hue(5, 0f), 1e-4f);
-            Assert.AreEqual(10f, PitchColorMap.Hue(5, 40f), 1e-4f, "the offset wraps");
+            Assert.AreEqual(0f, PitchColorMap.Hue(0), 1e-4f);
+            Assert.AreEqual(30f, PitchColorMap.Hue(1), 1e-4f);
+            Assert.AreEqual(210f, PitchColorMap.Hue(7), 1e-4f);
+            Assert.AreEqual(330f, PitchColorMap.Hue(11), 1e-4f);
+
+            // The reference demo's bar emissives: C #FF1414, G #148AFF, B #FF148A, the same in every octave.
+            AssertColor(new Color32(0xFF, 0x14, 0x14, 0xFF), PitchColorMap.NoteColor(60));
+            AssertColor(new Color32(0x14, 0x8A, 0xFF, 0xFF), PitchColorMap.NoteColor(67));
+            AssertColor(new Color32(0xFF, 0x14, 0x8A, 0xFF), PitchColorMap.NoteColor(71));
+            AssertColor(PitchColorMap.NoteColor(48), PitchColorMap.NoteColor(84));
+            AssertColor(PitchColorMap.LaneColor(4), PitchColorMap.NoteColor(64));
+        }
+
+        static void AssertColor(Color expected, Color actual)
+        {
+            Assert.AreEqual(expected.r, actual.r, 1.5f / 255f);
+            Assert.AreEqual(expected.g, actual.g, 1.5f / 255f);
+            Assert.AreEqual(expected.b, actual.b, 1.5f / 255f);
         }
 
         [Test]

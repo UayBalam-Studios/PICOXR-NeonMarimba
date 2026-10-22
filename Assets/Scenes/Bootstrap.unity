@@ -500,7 +500,7 @@ MonoBehaviour:
   _ambience: {fileID: 2055427484}
   _reverb: {fileID: 968800019}
   _titleCard: {fileID: 213708420}
-  _bootScenario: 0
+  _bootScenario: 3
 --- !u!4 &94834085
 Transform:
   m_ObjectHideFlags: 0
@@ -648,6 +648,7 @@ MonoBehaviour:
   _feedback: {fileID: 11400000, guid: bd7b4fab7ed44c949bf2382a588fe47f, type: 2}
   _reactive: {fileID: 11400000, guid: 1a38fd095e48e244b8a6d8f1e5e3bff4, type: 2}
   _looper: {fileID: 11400000, guid: 3175a321a0a7d9943b8855e7259168b3, type: 2}
+  _scenarios: {fileID: 11400000, guid: 9638111e15f63f94c8cbf68a8470a758, type: 2}
 --- !u!4 &160030598
 Transform:
   m_ObjectHideFlags: 0
@@ -2919,7 +2920,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _config: {fileID: 11400000, guid: 1a38fd095e48e244b8a6d8f1e5e3bff4, type: 2}
   _looper: {fileID: 11400000, guid: 3175a321a0a7d9943b8855e7259168b3, type: 2}
-  _startScenario: {fileID: 11400000, guid: 0aa176268be8d414c9f2fca402c15b71, type: 2}
+  _startScenario: {fileID: 11400000, guid: d9302eb88baa70b47853fa4d2fb790e5, type: 2}
 --- !u!4 &2108196205
 Transform:
   m_ObjectHideFlags: 0

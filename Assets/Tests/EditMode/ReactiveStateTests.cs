@@ -197,7 +197,7 @@ namespace UayBalam.NeonMarimba.Tests
 
     public class KeyColorTests
     {
-        static readonly int[] CMajor = { 60, 64, 67 }; // G last: its hue (30°) differs from C's (0°)
+        static readonly int[] CMajor = { 60, 64, 67 }; // G last: its hue (210°) differs from C's (0°)
 
         ReactiveConfig _config;
         ReactiveState _state;
@@ -217,8 +217,8 @@ namespace UayBalam.NeonMarimba.Tests
         {
             ReactiveTestUtil.PlayChord(_state, CMajor, 0.5f, 6f);
 
-            Assert.AreEqual(30f, _state.LastNoteHue, 1e-3f);
-            Assert.AreEqual(0f, Mathf.DeltaAngle(0f, _state.KeyHue), 1f, "the root C (0°), not the last note G (30°)");
+            Assert.AreEqual(210f, _state.LastNoteHue, 1e-3f);
+            Assert.AreEqual(0f, Mathf.DeltaAngle(0f, _state.KeyHue), 1f, "the root C (0°), not the last note G (210°)");
         }
 
         [Test]
@@ -233,11 +233,11 @@ namespace UayBalam.NeonMarimba.Tests
         [Test]
         public void HueSmoothing_TakesShortestArc()
         {
-            _state.Strike(65, 1f, false); // F: 330°
+            _state.Strike(71, 1f, false); // B: 330°
             ReactiveTestUtil.Run(dt => _state.Tick(dt), 8f);
             Assert.AreEqual(0f, Mathf.DeltaAngle(330f, _state.KeyHue), 1f);
 
-            _state.Strike(67, 1f, false); // G: 30°, 60° away through 0°
+            _state.Strike(61, 1f, false); // C#: 30°, 60° away through 0°
             bool crossedZero = false;
             for (int i = 0; i < 720; i++)
             {

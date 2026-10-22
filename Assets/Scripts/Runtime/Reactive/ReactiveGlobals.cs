@@ -46,8 +46,6 @@ namespace UayBalam.NeonMarimba.Reactive
 
         public ReactivityLevel Level => _level.Level;
 
-        public float HueOffset => _config.HueOffset;
-
         void Awake()
         {
             State = new ReactiveState(_config, _looper.LoopReactiveScale);
@@ -67,7 +65,7 @@ namespace UayBalam.NeonMarimba.Reactive
             SetLevel(level);
             ApplyScenario(_startScenario);
 
-            for (int pc = 0; pc < 12; pc++) _laneColors[pc] = PitchColorMap.LaneColor(pc, _config.HueOffset).linear;
+            for (int pc = 0; pc < 12; pc++) _laneColors[pc] = PitchColorMap.LaneColor(pc).linear;
             Palette.Update(State.Mood, State.KeyColor);
             PushGlobals();
 
@@ -138,7 +136,7 @@ namespace UayBalam.NeonMarimba.Reactive
         void OnStruck(StrikeEvent strike)
         {
             State.Strike(strike.Midi, strike.Velocity01, strike.FromLoop);
-            Color noteColor = PitchColorMap.NoteColor(strike.Midi, _config.HueOffset).linear;
+            Color noteColor = PitchColorMap.NoteColor(strike.Midi).linear;
             Ripples.Push(strike.WorldPos, noteColor, strike.Velocity01, ReactiveTime, strike.FromLoop);
             Density.AddStrike(ReactiveTime);
             Surge.AddStrike(strike.Velocity01, strike.FromLoop);

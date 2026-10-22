@@ -5,9 +5,9 @@ using UayBalam.NeonMarimba.Scenarios.Abyss;
 using UayBalam.NeonMarimba.Scenarios.Celestial;
 using UayBalam.NeonMarimba.Scenarios.Common;
 using UayBalam.NeonMarimba.Scenarios.CrystalCavern;
-using UayBalam.NeonMarimba.Scenarios.Selva;
 using UnityEngine;
 using MeshData = UayBalam.NeonMarimba.Scenarios.MeshGen.MeshData;
+using Selva = UayBalam.NeonMarimba.Scenarios.Selva.SelvaLacandonaLayout;
 
 namespace UayBalam.NeonMarimba.Tests
 {
@@ -167,160 +167,70 @@ namespace UayBalam.NeonMarimba.Tests
         }
     }
 
-    public class SelvaLayoutTests
+    public class SelvaLacandonaLayoutTests
     {
-        static SelvaLayout Layout() => new SelvaLayout(ScenarioDefinition.DefaultSeed(ScenarioId.Selva));
+        static float Azimuth(Vector3 p) => Mathf.Atan2(p.x, p.z) * Mathf.Rad2Deg;
 
-        static float Azimuth(Vector3 p) => Mathf.Repeat(Mathf.Atan2(p.x, p.z) * Mathf.Rad2Deg, 360f);
+        static float Radius(Vector3 p) => new Vector2(p.x, p.z).magnitude;
+
+        static void AssertFacesDeck(Selva.Placement placement, string label)
+        {
+            Vector3 forward = placement.FacingDeck * Vector3.forward;
+            Vector3 toDeck = -new Vector3(placement.Position.x, 0f, placement.Position.z).normalized;
+            Assert.AreEqual(1f, Vector3.Dot(forward, toDeck), 1e-4f, label);
+        }
 
         [Test]
-        public void Steles12_Radius8_5_FacingOrigin()
+        public void HeliconiasChromaticArc()
         {
-            SelvaLayout layout = Layout();
-            Assert.AreEqual(12, layout.Steles.Length);
+            float step = 140f / 11f;
             for (int pc = 0; pc < 12; pc++)
             {
-                SelvaLayout.Stele stele = layout.Steles[pc];
-                Assert.AreEqual(pc, stele.PitchClass);
-                Assert.AreEqual(8.5f, new Vector2(stele.Position.x, stele.Position.z).magnitude, 1e-3f);
-                Assert.AreEqual(0f, stele.Position.y);
-                Assert.AreEqual(0f, Mathf.DeltaAngle(NoteMath.FifthsIndex(pc) * 30f, Azimuth(stele.Position)), 1e-3f, $"pitch class {pc}");
-                Assert.AreEqual(1f, Vector3.Dot(stele.FaceNormal, -stele.Position.normalized), 1e-4f, "the motif face looks at the origin");
-                Assert.AreEqual(NoteMath.FifthsIndex(pc) % 4, stele.Motif);
+                Selva.Placement front = Selva.Heliconia(0, pc);
+                Assert.AreEqual(4.7f, Radius(front.Position), 1e-4f);
+                Assert.AreEqual(-70f + pc * step, Azimuth(front.Position), 1e-3f, $"ring A, pitch class {pc}");
+
+                Selva.Placement back = Selva.Heliconia(1, pc);
+                Assert.AreEqual(5.5f, Radius(back.Position), 1e-4f);
+                Assert.AreEqual(0f, Mathf.DeltaAngle(-110f - pc * step, Azimuth(back.Position)), 1e-3f, $"ring B, pitch class {pc}");
+                Assert.GreaterOrEqual(Mathf.Abs(Azimuth(back.Position)), 110f - 1e-3f, "ring B stays behind the player");
+                AssertFacesDeck(front, $"ring A {pc}");
             }
+
+            // C on the player's left, B on the right, in both rings.
+            Assert.Less(Selva.Heliconia(0, 0).Position.x, 0f);
+            Assert.Greater(Selva.Heliconia(0, 11).Position.x, 0f);
+            Assert.Less(Selva.Heliconia(1, 0).Position.x, 0f);
+            Assert.Greater(Selva.Heliconia(1, 11).Position.x, 0f);
+            Assert.AreEqual(70f, Azimuth(Selva.Heliconia(0, 11).Position), 1e-3f);
+            Assert.AreEqual(110f, Azimuth(Selva.Heliconia(1, 11).Position), 1e-3f);
         }
 
         [Test]
-        public void Motifs_InsideFaceGrid8x20()
+        public void StelaeAndSpeakersAtDemoAzimuths()
         {
-            Assert.AreEqual(4, SelvaLayout.Motifs.Length);
-            int[] counts = { 10, 10, 5, 9 };
-            for (int m = 0; m < 4; m++)
+            float[] stelae = { -125f, -28f, 28f, 125f };
+            float[] speakers = { -142f, -38f, 38f, 142f };
+            for (int i = 0; i < 4; i++)
             {
-                Assert.AreEqual(counts[m], SelvaLayout.Motifs[m].Length, $"motif {(char)('A' + m)}");
-                foreach (RectInt cell in SelvaLayout.Motifs[m])
-                {
-                    Assert.GreaterOrEqual(cell.x, 0);
-                    Assert.GreaterOrEqual(cell.y, 0);
-                    Assert.LessOrEqual(cell.xMax, 8, $"motif {(char)('A' + m)} {cell}");
-                    Assert.LessOrEqual(cell.yMax, 20, $"motif {(char)('A' + m)} {cell}");
-                }
+                Selva.Placement stela = Selva.Stela(i);
+                Assert.AreEqual(8.6f, Radius(stela.Position), 1e-4f);
+                Assert.AreEqual(stelae[i], Azimuth(stela.Position), 1e-3f);
+                AssertFacesDeck(stela, $"stela {i}");
+
+                Selva.Placement speaker = Selva.Speaker(i);
+                Assert.AreEqual(5.6f, Radius(speaker.Position), 1e-4f);
+                Assert.AreEqual(speakers[i], Azimuth(speaker.Position), 1e-3f);
             }
 
-            Assert.AreEqual(1.2f, SelvaLayout.MotifGridWidth * SelvaLayout.MotifCell, 1e-5f, "the grid covers the face width");
-            Assert.AreEqual(3.0f, SelvaLayout.MotifGridHeight * SelvaLayout.MotifCell, 1e-5f, "and its height");
-        }
-
-        [Test]
-        public void Jaguar_14PointsInUnitBox()
-        {
-            Assert.AreEqual(14, SelvaLayout.JaguarPoints.Length);
-            foreach (Vector2 p in SelvaLayout.JaguarPoints)
-            {
-                Assert.That(p.x, Is.InRange(0f, 1f));
-                Assert.That(p.y, Is.InRange(0f, 1f));
-            }
-
-            Assert.AreEqual(SelvaLayout.JaguarPoints[1], SelvaLayout.JaguarPoints[13], "the outline closes onto the second point");
-
-            // In the sky above the temple: 160 m out, straight ahead, within 45 m of the box center.
-            Vector3 center = CelestialLayout.Direction(0f, 28f) * 160f;
-            foreach (Vector3 point in SelvaLayout.ConstellationPoints())
-            {
-                Assert.AreEqual(160f, point.magnitude, 6f);
-                Assert.LessOrEqual(Vector3.Distance(point, center), 45f * 0.7072f);
-                Assert.Greater(point.y, 28f, "above the temple's top (28 m)");
-            }
-        }
-
-        [Test]
-        public void Flowers24_Radius2_6To5()
-        {
-            SelvaLayout.Flower[] flowers = Layout().Flowers;
-            Assert.AreEqual(24, flowers.Length);
-            for (int k = 0; k < flowers.Length; k++)
-            {
-                Assert.AreEqual(k, flowers[k].Index);
-                Assert.AreEqual(k % 12, flowers[k].PitchClass);
-                Assert.That(new Vector2(flowers[k].Position.x, flowers[k].Position.z).magnitude, Is.InRange(2.6f, 5f));
-                Assert.AreEqual(0f, flowers[k].Position.y);
-            }
-        }
-
-        [Test]
-        public void Trees64_Radius25To60()
-        {
-            SelvaLayout.Tree[] trees = Layout().Trees;
-            Assert.AreEqual(64, trees.Length);
-            foreach (SelvaLayout.Tree tree in trees)
-            {
-                Assert.That(new Vector2(tree.Base.x, tree.Base.z).magnitude, Is.InRange(25f, 60f));
-                Assert.That(tree.Height, Is.InRange(12f, 25f));
-                Assert.GreaterOrEqual(Mathf.Abs(Mathf.DeltaAngle(Azimuth(tree.Base), 0f)), SelvaLayout.TreeSightlineDegrees,
-                    "the temple sightline stays clear");
-            }
-        }
-    }
-
-    public class BloomTimelineTests
-    {
-        static BloomTimeline Create() => new BloomTimeline(0.15f, 1.5f, 1.5f);
-
-        [Test]
-        public void Open0_15_Hold1_5_Close1_5()
-        {
-            BloomTimeline bloom = Create();
-            Assert.IsTrue(bloom.IsIdle);
-            bloom.Trigger();
-
-            Assert.AreEqual(0.5f, bloom.Update(0.075f), 1e-4f, "halfway open");
-            Assert.AreEqual(1f, bloom.Update(0.075f), 1e-4f, "open after 0.15 s");
-            Assert.AreEqual(1f, bloom.Update(1.49f), 1e-4f, "holding");
-            Assert.AreEqual(1f, bloom.Update(0.01f), 1e-3f, "the hold ends at 1.5 s");
-            Assert.AreEqual(0.5f, bloom.Update(0.75f), 1e-4f, "half closed");
-            Assert.AreEqual(0f, bloom.Update(0.75f), 1e-4f, "closed after 1.5 s");
-            Assert.IsTrue(bloom.IsIdle);
-
-            // Frame-sized steps reach the same timings.
-            bloom.Trigger();
-            float t = 0f;
-            const float dt = 1f / 90f;
-            while (!bloom.IsIdle && t < 10f)
-            {
-                bloom.Update(dt);
-                t += dt;
-            }
-
-            Assert.AreEqual(0.15f + 1.5f + 1.5f, t, 2f * dt);
-        }
-
-        [Test]
-        public void Retrigger_WhileOpen_ExtendsHold()
-        {
-            BloomTimeline bloom = Create();
-            bloom.Trigger();
-            bloom.Update(0.15f + 1.0f); // 0.5 s of hold left
-
-            bloom.Trigger();
-            Assert.AreEqual(1f, bloom.Update(1.0f), 1e-4f, "still open after the original hold would have ended");
-            Assert.AreEqual(1f, bloom.Update(0.49f), 1e-4f);
-            Assert.AreEqual(0.5f, bloom.Update(0.01f + 0.75f), 1e-3f, "closing 1.5 s after the retrigger");
-
-            // A retrigger while closing reopens from where it is.
-            bloom.Trigger();
-            Assert.AreEqual(1f, bloom.Update(0.075f), 1e-3f, "half the open time from half open");
-        }
-    }
-
-    public class FlowerIndexTests
-    {
-        [Test]
-        public void C5_0_B6_23_C7_0()
-        {
-            Assert.AreEqual(0, FlowerBloom.IndexFor(72, 72), "C5");
-            Assert.AreEqual(23, FlowerBloom.IndexFor(95, 72), "B6");
-            Assert.AreEqual(0, FlowerBloom.IndexFor(96, 72), "C7");
-            Assert.AreEqual(13, FlowerBloom.IndexFor(85, 72), "C#6");
+            CollectionAssert.AreEquivalent(new[] { 0f, -70f, 70f, -110f, 110f, 180f }, Selva.LampAzimuths);
+            Assert.AreEqual(7.4f, Radius(Selva.Lamp(0).Position), 1e-4f);
+            Assert.AreEqual(-71f, Selva.Signs[0].Azimuth);
+            Assert.AreEqual(3.8f, Selva.Signs[0].Position.y);
+            Assert.AreEqual(99f, Selva.Signs[1].Azimuth);
+            Assert.AreEqual(4.7f, Selva.Signs[1].Position.y);
+            Assert.AreEqual(new Vector3(0f, 0f, 60f), Selva.TemplePosition);
+            Assert.AreEqual(new Vector3(0f, 52f, 62f), Selva.MandalaPosition);
         }
     }
 

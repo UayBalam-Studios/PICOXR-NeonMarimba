@@ -15,6 +15,7 @@ MonoBehaviour:
   Id: 0
   DisplayName: Synth Horizon
   SceneName: Scenario_SynthHorizon
+  Shipping: 0
   MinorSkyTop: {r: 0.043137256, g: 0.011764706, b: 0.13333334, a: 1}
   MinorSkyHorizon: {r: 0.22745098, g: 0.047058824, b: 0.6392157, a: 1}
   MinorGround: {r: 0.02745098, g: 0.007843138, b: 0.05882353, a: 1}

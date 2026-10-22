@@ -40,9 +40,6 @@ namespace UayBalam.NeonMarimba.Config
     [CreateAssetMenu(menuName = "NeonMarimba/Config/Reactive Config", fileName = "ReactiveConfig")]
     public sealed class ReactiveConfig : ScriptableObject
     {
-        [Header("Pitch colors (GM-12)")]
-        public float HueOffset = 0f;
-
         [Header("Lanes (GM-13)")]
         public int LowMaxMidi = 59;
         public int MidMaxMidi = 71;

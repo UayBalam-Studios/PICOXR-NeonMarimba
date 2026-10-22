@@ -14,6 +14,9 @@ namespace UayBalam.NeonMarimba.Scenarios.Common
         public string DisplayName;
         public string SceneName;
 
+        [Tooltip("In this release's build (PRD v2.0: only Selva Lacandona). The setup puts shipping scenes in Build Settings.")]
+        public bool Shipping = true;
+
         [Header("Minor palette (gamma)")]
         public Color MinorSkyTop;
         public Color MinorSkyHorizon;
