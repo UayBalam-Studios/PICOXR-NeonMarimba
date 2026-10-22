@@ -5,7 +5,7 @@
 .DESCRIPTION
     Writes Keystores/NeonMarimba-dev.keystore and Keystores/dev-signing.json (keystore path, alias and a
     random password). Both stay out of git (.gitignore). The Unity editor loads them automatically
-    (Assets/_Project/Scripts/Editor/DevSigning.cs). Not for PICO store releases; see docs/SIGNING.md.
+    (Assets/Scripts/Editor/DevSigning.cs). Not for PICO store releases; see docs/SIGNING.md.
 
 .PARAMETER Force
     Replace an existing dev keystore. APKs signed with the old key must be uninstalled from the headset first.

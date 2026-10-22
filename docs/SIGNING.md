@@ -32,7 +32,7 @@ The script uses `keytool` from `JAVA_HOME` or, failing that, the OpenJDK that sh
 
 Unity never saves keystore passwords in the project, so they would otherwise have to be typed into Player Settings every session.
 
-- `Assets/_Project/Scripts/Editor/DevSigning.cs` (`[InitializeOnLoad]`) reads `Keystores/dev-signing.json` each time the editor loads, including batch mode. It turns on **Custom Keystore** and fills in the keystore, alias and both passwords.
+- `Assets/Scripts/Editor/DevSigning.cs` (`[InitializeOnLoad]`) reads `Keystores/dev-signing.json` each time the editor loads, including batch mode. It turns on **Custom Keystore** and fills in the keystore, alias and both passwords.
 - `BuildScript.BuildAndroid` calls `DevSigning.Apply()` before building. It stops with a clear message if no signing is configured.
 - `ProjectSettings/ProjectSettings.asset` (committed) keeps only the project-relative keystore path (`{inproject}: Keystores/NeonMarimba-dev.keystore`), the alias, and *Use Custom Keystore*. It never holds passwords.
 
