@@ -1,12 +1,12 @@
-Project: Neon Marimba. A VR marimba for PICO Swan (not on the market yet; test in the PICO Emulator until hardware is available): play a real, tuned Chiapas-style marimba with two tracked mallets in Selva Lacandona, an audio-reactive industrial jungle; a looper lets you layer over yourself. Full spec: docs/PRD.md. Progress: docs/PROGRESS.md. Art pipeline: docs/ART_PIPELINE.md (Phase 7).
-Stack: Unity 6000.0.73f1 · PICO Unity SDK com.bytedance.pico.xr 6.1.1 (git, Pico-Developer/PICO-Unity-SDK#main) · XRI 3.4.0 · XR Core Utils 2.5.3 · XR Management 4.6.1 · URP 17.0.4 · Input System 1.20.0 · uGUI 2.0.0 (TextMeshPro included) · Test Framework 1.6.0 · Blender 5.2 LTS + Blender Lab MCP (art, from Phase 7)
+Project: Neon Marimba. A VR marimba for PICO Swan (not on the market yet; test in the PICO Emulator until hardware is available): play a real, tuned Chiapas-style marimba with two tracked mallets in Selva Lacandona, an audio-reactive industrial jungle; a looper lets you layer over yourself. Full spec: docs/PRD.md. Progress: docs/PROGRESS.md. Art pipeline: docs/ART_PIPELINE.md.
+Stack: Unity 6000.0.73f1 · PICO Unity SDK com.bytedance.pico.xr 6.1.1 (git, Pico-Developer/PICO-Unity-SDK#main) · XRI 3.4.0 · XR Core Utils 2.5.3 · XR Management 4.6.1 · URP 17.0.4 · Input System 1.20.0 · uGUI 2.0.0 (TextMeshPro included) · Test Framework 1.6.0 · Blender 5.2 LTS + Blender Lab MCP v1.0.3 (art; the `blender` server in .mcp.json)
 Unity editor path: C:\Program Files\Unity\Hub\Editor\6000.0.73f1\Editor\Unity.exe
-Blender path: <recorded in Phase 7>
+Blender path: C:/Program Files/Blender Foundation/Blender 5.2/blender.exe
 
 Commands:
 - New machine: follow docs/SETUP.md and check it with powershell -ExecutionPolicy Bypass -File scripts/check-setup.ps1
 - First time on a machine: powershell -ExecutionPolicy Bypass -File scripts/create-dev-keystore.ps1 (dev signing; PICO blocks unsigned Android builds; see docs/SIGNING.md)
-- Build art (from Phase 7): "<BLENDER>" --background --factory-startup --python ArtSource/Blender/build_all.py
+- Build art: "<BLENDER>" --background --factory-startup --python ArtSource/Blender/build_all.py (options after --: --only <Asset>, --force, --render). Then Run All imports and bakes it.
 - Compile check: "<UNITY>" -batchmode -nographics -quit -projectPath . -logFile -
   This fails if the Editor has the project open. In that case, ask the human to check the Console.
 - EditMode tests: "<UNITY>" -batchmode -nographics -projectPath . -runTests -testPlatform EditMode -testResults TestResults/editmode.xml -logFile -

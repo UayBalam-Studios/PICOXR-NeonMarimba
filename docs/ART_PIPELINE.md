@@ -1,0 +1,80 @@
+# Art pipeline (Blender + Blender Lab MCP)
+
+How Neon Marimba's art is made: every mesh and texture comes from a Python build script run by Blender 5.2 LTS, is
+exported to `Assets/Art/`, and is turned into reactive Unity assets by Editor code. Spec: [PRD.md](PRD.md) §5.7.
+
+## Setup (once per machine)
+
+1. Install **Blender 5.2 LTS** to `C:\Program Files\Blender Foundation\Blender 5.2\` (the path in `CLAUDE.md` and
+   `.mcp.json`; change both if yours differs).
+2. In Blender: *Edit › Preferences › Get Extensions*, enable the **Blender Lab** repository (lab.blender.org) and
+   install **Blender MCP** (add-on 1.0.3). Leave its **auto-start off**.
+3. Install [uv](https://docs.astral.sh/uv/) (`uvx` on PATH). Claude Code launches the MCP server from `.mcp.json`:
+
+   ```
+   uvx --from "git+https://projects.blender.org/lab/blender_mcp.git@v1.0.3#subdirectory=mcp" blender-mcp
+   ```
+
+   Never run `uvx blender-mcp`: the PyPI package of that name is an unrelated community server.
+4. Restart Claude Code after the first checkout so it loads the `blender` server.
+
+Verified on 2026-10-22: tag v1.0.3, server package 1.0.3 (MCP protocol 2025-06-18), 26 tools:
+`execute_blender_code`, `get_objects_summary`, `get_object_detail_summary`, `get_python_api_docs`,
+`search_api_docs`, `search_manual_docs`, `get_screenshot_of_area_as_image`, `get_screenshot_of_window_as_image`,
+`get_screenshot_of_window_as_json`, `render_thumbnail_to_path`, `render_viewport_to_path`, the
+`get_blendfile_summary_*` family, the `jump_to_*` helpers and the `*_for_cli` variants (which run Blender in the
+background from `BLENDER_PATH`).
+
+## Using the MCP
+
+- **Start the server per session.** In Blender: the Blender MCP panel › *Start*. It listens on `localhost:9876` only.
+- **Look up before you call.** `search_api_docs` / `get_python_api_docs` for every bpy API a script uses.
+- **Author in the open Blender** with `execute_blender_code`, inspect with `get_objects_summary`, review with
+  `render_thumbnail_to_path` or a screenshot.
+- **Save the result into the asset's build script.** Nothing ships from a hand-edited `.blend`; `.blend` files and
+  renders are git-ignored.
+- **Security.** The server runs generated Python in Blender without guards. Save open work before running code. Build
+  scripts touch only `ArtSource/` and `Assets/Art/`, make no network calls and start no other programs.
+
+## Layout
+
+```
+ArtSource/Blender/
+  build_all.py            entry point: builds what changed, exports, updates the manifest
+  export_manifest.json    per asset: SHA-256 of its script, the lib and its inputs, and the files it exported
+  lib/nm_blender.py       shared helpers: scene reset, units, naming, materials, bake, LOD, export
+  kit/<Area>/<Asset>.py   one deterministic script per asset, exposing build(ctx)
+  renders/                review renders (git-ignored)
+Assets/Art/
+  Models/<Area>/<Asset>.fbx         exported meshes (never edit)
+  Textures/<Area>/<Asset>_<Map>.png albedo, normal, ORM, emissive (never edit)
+  Meshes/<Area>/<Asset>.asset       baked by ArtMeshBaker with the reactive channel data (never edit)
+```
+
+## Commands
+
+Build every changed asset (from the repo root):
+
+```
+"C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --factory-startup --python ArtSource/Blender/build_all.py
+```
+
+Options after `--`: `--only <Asset>` builds one asset; `--force` rebuilds even if nothing changed; `--render`
+also writes a review render to `ArtSource/Blender/renders/`. A second run with no changes exports nothing.
+
+Then import in Unity: open the project (or run `Tools/NeonMarimba/Setup/Run All`); `ArtModelPostprocessor` and
+`ArtTextureImporter` apply the import settings, and the setup bakes the meshes and assigns the materials.
+
+## Rules
+
+- **Exports:** FBX in meters, +Y up, −Z forward (Unity +Z), mesh only: no materials, cameras, lights or animation.
+  Textures as PNG at their budget size: `_Albedo` (sRGB), `_Normal` (OpenGL, linear), `_ORM` (occlusion, roughness,
+  metallic; linear), `_Emissive` (a linear mask that NM_Lit tints with the reactive table's colour).
+- **Mesh contract:** Blender owns shape, pivots, UV0, UV1 (non-overlapping lightmap UVs for static meshes) and
+  vertex colour (wind weight for foliage). Unity owns every reactive channel (`ArtMeshBaker`).
+- **Determinism:** scripts are seeded and use bpy only; the same inputs give byte-identical exports.
+- **Names:** final art has no `PH_` prefix; placeholders keep it.
+- **Licensing:** everything is made by our scripts; no downloaded models, textures or HDRIs. The reference demo is
+  reference only.
+- **Review:** each asset gets a Blender render and a Unity render check; the human approves the look before it
+  replaces its placeholder.

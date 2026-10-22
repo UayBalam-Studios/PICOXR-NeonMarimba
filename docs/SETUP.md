@@ -93,11 +93,11 @@ pico-cli.cmd emulator doctor                # health check
 
 ### Claude Code (optional)
 
-The repo is set up for Claude Code: `CLAUDE.md`, the PICO agent plugin in `.claude/` (skills and hooks from `pico-cli setup`) and two MCP servers in `.mcp.json`:
+The repo is set up for Claude Code: `CLAUDE.md`, the PICO agent plugin in `.claude/` (skills and hooks from `pico-cli setup`) and three MCP servers in `.mcp.json`:
 
 - `pico-dev-knowledge`: PICO documentation search (`npx -y @picoxr/pico-cli knowledge:server`). Nothing to configure.
 - `unity-mcp`: drives the open Unity Editor through the Unity AI Assistant relay. **Its path is per machine:** change `.mcp.json` to `C:\Users\<you>\.unity\relay\relay_win.exe` (the AI Assistant package installs the relay when the project first opens). In Unity, enable the PICO MCP tools under **Edit → Project Settings → AI → Unity MCP** and check the bridge shows **Running**.
-- From Phase 7, `.mcp.json` also gets the official Blender Lab MCP server (`docs/ART_PIPELINE.md`).
+- `blender`: the official Blender Lab MCP server (tag v1.0.3), launched with `uvx` from its git source. It needs Blender 5.2 running with the "Blender MCP" add-on's server started (localhost:9876); `BLENDER_PATH` in `.mcp.json` points at `blender.exe` for the background tools. Setup and rules: `docs/ART_PIPELINE.md`.
 
 To refresh the PICO plugin: `pico-cli.cmd setup --agent-tool claude-code --platform unity --region us`.
 
