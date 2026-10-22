@@ -66,7 +66,7 @@
 - **Meta:** stats and 4 achievements (Phase 13). No unlocks.
 
 ## 4. Requirements
-Tunables use the form `ConfigClass.Field = value`. Every config class is a ScriptableObject with [CreateAssetMenu], in the namespace of the folder its file lives in (5.3), with its asset at `Assets/_Project/Config/<ConfigClass>.asset`. Distances are meters, times seconds, angles degrees, MIDI C4 = 60. World coordinates: the player starts at the origin facing +Z; azimuth is measured clockwise from +Z seen from above (positive = the player's right).
+Tunables use the form `ConfigClass.Field = value`. Every config class is a ScriptableObject with [CreateAssetMenu], in the namespace of the folder its file lives in (5.3), with its asset at `Assets/Config/<ConfigClass>.asset`. Distances are meters, times seconds, angles degrees, MIDI C4 = 60. World coordinates: the player starts at the origin facing +Z; azimuth is measured clockwise from +Z seen from above (positive = the player's right).
 
 Requirements marked **(as built)** are unchanged from v1.1 and implemented; their full text is in `docs/archive/PRD_v1.1.md` under the same ID. Everything else is new or changed in v2.0.
 
@@ -246,11 +246,11 @@ Requirements marked **(as built)** are unchanged from v1.1 and implemented; thei
 As built, plus (Phase 10): Baked Global Illumination on for Scenario_Selva and Bootstrap (Progressive GPU, lightmap resolution 8 texels/m near the deck and 2 far, max lightmap 2048, compressed), Realtime GI off, no Mixed lights, light probe group and one reflection probe per 4.1 GM-20. Fog is a shader global, not RenderSettings fog.
 
 ### 5.3 Architecture
-As built (archive 5.3), plus:
+As built (archive 5.3), except that the project's own folders now sit directly under `Assets/` (moved out of `Assets/_Project/` on 2026-10-22; the archive and PROGRESS.md still show the old paths). Path shorthands: `R/` = `Assets/Scripts/Runtime/`, `E/` = `Assets/Scripts/Editor/`, `T/` = `Assets/Tests/EditMode/`, `S/` = `Assets/Shaders/`. Package samples and third-party folders (Samples, TextMesh Pro, XR, XRI, Settings, Resources) stay at the root too. The Editor opens on Bootstrap and Play always starts from it (`E/BootstrapSceneStartup.cs`). Plus:
 ```
 ArtSource/Blender/            Blender build scripts (5.7): lib/, kit/<Area>/<Asset>.py, ui/icons/, build_all.py,
                               export_manifest.json; *.blend and renders/ are git-ignored
-Assets/_Project/
+Assets/
   Art/Models/<Area>/          FBX exported by the Blender build (no PH_ prefix)
   Art/Textures/<Area>/        Textures baked by the Blender build
   Art/Meshes/                 Unity mesh assets baked from the FBX by ArtMeshBaker (shader channels added)
@@ -258,7 +258,8 @@ Assets/_Project/
   Art/UI/Icons/               Icon_*.png (Blender renders)
   Scripts/Editor/Art/         ArtModelPostprocessor, ArtTextureImporter, ArtMeshBaker, ReactiveMaterialTable tools
   Scripts/Runtime/Scenarios/Selva/   SelvaLacandonaLayout and reactors (replacing Selva Neón)
-docs/                         PRD.md, PROGRESS.md, SIGNING.md, ART_PIPELINE.md (Phase 7), archive/PRD_v1.1.md
+docs/                         PRD.md, PROGRESS.md, SETUP.md, SIGNING.md, ART_PIPELINE.md (Phase 7), archive/PRD_v1.1.md
+README.md, scripts/          Overview; create-dev-keystore.ps1, check-setup.ps1 (a new machine's prerequisites)
 ```
 
 ### 5.4 Input map
@@ -285,9 +286,9 @@ As built. No new settings fields: the Calm toggle writes Reactivity, the size ca
 ### 5.7 Art pipeline (Blender + Blender Lab MCP)
 - **Tools.** Blender 5.2 LTS. The official Blender Lab MCP server (projects.blender.org/lab/blender_mcp): the "Blender MCP" add-on from the Blender Lab extension repository (lab.blender.org), and the MCP server `blender-mcp` (Python ≥ 3.10) launched by Claude Code over stdio. **Name clash:** the PyPI package `blender-mcp` is an unrelated community server, so the project never runs `uvx blender-mcp`; `.mcp.json` launches the official server from its git source pinned to a release tag: `uvx --from "git+https://projects.blender.org/lab/blender_mcp.git@<tag>#subdirectory=mcp" blender-mcp` (tag recorded in Phase 7).
 - **What the MCP is for.** `search_api_docs` / `get_python_api_docs` before any bpy call; `execute_blender_code` to author and iterate in the open Blender; `get_objects_summary`, `get_object_detail_summary` and the blend-file summaries to inspect; `get_screenshot_of_area_as_image`, `render_thumbnail_to_path` and `render_viewport_to_path` for visual review; the `*_for_cli` variants for background checks. The result of every authoring session is saved into the asset's build script; nothing ships from a hand-edited .blend.
-- **Security.** The server runs LLM-generated Python in Blender without guards (Blender Lab's warning). The add-on listens on localhost only and auto-start stays off (the human starts it per session); build scripts touch only the repo's ArtSource and Assets/_Project/Art folders, make no network calls and run no other programs; .blend files are saved before running code.
+- **Security.** The server runs LLM-generated Python in Blender without guards (Blender Lab's warning). The add-on listens on localhost only and auto-start stays off (the human starts it per session); build scripts touch only the repo's ArtSource and Assets/Art folders, make no network calls and run no other programs; .blend files are saved before running code.
 - **Source of truth.** `ArtSource/Blender/kit/<Area>/<Asset>.py`: one deterministic script per asset (`build(ctx)`, seeded, bpy only), building the high-poly, the game mesh and its LODs, UVs, and the materials it bakes to textures. Shared helpers in `lib/nm_blender.py` (units, naming, LOD, bake, export). `.blend` files and renders are git-ignored.
-- **Build.** `"<BLENDER>" --background --factory-startup --python ArtSource/Blender/build_all.py -- [--only <Asset>]` builds every asset whose script, lib or inputs changed (SHA-256 in `export_manifest.json`) and exports: FBX to `Assets/_Project/Art/Models/<Area>/<Asset>.fbx` (meters, +Y up, −Z forward → Unity +Z, mesh only, no materials, no animation), textures to `Assets/_Project/Art/Textures/<Area>/` (albedo, normal, ORM, emissive PNGs at their budget size). Unchanged assets aren't re-exported, so a second build changes nothing.
+- **Build.** `"<BLENDER>" --background --factory-startup --python ArtSource/Blender/build_all.py -- [--only <Asset>]` builds every asset whose script, lib or inputs changed (SHA-256 in `export_manifest.json`) and exports: FBX to `Assets/Art/Models/<Area>/<Asset>.fbx` (meters, +Y up, −Z forward → Unity +Z, mesh only, no materials, no animation), textures to `Assets/Art/Textures/<Area>/` (albedo, normal, ORM, emissive PNGs at their budget size). Unchanged assets aren't re-exported, so a second build changes nothing.
 - **Textures.** Built procedurally in Blender (shader nodes, noise, curvature, AO) and baked: hormiguillo wood, concrete, galvanized steel, gunmetal hull, hazard paint, grating, hex deck, PCB leaf, Maya stela, marquetry, sky. Trim sheets and atlases keep material counts low.
 - **Unity import.** `ArtModelPostprocessor` (scale 1, no materials, cameras, lights or animation, normals imported, read/write off, no lightmap UV generation unless the FBX lacks UV2) and `ArtTextureImporter` (5.5 formats, sRGB off for normal/ORM).
 - **Mesh contract.** Blender owns shape, pivots, UV0 (textures), UV1 (lightmap, non-overlapping, for static meshes) and vertex colour (wind weight for foliage). Unity owns every reactive channel: `ArtMeshBaker` turns each imported mesh into an `.asset` under `Art/Meshes/`, adding UV2.x = bar index for marimba bars and the per-part channel data. EditMode contract tests check every baked mesh against its shader's needs and its budget.
@@ -299,9 +300,9 @@ As built. No new settings fields: the Calm toggle writes Reactivity, the size ca
 ## 6. Content inventory
 | Item | Path | Phase | Plan |
 |---|---|---|---|
-| Bootstrap scene | Assets/_Project/Scenes/Bootstrap.unity | P0–P6 | As built; light probes + reflection probe (P9/P10) |
-| Selva Lacandona scene | Assets/_Project/Scenes/Scenario_Selva.unity | P7, P10 | Gray box (P7) → full world (P10) |
-| Other world scenes ×4 | Assets/_Project/Scenes/Scenario_{SynthHorizon,Abyss,CrystalCavern,Celestial}.unity | P1–P5 | Kept, not in Build Settings |
+| Bootstrap scene | Assets/Scenes/Bootstrap.unity | P0–P6 | As built; light probes + reflection probe (P9/P10) |
+| Selva Lacandona scene | Assets/Scenes/Scenario_Selva.unity | P7, P10 | Gray box (P7) → full world (P10) |
+| Other world scenes ×4 | Assets/Scenes/Scenario_{SynthHorizon,Abyss,CrystalCavern,Celestial}.unity | P1–P5 | Kept, not in Build Settings |
 | Marimba kit | ArtSource/Blender/kit/Marimba/*.py → Art/Models/Marimba/ | P9 | Bars, frame modules, resonators, frieze, mallets, console stand |
 | Selva kit | ArtSource/Blender/kit/Selva/*.py → Art/Models/Selva/ | P7 (stela pilot), P10 | GM-20 elements |
 | Textures | Art/Textures/{Marimba,Selva,Shared}/ | P7–P10 | Blender bakes (5.7) |
@@ -309,7 +310,7 @@ As built. No new settings fields: the Calm toggle writes Reactivity, the size ca
 | Marimba samples | Audio/Placeholder/Marimba/PH_Marimba_*.wav (183) | P2, P7 | Regenerated with charleo |
 | Ambience | Audio/Placeholder/Ambience/PH_Amb_Selva.wav | P4, P10 | Night jungle bed in P10 |
 | UI and click sounds | Audio/Placeholder/UI/PH_{UiPress,Click,ClickAccent}.wav | P6, P11 | AUD-05 |
-| Shaders | Assets/_Project/Shaders/{NM_Lit,NM_Sky,NM_Impostor,NM_Glow,NM_RippleSurface,…} | P7–P10 | TECH-10 |
+| Shaders | Assets/Shaders/{NM_Lit,NM_Sky,NM_Impostor,NM_Glow,NM_RippleSurface,…} | P7–P10 | TECH-10 |
 | Fonts | Art/UI/Fonts/ | P8 | Chakra Petch, IBM Plex Mono (OFL) |
 | UI sprites and icons | Art/UI/PH_UI_Chamfer*.png, Art/UI/Icons/Icon_*.png | P8 | Generated chamfer sprites; Blender icon renders |
 | UI panels | Prefabs/UI/{SafetyPanel, HeightSetupPanel, PauseMenu, ControlsPanel, OptionsPanel, Notice, TitleCard, ResonadorPanel, LooperConsole, EntitlementFailedPanel}.prefab | P8, P11, P13 | UiFactory with V2 tokens |
@@ -439,6 +440,7 @@ Unity editor path: C:\Program Files\Unity\Hub\Editor\6000.0.73f1\Editor\Unity.ex
 Blender path: <recorded in Phase 7>
 
 Commands:
+- New machine: follow docs/SETUP.md and check it with powershell -ExecutionPolicy Bypass -File scripts/check-setup.ps1
 - First time on a machine: powershell -ExecutionPolicy Bypass -File scripts/create-dev-keystore.ps1 (dev signing; PICO blocks unsigned Android builds; see docs/SIGNING.md)
 - Build art: "<BLENDER>" --background --factory-startup --python ArtSource/Blender/build_all.py
 - Compile check: "<UNITY>" -batchmode -nographics -quit -projectPath . -logFile -
@@ -466,3 +468,4 @@ Definition of done: the project compiles, tests pass, the APK builds, docs/PROGR
 v1.0 — Initial PRD.
 v1.1 — Target device PICO 4 Ultra → PICO Swan; device acceptance in the PICO Emulator until hardware; XR-12 queries refresh rates; R16, R17.
 v2.0 — Refocus v1 on one hand-crafted world, **Selva Lacandona**, in the art direction of the reference demo and the V2 design language of the UI mockups. Changes: one shipping world (the other four kept out of the build; Selva Neón removed); a lit, baked PBR-lite look within mobile budgets (PERF-02/03/09 revised); Blender + the official Blender Lab MCP as the art pipeline (5.7, TECH-13); reactive channels from the demo (GM-13b, GM-18); chromatic note colours (GM-12); charleo (GM-10); the marimba kit (GM-11b); the Selva Lacandona world (GM-20); V2 UI (UI-02, UI-03, UI-05, UI-06, UI-08, UI-11, UI-12); achievements (TECH-11); stack and as-built decisions recorded (2.1, 5.1). Phases 7–13 replace v1.1's 7–9. Completed phases affected (no rework of finished work, but later phases replace parts of it): Phase 2 (colours, samples, bar visuals), Phases 3–5 (worlds out of the build, Selva Neón removed), Phase 6 (every panel restyled; calibration becomes the height setup; the select panel hidden).
+  - Revision (2026-10-22): project folders moved from `Assets/_Project/` to `Assets/`; the Editor opens and plays from Bootstrap (5.3); README, docs/SETUP.md and scripts/check-setup.ps1 describe a new machine's setup (Appendix A).

@@ -6,22 +6,22 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/_Project/Scenes/Bootstrap.unity
+    path: Assets/Scenes/Bootstrap.unity
     guid: 6883819b20c98884480d5d2c00dbbbd1
   - enabled: 1
-    path: Assets/_Project/Scenes/Scenario_SynthHorizon.unity
+    path: Assets/Scenes/Scenario_SynthHorizon.unity
     guid: e1838d9bfaec45a4194da1d3062ec6e2
   - enabled: 1
-    path: Assets/_Project/Scenes/Scenario_Abyss.unity
+    path: Assets/Scenes/Scenario_Abyss.unity
     guid: d82ac70704e23c448a414fdfb4133854
   - enabled: 1
-    path: Assets/_Project/Scenes/Scenario_CrystalCavern.unity
+    path: Assets/Scenes/Scenario_CrystalCavern.unity
     guid: fc25f13f92e463640a87d695a5a5aec2
   - enabled: 1
-    path: Assets/_Project/Scenes/Scenario_Selva.unity
+    path: Assets/Scenes/Scenario_Selva.unity
     guid: 30598230953237f4a8a6f183fa398fff
   - enabled: 1
-    path: Assets/_Project/Scenes/Scenario_Celestial.unity
+    path: Assets/Scenes/Scenario_Celestial.unity
     guid: 5034f412fa6162444a86b85f23cc74cd
   m_configObjects:
     ByteDance.PICO.XR.Settings: {fileID: 11400000, guid: d85bc91f5cc54a748bac4a7a1bc46e66, type: 2}
