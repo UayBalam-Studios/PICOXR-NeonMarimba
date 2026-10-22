@@ -9,8 +9,8 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.Reactive
 {
     /// <summary>
-    /// The reactive engine's adapter (GM-13 – GM-18). Owns the plain C# state (ReactiveState, FlashLimiter,
-    /// RippleBuffer, DensityMeter, SurgeMeter, IdleTracker, PaletteBlender), feeds it from StrikeBus, ticks it with
+    /// The reactive engine's adapter (GM-13 – GM-18). Owns the plain C# state (ReactiveState, ChannelState,
+    /// FlashLimiter, RippleBuffer, DensityMeter, SurgeMeter, IdleTracker, PaletteBlender), feeds it from StrikeBus, ticks it with
     /// unscaled dt (frozen while paused) and writes every GM-18 global in LateUpdate. Array globals are set at full
     /// length in Awake, before anything draws. Registered in the service registry for reactors and debug tools.
     /// Allocates nothing per frame.
@@ -20,17 +20,22 @@ namespace UayBalam.NeonMarimba.Reactive
     {
         [SerializeField] ReactiveConfig _config;
         [SerializeField] LooperConfig _looper;
+        [SerializeField] SelvaConfig _selva;
 
         [Tooltip("Applied at boot; a loaded scenario's ScenarioRoot applies its own definition on enable.")]
         [SerializeField] ScenarioDefinition _startScenario;
 
         readonly Vector4[] _laneColors = new Vector4[ReactiveState.LaneCount];
+        readonly Vector4[] _channelColors = new Vector4[ChannelState.SafeCount];
+        Vector4 _keyLight;
+        float _scaleMask = ScaleMath.AllPitchClasses;
         StrikeBus _bus;
         SessionState _session;
         SettingsModel _settings;
         ReactivityLevelSettings _level;
 
         public ReactiveState State { get; private set; }
+        public ChannelState Channels { get; private set; }
         public FlashLimiter Flash { get; private set; }
         public RippleBuffer Ripples { get; private set; }
         public DensityMeter Density { get; private set; }
@@ -49,6 +54,7 @@ namespace UayBalam.NeonMarimba.Reactive
         void Awake()
         {
             State = new ReactiveState(_config, _looper.LoopReactiveScale);
+            Channels = new ChannelState(_config, _looper.LoopReactiveScale, GameServices.Registry.Get<InstrumentConfig>().A4Hz);
             Flash = new FlashLimiter(_config);
             Ripples = new RippleBuffer(_looper.LoopReactiveScale);
             Density = new DensityMeter(_config);
@@ -63,9 +69,13 @@ namespace UayBalam.NeonMarimba.Reactive
             }
 
             SetLevel(level);
+            UpdateScaleMask();
             ApplyScenario(_startScenario);
 
             for (int pc = 0; pc < 12; pc++) _laneColors[pc] = PitchColorMap.LaneColor(pc).linear;
+            for (int c = 0; c < ChannelState.SafeCount; c++) _channelColors[c] = _config.ChannelColors[c].linear;
+            Vector3 key = _selva.KeyLightPosition.normalized;
+            _keyLight = new Vector4(key.x, key.y, key.z, _selva.KeyLightIntensity);
             Palette.Update(State.Mood, State.KeyColor);
             PushGlobals();
 
@@ -93,6 +103,7 @@ namespace UayBalam.NeonMarimba.Reactive
         void OnSettingChanged(SettingField field)
         {
             if (field == SettingField.Reactivity) SetLevel(_settings.Reactivity);
+            if (field == SettingField.ScaleHighlight || field == SettingField.ScaleRoot || field == SettingField.ScaleType) UpdateScaleMask();
         }
 
         /// <summary>Reactivity level (XR-07; follows the saved setting).</summary>
@@ -100,7 +111,15 @@ namespace UayBalam.NeonMarimba.Reactive
         {
             _level = _config.GetLevel(level);
             State?.SetLevel(level);
+            Channels?.SetLevel(level);
             Flash?.SetLevel(level);
+        }
+
+        /// <summary>GM-28: the in-scale pitch classes, so pitch-class elements dim with the bars.</summary>
+        void UpdateScaleMask()
+        {
+            _scaleMask = _settings == null ? ScaleMath.AllPitchClasses
+                : ScaleMath.PitchClassMask(_settings.ScaleHighlight, _settings.ScaleRoot, _settings.ScaleType);
         }
 
         /// <summary>Uses a scenario's palette and clears its ripples (GM-25 calls this on every switch).</summary>
@@ -124,9 +143,12 @@ namespace UayBalam.NeonMarimba.Reactive
                 ReactiveTime += dt;
                 Idle.Tick(dt);
                 State.Tick(dt, Idle.Idle);
+                Channels.Tick(dt);
                 Density.Tick(ReactiveTime, dt);
                 Surge.Tick(dt);
                 Flash.Tick(dt, State.Raw);
+                Channels.SetMeters(Surge.Envelope, Idle.Idle, State.Mood, Density.Intensity);
+                Flash.TickChannels(dt, Channels.Channels);
                 Palette.Update(State.Mood, State.KeyColor);
             }
 
@@ -136,6 +158,7 @@ namespace UayBalam.NeonMarimba.Reactive
         void OnStruck(StrikeEvent strike)
         {
             State.Strike(strike.Midi, strike.Velocity01, strike.FromLoop);
+            Channels.Strike(strike.Midi, strike.Velocity01, strike.FromLoop);
             Color noteColor = PitchColorMap.NoteColor(strike.Midi).linear;
             Ripples.Push(strike.WorldPos, noteColor, strike.Velocity01, ReactiveTime, strike.FromLoop);
             Density.AddStrike(ReactiveTime);
@@ -163,6 +186,13 @@ namespace UayBalam.NeonMarimba.Reactive
             Shader.SetGlobalVector(ShaderIds.RippleShape,
                 new Vector4(_config.RippleSpeed, _config.RippleWidth, _level.RippleLifetime, _level.RippleMaxAlpha));
             Shader.SetGlobalVector(ShaderIds.Time, new Vector4(ReactiveTime, AmbientTime, 0f, 0f));
+            Shader.SetGlobalFloatArray(ShaderIds.Channels, Channels.Channels);
+            Shader.SetGlobalFloatArray(ShaderIds.ChannelsSafe, Flash.ChannelsSafe);
+            Shader.SetGlobalVectorArray(ShaderIds.ChannelColor, _channelColors);
+            Color fog = Color.Lerp(_selva.FogColor, Palette.SkyHorizon, _selva.FogHorizonBlend).linear;
+            Shader.SetGlobalVector(ShaderIds.Fog, new Vector4(fog.r, fog.g, fog.b, _selva.FogDensity));
+            Shader.SetGlobalVector(ShaderIds.KeyLight, _keyLight);
+            Shader.SetGlobalFloat(ShaderIds.ScaleMask, _scaleMask);
         }
     }
 }

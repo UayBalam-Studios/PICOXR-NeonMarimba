@@ -34,10 +34,12 @@ Material:
     - _Mode: 4
     - _RimBrightness: 0.6
     - _RimInner: 3.32
+    - _RimOnsetGain: 2
     - _RimStripe: 0.2
     - _RippleGain: 1
+    - _SafeBand: 3
     - _SafeChannel: 3
-    - _SafeLineGain: 1
+    - _SafeLineGain: 2
     - _Sparkle: 0
     - _SparkleCell: 0.6
     - _SurgeLineGain: 0.5

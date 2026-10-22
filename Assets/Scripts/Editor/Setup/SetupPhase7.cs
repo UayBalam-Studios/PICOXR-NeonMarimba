@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Core;
 using UayBalam.NeonMarimba.Reactive;
 using UayBalam.NeonMarimba.Scenarios.Common;
@@ -17,8 +18,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 {
     /// <summary>
     /// Phase 7 (PRD v2.0): the Selva-only build. Sets Build Settings to Bootstrap and the shipping scenes; boots
-    /// Selva Lacandona (ScenarioService, ReactiveGlobals) and gives GameBootstrap the catalog so GameFlow skips the world
-    /// select; deletes Selva Neón's generated PH_Selva_ assets; rebuilds Scenario_Selva's Generated root as the GM-20 gray
+    /// Selva Lacandona (ScenarioService, ReactiveGlobals with the SelvaConfig fog and key light) and gives GameBootstrap the
+    /// catalog so GameFlow skips the world select; deletes Selva Neón's generated PH_Selva_ assets; rebuilds Scenario_Selva's Generated root as the GM-20 gray
     /// box (hex deck, ground, NM_Sky dome, PH_Lacandona_ markers). Objects update in place by name. Idempotent.
     /// </summary>
     public static class SetupPhase7
@@ -27,6 +28,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
         const string ConfigFolder = "Assets/Config";
         const string CatalogPath = ConfigFolder + "/ScenarioCatalog.asset";
+        const string SelvaConfigPath = ConfigFolder + "/SelvaConfig.asset";
         const string OldSelvaPrefix = "PH_Selva_";
         const string SkyShader = "NeonMarimba/NM_Sky";
 
@@ -39,6 +41,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             ScenarioDefinition[] shipping = catalog.Scenarios.Where(d => d != null && d.Shipping).ToArray();
             if (shipping.Length == 0) throw new InvalidOperationException("[Setup] No shipping scenario in the catalog.");
 
+            SetupUtils.EnsureAsset<SelvaConfig>(SelvaConfigPath);
             BuildSelvaAssets();
             AssetDatabase.SaveAssets();
             BuildSelvaScene();
@@ -146,6 +149,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             SetFloat(deck, "_Mode", 4f);
             SetFloat(deck, "_CellSize", Layout.DeckTile);
             SetFloat(deck, "_LineWidth", Layout.DeckSeamWidth);
+            SetFloat(deck, "_SafeBand", 3f);
+            SetFloat(deck, "_SafeLineGain", 2f);
+            SetFloat(deck, "_RimOnsetGain", 2f);
             SetFloat(deck, "_RimInner", Layout.DeckRadius - Layout.DeckRimWidth);
             SetFloat(deck, "_RimStripe", 0.2f);
             SetColor(deck, "_RimColor", Hex("#FFB000"));
@@ -275,6 +281,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
             // Load assets only now: opening a scene in Single mode unloads unreferenced assets.
             var catalog = AssetDatabase.LoadAssetAtPath<ScenarioCatalog>(CatalogPath);
+            var selva = AssetDatabase.LoadAssetAtPath<SelvaConfig>(SelvaConfigPath);
 
             GameBootstrap bootstrap = SetupUtils.EnsureRootObject(scene, "GameServices").GetComponent<GameBootstrap>();
             SetupUtils.Wire(bootstrap, "_scenarios", catalog);
@@ -284,6 +291,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
             ReactiveGlobals globals = SetupUtils.EnsureRootObject(scene, "Reactive").GetComponent<ReactiveGlobals>();
             SetupUtils.Wire(globals, "_startScenario", catalog.Get(boot));
+            SetupUtils.Wire(globals, "_selva", selva);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);

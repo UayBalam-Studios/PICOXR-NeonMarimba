@@ -14,6 +14,7 @@ Shader "NeonMarimba/NM_RippleSurface"
         _FadeEnd ("Fade End (m)", Float) = 200
         [Toggle] _Use3DDistance ("Ripples Use 3D Distance", Float) = 0
         _SafeChannel ("Safe Channel (lines)", Float) = 3
+        _SafeBand ("Safe Band (lines: _NM_ChannelsSafe index, -1 = Safe Channel)", Float) = -1
         _LineBase ("Line Base Brightness", Float) = 1
         _SafeLineGain ("Safe Line Gain", Float) = 1
         _SurgeLineGain ("Surge Line Gain", Float) = 0.5
@@ -25,6 +26,7 @@ Shader "NeonMarimba/NM_RippleSurface"
         _RimStripe ("Hazard Stripe Width (m)", Float) = 0.2
         _RimColor ("Hazard Rim Color", Color) = (1, 0.69, 0, 1)
         _RimBrightness ("Hazard Rim Brightness", Float) = 0.6
+        _RimOnsetGain ("Hazard Rim Safe Onset Gain", Float) = 0
     }
 
     SubShader
@@ -53,6 +55,7 @@ Shader "NeonMarimba/NM_RippleSurface"
                 float _FadeEnd;
                 float _Use3DDistance;
                 float _SafeChannel;
+                float _SafeBand;
                 float _LineBase;
                 float _SafeLineGain;
                 float _SurgeLineGain;
@@ -64,6 +67,7 @@ Shader "NeonMarimba/NM_RippleSurface"
                 float _RimStripe;
                 half4 _RimColor;
                 float _RimBrightness;
+                float _RimOnsetGain;
             CBUFFER_END
 
             struct Attributes
@@ -191,11 +195,16 @@ Shader "NeonMarimba/NM_RippleSurface"
                     pattern = HexSeams(p.xz, _CellSize, _LineWidth);
                 }
 
-                half lineBrightness = (_LineBase + _SafeLineGain * NM_SafeBoost((int)round(_SafeChannel)))
+                float safe = _SafeBand >= 0.0 ? NM_SafeChannelBoost((int)round(_SafeBand)) : NM_SafeBoost((int)round(_SafeChannel));
+                half lineBrightness = (_LineBase + _SafeLineGain * safe)
                     * (1.0 + _SurgeLineGain * _NM_State.z)
                     * (1.0 - _IdleDim * _NM_State.w);
                 color += _NM_LineColor.rgb * pattern * lineBrightness * fade;
-                if (_RimInner > 0.0) color = lerp(color, _RimColor.rgb * _RimBrightness, HazardRim(p.xz));
+                if (_RimInner > 0.0)
+                {
+                    half rimBrightness = _RimBrightness * (1.0 + _RimOnsetGain * NM_SafeChannelBoost(7));
+                    color = lerp(color, _RimColor.rgb * rimBrightness, HazardRim(p.xz));
+                }
 
                 half4 ripples = NM_Ripples(p, _Use3DDistance);
                 color += ripples.rgb * _RippleGain * fade;

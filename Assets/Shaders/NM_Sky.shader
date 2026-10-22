@@ -71,9 +71,10 @@ Shader "NeonMarimba/NM_Sky"
                 float t = pow(saturate(height), _GradientPower);
                 half3 color = lerp(_NM_SkyHorizon.rgb, _NM_SkyTop.rgb, t);
 
-                // The haze: the horizon color brightened, strongest at the horizon and gone by _HazeHeight.
+                // The haze: the fog color (_NM_Fog, which follows the horizon) brightened, strongest at the horizon and
+                // gone by _HazeHeight.
                 half haze = 1.0 - smoothstep(0.0, _HazeHeight, abs(height));
-                color = lerp(color, _NM_SkyHorizon.rgb * _HazeBoost, haze);
+                color = lerp(color, _NM_Fog.rgb * _HazeBoost, haze);
 
                 // Below the horizon the dome fades into the ground color, under the terrain's far edge.
                 color = lerp(color, _NM_GroundColor.rgb, smoothstep(0.0, _BelowFade, -height));

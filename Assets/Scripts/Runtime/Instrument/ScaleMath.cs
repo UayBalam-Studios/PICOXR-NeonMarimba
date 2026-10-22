@@ -19,6 +19,9 @@ namespace UayBalam.NeonMarimba.Instrument
     {
         public const int RootCount = 12;
 
+        /// <summary>Every pitch class: the _NM_ScaleMask while highlighting is off.</summary>
+        public const int AllPitchClasses = 0xFFF;
+
         // Bit i set: the note i semitones above the root is in the scale. Indexed by ScaleType.
         static readonly int[] Masks =
         {
@@ -33,6 +36,20 @@ namespace UayBalam.NeonMarimba.Instrument
 
         public static bool InScale(int midi, int root, ScaleType type) =>
             (Mask(type) & (1 << NoteMath.PitchClass(midi - root))) != 0;
+
+        /// <summary>_NM_ScaleMask (GM-28): bit pc is set when pitch class pc is in the scale; all 12 when highlighting is off.</summary>
+        public static int PitchClassMask(bool enabled, int root, ScaleType type)
+        {
+            if (!enabled) return AllPitchClasses;
+
+            int mask = 0;
+            for (int pc = 0; pc < 12; pc++)
+            {
+                if (InScale(pc, root, type)) mask |= 1 << pc;
+            }
+
+            return mask;
+        }
 
         /// <summary>Writes one highlight value per bar index; indices past the layout's bars stay 1.</summary>
         public static void FillHighlight(InstrumentLayout layout, bool enabled, int root, ScaleType type, float[] highlight)

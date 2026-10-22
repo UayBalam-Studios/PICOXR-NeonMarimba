@@ -2920,6 +2920,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _config: {fileID: 11400000, guid: 1a38fd095e48e244b8a6d8f1e5e3bff4, type: 2}
   _looper: {fileID: 11400000, guid: 3175a321a0a7d9943b8855e7259168b3, type: 2}
+  _selva: {fileID: 11400000, guid: 1cc450683e42b62428d7035b02a6f1eb, type: 2}
   _startScenario: {fileID: 11400000, guid: d9302eb88baa70b47853fa4d2fb790e5, type: 2}
 --- !u!4 &2108196205
 Transform:
