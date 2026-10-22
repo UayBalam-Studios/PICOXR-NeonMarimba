@@ -2,7 +2,7 @@
   "version": 1,
   "assets": {
     "Selva/MayaStela": {
-      "inputs": "ad4adeb2ba26d9daf6e6e69b46cf1ad8bec2baf69147fdaf388d0d980a406ecf",
+      "inputs": "c43ab5d5efd1899177a823028efb53f5579fdae4d5d416e5f165307547267207",
       "outputs": [
         "Assets/Art/Models/Selva/MayaStela.fbx",
         "Assets/Art/Textures/Selva/MayaStela_Albedo.png",

@@ -1,6 +1,6 @@
 """Maya numeral stela (GM-20): a carved concrete slab on a plinth, with a recessed panel of dots-and-bars numerals whose
 carving glows (channel onset in Unity). Low-poly game mesh (≤ 2k triangles) with the detail baked into albedo, normal,
-ORM and an emissive glyph mask. Pivot at the base center; the panel faces Blender −Y (Unity +Z, toward the deck)."""
+ORM and an emissive glyph mask. Pivot at the base center; the panel faces Blender +Y (Unity +Z, toward the deck)."""
 
 import math
 
@@ -26,7 +26,7 @@ PANEL_MIN_X = -BODY[1][0] / 2 + PANEL_INSET
 PANEL_WIDTH = BODY[1][0] - 2 * PANEL_INSET
 PANEL_MIN_Z = BODY[0][2] - BODY[1][2] / 2 + PANEL_INSET
 PANEL_HEIGHT = BODY[1][2] - 2 * PANEL_INSET
-FRONT_Y = -BODY[1][1] / 2
+FRONT_Y = BODY[1][1] / 2
 
 # Numerals: 2 columns × 5 rows; each 1–19 as bars (5) stacked under dots (1), Maya style.
 COLUMNS = 2
@@ -87,9 +87,9 @@ def build_mesh(name):
         edges = list({e for v in verts for e in v.link_edges})
         bmesh.ops.bevel(bm, geom=edges, offset=BEVEL, segments=1, affect="EDGES", clamp_overlap=True)
 
-    # The recessed panel: the body's largest front-facing face, inset and pushed in.
+    # The recessed panel: the body's largest front-facing (+Y) face, inset and pushed in.
     bm.normal_update()
-    front = max((f for f in bm.faces if f.normal.y < -0.99 and abs(f.calc_center_median().y - FRONT_Y) < 1e-3),
+    front = max((f for f in bm.faces if f.normal.y > 0.99 and abs(f.calc_center_median().y - FRONT_Y) < 1e-3),
                 key=lambda f: f.calc_area())
     bmesh.ops.inset_individual(bm, faces=[front], thickness=PANEL_INSET - BEVEL, depth=-PANEL_DEPTH, use_even_offset=True)
     return nm.object_from_bmesh(name, bm)
@@ -176,10 +176,11 @@ def bake_material(name, glyphs):
     large.inputs["Detail"].default_value = 3.0
     g.link(coords, large.inputs["Vector"])
 
-    # The glyph mask, mapped from object x/z onto the panel; only on the front (object y < the panel's face + 1 cm).
+    # The glyph mask, mapped from object x/z onto the panel as seen from the front (+Y, so u runs along −x); only on
+    # the front (object y > the panel's face − 1 cm).
     mapping = g.add("ShaderNodeMapping")
-    mapping.inputs["Location"].default_value = (-PANEL_MIN_X / PANEL_WIDTH, -PANEL_MIN_Z / PANEL_HEIGHT, 0.0)
-    mapping.inputs["Scale"].default_value = (1.0 / PANEL_WIDTH, 1.0 / PANEL_HEIGHT, 1.0)
+    mapping.inputs["Location"].default_value = ((PANEL_MIN_X + PANEL_WIDTH) / PANEL_WIDTH, -PANEL_MIN_Z / PANEL_HEIGHT, 0.0)
+    mapping.inputs["Scale"].default_value = (-1.0 / PANEL_WIDTH, 1.0 / PANEL_HEIGHT, 1.0)
     swizzle = g.add("ShaderNodeSeparateXYZ")
     g.link(coords, swizzle.inputs["Vector"])
     panel_uv = g.add("ShaderNodeCombineXYZ")
@@ -188,7 +189,7 @@ def bake_material(name, glyphs):
     g.link(panel_uv.outputs["Vector"], mapping.inputs["Vector"])
     glyph_tex = g.add("ShaderNodeTexImage", image=glyphs, extension="CLIP", interpolation="Linear")
     g.link(mapping.outputs["Vector"], glyph_tex.inputs["Vector"])
-    front = g.math("LESS_THAN", swizzle.outputs["Y"], FRONT_Y + PANEL_DEPTH + 0.01)
+    front = g.math("GREATER_THAN", swizzle.outputs["Y"], FRONT_Y - PANEL_DEPTH - 0.01)
     glyph = g.math("MULTIPLY", glyph_tex.outputs["Color"], front)
 
     # Albedo: weathered concrete, darker in the carving.

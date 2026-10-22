@@ -29,6 +29,12 @@ namespace UayBalam.NeonMarimba.Tests
             Assert.AreEqual(0f, bounds.center.x, 0.01f);
             Assert.AreEqual(0f, bounds.center.z, 0.01f);
 
+            // The recessed glyph panel is on +Z, the side the scene turns toward the deck (Blender +Y, ART_PIPELINE.md).
+            foreach (Vector3 v in mesh.vertices)
+            {
+                if (v.y > 0.3f && v.y < 2.95f && Mathf.Abs(v.x) < 0.46f) Assert.Greater(v.z, 0f, $"panel vertex {v}");
+            }
+
             var material = AssetDatabase.LoadAssetAtPath<Material>(StelaMaterialPath);
             Assert.AreEqual("NeonMarimba/NM_Lit", material.shader.name);
             Assert.AreEqual(7f, material.GetFloat("_Channel"), "glyphs follow onset (GM-20)");

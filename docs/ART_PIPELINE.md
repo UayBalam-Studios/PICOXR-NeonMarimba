@@ -67,7 +67,9 @@ Then import in Unity: open the project (or run `Tools/NeonMarimba/Setup/Run All`
 
 ## Rules
 
-- **Exports:** FBX in meters, +Y up, −Z forward (Unity +Z), mesh only: no materials, cameras, lights or animation.
+- **Exports:** FBX in meters, +Y up, −Z forward, mesh only: no materials, cameras, lights or animation. With these
+  axes Blender +Y becomes Unity +Z, so model an asset's front (the side that faces the deck) toward **Blender +Y**;
+  the scene turns each instance's +Z toward the deck.
   Textures as PNG at their budget size: `_Albedo` (sRGB), `_Normal` (OpenGL, linear), `_ORM` (occlusion, roughness,
   metallic; linear), `_Emissive` (a linear mask that NM_Lit tints with the reactive table's colour).
 - **Mesh contract:** Blender owns shape, pivots, UV0, UV1 (non-overlapping lightmap UVs for static meshes) and

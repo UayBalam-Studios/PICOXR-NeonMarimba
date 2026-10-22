@@ -192,7 +192,8 @@ def bake(obj, bake_type, margin=8):
 # ---------------------------------------------------------------- export
 
 def export_fbx(ctx, obj):
-    """Mesh only, meters, +Y up, −Z forward (the readable face, Blender −Y, becomes Unity +Z); Unity computes tangents."""
+    """Mesh only, meters, +Y up, −Z forward; Unity computes tangents. With these axes Blender +Y becomes Unity +Z, so kit
+    scripts model an asset's front (the side that faces the deck) toward Blender +Y."""
     path = ctx.model_path()
     os.makedirs(os.path.dirname(path), exist_ok=True)
     make_active(obj)
@@ -248,7 +249,7 @@ def render_review(ctx, obj, size=512, samples=32):
     camera = bpy.data.objects.new("Review", bpy.data.cameras.new("Review"))
     scene.collection.objects.link(camera)
     height = max(v.co.z for v in obj.data.vertices)
-    camera.location = Vector((1.6, -5.5, height * 0.55))
+    camera.location = Vector((-1.6, 5.5, height * 0.55))
     direction = Vector((0.0, 0.0, height * 0.5)) - camera.location
     camera.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
     scene.camera = camera
