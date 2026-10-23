@@ -118,3 +118,9 @@ InitTestScene*.unity*
 /[Kk]eystores/
 *.keystore
 *.jks
+
+# Blender (docs/ART_PIPELINE.md): build scripts are the source of truth; .blend files and review renders stay local
+*.blend
+*.blend1
+/ArtSource/Blender/renders/
+__pycache__/

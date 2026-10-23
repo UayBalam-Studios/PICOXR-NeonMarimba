@@ -11,8 +11,8 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.Scenarios.Common
 {
     /// <summary>
-    /// Scenario switching adapter (GM-25): owns a <see cref="ScenarioSwitcher"/> over the scenarios whose scenes are
-    /// in this build, and performs its transition: the black fade, applying the definition (palette, ripples, reverb
+    /// Scenario switching adapter (GM-25): owns a <see cref="ScenarioSwitcher"/> over the shipping scenarios whose
+    /// scenes are in this build (PRD v2.0: Selva Lacandona only, so switching is inactive), and performs its transition: the black fade, applying the definition (palette, ripples, reverb
     /// preset, ambience crossfade) and the title card. The instrument keeps sounding throughout. Registered in the
     /// service registry; GameBootstrap boots the first scenario through it.
     /// </summary>
@@ -25,8 +25,8 @@ namespace UayBalam.NeonMarimba.Scenarios.Common
         [SerializeField] ReverbController _reverb;
         [SerializeField] TitleCardView _titleCard;
 
-        [Tooltip("Booted when the saved last scenario isn't in this build.")]
-        [SerializeField] ScenarioId _bootScenario = ScenarioId.SynthHorizon;
+        [Tooltip("Booted when the saved last scenario isn't a shipping scenario in this build.")]
+        [SerializeField] ScenarioId _bootScenario = ScenarioId.Selva;
 
         readonly List<ScenarioId> _available = new List<ScenarioId>();
         ScenarioSwitcher _switcher;
@@ -41,14 +41,17 @@ namespace UayBalam.NeonMarimba.Scenarios.Common
 
         public bool IsSwitching => _switcher.IsBusy;
 
-        /// <summary>Whether <paramref name="id"/>'s scene is in this build.</summary>
+        /// <summary>Whether <paramref name="id"/> ships and its scene is in this build.</summary>
         public bool IsAvailable(ScenarioId id) => _available.Contains(id);
 
         void Awake()
         {
             foreach (ScenarioDefinition definition in _catalog.Scenarios)
             {
-                if (definition != null && Application.CanStreamedLevelBeLoaded(definition.SceneName)) _available.Add(definition.Id);
+                if (definition != null && definition.Shipping && Application.CanStreamedLevelBeLoaded(definition.SceneName))
+                {
+                    _available.Add(definition.Id);
+                }
             }
 
             if (_available.Count == 0)

@@ -93,15 +93,16 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
         static void BuildScenarioDefinitions()
         {
-            Define(ScenarioId.SynthHorizon, "Synth Horizon", 0.3f, AudioReverbPreset.Auditorium,
+            // PRD v2.0: only Selva Lacandona ships (GM-19); the other worlds stay in the project, out of the build.
+            Define(ScenarioId.SynthHorizon, "Synth Horizon", false, 0.3f, AudioReverbPreset.Auditorium,
                 "#0B0322", "#3A0CA3", "#07020F", "#7B2FF7", "#1A0633", "#FF5E7E", "#120318", "#FF2E97");
-            Define(ScenarioId.Abyss, "Bioluminescent Abyss", 0f, AudioReverbPreset.Hangar,
+            Define(ScenarioId.Abyss, "Bioluminescent Abyss", false, 0f, AudioReverbPreset.Hangar,
                 "#000814", "#003049", "#001D3D", "#00B4D8", "#03045E", "#0096C7", "#023E8A", "#FF7F7F");
-            Define(ScenarioId.CrystalCavern, "Crystal Cavern", 0f, AudioReverbPreset.Cave,
+            Define(ScenarioId.CrystalCavern, "Crystal Cavern", false, 0f, AudioReverbPreset.Cave,
                 "#05000F", "#10002B", "#10002B", "#7209B7", "#12002B", "#3C096C", "#240046", "#F72585");
-            Define(ScenarioId.Selva, "Selva Neón", 0.5f, AudioReverbPreset.Forest,
-                "#020812", "#0B3D2E", "#081C15", "#2DC653", "#0A0F2C", "#5A189A", "#1B4332", "#FF9E00");
-            Define(ScenarioId.Celestial, "Celestial Observatory", 1.0f, AudioReverbPreset.Concerthall,
+            Define(ScenarioId.Selva, "Selva Lacandona", true, 0.5f, AudioReverbPreset.Forest,
+                "#05070C", "#1A0B2E", "#070D13", "#39F5E0", "#0A0612", "#3A0F2E", "#0B1410", "#FF2E97");
+            Define(ScenarioId.Celestial, "Celestial Observatory", false, 1.0f, AudioReverbPreset.Concerthall,
                 "#000000", "#10002B", "#0A0A1A", "#4CC9F0", "#03001C", "#3C096C", "#14102A", "#FFD60A");
 
             var catalog = SetupUtils.EnsureAsset<ScenarioCatalog>(CatalogPath);
@@ -118,7 +119,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             }
         }
 
-        static void Define(ScenarioId id, string displayName, float starDensity, AudioReverbPreset reverb,
+        static void Define(ScenarioId id, string displayName, bool shipping, float starDensity, AudioReverbPreset reverb,
             string minorTop, string minorHorizon, string minorGround, string minorLine,
             string majorTop, string majorHorizon, string majorGround, string majorLine)
         {
@@ -127,6 +128,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             serialized.FindProperty(nameof(ScenarioDefinition.Id)).enumValueIndex = (int)id;
             serialized.FindProperty(nameof(ScenarioDefinition.DisplayName)).stringValue = displayName;
             serialized.FindProperty(nameof(ScenarioDefinition.SceneName)).stringValue = $"Scenario_{id}";
+            serialized.FindProperty(nameof(ScenarioDefinition.Shipping)).boolValue = shipping;
             SetColor(serialized, nameof(ScenarioDefinition.MinorSkyTop), minorTop);
             SetColor(serialized, nameof(ScenarioDefinition.MinorSkyHorizon), minorHorizon);
             SetColor(serialized, nameof(ScenarioDefinition.MinorGround), minorGround);

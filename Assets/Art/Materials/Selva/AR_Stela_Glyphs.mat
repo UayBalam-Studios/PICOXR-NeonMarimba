@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: AR_Stela_Glyphs
+  m_Shader: {fileID: 4800000, guid: 3bedcb6e99095c240a2ebd3888bf66a5, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _NM_LIGHTMAP
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 13680657a3a35954e83410985f226bd0, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 2800000, guid: 0dfe4f4682a4c664e81b3f511ccee5b3, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NormalMap:
+        m_Texture: {fileID: 2800000, guid: 541ca5bce9df6c04083f48f064d9987b, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ORMMap:
+        m_Texture: {fileID: 2800000, guid: a2511682b13413a4e8dc1ef6d8c96a1e, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Channel: 7
+    - _EmissionIdle: 0.9
+    - _EmissionPeak: 8
+    - _KeyLightSpecular: 1
+    - _Lightmapped: 1
+    - _MetallicScale: 1
+    - _NormalScale: 1
+    - _RoughnessScale: 1
+    - _SafeChannel: -1
+    m_Colors:
+    - _AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    - _AlbedoPeak: {r: 1, g: 0.8784291, b: 0.6902292, a: 1}
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 1, g: 0.70197064, b: 0.27840924, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

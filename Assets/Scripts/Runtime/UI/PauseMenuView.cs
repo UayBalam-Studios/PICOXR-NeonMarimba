@@ -5,7 +5,8 @@ namespace UayBalam.NeonMarimba.UI
 {
     /// <summary>
     /// The pause menu (UI-05): "Paused"; Resume (primary); Worlds, Options, Adjust Instrument, Re-center Instrument,
-    /// Quit (secondary); footer "Menu to resume". Worlds, Adjust and Re-center are disabled outside Play.
+    /// Quit (secondary); footer "Menu to resume". Worlds, Adjust and Re-center are disabled outside Play, and Worlds is
+    /// hidden while only one world ships (PRD v2.0).
     /// </summary>
     public sealed class PauseMenuView : PanelView
     {
@@ -34,6 +35,7 @@ namespace UayBalam.NeonMarimba.UI
         {
             GameServices.Registry.TryGet(out _router);
             GameServices.Registry.TryGet(out _flow);
+            _worlds.gameObject.SetActive(_flow == null || _flow.OffersWorldSelect);
         }
 
         protected override void OnShown()

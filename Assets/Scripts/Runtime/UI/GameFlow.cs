@@ -20,18 +20,19 @@ namespace UayBalam.NeonMarimba.UI
     /// <summary>
     /// The session flow, plain C#: Safety → Calibrate → Play on the first launch; later launches start in Play in the
     /// last world (GM-25). The first calibration asks for the world-select panel on entering Play; recalibrating from
-    /// the pause menu (Adjust Instrument) goes back to Play without it. The first state is known at construction, so
-    /// views can read it in Start in any order.
+    /// the pause menu (Adjust Instrument) goes back to Play without it. With one shipping world (PRD v2.0) there's no
+    /// world-select step. The first state is known at construction, so views can read it in Start in any order.
     /// </summary>
     public sealed class GameFlow
     {
         readonly SettingsModel _settings;
         readonly ProgressService _progress;
 
-        public GameFlow(SettingsModel settings, ProgressService progress)
+        public GameFlow(SettingsModel settings, ProgressService progress, bool offersWorldSelect = true)
         {
             _settings = settings;
             _progress = progress;
+            OffersWorldSelect = offersWorldSelect;
             State = !settings.SafetyNoticeSeen ? FlowState.Safety
                 : !settings.CalibrationDone ? FlowState.Calibrate
                 : FlowState.Play;
@@ -41,6 +42,9 @@ namespace UayBalam.NeonMarimba.UI
         public event Action<FlowState, FlowState> StateChanged;
 
         public FlowState State { get; private set; }
+
+        /// <summary>More than one world ships, so the select panel and world switching exist.</summary>
+        public bool OffersWorldSelect { get; }
 
         /// <summary>The world-select panel should open on entering Play (first run only); cleared by <see cref="ConsumeSelect"/>.</summary>
         public bool SelectPending { get; private set; }
@@ -72,7 +76,7 @@ namespace UayBalam.NeonMarimba.UI
         {
             if (State != FlowState.Calibrate || !_settings.HasPlayHeight) return false;
 
-            if (!_settings.CalibrationDone) SelectPending = true;
+            if (!_settings.CalibrationDone && OffersWorldSelect) SelectPending = true;
             _settings.CalibrationDone = true;
             GoTo(FlowState.Play);
             return true;

@@ -22,7 +22,7 @@ PRD: docs/PRD.md (v2.0; v1.1 archived in docs/archive/PRD_v1.1.md)
 | 4 — Switching, ambience & reverb; Abyss and Crystal Cavern | done in the emulator; switching and play-driven checks deferred until the Swan devkit |
 | 5 — Selva Neón & Celestial Observatory | done in the emulator; switching and play-driven checks deferred until the Swan devkit |
 | 6 — Menus, options, practice aids & persistence | done in the emulator; panel interaction and play checks deferred until the Swan devkit |
-| 7 — Selva-only build, reactive channels & art pipeline | not started |
+| 7 — Selva-only build, reactive channels & art pipeline | done in the emulator; play-driven checks deferred until the Swan devkit |
 | 8 — V2 interface | not started |
 | 9 — The marimba | not started |
 | 10 — Selva Lacandona | not started |
@@ -564,3 +564,97 @@ Every panel button needs a controller ray or a mallet poke, and calibration need
 - **Start scene.** `E/BootstrapSceneStartup.cs` makes Play always start from Bootstrap (`EditorSceneManager.playModeStartScene`), whatever scene is open, because the scenario scenes need its services. An Editor that opens on an empty Untitled scene opens Bootstrap instead (once per session, never in batch mode).
 - **Onboarding.** `README.md`, `docs/SETUP.md` (prerequisites, first build, the PICO Emulator, daily commands, the Claude Code and MCP setup, known pitfalls) and `scripts/check-setup.ps1` (a read-only prerequisite check; all required items pass on the development machine). `docs/SIGNING.md` now points the release keystore at Phase 13.
 - **Results.** Compile: 0 errors. EditMode: **209/209 passed** (new: `SceneWiringTests.EditorStartScene_IsBuildScene0`). Run All runs cleanly, and a second run leaves every file unchanged.
+
+## Phase 7 — Selva-only build, reactive channels & art pipeline
+
+### Art toolchain (task 6)
+- Blender **5.2.3 LTS** at `C:\Program Files\Blender Foundation\Blender 5.2\blender.exe`; the human installed it and the Blender Lab "Blender MCP" add-on **1.0.3** (auto-start off; localhost:9876).
+- `.mcp.json` gains the `blender` server: `uvx --from "git+https://projects.blender.org/lab/blender_mcp.git@v1.0.3#subdirectory=mcp" blender-mcp`, with `BLENDER_PATH` for the `*_for_cli` tools. Tag **v1.0.3** (commit 2cea8d5), server package 1.0.3, MCP protocol 2025-06-18.
+- Verified by a stdio handshake: the server starts and lists **26 tools**: execute_blender_code(_for_cli), get_blendfile_summary_{datablocks, missing_files, of_linked_libraries, path_info, usage_guess}(_for_cli), get_object_detail_summary, get_objects_summary, get_python_api_docs, get_screenshot_of_area_as_image, get_screenshot_of_window_as_image, get_screenshot_of_window_as_json, jump_to_tab_by_name, jump_to_tab_by_space_type, jump_to_view3d_object_by_name, jump_to_view3d_object_data_by_name, render_thumbnail_to_path, render_viewport_to_path, search_api_docs, search_manual_docs.
+- Claude Code loads `.mcp.json` servers at startup, so the `blender` tools appear after the next restart. This phase checked the bpy APIs through the same server's `get_python_api_docs` / `search_api_docs` (called over stdio).
+- `docs/ART_PIPELINE.md` (setup, MCP use, layout, commands, rules); CLAUDE.md records the Blender path and the build command; `.gitignore` adds `*.blend`, `*.blend1`, `ArtSource/Blender/renders/` and `__pycache__/`.
+
+### Confirmed APIs
+- **bpy (Blender MCP API docs):** `bpy.ops.export_scene.fbx` (use_selection, object_types, apply_unit_scale, apply_scale_options, bake_space_transform, axis_forward/up, mesh_smooth_type, use_tspace, add_leaf_bones, bake_anim, path_mode, use_metadata), `bpy.ops.object.bake` (type, margin, use_clear, normal_space, target), `bpy.ops.wm.read_factory_settings(use_empty)`, `bpy.ops.uv.smart_project`, `bpy.ops.uv.lightmap_pack`, `bpy.ops.object.mode_set`, `BlendDataImages.new(…, is_data)`, `Image.save/pixels/filepath_raw/file_format`, `UVLoopLayers.new`, `bmesh.ops.create_cube/bevel/inset_individual/translate`, `BMesh.to_mesh`, `BMFaceSeq.new`, the shader node classes used, and `view_layer.objects.active`.
+  - **`Material.use_nodes` is deprecated in 5.0** (always true; setting it does nothing), so the scripts don't touch it.
+  - Not in the bundled reference (add-on and inherited members), so checked by running Blender: `scene.cycles.{samples, device, seed, use_denoising}`, `Object.select_set`, socket names (5.x renamed Noise `Fac` to `Factor`).
+- **URP 17.0.4 (installed source):** `SampleLightmap(float2, half3)`, `SampleSHVertex/SampleSHPixel`, `GlossyEnvironmentReflection(half3, half, half)`, `MetaInput` / `MetaVertexPosition` / `MetaFragment`, `UnpackNormalScale`.
+
+### Interpretations and deviations
+- **One shipping world (task 1).** `ScenarioDefinition.Shipping` is set by SetupPhase3's definitions (only Selva). ScenarioService offers only shipping scenarios whose scenes are in the build, and boots Selva (`_bootScenario` wired by SetupPhase7). GameBootstrap passes `catalog.ShippingCount > 1` to GameFlow, so the first-run world select is skipped; PauseMenuView hides Worlds; ScenarioQuickSwitch does nothing with fewer than two worlds.
+- **Selva Neón removed.** Its runtime code, its three mesh builders (trees, motifs, petals; nothing else used them), its tests and its 34 PH_Selva_ meshes and materials (SetupPhase7 deletes them). SetupPhase5 now builds only Celestial and no longer sets the build scenes.
+- **Gray box.** SetupPhase7 builds `PH_Lacandona_*`: a hex deck (NM_RippleSurface Hex mode: 0.8 m tiles, teal seams on safe presence, an amber hazard rim on safe onset), a ground annulus to 40 m, the sky dome, 24 chromatic heliconia markers, and dark rim-lit blocks for the speakers, lamps, signs, ceibas, temple (magenta edges on the safe Low register) and mandala. Lantern pods, understory, skyline, fireflies and lianas have no fixed demo positions and come with Phase 10.
+- **NM_Sky** is a placeholder gradient: palette horizon to top, a haze band in the fog colour, the ground colour below the horizon. The demo's sky texture and stars come in Phase 10.
+- **Chromatic colours.** `PitchColorMap.Hue = pc × 30°`; the KeyColor tests now use chromatic hues (G 210°; the shortest-arc test goes B 330° → C♯ 30°).
+- **Channels (GM-13b).** Onset on a loop strike is LoopReactiveScale (0.6) rather than 1, so a loop strike scales every channel by 0.6 (LoopStrike_Scaled0_6). rms rises with τ 1/12 s and falls with τ 0.20 (the PRD; the demo's strike fallback uses 1/12 both ways).
+- **PRD test name fixed:** `C4_FundamentalInMid…` became `C4_FundamentalInLowMid_PartialsInPresenceAndBrilliance`. C4 is 261.6 Hz, in the lowmid band (200–330 Hz), with the demo's standard MIDI tuning. Mirrored into the external engineering PRD; the product PRD and mockups don't name tests.
+- **Fog and key light.** `SelvaConfig` (named in GM-20) holds the fog (#090B0B, density 0.012, 25 % toward the horizon) and the key light (the cyan overhead fill at (0, 5.5, −0.5), intensity 1). NM_Lit tints the key's specular with the palette line colour (cyan in minor).
+- **Charleo.** As specified. Note that k ≤ 1, so T60_b never reaches the 0.15 s floor (the highest notes get 0.30 s).
+- **NM_Lit.** Phase 7 implements the static (`_NM_LIGHTMAP` + a baked lightmap) and probe paths, GGX from the reflection probe and `_NM_KeyLight`, the demo's reactive emission (x = min(1, v)^1.4; idle → peak × 0.45) and albedo tint, pitch-class dimming by `_NM_ScaleMask`, exp² fog, instancing and a Meta pass for the Phase 10 bake. `_NM_ALPHACLIP`, `_NM_WIND` and `_NM_INLAY` come with the phases that need them (10 and 9).
+- **Until Phase 10's bake**, Scenario_Selva's ambient is a Trilight (sky #1A0B2E, equator #0E2A2A, ground #070D13) so probe-lit NM_Lit objects aren't black.
+- **Reactive material table.** `Config/ReactiveMaterialTable.asset` is seeded once from `ArtSource/reactive_groups.json`: the demo's 81 `AR_*` groups, extracted from its glTF material extras (channel, emissive colour and strength, albedo idle/peak). It is seeded only while empty, so Phase 10's tuning in the asset stays. 14 groups are large-area by GM-15 (deck, terrain, river, the six canopy groups, megastructure windows and edges, mandala spikes, halo and core) and read their safe channel. The per-note groups (`note:<midi>`) keep `Channel −1, Note <midi>` for the Phase 9 bars. The material for a row has the row's name (`Art/Materials/Selva/AR_Stela_Glyphs.mat`).
+- **Facing.** With the PRD's FBX axes (+Y up, −Z forward), Blender **+Y** becomes Unity +Z. Kit scripts therefore model an asset's front toward Blender +Y (ART_PIPELINE.md), and the scene turns each instance's +Z toward the deck. The first stela export had its panel on Blender −Y and faced away from the deck. The Unity render check caught it, and `Stela_BudgetAndChannels` now checks the panel is on +Z.
+- **Exports.** `_Emissive` maps are linear masks (NM_Lit tints them), like `_ORM`. The FBX doesn't carry tangents; Unity computes Mikk tangents. Unity's baked mesh assets stay readable (2k triangles at most for the stela).
+- **The stela pilot.** `kit/Selva/MayaStela.py`: a beveled slab (1.10 × 0.38 × 2.75 m) on a plinth with a cap, and a recessed front panel with ten seeded dots-and-bars numerals and a frame. 140 triangles (budget 2,000). Smart UV Project for UV0, Lightmap Pack for UV1. Baked with Cycles from procedural nodes: albedo (weathered concrete, darker carving), normal (8 mm carving + grain), ORM and the glyph mask. The four instances are static (BatchingStatic, ContributeGI) and probe-lit until Phase 10.
+
+### Results
+- Compile: 0 errors. EditMode: **218/218 passed**. 18 are new and 9 are gone:
+  - New: ShippingTests 2, SelvaLacandonaLayoutTests 2, ChannelStateTests 7, FlashSafetyTests.Bands_5Hz10Hz 1, ScaleMaskTests 1, ModalMarimbaSynthTests.Charleo 1, ArtMeshBakerTests 3, ReactiveMaterialTableTests 1.
+  - Gone: Selva Neón's SelvaLayout, BloomTimeline and FlowerIndex tests (8) and the five-world build-scene test.
+  - PitchColorMapTests became Chromatic_C_Red_B_Rose, and the KeyColor tests use chromatic hues.
+- Run All (Phases 0–7) runs cleanly, and a second run leaves every file unchanged. A second Blender build exports nothing ("Built 0, unchanged 1").
+- The 183 marimba clips were regenerated with the charleo.
+- Adding ArtTextureImporter made Unity reimport every texture in the project once, packages included (a postprocessor is an import dependency). Later imports are normal.
+- **Blender:** the stela builds in about 18 s (140 triangles; maps 1024² albedo and normal, 512² ORM and emissive). Its Cycles review render shows the carved panel with amber numerals.
+- **Unity render checks** (temporary scripts through unity-mcp, not committed):
+  - The gray box: hex deck and hazard rim, chromatic heliconias in both rings (C on the left), temple edges, mandala.
+  - The stelae at idle and at full onset. The first check caught the panel facing away from the deck (see Facing). After the fix, the glyphs face the deck, glow amber at idle and brighten on onset.
+- Development APK (`NM_DEV_BUILD=1`): built with 0 errors (105 MB). The build took 3,698 s, most of it the IL2CPP link waiting on memory: the machine had 0.2 GB of RAM free with the emulator and other apps open. Stopping the emulator for the link helped. No build leftovers.
+- PICO Project Validation report: only the known "Texture compression: ETC2 or ASTC" false alarm (see Phase 2).
+- Swan emulator run, first launch after `pm clear`:
+  - The "Controllers Required" gate appeared. `adb shell input tap` doesn't reach it, but `adb shell input keyevent KEYCODE_DPAD_DOWN` twice, then `KEYCODE_ENTER`, chooses "Continue Anyway".
+  - Log: `Save Missing` (expected), `First-run PlayHeight 0.957 m from eye height 1.650 m`, `Scenario 'Scenario_Selva' loaded and active`. No managed exceptions; no PICO platform SIGSEGV this run.
+  - Screenshot: the Selva gray box with the hex deck and hazard rim, the temple, the heliconias, and two stelae with lit glyph panels facing the player (the other two are behind). The safety panel shows above.
+  - `neonmarimba_save_v1.json` (836 bytes) was written.
+- At the human's request, the stela FBX was also copied to `D:\Freelance\PICO_XR_SpatialApps\05_MarimbaSimulator\MayaStela.fbx`. The repo's export in `Assets/Art/Models/Selva/` stays the source the game uses.
+
+### Device acceptance (PICO Swan; PICO Emulator until hardware is available)
+Verified in the emulator, without controllers:
+- [x] Boots into the Selva gray box with no exceptions.
+- [x] The deck, sky and four stelae render (two face the start pose; two stand behind the player).
+- [x] No world switching: Build Settings hold Bootstrap and Scenario_Selva only; ScenarioService offers one world, so quick switch is inactive and Worlds is hidden.
+- [ ] Human, editor steps:
+  - Restart Claude Code so it loads the `blender` MCP server.
+  - In Blender: start the Blender MCP add-on's server when a session needs it.
+  - Look at the stelae in Scenario_Selva (Generated/Stelae) and approve the pilot's look (ART_PIPELINE.md, Review).
+
+#### Deferred until Swan devkit
+Playing needs the controllers:
+- [ ] Hear the charleo buzz in every register, stronger with Hard mallets.
+- [ ] The stelae glyphs flash on each strike (onset); the deck seams brighten with the upper notes (safe presence) and the rim on strikes (safe onset), never strobing.
+- [ ] Calm visibly softens the deck and stelae; Vivid intensifies them without flashing large areas.
+- [ ] The first calibration goes straight to play (no world select), and Pause has no Worlds button.
+- Perf gate: none (hardware).
+
+### Follow-up: realistic stela, crisp glyphs (2026-10-23)
+- **Why.** The human found the visuals blocky. There were two causes:
+  - **Stela textures (a bug).** Smart UV Project gave the glyph panel ~12% of the atlas, so a numeral dot was ~4 px in the 512 px glow mask, and ASTC 6×6 blocked the thin shapes.
+  - **Gray-box markers (intended).** The heliconias, speakers, lamps, ceibas, temple and mandala are the PRD's `PH_Lacandona_` placeholders until Phase 10.
+- **Texel budget.** `nm_blender.unwrap(fixed_island=...)` lays the panel out by hand (u 0–0.37 at the full height) and pins it; `pack_islands` packs everything else around it. All four maps are 1024², and `_Emissive` uses ASTC 4×4 on Android.
+- **Shape.** A tapered monolith (1.10 → 1.00 m wide, 2.58 m tall) with an arched crown, a two-step plinth and a base chunk sunk 9 cm into the ground. 692 triangles; flat undersides and the body top under the crown are deleted.
+- **Realism.** Every map is baked selected-to-active from a high-poly source (`nm_blender.high_poly`: a 1 cm voxel remesh, then cloud erosion, 122,576 faces). The source carries:
+  - the numerals carved 12 mm deep in raised cartouches;
+  - a border band;
+  - relief glyph columns on the sides;
+  - weathered limestone: stains, rain streaks, dirt in the cavities (local AO), worn edges (pointiness), lichen on upward faces and near the ground.
+  - Only the numerals glow.
+- **Blender 5.2 findings** (in ART_PIPELINE.md):
+  - `MeshUVLoopLayer.pin` returns the UV values, so pins are written to the `.pn.UVMap` attribute.
+  - Adding an attribute or switching modes invalidates earlier `uv_layers` references; a stale `Lightmap` reference had made Lightmap Pack repack UV0.
+- **Results.**
+  - EditMode: 218/218 passed. `Stela_BudgetAndChannels` now checks the new bounds and a panel UV0 span ≥ 0.3 × 0.9; the import test checks ASTC 4×4 for normal and emissive and 1024² maps.
+  - Run All runs cleanly, and a second run leaves every file unchanged. A second Blender build exports nothing. The build takes ~35 s.
+  - Unity render check: at 1.3 m the numerals have clean edges and the cartouche rims show; from the deck the new silhouette reads. The stone stays dark until Phase 10 bakes the lighting.
+  - The FBX copy in `05_MarimbaSimulator` was replaced with the new export.
+  - Dev APK: built with 0 errors (105 MB) in 470 s with the emulator stopped; the first Phase 7 build took 3,698 s with it running.
+  - Swan emulator: boots into Scenario_Selva with no managed exceptions. The two front stelae show the arched crown, the stepped plinth and the cartouche grid with crisp numerals.

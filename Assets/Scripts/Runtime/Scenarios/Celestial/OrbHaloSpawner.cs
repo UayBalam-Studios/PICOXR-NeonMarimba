@@ -53,14 +53,14 @@ namespace UayBalam.NeonMarimba.Scenarios.Celestial
         {
             if (strike.Velocity01 < CelestialLayout.HaloMinVelocity) return;
 
-            Emit(NoteMath.PitchClass(strike.Midi), PitchColorMap.NoteColor(strike.Midi, _config.HueOffset));
+            Emit(NoteMath.PitchClass(strike.Midi), PitchColorMap.NoteColor(strike.Midi));
         }
 
         void OnSurgeStarted()
         {
             // Every orb fires once: make room in the pool.
             _particles.Clear();
-            for (int pc = 0; pc < 12; pc++) Emit(pc, PitchColorMap.LaneColor(pc, _config.HueOffset));
+            for (int pc = 0; pc < 12; pc++) Emit(pc, PitchColorMap.LaneColor(pc));
         }
 
         void Emit(int pitchClass, Color color)

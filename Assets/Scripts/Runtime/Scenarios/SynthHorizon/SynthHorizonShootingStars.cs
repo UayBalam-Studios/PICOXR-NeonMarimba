@@ -51,7 +51,7 @@ namespace UayBalam.NeonMarimba.Scenarios.SynthHorizon
             Vector3 sideways = Quaternion.Euler(0f, azimuth, 0f) * Vector3.right * side;
             Vector3 velocity = (sideways * 0.8f + Vector3.down * 0.6f).normalized * SynthHorizonLayout.ShootingStarSpeed;
 
-            Color color = PitchColorMap.NoteColor(strike.Midi, _config.HueOffset);
+            Color color = PitchColorMap.NoteColor(strike.Midi);
             _spawner.TrySpawn(position, velocity, SynthHorizonLayout.ShootingStarLifetime, color);
         }
     }

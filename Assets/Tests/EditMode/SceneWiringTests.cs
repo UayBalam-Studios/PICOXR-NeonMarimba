@@ -47,20 +47,6 @@ namespace UayBalam.NeonMarimba.Tests
         }
 
         [Test]
-        public void BuildScenes_BootstrapThenScenariosInIdOrder()
-        {
-            EditorBuildSettingsScene[] scenes = EditorBuildSettings.scenes;
-            var ids = (Scenarios.Common.ScenarioId[])System.Enum.GetValues(typeof(Scenarios.Common.ScenarioId));
-            Assert.AreEqual(1 + ids.Length, scenes.Length);
-            Assert.AreEqual("Assets/Scenes/Bootstrap.unity", scenes[0].path);
-            foreach (Scenarios.Common.ScenarioId id in ids)
-            {
-                Assert.AreEqual($"Assets/Scenes/Scenario_{id}.unity", scenes[(int)id + 1].path, id.ToString());
-                Assert.IsTrue(scenes[(int)id + 1].enabled);
-            }
-        }
-
-        [Test]
         public void EditorStartScene_IsBuildScene0()
         {
             // BootstrapSceneStartup opens and plays from this path.

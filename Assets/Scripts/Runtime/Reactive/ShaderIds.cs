@@ -20,6 +20,12 @@ namespace UayBalam.NeonMarimba.Reactive
         public static readonly int RippleColors = Shader.PropertyToID("_NM_RippleColors");
         public static readonly int RippleShape = Shader.PropertyToID("_NM_RippleShape");
         public static readonly int Time = Shader.PropertyToID("_NM_Time");
+        public static readonly int Channels = Shader.PropertyToID("_NM_Channels");
+        public static readonly int ChannelsSafe = Shader.PropertyToID("_NM_ChannelsSafe");
+        public static readonly int ChannelColor = Shader.PropertyToID("_NM_ChannelColor");
+        public static readonly int Fog = Shader.PropertyToID("_NM_Fog");
+        public static readonly int KeyLight = Shader.PropertyToID("_NM_KeyLight");
+        public static readonly int ScaleMask = Shader.PropertyToID("_NM_ScaleMask");
 
         // Instrument globals (InstrumentGlobals).
         public static readonly int BarGlow = Shader.PropertyToID("_NM_BarGlow");

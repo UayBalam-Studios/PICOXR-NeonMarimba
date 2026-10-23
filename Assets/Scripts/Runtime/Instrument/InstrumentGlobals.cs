@@ -24,7 +24,6 @@ namespace UayBalam.NeonMarimba.Instrument
         float _flashRight;
         Color _colorLeft;
         Color _colorRight;
-        float _hueOffset;
         float _loopVisualScale = 1f;
         StrikeBus _bus;
         SettingsModel _settings;
@@ -45,7 +44,6 @@ namespace UayBalam.NeonMarimba.Instrument
 
         void Start()
         {
-            _hueOffset = GameServices.Registry.Get<ReactiveConfig>().HueOffset;
             _loopVisualScale = GameServices.Registry.Get<LooperConfig>().LoopVisualScale;
             _bus = GameServices.Registry.Get<StrikeBus>();
             _bus.Struck += OnStruck;
@@ -84,7 +82,7 @@ namespace UayBalam.NeonMarimba.Instrument
             _glow.Strike(strike.BarIndex, strike.Velocity01, strike.FromLoop ? _loopVisualScale : 1f);
             if (strike.FromLoop) return; // loop notes don't flash the mallets
 
-            Color color = PitchColorMap.NoteColor(strike.Midi, _hueOffset).linear;
+            Color color = PitchColorMap.NoteColor(strike.Midi).linear;
             if (strike.Hand == Hand.Left)
             {
                 _flashLeft = strike.Velocity01;
@@ -107,7 +105,7 @@ namespace UayBalam.NeonMarimba.Instrument
             _glow.Clear();
             for (int i = 0; i < _barColors.Length; i++)
             {
-                _barColors[i] = i < layout.BarCount ? (Vector4)PitchColorMap.NoteColor(layout[i].Midi, _hueOffset).linear : Vector4.zero;
+                _barColors[i] = i < layout.BarCount ? (Vector4)PitchColorMap.NoteColor(layout[i].Midi).linear : Vector4.zero;
             }
 
             Shader.SetGlobalVectorArray(ShaderIds.BarColor, _barColors);

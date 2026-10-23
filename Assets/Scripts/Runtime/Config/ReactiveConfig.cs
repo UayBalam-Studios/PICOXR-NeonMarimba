@@ -40,9 +40,6 @@ namespace UayBalam.NeonMarimba.Config
     [CreateAssetMenu(menuName = "NeonMarimba/Config/Reactive Config", fileName = "ReactiveConfig")]
     public sealed class ReactiveConfig : ScriptableObject
     {
-        [Header("Pitch colors (GM-12)")]
-        public float HueOffset = 0f;
-
         [Header("Lanes (GM-13)")]
         public int LowMaxMidi = 59;
         public int MidMaxMidi = 71;
@@ -65,6 +62,30 @@ namespace UayBalam.NeonMarimba.Config
         public float MoodTau = 2.5f;
         public float MoodStart = 0.5f;
         public float MoodIdleTau = 6.0f;
+
+        [Header("Channels (GM-13b)")]
+        [Tooltip("Band edges (Hz) for low, lowmid, mid, presence, brilliance and click: 7 edges for 6 bands.")]
+        public float[] BandEdgesHz = { 110f, 200f, 330f, 560f, 2100f, 6000f, 16000f };
+        [Tooltip("The strike model's partials: frequency ratios and their band weights.")]
+        public float[] PartialRatios = { 1f, 4f, 10f };
+        public float[] PartialWeights = { 1f, 0.7f, 0.5f };
+        public float ClickVelocity = 0.8f;
+        public float BandDecayLow = 0.70f;
+        public float BandDecayOther = 0.40f;
+        public float BandDecayClick = 0.08f;
+        public float OnsetDecay = 0.12f;
+        public float PitchClassDecay = 0.55f;
+        [Tooltip("rms follows this × the loudest band.")]
+        public float RmsBandScale = 0.8f;
+        public float RmsRiseTau = 1f / 12f;
+        public float RmsFallTau = 0.20f;
+        [Tooltip("_NM_ChannelColor (gamma): the six band colours (UI-11), rms Ink, onset Amber.")]
+        public Color[] ChannelColors =
+        {
+            new Color32(0xFF, 0x2E, 0x97, 0xFF), new Color32(0xFF, 0x7A, 0x2A, 0xFF), new Color32(0xA6, 0xFF, 0x00, 0xFF),
+            new Color32(0x39, 0xF5, 0xE0, 0xFF), new Color32(0x4D, 0x7C, 0xFF, 0xFF), new Color32(0xB0, 0x5C, 0xFF, 0xFF),
+            new Color32(0xDB, 0xF5, 0xF1, 0xFF), new Color32(0xFF, 0xB3, 0x47, 0xFF),
+        };
 
         [Header("Harmony (GM-14)")]
         public float HarmonyTau = 1.5f;

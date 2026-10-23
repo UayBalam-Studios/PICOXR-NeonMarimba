@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: InstrumentConfig
   m_EditorClassIdentifier: 
   A4Hz: 440
+  CharleoGain: 0.09
   RangeDefault: 1
   NaturalPitch: 0.056
   BarWidthLow: 0.052

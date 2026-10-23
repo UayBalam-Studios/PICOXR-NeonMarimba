@@ -10,6 +10,21 @@ namespace UayBalam.NeonMarimba.Scenarios.Common
 
         public int Count => Scenarios.Length;
 
+        /// <summary>How many scenarios ship in this release (ScenarioDefinition.Shipping).</summary>
+        public int ShippingCount
+        {
+            get
+            {
+                int count = 0;
+                foreach (ScenarioDefinition definition in Scenarios)
+                {
+                    if (definition != null && definition.Shipping) count++;
+                }
+
+                return count;
+            }
+        }
+
         public ScenarioDefinition Get(ScenarioId id)
         {
             int index = (int)id;

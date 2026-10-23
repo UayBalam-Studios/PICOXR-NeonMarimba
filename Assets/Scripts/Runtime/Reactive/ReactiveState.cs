@@ -75,7 +75,7 @@ namespace UayBalam.NeonMarimba.Reactive
             Add(LaneGlobal, v * _config.GlobalGain);
 
             Harmony.AddNote(pitchClass, v);
-            LastNoteHue = PitchColorMap.Hue(pitchClass, _config.HueOffset);
+            LastNoteHue = PitchColorMap.Hue(pitchClass);
         }
 
         /// <param name="idle">IdleTracker.Idle (0..1); in Idle the mood drifts back to 0.5.</param>
@@ -88,7 +88,7 @@ namespace UayBalam.NeonMarimba.Reactive
             Harmony.Tick(dt);
 
             bool confident = Harmony.Confidence >= _config.ChordConfidenceThreshold;
-            _targetHue = confident ? PitchColorMap.Hue(Harmony.Root, _config.HueOffset) : LastNoteHue;
+            _targetHue = confident ? PitchColorMap.Hue(Harmony.Root) : LastNoteHue;
             KeyHue = PitchColorMap.LerpHue(KeyHue, _targetHue, 1f - Mathf.Exp(-dt / _config.KeyHueTau));
 
             if (confident)

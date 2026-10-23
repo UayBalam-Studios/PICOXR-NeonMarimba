@@ -13,22 +13,23 @@ MonoBehaviour:
   m_Name: Selva
   m_EditorClassIdentifier: 
   Id: 3
-  DisplayName: "Selva Ne\xF3n"
+  DisplayName: Selva Lacandona
   SceneName: Scenario_Selva
-  MinorSkyTop: {r: 0.007843138, g: 0.03137255, b: 0.07058824, a: 1}
-  MinorSkyHorizon: {r: 0.043137256, g: 0.23921569, b: 0.18039216, a: 1}
-  MinorGround: {r: 0.03137255, g: 0.10980392, b: 0.08235294, a: 1}
-  MinorLine: {r: 0.1764706, g: 0.7764706, b: 0.3254902, a: 1}
-  MajorSkyTop: {r: 0.039215688, g: 0.05882353, b: 0.17254902, a: 1}
-  MajorSkyHorizon: {r: 0.3529412, g: 0.09411765, b: 0.6039216, a: 1}
-  MajorGround: {r: 0.105882354, g: 0.2627451, b: 0.19607843, a: 1}
-  MajorLine: {r: 1, g: 0.61960787, b: 0, a: 1}
+  Shipping: 1
+  MinorSkyTop: {r: 0.019607844, g: 0.02745098, b: 0.047058824, a: 1}
+  MinorSkyHorizon: {r: 0.101960786, g: 0.043137256, b: 0.18039216, a: 1}
+  MinorGround: {r: 0.02745098, g: 0.050980393, b: 0.07450981, a: 1}
+  MinorLine: {r: 0.22352941, g: 0.9607843, b: 0.8784314, a: 1}
+  MajorSkyTop: {r: 0.039215688, g: 0.023529412, b: 0.07058824, a: 1}
+  MajorSkyHorizon: {r: 0.22745098, g: 0.05882353, b: 0.18039216, a: 1}
+  MajorGround: {r: 0.043137256, g: 0.078431375, b: 0.0627451, a: 1}
+  MajorLine: {r: 1, g: 0.18039216, b: 0.5921569, a: 1}
   KeyInfluence: 0.35
   StarDensity: 0.5
   ReverbPreset: 16
   AmbienceClip: {fileID: 8300000, guid: 2ab6f41340dfad84babc6dd79b1b9b86, type: 3}
   AmbienceDb: -20
   TileSwatch:
-  - {r: 0.043137256, g: 0.23921569, b: 0.18039216, a: 1}
-  - {r: 1, g: 0.61960787, b: 0, a: 1}
+  - {r: 0.101960786, g: 0.043137256, b: 0.18039216, a: 1}
+  - {r: 1, g: 0.18039216, b: 0.5921569, a: 1}
   Seed: 3007

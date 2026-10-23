@@ -9,6 +9,9 @@ namespace UayBalam.NeonMarimba.Config
     {
         [Header("Tuning and range (GM-01)")]
         public float A4Hz = 440f;
+
+        [Tooltip("GM-10: the charleo (membrane buzz) level relative to partial 1, before its per-layer scale.")]
+        public float CharleoGain = 0.09f;
         public RangePreset RangeDefault = RangePreset.Standard;
 
         [Header("Bars (GM-02, m)")]
