@@ -717,3 +717,37 @@ Playing needs the controllers:
 - [ ] RESONADOR: on the non-dominant side, meters and readouts move with playing, and it switches sides with handedness.
 - [ ] Hover lifts and outlines buttons; pressing drops them with the UiPress sound.
 - Perf gate: none (hardware).
+
+
+### Follow-up: whole-marimba preview, one-world Choose a world (2026-10-23)
+- **Why.** The human read the Practice preview's single octave as the marimba mapping only one octave or one scale. The key and scale controls already matched the mockup, and the highlight always covered every octave. The fix is in what the preview shows.
+- **Whole-marimba preview (UI-06).** The preview shows every bar of the chosen size (37, 52 or 61), laid out like a concert marimba from the player's side:
+  - naturals along the bottom and accidentals along the top;
+  - low notes on the left, with bars shortening toward the high end;
+  - lit and dimmed by the key and scale, naturals named when they're wide enough (Compact and Standard), and every bar with its note-colour underline.
+  - `MarimbaPreviewLayout` (plain C#) holds the formula, and the mockup uses the same one. The view lays the bars out again only when the size changes; 61 bars are built into the prefab.
+- **Choose a world (UI-04, UI-05).** The mockup's "World select" replaces the Phase 6 five-tile panel. It is built from the shipping worlds only, so v1 shows one card: Selva Lacandona, marked NOW.
+  - Pause › Choose world opens it. The row is second, with the current world as its hint.
+  - The first-run world select and B/Y switching stay off while one world ships.
+  - The card's copy lives on `ScenarioDefinition` (`Description`, `CardTags`). Its chip reads "Notes · Heliconias", since heliconias are what the notes light in Selva; the mockup said Ceibas.
+  - The card picture is drawn from the world's palette with UI shapes: sky, mandala ring, stepped temple, the six channel colours at the horizon. It's simpler than the mockup's illustration, and a render of the real world can replace it in Phase 10.
+- **PRD and mockups.**
+  - docs/PRD.md: UI-04, UI-05, UI-06 and 2.2, plus the changelog revision; copied to the external engineering PRD. The product PRD has the same changes.
+  - The mockup bundle (backed up first):
+    - every Options page draws the whole-marimba preview;
+    - World select shows one centered card, NOW, and Close in place of the B/Y hints, under a banner saying v1 ships Selva only;
+    - Pause has the Choose world row.
+  - Each edit was matched by exact count and scoped to its page, and the patched pages were rendered to check them.
+- **Pause.** Choose world is now the menu's second row and always shown, which replaces the Phase 8 note above (below Quit, hidden with one world).
+- **Results.**
+  - EditMode: **239/239 passed**. The 4 new tests:
+    - MarimbaPreviewLayoutTests ×3 (Compact 37, Standard 52, Concert 61), each checking that every bar is inside the area, chromatic from low to high, with naturals on the bottom edge, accidentals on the top edge, and graduated heights;
+    - `ChooseAWorld_OneCardPerShippingWorld`.
+  - Updated tests: `CMajorPentatonic_LitBars` counts 22 lit bars across Standard, and the Options prefab test checks for 61 preview bars.
+  - Run All runs cleanly, and a second run leaves every file unchanged.
+  - Render checks: Practice (Standard, C major pentatonic, Letters), Choose a world and Pause were each rendered in a preview scene and compared with the patched mockup pages.
+  - Dev APK: built with 0 errors (105 MB) in 1,095 s, with the emulator stopped.
+  - Swan emulator, first launch after `pm clear`: the V2 safety notice over Selva, `Save Missing`, then `Scenario 'Scenario_Selva' loaded and active`, with no managed exceptions or crashes. Choose a world and the Practice preview sit behind Pause, which needs the Menu button, so they wait for the devkit.
+- **Device acceptance, deferred until the Swan devkit:**
+  - [ ] Pause › Choose world resumes play and opens Choose a world 1.5 m along the instrument's forward; the instrument stays playable. Selecting Selva Lacandona (NOW) or pressing Close closes it.
+  - [ ] Options › Practice: changing the size (Instrument › Size) redraws the preview with 37, 52 or 61 bars; key, scale, labels and the highlight toggle change it at once.
