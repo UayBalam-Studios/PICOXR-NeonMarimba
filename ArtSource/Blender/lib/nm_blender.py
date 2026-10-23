@@ -2,6 +2,7 @@
 PNG and FBX export. bpy, bmesh and mathutils only; no network, no other programs. Every API used here was checked
 against the Blender Lab MCP's API reference (docs/ART_PIPELINE.md)."""
 
+import math
 import os
 import random
 
@@ -12,6 +13,7 @@ REPO_ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file
 MODELS_ROOT = os.path.join(REPO_ROOT, "Assets", "Art", "Models")
 TEXTURES_ROOT = os.path.join(REPO_ROOT, "Assets", "Art", "Textures")
 RENDERS_ROOT = os.path.join(REPO_ROOT, "ArtSource", "Blender", "renders")
+PIN_ATTRIBUTE = ".pn.UVMap"
 
 
 class BuildContext:
@@ -74,23 +76,80 @@ def box(bm, center, size):
     return bmesh.ops.create_cube(bm, size=1.0, matrix=matrix)["verts"]
 
 
-def unwrap(obj, island_margin=0.02, lightmap_margin_div=0.2):
-    """UV0 by Smart UV Project (textures); UV1 "Lightmap" by Lightmap Pack (non-overlapping, for Unity's bake)."""
+def unwrap(obj, island_margin=0.02, lightmap_margin_div=0.2, fixed_island=None):
+    """UV0 by Smart UV Project (textures); UV1 "Lightmap" by Lightmap Pack (non-overlapping, for Unity's bake).
+
+    fixed_island(face) -> [(u, v) per loop] or None lays out one island by hand (the detail that needs the most texels,
+    e.g. a glyph panel); its UVs are pinned and every other island is packed around it."""
     make_active(obj)
     mesh = obj.data
     if not mesh.uv_layers:
         mesh.uv_layers.new(name="UVMap")
-    lightmap = mesh.uv_layers.get("Lightmap") or mesh.uv_layers.new(name="Lightmap")
+    if "Lightmap" not in mesh.uv_layers:
+        mesh.uv_layers.new(name="Lightmap")
 
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
     mesh.uv_layers.active = mesh.uv_layers["UVMap"]
     bpy.ops.uv.smart_project(angle_limit=1.15192, island_margin=island_margin, correct_aspect=True)
-    mesh.uv_layers.active = lightmap
+    if fixed_island is not None:
+        bpy.ops.object.mode_set(mode="OBJECT")
+        bm = bmesh.new()
+        bm.from_mesh(mesh)
+        layout = {}
+        for face in bm.faces:
+            uvs = fixed_island(face)
+            if uvs is not None:
+                layout[face.index] = uvs
+        bm.free()
+        if not layout:
+            raise RuntimeError(f"{obj.name}: fixed_island matched no face")
+
+        # Pins live in the boolean corner attribute ".pn.UVMap". In Blender 5.2, MeshUVLoopLayer.pin returns the UV
+        # values instead, and bmesh's pin flag doesn't create the attribute, so write it directly. Adding an attribute
+        # or switching modes invalidates earlier uv_layers references: fetch them again afterwards.
+        if PIN_ATTRIBUTE not in mesh.attributes:
+            mesh.attributes.new(PIN_ATTRIBUTE, "BOOLEAN", "CORNER")
+        uv_map = mesh.uv_layers["UVMap"]
+        pins = mesh.attributes[PIN_ATTRIBUTE]
+        for index, uvs in layout.items():
+            polygon = mesh.polygons[index]
+            for corner, (u, v) in zip(polygon.loop_indices, uvs):
+                uv_map.uv[corner].vector = (u, v)
+                pins.data[corner].value = True
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.context.scene.tool_settings.use_uv_select_sync = True
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.pack_islands(rotate=True, scale=True, margin=island_margin, pin=True, pin_method="LOCKED")
+    mesh.uv_layers.active = mesh.uv_layers["Lightmap"]  # fetched again: the pin attribute invalidates older references
     bpy.ops.uv.lightmap_pack(PREF_CONTEXT="ALL_FACES", PREF_PACK_IN_ONE=True, PREF_NEW_UVLAYER=False,
                              PREF_MARGIN_DIV=lightmap_margin_div)
     bpy.ops.object.mode_set(mode="OBJECT")
     mesh.uv_layers.active = mesh.uv_layers["UVMap"]
+
+
+def high_poly(low, name, voxel_size, erosion_strength, erosion_scale):
+    """A bake source, never exported: the low-poly's volume voxel-remeshed into even faces (softening every edge like
+    weathered stone), then eroded along its normals by cloud noise. Same object space as the low-poly."""
+    obj = bpy.data.objects.new(name, low.data.copy())
+    bpy.context.scene.collection.objects.link(obj)
+    obj.data.materials.clear()
+    remesh = obj.modifiers.new("Remesh", "REMESH")
+    remesh.mode = "VOXEL"
+    remesh.voxel_size = voxel_size
+    clouds = bpy.data.textures.new(f"{name}_Erosion", type="CLOUDS")
+    clouds.noise_scale = erosion_scale
+    clouds.noise_depth = 4
+    erosion = obj.modifiers.new("Erosion", "DISPLACE")
+    erosion.texture = clouds
+    erosion.texture_coords = "LOCAL"
+    erosion.direction = "NORMAL"
+    erosion.mid_level = 0.5
+    erosion.strength = erosion_strength
+    make_active(obj)
+    bpy.ops.object.modifier_apply(modifier="Remesh")
+    bpy.ops.object.modifier_apply(modifier="Erosion")
+    return obj
 
 
 def triangle_count(obj):
@@ -184,9 +243,14 @@ class NodeGraph:
         return node
 
 
-def bake(obj, bake_type, margin=8):
+def bake(obj, bake_type, margin=8, source=None, cage_extrusion=0.03, max_ray_distance=0.06):
+    """Bakes into obj's active Image Texture node: from obj itself, or from a high-poly source (selected to active)."""
     make_active(obj)
-    bpy.ops.object.bake(type=bake_type, margin=margin, use_clear=True, normal_space="TANGENT", target="IMAGE_TEXTURES")
+    if source is not None:
+        source.select_set(True)
+    bpy.ops.object.bake(type=bake_type, margin=margin, use_clear=True, normal_space="TANGENT", target="IMAGE_TEXTURES",
+                        use_selected_to_active=source is not None, cage_extrusion=cage_extrusion,
+                        max_ray_distance=max_ray_distance)
 
 
 # ---------------------------------------------------------------- export
@@ -229,8 +293,9 @@ def preview_material(name, albedo, normal, orm, emissive, emission_color, emissi
     return material
 
 
-def render_review(ctx, obj, size=512, samples=32):
-    """A Cycles render of the asset under a dim night world and a cyan key, for review (git-ignored)."""
+def render_review(ctx, obj, size=512, samples=32, views=(("", 0.0),)):
+    """Cycles renders of the asset under a dim night world and a cyan key, for review (git-ignored): one per view,
+    (name, azimuth in degrees around the asset's front, Blender +Y)."""
     from mathutils import Euler, Vector
 
     scene = bpy.context.scene
@@ -240,20 +305,24 @@ def render_review(ctx, obj, size=512, samples=32):
     world = bpy.data.worlds.new("Review")
     scene.world = world
     background = next(n for n in world.node_tree.nodes if n.bl_idname == "ShaderNodeBackground")
-    background.inputs["Color"].default_value = (0.010, 0.006, 0.025, 1.0)
+    background.inputs["Color"].default_value = (0.020, 0.014, 0.040, 1.0)
     key = bpy.data.objects.new("Key", bpy.data.lights.new("Key", type="SUN"))
     key.data.energy = 2.5
     key.data.color = (0.25, 0.95, 0.88)
-    key.rotation_euler = Euler((0.6, 0.0, 0.5))
+    key.rotation_euler = Euler((-0.7, 0.0, -0.4))  # from the front (+Y), high and to the left
     scene.collection.objects.link(key)
     camera = bpy.data.objects.new("Review", bpy.data.cameras.new("Review"))
     scene.collection.objects.link(camera)
-    height = max(v.co.z for v in obj.data.vertices)
-    camera.location = Vector((-1.6, 5.5, height * 0.55))
-    direction = Vector((0.0, 0.0, height * 0.5)) - camera.location
-    camera.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
     scene.camera = camera
+    height = max(v.co.z for v in obj.data.vertices)
     os.makedirs(RENDERS_ROOT, exist_ok=True)
-    scene.render.filepath = os.path.join(RENDERS_ROOT, f"{ctx.asset}.png")
-    bpy.ops.render.render(write_still=True)
-    return scene.render.filepath
+    paths = []
+    for name, azimuth in views:
+        a = math.radians(azimuth)
+        camera.location = Vector((-5.7 * math.sin(a), 5.7 * math.cos(a), height * 0.55))
+        direction = Vector((0.0, 0.0, height * 0.5)) - camera.location
+        camera.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+        scene.render.filepath = os.path.join(RENDERS_ROOT, f"{ctx.asset}{'_' + name if name else ''}.png")
+        bpy.ops.render.render(write_still=True)
+        paths.append(scene.render.filepath)
+    return paths

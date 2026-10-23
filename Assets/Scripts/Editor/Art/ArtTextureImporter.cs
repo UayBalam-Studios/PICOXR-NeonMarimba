@@ -8,7 +8,8 @@ namespace UayBalam.NeonMarimba.Editor.Art
     /// <summary>
     /// Import settings for the baked maps under Assets/Art/Textures (PRD 5.5, 5.7), by file suffix: _Albedo is sRGB
     /// colour; _Normal a normal map; _ORM (occlusion, roughness, metallic) and _Emissive (a mask) are linear data. All
-    /// mipmapped, repeat-wrapped, at their exported size, ASTC on Android (4×4 for normals, 6×6 for the rest).
+    /// mipmapped, repeat-wrapped, at their exported size, ASTC on Android: 4×4 for normals and emissive masks (thin bright
+    /// shapes show 6×6 blocks), 6×6 for albedo and ORM.
     /// </summary>
     public sealed class ArtTextureImporter : AssetPostprocessor
     {
@@ -59,7 +60,7 @@ namespace UayBalam.NeonMarimba.Editor.Art
                 name = "Android",
                 overridden = true,
                 maxTextureSize = MaxSize,
-                format = kind == MapKind.Normal ? TextureImporterFormat.ASTC_4x4 : TextureImporterFormat.ASTC_6x6,
+                format = kind == MapKind.Normal || kind == MapKind.Emissive ? TextureImporterFormat.ASTC_4x4 : TextureImporterFormat.ASTC_6x6,
                 compressionQuality = 50,
             });
         }

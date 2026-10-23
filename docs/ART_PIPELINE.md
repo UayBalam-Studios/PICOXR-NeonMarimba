@@ -74,6 +74,16 @@ Then import in Unity: open the project (or run `Tools/NeonMarimba/Setup/Run All`
   metallic; linear), `_Emissive` (a linear mask that NM_Lit tints with the reactive table's colour).
 - **Mesh contract:** Blender owns shape, pivots, UV0, UV1 (non-overlapping lightmap UVs for static meshes) and
   vertex colour (wind weight for foliage). Unity owns every reactive channel (`ArtMeshBaker`).
+- **High-poly → low-poly:** a script builds its bake source next to the game mesh and never exports it.
+  `nm_blender.high_poly` voxel-remeshes the closed game mesh (softened edges) and erodes it with noise. Relief that is
+  too fine for geometry (carving, glyphs, grain) is bump in the source's material. Every map is baked from the source,
+  selected to active (`nm_blender.bake(..., source=high)`). Build the source before deleting the game mesh's hidden
+  faces: the remesh needs a closed volume, and the game mesh shouldn't spend triangles or texels on faces nobody sees.
+- **Texel budget:** give the detail the player reads (a glyph panel, a sign face) its own UV0 region with
+  `nm_blender.unwrap(fixed_island=...)`. That island is laid out by hand and pinned, and the rest is packed around it.
+  In Blender 5.2, `MeshUVLoopLayer.pin` returns the UV values, so pins go through the `.pn.UVMap` attribute. Adding an
+  attribute or switching modes invalidates earlier `uv_layers` references: fetch them again.
+- **Map sizes:** 1024² unless an asset's budget says otherwise. A glyph should span at least ~20 texels.
 - **Determinism:** scripts are seeded and use bpy only; the same inputs give byte-identical exports.
 - **Names:** final art has no `PH_` prefix; placeholders keep it.
 - **Licensing:** everything is made by our scripts; no downloaded models, textures or HDRIs. The reference demo is

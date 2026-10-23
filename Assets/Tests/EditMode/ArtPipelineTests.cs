@@ -20,20 +20,45 @@ namespace UayBalam.NeonMarimba.Tests
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(ArtMeshBaker.MeshPath("Selva", "MayaStela"));
             CollectionAssert.IsEmpty(ArtMeshBaker.CheckContract(mesh, 2000, true));
 
-            // Pivot at the base center, the plinth's footprint 1.40 × 0.62 m, 3.12 m tall to the cap.
+            // Pivot at the base center (the base chunk sinks 9 cm), its footprint 1.62 × 0.78 m, 3.07 m to the crown.
             Bounds bounds = mesh.bounds;
-            Assert.AreEqual(0f, bounds.min.y, 0.01f, "pivot at the base");
-            Assert.AreEqual(3.12f, bounds.max.y, 0.02f);
-            Assert.AreEqual(1.40f, bounds.size.x, 0.02f);
-            Assert.AreEqual(0.62f, bounds.size.z, 0.02f);
-            Assert.AreEqual(0f, bounds.center.x, 0.01f);
-            Assert.AreEqual(0f, bounds.center.z, 0.01f);
+            Assert.AreEqual(-0.09f, bounds.min.y, 0.02f, "the base sinks into the ground");
+            Assert.AreEqual(3.07f, bounds.max.y, 0.03f);
+            Assert.AreEqual(1.62f, bounds.size.x, 0.04f);
+            Assert.AreEqual(0.78f, bounds.size.z, 0.04f);
+            Assert.AreEqual(0f, bounds.center.x, 0.02f);
+            Assert.AreEqual(0f, bounds.center.z, 0.02f);
 
             // The recessed glyph panel is on +Z, the side the scene turns toward the deck (Blender +Y, ART_PIPELINE.md).
             foreach (Vector3 v in mesh.vertices)
             {
-                if (v.y > 0.3f && v.y < 2.95f && Mathf.Abs(v.x) < 0.46f) Assert.Greater(v.z, 0f, $"panel vertex {v}");
+                if (v.y > 0.3f && v.y < 2.8f && Mathf.Abs(v.x) < 0.46f) Assert.Greater(v.z, 0f, $"panel vertex {v}");
             }
+
+            // The panel has its own UV0 region, at least 0.3 × 0.9 of the atlas, so the numerals stay crisp.
+            Vector3[] vertices = mesh.vertices;
+            Vector3[] normals = mesh.normals;
+            Vector2[] uvs = mesh.uv;
+            int[] triangles = mesh.triangles;
+            var uvMin = new Vector2(1f, 1f);
+            var uvMax = new Vector2(0f, 0f);
+            int panelTriangles = 0;
+            for (int t = 0; t < triangles.Length; t += 3)
+            {
+                Vector3 center = (vertices[triangles[t]] + vertices[triangles[t + 1]] + vertices[triangles[t + 2]]) / 3f;
+                if (normals[triangles[t]].z < 0.99f || Mathf.Abs(center.x) > 0.42f || center.y < 0.4f || center.y > 2.7f) continue;
+
+                panelTriangles++;
+                for (int k = 0; k < 3; k++)
+                {
+                    uvMin = Vector2.Min(uvMin, uvs[triangles[t + k]]);
+                    uvMax = Vector2.Max(uvMax, uvs[triangles[t + k]]);
+                }
+            }
+
+            Assert.Greater(panelTriangles, 0, "the panel's triangles");
+            Assert.GreaterOrEqual(uvMax.x - uvMin.x, 0.3f, "panel UV0 width");
+            Assert.GreaterOrEqual(uvMax.y - uvMin.y, 0.9f, "panel UV0 height");
 
             var material = AssetDatabase.LoadAssetAtPath<Material>(StelaMaterialPath);
             Assert.AreEqual("NeonMarimba/NM_Lit", material.shader.name);
@@ -58,7 +83,12 @@ namespace UayBalam.NeonMarimba.Tests
                 Assert.IsNotNull(importer, suffix);
                 Assert.AreEqual(srgb, importer.sRGBTexture, suffix);
                 Assert.AreEqual(type, importer.textureType, suffix);
-                Assert.IsTrue(importer.GetPlatformTextureSettings("Android").overridden, suffix);
+                TextureImporterPlatformSettings android = importer.GetPlatformTextureSettings("Android");
+                Assert.IsTrue(android.overridden, suffix);
+                Assert.AreEqual(suffix == "Normal" || suffix == "Emissive" ? TextureImporterFormat.ASTC_4x4 : TextureImporterFormat.ASTC_6x6,
+                    android.format, suffix);
+                importer.GetSourceTextureWidthAndHeight(out int width, out int _);
+                Assert.AreEqual(1024, width, $"{suffix} is baked at 1024");
             }
 
             var model = (ModelImporter)AssetImporter.GetAtPath(ArtMeshBaker.ModelPath("Selva", "MayaStela"));
