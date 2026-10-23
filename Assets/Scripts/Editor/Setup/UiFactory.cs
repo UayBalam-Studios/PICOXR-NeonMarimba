@@ -209,9 +209,10 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             RectTransform body = Stretch(root, "Body", 0f);
 
             bool primary = style == UiButtonStyle.Primary;
-            bool cut2 = primary;
-            float chamfer = primary ? _theme.ButtonChamfer : _theme.Chamfer;
-            bool glow = primary || style == UiButtonStyle.Card || style == UiButtonStyle.Rail;
+            bool tile = style == UiButtonStyle.Tile;
+            bool cut2 = primary || tile;
+            float chamfer = primary ? _theme.ButtonChamfer : tile ? _theme.TileChamfer : _theme.Chamfer;
+            bool glow = primary || tile || style == UiButtonStyle.Card || style == UiButtonStyle.Rail;
             bool ring = style != UiButtonStyle.Rail && style != UiButtonStyle.Toggle;
 
             Image glowImage = null;

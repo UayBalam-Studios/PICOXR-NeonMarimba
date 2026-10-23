@@ -14,7 +14,7 @@ namespace UayBalam.NeonMarimba.UI
     /// <summary>
     /// Options (UI-06, mockup "Options"): a left rail (Practice, Instrument, Visuals, Sound, Comfort), "Settings save
     /// automatically" and Done, which returns to the pause menu at the same pose.
-    /// PRACTICE: note labels, scale highlight, key chips, scale, and a one-octave preview (<see cref="ScalePreview"/>).
+    /// PRACTICE: note labels, scale highlight, key chips, scale, and a preview of the whole marimba (<see cref="ScalePreview"/>).
     /// INSTRUMENT: size, mallets, mallet angle, height and distance sliders, Redo height setup.
     /// VISUALS: reactivity cards; reactive debug in development builds. SOUND: four volume sliders, world reverb and
     /// vibration. COMFORT: seated mode and handedness. Every control writes SettingsModel, so changes apply at once and
@@ -32,11 +32,14 @@ namespace UayBalam.NeonMarimba.UI
         [SerializeField] UiToggle _highlight;
         [SerializeField] UiSegmented _keys;
         [SerializeField] UiSegmented _scale;
-        [Tooltip("Preview bars by pitch class (C … B): wood, label, note-colour underline.")]
+        [Tooltip("The area the whole-marimba preview fills.")]
+        [SerializeField] RectTransform _previewArea;
+        [Tooltip("MarimbaPreviewLayout.MaxBars bars, each with a name label and a note-colour underline.")]
         [SerializeField] Image[] _previewBars = Array.Empty<Image>();
         [SerializeField] TMP_Text[] _previewLabels = Array.Empty<TMP_Text>();
         [SerializeField] Image[] _previewDots = Array.Empty<Image>();
         [SerializeField] TMP_Text _previewTitle;
+        [SerializeField] TMP_Text _previewSize;
 
         [Header("Instrument")]
         [SerializeField] UiSegmented _size;
@@ -67,7 +70,9 @@ namespace UayBalam.NeonMarimba.UI
         [Header("Colours")]
         [SerializeField] UITheme _theme;
 
-        readonly bool[] _lit = new bool[ScalePreview.BarCount];
+        readonly PreviewBar[] _layout = new PreviewBar[MarimbaPreviewLayout.MaxBars];
+        int _barCount;
+        RangePreset _laidOut = (RangePreset)(-1);
         SettingsModel _settings;
         PanelRouter _router;
         InstrumentAnchor _anchor;
@@ -202,19 +207,44 @@ namespace UayBalam.NeonMarimba.UI
             _hand.Select((int)_settings.DominantHand, false);
         }
 
-        /// <summary>The mini marimba (GM-28): in-scale bars in lit wood, the rest dimmed; labels per the label mode.</summary>
+        /// <summary>
+        /// The whole marimba (GM-28): laid out again only when the size changes, then in-scale bars in lit wood and the rest
+        /// dimmed. Naturals wide enough to read carry their names in the label mode; every bar shows its note colour.
+        /// </summary>
         void RefreshPreview()
         {
-            ScalePreview.Fill(_settings.ScaleHighlight, _settings.ScaleRoot, _settings.ScaleType, _lit);
-            NoteLabelMode mode = _settings.NoteLabels;
-            for (int pc = 0; pc < ScalePreview.BarCount; pc++)
+            RangePreset range = _settings.Range;
+            if (range != _laidOut)
             {
-                bool lit = _lit[pc];
-                _previewBars[pc].color = lit ? _theme.WoodLit : _theme.WoodDim;
-                _previewLabels[pc].SetText(ScalePreview.Label(mode, pc));
-                _previewLabels[pc].color = lit ? _theme.WoodText : UITheme.Fade(_theme.WoodText, 0.4f);
-                _previewDots[pc].enabled = mode != NoteLabelMode.Off;
-                _previewDots[pc].color = UITheme.Fade(PitchColorMap.LaneColor(pc), lit ? 0.95f : 0.3f);
+                _laidOut = range;
+                _barCount = MarimbaPreviewLayout.Build(range, _previewArea.rect.size, _layout);
+                for (int i = 0; i < _previewBars.Length; i++)
+                {
+                    bool used = i < _barCount;
+                    if (used) MarimbaPreviewLayout.Place(_previewBars[i].rectTransform, _layout[i].Rect);
+                    if (_previewBars[i].gameObject.activeSelf != used) _previewBars[i].gameObject.SetActive(used);
+                }
+
+                _previewSize.SetText(ScalePreview.SizeLine(range));
+            }
+
+            NoteLabelMode mode = _settings.NoteLabels;
+            for (int i = 0; i < _barCount; i++)
+            {
+                PreviewBar bar = _layout[i];
+                int pc = NoteMath.PitchClass(bar.Midi);
+                bool lit = ScalePreview.Lit(bar.Midi, _settings.ScaleHighlight, _settings.ScaleRoot, _settings.ScaleType);
+                _previewBars[i].color = lit ? _theme.WoodLit : _theme.WoodDim;
+                bool named = mode != NoteLabelMode.Off && !bar.Accidental && bar.Rect.width >= MarimbaPreviewLayout.MinLabelWidth;
+                _previewLabels[i].enabled = named;
+                if (named)
+                {
+                    _previewLabels[i].SetText(ScalePreview.Label(mode, pc));
+                    _previewLabels[i].color = lit ? _theme.WoodText : UITheme.Fade(_theme.WoodText, 0.4f);
+                }
+
+                _previewDots[i].enabled = mode != NoteLabelMode.Off;
+                _previewDots[i].color = UITheme.Fade(PitchColorMap.LaneColor(pc), lit ? 0.95f : 0.3f);
             }
 
             _previewTitle.SetText(ScalePreview.Title(_settings.ScaleRoot, _settings.ScaleType));

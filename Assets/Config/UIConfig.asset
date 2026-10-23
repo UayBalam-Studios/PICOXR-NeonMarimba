@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5553ee0cd4565cc4cb5d570edb350f87, type: 3}
   m_Name: UIConfig
   m_EditorClassIdentifier: 
-  Version: 2
+  Version: 3
   CanvasScale: 0.00125
   MinButtonSizeMm: 80
   PokeDepthMm: 10
@@ -31,10 +31,11 @@ MonoBehaviour:
   GhostGap: 0.02
   GhostLineWidth: 0.004
   GhostAlpha: 0.7
-  SelectSize: {x: 1000, y: 560}
+  SelectSize: {x: 1440, y: 700}
   SelectDistance: 1.5
   SelectHeight: 0.05
-  TileSize: {x: 170, y: 220}
+  TileSize: {x: 268, y: 430}
+  TileGap: 22
   PauseSize: {x: 560, y: 620}
   ControlsSize: {x: 380, y: 620}
   PauseGap: 24

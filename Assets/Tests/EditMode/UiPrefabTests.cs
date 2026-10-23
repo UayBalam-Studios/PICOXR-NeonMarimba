@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using TMPro;
 using UayBalam.NeonMarimba.Config;
+using UayBalam.NeonMarimba.Scenarios.Common;
 using UayBalam.NeonMarimba.UI;
 using UnityEditor;
 using UnityEngine;
@@ -124,6 +125,21 @@ namespace UayBalam.NeonMarimba.Tests
         }
 
         [Test]
+        public void ChooseAWorld_OneCardPerShippingWorld()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<ScenarioCatalog>("Assets/Config/ScenarioCatalog.asset");
+            GameObject select = Load("ScenarioSelectPanel");
+            var view = select.GetComponent<ScenarioSelectPanelView>();
+            var serialized = new SerializedObject(view);
+            Assert.AreEqual(catalog.ShippingCount, serialized.FindProperty("_tiles").arraySize, "v1: Selva Lacandona only");
+            Assert.AreEqual((int)ScenarioId.Selva, serialized.FindProperty("_worlds").GetArrayElementAtIndex(0).intValue);
+            Assert.IsNull(select.transform.Find("Canvas/Tile1"), "no hidden cards for worlds that don't ship");
+
+            Transform worlds = Load("PauseMenu").transform.Find("Canvas/Menu/Worlds");
+            Assert.IsTrue(worlds.gameObject.activeSelf, "Pause › Choose world opens it");
+        }
+
+        [Test]
         public void Options_RailAndPages_InMockupOrder()
         {
             Transform canvas = Load("OptionsPanel").transform.Find("Canvas");
@@ -137,6 +153,7 @@ namespace UayBalam.NeonMarimba.Tests
 
             Assert.AreEqual(3, canvas.Find("PageInstrument").GetComponentsInChildren<UiSlider>(true).Length, "angle, height, distance");
             Assert.AreEqual(4, canvas.Find("PageSound").GetComponentsInChildren<UiSlider>(true).Length, "four volume sliders (UI-06)");
+            Assert.AreEqual(MarimbaPreviewLayout.MaxBars, canvas.Find("PagePractice/Preview/Marimba").childCount, "the whole marimba, up to Concert");
         }
     }
 }

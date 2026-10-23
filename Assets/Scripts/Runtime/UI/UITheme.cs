@@ -128,6 +128,8 @@ namespace UayBalam.NeonMarimba.UI
         public float Chamfer = 6f;
         [Tooltip("Primary buttons: the top-left and bottom-right corners (mockup clip-path).")]
         public float ButtonChamfer = 12f;
+        [Tooltip("World cards (UI-04): the top-left and bottom-right corners.")]
+        public float TileChamfer = 16f;
         [Tooltip("The in-world displays (RESONADOR).")]
         public float DisplayChamfer = 18f;
         [Tooltip("The hover ring outside a button (CSS 0 0 0 4px).")]

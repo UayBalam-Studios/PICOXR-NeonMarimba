@@ -32,4 +32,8 @@ MonoBehaviour:
   TileSwatch:
   - {r: 0.0627451, g: 0, b: 0.16862746, a: 1}
   - {r: 0.96862745, g: 0.14509805, b: 0.52156866, a: 1}
+  Description: Inside a giant geode, where glowing veins run through the walls.
+  CardTags:
+  - "Notes \xB7 Crystals"
+  - Cave
   Seed: 2007

@@ -192,6 +192,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         {
             SetupUtils.EnsureFolder(PrefabFolder);
             var catalog = AssetDatabase.LoadAssetAtPath<ScenarioCatalog>(CatalogPath);
+            EnsureWorldCards(catalog);
 
             BuildPrefab("SafetyPanel", root => BuildSafety(f, root));
             BuildPrefab("HeightSetupPanel", root => BuildHeightSetup(f, root));
@@ -367,43 +368,163 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             image.pixelsPerUnitMultiplier = UITheme.GlowMultiplier(g);
         }
 
-        // ---------------------------------------------------------------- World select (UI-04, hidden in v1)
+        // ---------------------------------------------------------------- Choose a world (UI-04, mockup "World select")
 
+        /// <summary>The cards' copy (mockup "World select"): a line about each world and its chips (what the notes light, the reverb).</summary>
+        static readonly (ScenarioId Id, string Description, string[] Tags)[] WorldCards =
+        {
+            (ScenarioId.Selva, "An artificial Lacandon jungle of steel ceibas, circuit-leaf palms and a glowing temple.", new[] { "Notes · Heliconias", "Forest" }),
+            (ScenarioId.SynthHorizon, "A retro neon grid under a striped sun, ringed by mountains.", new[] { "Notes · Mountains", "Auditorium" }),
+            (ScenarioId.Abyss, "A deep-sea floor with kelp and light shafts. Your marimba sounds deeper.", new[] { "Notes · Jellyfish", "Hangar" }),
+            (ScenarioId.CrystalCavern, "Inside a giant geode, where glowing veins run through the walls.", new[] { "Notes · Crystals", "Cave" }),
+            (ScenarioId.Celestial, "A floating platform in space, circled by ringed planets.", new[] { "Notes · Planets", "Concert hall" }),
+        };
+
+        static void EnsureWorldCards(ScenarioCatalog catalog)
+        {
+            foreach ((ScenarioId id, string description, string[] tags) in WorldCards)
+            {
+                ScenarioDefinition definition = catalog.Get(id);
+                if (definition == null) continue;
+
+                definition.Description = description;
+                definition.CardTags = tags;
+                EditorUtility.SetDirty(definition);
+            }
+        }
+
+        /// <summary>
+        /// Choose a world: the title, a line, one card per shipping world (v1: Selva Lacandona alone; the five-card fan returns
+        /// when more worlds ship), and Close.
+        /// </summary>
         static void BuildSelect(UiFactory f, GameObject root, ScenarioCatalog catalog)
         {
             UITheme t = f.Theme;
-            Vector2 size = f.Config.SelectSize;
-            RectTransform canvas = f.CreateCanvas(root, "Canvas", size, f.Config.CanvasScale, true);
-            f.Panel(canvas, "Face", 0f, 0f, size);
-            f.Text(canvas, "Title", "Choose world", UiFont.Title, 35f, t.Ink, 40f, 36f, V(size.x - 80f, 40f), upper: true);
+            UIConfig c = f.Config;
+            Vector2 size = c.SelectSize;
+            RectTransform canvas = f.CreateCanvas(root, "Canvas", size, c.CanvasScale, true);
+            if (canvas.Find("Face") != null) SetupUtils.ClearChildren(canvas.gameObject); // the first V2 layout had a panel face
+            f.Text(canvas, "Title", "Choose a world", UiFont.Title, 47f, t.Ink, 0f, 24f, V(size.x, 52f), TextAlignmentOptions.Top, true);
 
-            int count = catalog.Count;
-            var tiles = new Object[count];
-            var tags = new Object[count];
-            Vector2 tile = f.Config.TileSize;
-            float pitch = tile.x + 16f;
-            float left = (size.x - (count * pitch - 16f)) * 0.5f;
-            for (int i = 0; i < count; i++)
+            var shipping = new System.Collections.Generic.List<ScenarioDefinition>();
+            for (int i = 0; i < catalog.Count; i++)
             {
                 ScenarioDefinition definition = catalog.Get((ScenarioId)i);
-                UiFactory.ButtonParts card = f.Button(canvas, $"Tile{i}", UiButtonStyle.Card, left + i * pitch, 110f, tile);
-                TextMeshProUGUI name = f.Text(card.Body, "Name", definition.DisplayName, UiFont.Title, 18f, Color.white, 8f, 40f,
-                    V(tile.x - 16f, 60f), TextAlignmentOptions.Center, wrap: true);
-                f.Rect(card.Body, "SwatchA", 15f, tile.y - 50f, V((tile.x - 30f) * 0.5f, 24f), definition.MinorSkyHorizon);
-                f.Rect(card.Body, "SwatchB", 15f + (tile.x - 30f) * 0.5f, tile.y - 50f, V((tile.x - 30f) * 0.5f, 24f), definition.MajorSkyHorizon);
-                RectTransform now = UiFactory.Node(card.Body, "Now", (tile.x - 78f) * 0.5f, 118f, V(78f, 24f));
-                f.Tag(now, "Tag", "Now", 0f, 0f, V(78f, 24f));
-                tiles[i] = f.Finish(card, new TMP_Text[] { name });
-                tags[i] = now.gameObject;
+                if (definition != null && definition.Shipping) shipping.Add(definition);
             }
 
-            UiButton close = f.LabelButton(canvas, "Close", UiButtonStyle.Secondary, "Close", (size.x - 220f) * 0.5f, size.y - 104f, V(220f, 64f), 21f);
+            int count = shipping.Count;
+            string line = count == 1
+                ? "More worlds arrive in a later update. Every note you play changes the one you’re in."
+                : $"All {count} are open from the start. Every note you play changes the one you’re in.";
+            f.Text(canvas, "Line", line, UiFont.Body, 20f, t.Soft, 0f, 86f, V(size.x, 26f), TextAlignmentOptions.Top);
+
+            // Cards fan out like the mockup: the middle one highest, 10 then 30 units lower toward the ends.
+            Vector2 card = c.TileSize;
+            float row = count * card.x + (count - 1) * c.TileGap;
+            float left = (size.x - row) * 0.5f;
+            var tiles = new Object[count];
+            var tags = new Object[count];
+            var worlds = new int[count];
+            for (int i = 0; i < count; i++)
+            {
+                float distance = Mathf.Abs(i - (count - 1) * 0.5f);
+                float drop = 5f * distance * (distance + 1f);
+                ScenarioDefinition definition = shipping[i];
+                tiles[i] = WorldCard(f, canvas, $"Tile{i}", definition, left + i * (card.x + c.TileGap), 140f + drop, out GameObject now);
+                tags[i] = now;
+                worlds[i] = (int)definition.Id;
+            }
+
+            // Stale cards from a catalog that shipped more worlds.
+            for (int i = count; canvas.Find($"Tile{i}") != null; i++) Object.DestroyImmediate(canvas.Find($"Tile{i}").gameObject);
+
+            UiButton close = f.LabelButton(canvas, "Close", UiButtonStyle.Secondary, "Close", (size.x - 220f) * 0.5f, size.y - 84f, V(220f, 64f), 21f);
 
             ScenarioSelectPanelView view = SetupUtils.EnsureComponent<ScenarioSelectPanelView>(root);
             WirePanel(view, canvas);
             ScenarioSetupUtils.WireArray(view, "_tiles", tiles);
             ScenarioSetupUtils.WireArray(view, "_nowTags", tags);
+            var serialized = new SerializedObject(view);
+            SerializedProperty ids = serialized.FindProperty("_worlds");
+            ids.arraySize = count;
+            for (int i = 0; i < count; i++) ids.GetArrayElementAtIndex(i).intValue = worlds[i];
+            serialized.ApplyModifiedPropertiesWithoutUndo();
             SetupUtils.Wire(view, "_close", close);
+        }
+
+        /// <summary>
+        /// A world card (mockup): a thumbnail drawn from the world's palette, the NOW tag, the name, a line and the chips.
+        /// </summary>
+        static UiButton WorldCard(UiFactory f, RectTransform parent, string name, ScenarioDefinition definition, float x, float y, out GameObject now)
+        {
+            UITheme t = f.Theme;
+            Vector2 size = f.Config.TileSize;
+            UiFactory.ButtonParts card = f.Button(parent, name, UiButtonStyle.Tile, x, y, size);
+            Thumbnail(f, card.Body, definition, new Vector2(size.x, 210f));
+
+            RectTransform tag = f.Box(card.Body, "Now", 14f, 14f, V(56f, 26f), new Color(3f / 255f, 10f / 255f, 12f / 255f, UITheme.Veil(0.75f)),
+                UITheme.Fade(Color.white, 0.25f), 4f);
+            f.Text(tag, "Text", "Now", UiFont.Mono, 12f, Color.white, 0f, 0f, V(56f, 26f), TextAlignmentOptions.Center, true, spacing: 14f);
+            now = tag.gameObject;
+
+            TextMeshProUGUI title = f.Text(card.Body, "Name", definition.DisplayName, UiFont.Title, 23f, Color.white, 18f, 226f, V(size.x - 36f, 26f),
+                upper: true);
+            f.Text(card.Body, "Description", definition.Description ?? string.Empty, UiFont.Body, 16f, t.Soft, 18f, 260f, V(size.x - 36f, 90f), wrap: true);
+
+            float chipX = 18f;
+            string[] tags = definition.CardTags ?? new string[0];
+            for (int i = 0; i < tags.Length; i++)
+            {
+                TextMeshProUGUI measure = f.Text(card.Body, "Measure", tags[i], UiFont.Title, 13f, t.Chip, 0f, 0f, V(200f, 18f));
+                float width = Mathf.Ceil(measure.GetPreferredValues(tags[i]).x) + 20f;
+                Object.DestroyImmediate(measure.gameObject);
+                RectTransform chip = f.Box(card.Body, $"Chip{i}", chipX, size.y - 46f, V(width, 28f), UITheme.Fade(t.Presence, t.ChipFillAlpha), Color.clear, 4f);
+                f.Text(chip, "Text", tags[i], UiFont.Title, 13f, t.Chip, 0f, 0f, V(width, 28f), TextAlignmentOptions.Center);
+                chipX += width + 6f;
+            }
+
+            for (int i = tags.Length; card.Body.Find($"Chip{i}") != null; i++) Object.DestroyImmediate(card.Body.Find($"Chip{i}").gameObject);
+            card.Body.Find("Line").SetAsLastSibling(); // the outline over the picture
+            return f.Finish(card, new TMP_Text[] { title });
+        }
+
+        /// <summary>
+        /// The card's picture, from the world's minor palette like the mockup's: night sky with two glows, the mandala ring,
+        /// a stepped temple, the six reactive colours along the horizon, and the ground with two glints. Clipped to its rect.
+        /// </summary>
+        static void Thumbnail(UiFactory f, RectTransform body, ScenarioDefinition d, Vector2 size)
+        {
+            UITheme t = f.Theme;
+            RectTransform art = UiFactory.Node(body, "Thumbnail", 0f, 0f, size);
+            SetupUtils.EnsureComponent<RectMask2D>(art.gameObject);
+            float horizon = 122f;
+
+            Image sky = f.Rect(art, "Sky", 0f, 0f, size, d.MinorSkyTop);
+            sky.sprite = t.Chamfer2;
+            sky.type = Image.Type.Sliced;
+            sky.pixelsPerUnitMultiplier = UITheme.ChamferMultiplier(t.TileChamfer);
+            f.Rect(art, "Haze", 0f, horizon - 50f, V(size.x, 50f), UITheme.Fade(d.MinorSkyHorizon, 0.8f));
+            f.Rect(art, "GlowLeft", -70f, horizon - 56f, V(220f, 60f), UITheme.Fade(t.Low, 0.16f), 30f);
+            f.Rect(art, "GlowRight", 120f, horizon - 64f, V(220f, 60f), UITheme.Fade(t.Click, 0.16f), 30f);
+            Image ring = f.Rect(art, "Mandala", size.x * 0.5f - 34f, 10f, V(68f, 68f), t.Low);
+            ring.sprite = t.Ring;
+            ring.type = Image.Type.Simple;
+
+            // A stepped temple: three tiers, Low edges.
+            float[] widths = { 120f, 88f, 56f };
+            float top = horizon;
+            for (int i = 0; i < widths.Length; i++)
+            {
+                top -= 20f;
+                f.Box(art, $"Tier{i}", (size.x - widths[i]) * 0.5f, top, V(widths[i], 20f), d.MinorSkyTop, UITheme.Fade(t.Low, 0.8f), 2f);
+            }
+
+            f.Rect(art, "Ground", 0f, horizon, V(size.x, size.y - horizon), d.MinorGround);
+            Color[] stripe = { t.Low, t.Lowmid, t.Mid, t.Presence, t.Brilliance, t.Click };
+            for (int i = 0; i < stripe.Length; i++) f.Rect(art, $"Horizon{i}", i * size.x / stripe.Length, horizon - 1f, V(size.x / stripe.Length, 2f), stripe[i]);
+            f.Rect(art, "GlintTeal", 142f, 158f, V(20f, 6f), UITheme.Fade(d.MinorLine, 0.5f), 3f);
+            f.Rect(art, "GlintPink", 45f, 188f, V(24f, 8f), UITheme.Fade(t.Low, 0.45f), 4f);
         }
 
         // ---------------------------------------------------------------- Pause + Controls (UI-05, mockup "Pause menu")
@@ -439,10 +560,11 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             f.HintChip(resume.Body, "Hint", "MENU", 396f, 24f, V(59f, 23f), t.OnLow, Dark(0.16f), Color.clear);
             UiButton resumeButton = f.Finish(resume, new TMP_Text[] { resumeLabel }, new[] { resumeIcon });
 
-            UiButton adjust = MenuRow(f, face, "Adjust", UiButtonStyle.Secondary, 241f, UiIcon.Adjust, "Adjust instrument", "Redo height setup");
-            UiButton options = MenuRow(f, face, "Options", UiButtonStyle.Secondary, 325f, UiIcon.Options, "Options", "Practice, sound, comfort");
-            UiButton quit = MenuRow(f, face, "Quit", UiButtonStyle.Ghost, 409f, UiIcon.Quit, "Quit", null);
-            UiButton worlds = MenuRow(f, face, "Worlds", UiButtonStyle.Secondary, 493f, UiIcon.ChooseWorld, "Choose world", null);
+            UiButton worlds = MenuRow(f, face, "Worlds", UiButtonStyle.Secondary, 241f, UiIcon.ChooseWorld, "Choose world", "Selva Lacandona",
+                out TextMeshProUGUI worldsHint);
+            UiButton adjust = MenuRow(f, face, "Adjust", UiButtonStyle.Secondary, 325f, UiIcon.Adjust, "Adjust instrument", "Redo height setup", out _);
+            UiButton options = MenuRow(f, face, "Options", UiButtonStyle.Secondary, 409f, UiIcon.Options, "Options", "Practice, sound, comfort", out _);
+            UiButton quit = MenuRow(f, face, "Quit", UiButtonStyle.Ghost, 493f, UiIcon.Quit, "Quit", null, out _);
 
             float x = menu.x + c.PauseGap;
             RectTransform panel = f.Panel(canvas, "Controls", x, 0f, controls, 0.82f, 0.18f);
@@ -457,18 +579,22 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             WirePanel(view, canvas);
             SetupUtils.Wire(view, "_resume", resumeButton);
             SetupUtils.Wire(view, "_worlds", worlds);
+            SetupUtils.Wire(view, "_worldsHint", worldsHint);
             SetupUtils.Wire(view, "_adjust", adjust);
             SetupUtils.Wire(view, "_options", options);
             SetupUtils.Wire(view, "_quit", quit);
         }
 
         /// <summary>A 478 × 72 pause-menu row: icon, label, and a hint on the right.</summary>
-        static UiButton MenuRow(UiFactory f, RectTransform parent, string name, UiButtonStyle style, float y, UiIcon icon, string text, string hint)
+        static UiButton MenuRow(UiFactory f, RectTransform parent, string name, UiButtonStyle style, float y, UiIcon icon, string text, string hint,
+            out TextMeshProUGUI hintText)
         {
             UiFactory.ButtonParts parts = f.Button(parent, name, style, 41f, y, V(478f, 72f));
             Image iconImage = f.Icon(parts.Body, "Icon", icon, 23f, 24f, 24f, Color.white);
             TextMeshProUGUI label = f.Text(parts.Body, "Label", text, UiFont.Title, 21f, Color.white, 63f, 22f, V(260f, 27f));
-            if (hint != null) f.Text(parts.Body, "Hint", hint, UiFont.Body, 15f, f.Theme.Dim, 256f, 26f, V(200f, 20f), TextAlignmentOptions.TopRight);
+            hintText = hint != null
+                ? f.Text(parts.Body, "Hint", hint, UiFont.Body, 15f, f.Theme.Dim, 256f, 26f, V(200f, 20f), TextAlignmentOptions.TopRight)
+                : null;
             return f.Finish(parts, new TMP_Text[] { label }, new[] { iconImage });
         }
 
@@ -553,9 +679,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         static readonly string[] ScaleNames = { "Major", "Minor", "Major pentatonic", "Minor pentatonic", "Blues" };
         static readonly float[] ScaleX = { 301f, 391f, 481f, 739f, 920f };
         static readonly float[] ScaleWidths = { 82f, 82f, 249f, 173f, 82f };
-        static readonly int[] NaturalPitchClasses = { 0, 2, 4, 5, 7, 9, 11 };
-        static readonly int[] AccidentalPitchClasses = { 1, 3, 6, 8, 10 };
-        static readonly int[] AccidentalSlots = { 0, 1, 3, 4, 5 };
 
         static void BuildPractice(UiFactory f, RectTransform page, OptionsPanelView view)
         {
@@ -572,7 +695,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
             f.SectionLabel(page, "KeyLabel", "Key", 301f, 230f);
             UiSegmented keys = f.Group(page, "Keys", (parent, i) =>
-                f.Card(parent, $"Key{i}", 301f + i * 72f, 260f, V(64f, 52f), ScalePreview.KeyName(i), 18f), ScalePreview.BarCount);
+                f.Card(parent, $"Key{i}", 301f + i * 72f, 260f, V(64f, 52f), ScalePreview.KeyName(i), 18f), ScaleMath.RootCount);
 
             f.SectionLabel(page, "ScaleLabel", "Scale", 301f, 330f);
             UiSegmented scale = f.Group(page, "Scales", (parent, i) =>
@@ -584,25 +707,29 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 return f.Finish(chip, new TMP_Text[] { title });
             }, ScaleNames.Length);
 
-            // The preview: a one-octave marimba in wood (GM-28), naturals in front, accidentals behind.
-            RectTransform well = f.Box(page, "Preview", 301f, 429f, V(898f, 202f), t.Well, UITheme.Fade(t.Presence, 0.12f));
-            var bars = new Object[ScalePreview.BarCount];
-            var barLabels = new Object[ScalePreview.BarCount];
-            var dots = new Object[ScalePreview.BarCount];
-            for (int k = 0; k < NaturalPitchClasses.Length; k++)
-            {
-                PreviewBar(f, well, NaturalPitchClasses[k], 23f + k * 72f, 93f, V(64f, 94f), 17f, 56f, 81f, bars, barLabels, dots);
-            }
-
-            for (int k = 0; k < AccidentalPitchClasses.Length; k++)
-            {
-                PreviewBar(f, well, AccidentalPitchClasses[k], 23f + (AccidentalSlots[k] + 1) * 72f - 26f, 15f, V(44f, 66f), 13f, 32f, 53f, bars, barLabels, dots);
-            }
-
-            f.Text(well, "PreviewLabel", "Preview", UiFont.Mono, 14f, t.Label, 559f, 50f, V(317f, 18f), upper: true);
-            TextMeshProUGUI title = f.Text(well, "PreviewTitle", "C major pentatonic", UiFont.Title, 24f, t.Ink, 559f, 72f, V(317f, 31f), upper: true);
+            // The preview: the whole marimba at the chosen size (GM-28), naturals along the bottom, accidentals along the top, low
+            // on the left, bars shortening toward the high end. OptionsPanelView lays it out per size; the prefab shows Standard.
+            Transform oneOctave = page.Find("Preview");
+            if (oneOctave != null && oneOctave.Find("Bar0") != null) Object.DestroyImmediate(oneOctave.gameObject); // the one-octave preview
+            RectTransform well = f.Box(page, "Preview", 301f, 429f, V(898f, 288f), t.Well, UITheme.Fade(t.Presence, 0.12f));
+            TextMeshProUGUI sizeLine = f.Text(well, "PreviewLabel", ScalePreview.SizeLine(RangePreset.Standard), UiFont.Mono, 14f, t.Label, 23f, 14f,
+                V(600f, 18f), upper: true);
+            TextMeshProUGUI title = f.Text(well, "PreviewTitle", "C major pentatonic", UiFont.Title, 24f, t.Ink, 23f, 36f, V(600f, 31f), upper: true);
             f.Text(well, "PreviewNote", "Bars outside the scale dim. Nothing is disabled, so every bar still plays.", UiFont.Body, 15f, t.Dim,
-                559f, 108f, V(317f, 44f), wrap: true);
+                23f, 72f, V(852f, 20f));
+            RectTransform area = UiFactory.Node(well, "Marimba", 23f, 104f, V(852f, 170f));
+            var layout = new PreviewBar[MarimbaPreviewLayout.MaxBars];
+            int count = MarimbaPreviewLayout.Build(RangePreset.Standard, area.sizeDelta, layout);
+            var bars = new Object[MarimbaPreviewLayout.MaxBars];
+            var barLabels = new Object[MarimbaPreviewLayout.MaxBars];
+            var dots = new Object[MarimbaPreviewLayout.MaxBars];
+            for (int i = 0; i < MarimbaPreviewLayout.MaxBars; i++)
+            {
+                BuildPreviewBar(f, area, i, i < count ? layout[i] : (PreviewBar?)null, bars, barLabels, dots);
+            }
+
+            SetupUtils.Wire(view, "_previewArea", area);
+            SetupUtils.Wire(view, "_previewSize", sizeLine);
 
             SetupUtils.Wire(view, "_labels", labels);
             SetupUtils.Wire(view, "_highlight", highlight);
@@ -614,16 +741,40 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             SetupUtils.Wire(view, "_previewTitle", title);
         }
 
-        /// <summary>One preview bar: rounded wood, its label near the bottom and a note-colour underline (stored by pitch class).</summary>
-        static void PreviewBar(UiFactory f, RectTransform well, int pitchClass, float x, float y, Vector2 size, float fontSize, float labelY,
-            float dotY, Object[] bars, Object[] labels, Object[] dots)
+        /// <summary>
+        /// One preview bar: rounded wood with its name and note-colour underline anchored to its bottom, so the view only
+        /// moves and sizes the bar. Bars past this size's count are built hidden.
+        /// </summary>
+        static void BuildPreviewBar(UiFactory f, RectTransform area, int index, PreviewBar? spec, Object[] bars, Object[] labels, Object[] dots)
         {
             UITheme t = f.Theme;
-            Image bar = f.Rect(well, $"Bar{pitchClass}", x, y, size, t.WoodLit, 7f);
-            labels[pitchClass] = f.Text(bar.rectTransform, "Label", ScalePreview.Label(NoteLabelMode.Letters, pitchClass), UiFont.Title, fontSize,
-                t.WoodText, 0f, labelY, V(size.x, fontSize * 1.3f), TextAlignmentOptions.Top);
-            dots[pitchClass] = f.Rect(bar.rectTransform, "Dot", (size.x - 18f) * 0.5f, dotY, V(18f, 3f), Color.white, 1.5f);
-            bars[pitchClass] = bar;
+            Image bar = f.Rect(area, $"Bar{index}", 0f, 0f, V(10f, 10f), t.WoodLit, 4f);
+            TextMeshProUGUI label = f.Text(bar.rectTransform, "Label", string.Empty, UiFont.Title, 11f, t.WoodText, 0f, 0f, V(10f, 14f),
+                TextAlignmentOptions.Bottom);
+            RectTransform labelRect = label.rectTransform;
+            labelRect.anchorMin = new Vector2(0f, 0f);
+            labelRect.anchorMax = new Vector2(1f, 0f);
+            labelRect.pivot = new Vector2(0.5f, 0f);
+            labelRect.sizeDelta = new Vector2(0f, 14f);
+            labelRect.anchoredPosition = new Vector2(0f, 11f);
+            Image dot = f.Rect(bar.rectTransform, "Dot", 0f, 0f, V(12f, 3f), Color.white, 1.5f);
+            RectTransform dotRect = dot.rectTransform;
+            dotRect.anchorMin = dotRect.anchorMax = new Vector2(0.5f, 0f);
+            dotRect.pivot = new Vector2(0.5f, 0f);
+            dotRect.anchoredPosition = new Vector2(0f, 5f);
+
+            if (spec.HasValue)
+            {
+                MarimbaPreviewLayout.Place(bar.rectTransform, spec.Value.Rect);
+                bool named = !spec.Value.Accidental && spec.Value.Rect.width >= MarimbaPreviewLayout.MinLabelWidth;
+                label.text = named ? ScalePreview.Label(NoteLabelMode.Letters, spec.Value.Midi) : string.Empty;
+                label.enabled = named;
+            }
+
+            bar.gameObject.SetActive(spec.HasValue);
+            bars[index] = bar;
+            labels[index] = label;
+            dots[index] = dot;
         }
 
         static readonly string[] MalletTitles = { "Soft", "Medium", "Hard" };

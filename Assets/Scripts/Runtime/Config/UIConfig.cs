@@ -11,7 +11,7 @@ namespace UayBalam.NeonMarimba.Config
     public sealed class UIConfig : ScriptableObject
     {
         /// <summary>The layout the asset's values belong to; SetupPhase8 resets older assets to the V2 defaults.</summary>
-        public const int CurrentVersion = 2;
+        public const int CurrentVersion = 3;
 
         [Tooltip("Setup migration marker (CurrentVersion).")]
         public int Version;
@@ -48,12 +48,15 @@ namespace UayBalam.NeonMarimba.Config
         public float GhostLineWidth = 0.004f;
         [Range(0f, 1f)] public float GhostAlpha = 0.7f;
 
-        [Header("World select (UI-04)")]
-        public Vector2 SelectSize = new Vector2(1000f, 560f);
+        [Header("Choose a world (UI-04)")]
+        [Tooltip("Fits the title and one row of up to five cards.")]
+        public Vector2 SelectSize = new Vector2(1440f, 700f);
         [Tooltip("Along the instrument's forward from the head (m).")]
         public float SelectDistance = 1.5f;
         public float SelectHeight = 0.05f;
-        public Vector2 TileSize = new Vector2(170f, 220f);
+        [Tooltip("A world card (mockup \"World select\").")]
+        public Vector2 TileSize = new Vector2(268f, 430f);
+        public float TileGap = 22f;
 
         [Header("Pause and Options (UI-05, UI-06)")]
         public Vector2 PauseSize = new Vector2(560f, 620f);

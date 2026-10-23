@@ -1,24 +1,28 @@
+using TMPro;
 using UayBalam.NeonMarimba.Core;
+using UayBalam.NeonMarimba.Scenarios.Common;
 using UnityEngine;
 
 namespace UayBalam.NeonMarimba.UI
 {
     /// <summary>
-    /// The pause menu (UI-05, mockup "Pause menu"): the world eyebrow, "PAUSED", Resume (primary, MENU hint), Choose world,
-    /// Adjust instrument ("Redo height setup"), Options ("Practice, sound, comfort") and Quit, with the Controls panel
-    /// beside it on the same canvas. Choose world is hidden while only one world ships (PRD v2.0); it and Adjust are
+    /// The pause menu (UI-05, mockup "Pause menu"): the world eyebrow, "PAUSED", Resume (primary, MENU hint), Choose world
+    /// (the current world as its hint; it opens UI-04), Adjust instrument ("Redo height setup"), Options ("Practice,
+    /// sound, comfort") and Quit, with the Controls panel beside it on the same canvas. Choose world and Adjust are
     /// disabled outside Play.
     /// </summary>
     public sealed class PauseMenuView : PanelView
     {
         [SerializeField] UiButton _resume;
         [SerializeField] UiButton _worlds;
+        [SerializeField] TMP_Text _worldsHint;
         [SerializeField] UiButton _adjust;
         [SerializeField] UiButton _options;
         [SerializeField] UiButton _quit;
 
         PanelRouter _router;
         GameFlow _flow;
+        ScenarioService _scenarios;
 
         protected override void Awake()
         {
@@ -34,7 +38,7 @@ namespace UayBalam.NeonMarimba.UI
         {
             GameServices.Registry.TryGet(out _router);
             GameServices.Registry.TryGet(out _flow);
-            _worlds.gameObject.SetActive(_flow == null || _flow.OffersWorldSelect);
+            GameServices.Registry.TryGet(out _scenarios);
         }
 
         protected override void OnShown()
@@ -42,6 +46,8 @@ namespace UayBalam.NeonMarimba.UI
             bool play = _flow == null || _flow.State == FlowState.Play;
             _worlds.interactable = play;
             _adjust.interactable = play;
+            ScenarioDefinition current = _scenarios != null ? _scenarios.Current : null;
+            if (current != null) _worldsHint.SetText(current.DisplayName);
         }
 
         void OnResume() => _router?.Resume();

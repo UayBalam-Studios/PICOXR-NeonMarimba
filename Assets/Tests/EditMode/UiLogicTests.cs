@@ -140,15 +140,22 @@ namespace UayBalam.NeonMarimba.Tests
         [Test]
         public void CMajorPentatonic_LitBars()
         {
-            var lit = new bool[ScalePreview.BarCount];
-            ScalePreview.Fill(true, 0, ScaleType.MajorPentatonic, lit);
-            var expected = new[] { true, false, true, false, true, false, false, true, false, true, false, false }; // C D E G A
-            CollectionAssert.AreEqual(expected, lit);
-            Assert.AreEqual("C major pentatonic", ScalePreview.Title(0, ScaleType.MajorPentatonic));
+            // Standard (A2–C7): C D E G A in every octave are lit; F, B and the accidentals are dimmed.
+            var bars = new PreviewBar[MarimbaPreviewLayout.MaxBars];
+            int count = MarimbaPreviewLayout.Build(RangePreset.Standard, new Vector2(852f, 170f), bars);
+            int lit = 0;
+            for (int i = 0; i < count; i++)
+            {
+                if (ScalePreview.Lit(bars[i].Midi, true, 0, ScaleType.MajorPentatonic)) lit++;
+            }
 
-            ScalePreview.Fill(false, 0, ScaleType.MajorPentatonic, lit);
-            CollectionAssert.AreEqual(new[] { true, true, true, true, true, true, true, true, true, true, true, true }, lit,
-                "every bar is lit while the highlight is off");
+            Assert.AreEqual(22, lit, "C D E G A across 52 bars");
+            Assert.IsTrue(ScalePreview.Lit(60, true, 0, ScaleType.MajorPentatonic), "C4");
+            Assert.IsFalse(ScalePreview.Lit(65, true, 0, ScaleType.MajorPentatonic), "F4");
+            Assert.IsFalse(ScalePreview.Lit(61, true, 0, ScaleType.MajorPentatonic), "C#4");
+            Assert.IsTrue(ScalePreview.Lit(65, false, 0, ScaleType.MajorPentatonic), "every bar is lit while the highlight is off");
+            Assert.AreEqual("C major pentatonic", ScalePreview.Title(0, ScaleType.MajorPentatonic));
+            Assert.AreEqual("Preview · Standard · 52 bars", ScalePreview.SizeLine(RangePreset.Standard));
         }
 
         [Test]
@@ -158,6 +165,45 @@ namespace UayBalam.NeonMarimba.Tests
             Assert.AreEqual("Sol\u266F", ScalePreview.Label(NoteLabelMode.Solfege, 8));
             Assert.AreEqual(string.Empty, ScalePreview.Label(NoteLabelMode.Off, 0));
             Assert.AreEqual("A\u266F blues", ScalePreview.Title(10, ScaleType.Blues));
+        }
+    }
+
+    public class MarimbaPreviewLayoutTests
+    {
+        [TestCase(RangePreset.Compact, 37)]
+        [TestCase(RangePreset.Standard, 52)]
+        [TestCase(RangePreset.Concert, 61)]
+        public void WholeMarimba_FitsArea_NaturalsBelowAccidentals(RangePreset range, int expected)
+        {
+            var area = new Vector2(852f, 170f);
+            var bars = new PreviewBar[MarimbaPreviewLayout.MaxBars];
+            int count = MarimbaPreviewLayout.Build(range, area, bars);
+            Assert.AreEqual(expected, count, "every bar of the size");
+
+            float lastNaturalX = -1f;
+            for (int i = 0; i < count; i++)
+            {
+                PreviewBar bar = bars[i];
+                Rect r = bar.Rect;
+                Assert.GreaterOrEqual(r.xMin, 0f);
+                Assert.LessOrEqual(r.xMax, area.x + 0.01f);
+                Assert.GreaterOrEqual(r.yMin, 0f);
+                Assert.LessOrEqual(r.yMax, area.y + 0.01f);
+                if (i > 0) Assert.AreEqual(bars[i - 1].Midi + 1, bar.Midi, "low to high, chromatic");
+                Assert.AreEqual(NoteMath.IsAccidental(bar.Midi), bar.Accidental);
+                if (bar.Accidental)
+                {
+                    Assert.AreEqual(0f, r.yMin, 1e-4f, "accidentals along the top");
+                }
+                else
+                {
+                    Assert.AreEqual(area.y, r.yMax, 1e-3f, "naturals along the bottom");
+                    Assert.Greater(r.xMin, lastNaturalX);
+                    lastNaturalX = r.xMin;
+                }
+            }
+
+            Assert.Greater(bars[0].Rect.height, bars[count - 1].Rect.height, "graduated: low bars are longer");
         }
     }
 

@@ -58,6 +58,7 @@ MonoBehaviour:
   SubTextAlpha: 0.85
   Chamfer: 6
   ButtonChamfer: 12
+  TileChamfer: 16
   DisplayChamfer: 18
   HoverRing: 4
   GlowSize: 20

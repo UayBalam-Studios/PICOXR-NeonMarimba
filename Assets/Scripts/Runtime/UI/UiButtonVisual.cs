@@ -26,6 +26,9 @@ namespace UayBalam.NeonMarimba.UI
 
         /// <summary>A toggle track: Presence when on with a Presence knob; faint with a grey knob when off.</summary>
         Toggle,
+
+        /// <summary>A world card (UI-04): a dark panel face; Presence outline and glow on the current world or on hover.</summary>
+        Tile,
     }
 
     /// <summary>
@@ -120,6 +123,13 @@ namespace UayBalam.NeonMarimba.UI
                     line = focus ? focusLine : _selected ? UITheme.Fade(t.Low, t.RailSelectedLineAlpha) : clear;
                     if (_selected) glow = UITheme.Fade(t.Low, t.GlowAlpha);
                     text = _selected ? t.Selected : t.Soft;
+                    break;
+                case UiButtonStyle.Tile:
+                    fill = t.Panel;
+                    fill.a = UITheme.Veil(t.Panel.a);
+                    line = focus || _selected ? focusLine : UITheme.Fade(t.Presence, t.CardLineAlpha);
+                    if (focus || _selected) glow = UITheme.Fade(t.Presence, t.GlowAlpha);
+                    text = t.Ink;
                     break;
                 default: // Toggle
                     fill = UITheme.Fade(t.Presence, _selected ? t.ToggleOnFillAlpha : t.ToggleOffFillAlpha);
