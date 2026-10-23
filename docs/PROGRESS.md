@@ -635,3 +635,26 @@ Playing needs the controllers:
 - [ ] Calm visibly softens the deck and stelae; Vivid intensifies them without flashing large areas.
 - [ ] The first calibration goes straight to play (no world select), and Pause has no Worlds button.
 - Perf gate: none (hardware).
+
+### Follow-up: realistic stela, crisp glyphs (2026-10-23)
+- **Why.** The human found the visuals blocky. There were two causes:
+  - **Stela textures (a bug).** Smart UV Project gave the glyph panel ~12% of the atlas, so a numeral dot was ~4 px in the 512 px glow mask, and ASTC 6×6 blocked the thin shapes.
+  - **Gray-box markers (intended).** The heliconias, speakers, lamps, ceibas, temple and mandala are the PRD's `PH_Lacandona_` placeholders until Phase 10.
+- **Texel budget.** `nm_blender.unwrap(fixed_island=...)` lays the panel out by hand (u 0–0.37 at the full height) and pins it; `pack_islands` packs everything else around it. All four maps are 1024², and `_Emissive` uses ASTC 4×4 on Android.
+- **Shape.** A tapered monolith (1.10 → 1.00 m wide, 2.58 m tall) with an arched crown, a two-step plinth and a base chunk sunk 9 cm into the ground. 692 triangles; flat undersides and the body top under the crown are deleted.
+- **Realism.** Every map is baked selected-to-active from a high-poly source (`nm_blender.high_poly`: a 1 cm voxel remesh, then cloud erosion, 122,576 faces). The source carries:
+  - the numerals carved 12 mm deep in raised cartouches;
+  - a border band;
+  - relief glyph columns on the sides;
+  - weathered limestone: stains, rain streaks, dirt in the cavities (local AO), worn edges (pointiness), lichen on upward faces and near the ground.
+  - Only the numerals glow.
+- **Blender 5.2 findings** (in ART_PIPELINE.md):
+  - `MeshUVLoopLayer.pin` returns the UV values, so pins are written to the `.pn.UVMap` attribute.
+  - Adding an attribute or switching modes invalidates earlier `uv_layers` references; a stale `Lightmap` reference had made Lightmap Pack repack UV0.
+- **Results.**
+  - EditMode: 218/218 passed. `Stela_BudgetAndChannels` now checks the new bounds and a panel UV0 span ≥ 0.3 × 0.9; the import test checks ASTC 4×4 for normal and emissive and 1024² maps.
+  - Run All runs cleanly, and a second run leaves every file unchanged. A second Blender build exports nothing. The build takes ~35 s.
+  - Unity render check: at 1.3 m the numerals have clean edges and the cartouche rims show; from the deck the new silhouette reads. The stone stays dark until Phase 10 bakes the lighting.
+  - The FBX copy in `05_MarimbaSimulator` was replaced with the new export.
+  - Dev APK: built with 0 errors (105 MB) in 470 s with the emulator stopped; the first Phase 7 build took 3,698 s with it running.
+  - Swan emulator: boots into Scenario_Selva with no managed exceptions. The two front stelae show the arched crown, the stepped plinth and the cartouche grid with crisp numerals.
