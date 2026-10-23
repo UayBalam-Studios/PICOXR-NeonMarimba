@@ -5,8 +5,8 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.UI
 {
     /// <summary>
-    /// A pill toggle (UI-11): ToggleSize, Ok track when on and Slate when off, with a knob that slides to the on side.
-    /// Pressing it flips the value and raises <see cref="Changed"/>.
+    /// A toggle (UI-11): a ToggleSize track, Presence with a Presence knob on the right when on, faint with a grey knob
+    /// on the left when off. Pressing it flips the value and raises <see cref="Changed"/>.
     /// </summary>
     public sealed class UiToggle : MonoBehaviour
     {
@@ -18,6 +18,8 @@ namespace UayBalam.NeonMarimba.UI
 
         public bool Value { get; private set; }
 
+        public UiButton Button => _button;
+
         void Awake()
         {
             _button.onClick.AddListener(OnClick);
@@ -28,7 +30,7 @@ namespace UayBalam.NeonMarimba.UI
         {
             Value = value;
             _button.Visual.Selected = value;
-            float travel = (_config.ToggleSize.x - _config.ToggleSize.y) * 0.5f;
+            float travel = (_config.ToggleSize.x - _config.ToggleKnob) * 0.5f - _config.ToggleInset;
             _knob.anchoredPosition = new Vector2(value ? travel : -travel, 0f);
             if (notify) Changed?.Invoke(value);
         }

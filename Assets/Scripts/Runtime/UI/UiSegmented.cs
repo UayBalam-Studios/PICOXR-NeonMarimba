@@ -4,8 +4,8 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.UI
 {
     /// <summary>
-    /// A segmented control (UI-11): a Well track of segments; the selected one is Accent with Ink text. Pressing a
-    /// segment selects it and raises <see cref="Changed"/> with its index. Also serves as the Options tabs.
+    /// A group of option cards (UI-11: sizes, labels, mallets, keys, scales, reactivity, handedness) or the Options rail
+    /// tabs; exactly one is selected. Pressing one selects it and raises <see cref="Changed"/> with its index.
     /// </summary>
     public sealed class UiSegmented : MonoBehaviour
     {

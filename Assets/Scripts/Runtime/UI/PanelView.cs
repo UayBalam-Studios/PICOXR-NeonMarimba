@@ -6,7 +6,7 @@ using UnityEngine.XR.Interaction.Toolkit.UI;
 namespace UayBalam.NeonMarimba.UI
 {
     /// <summary>
-    /// Base of every menu panel (UI-01): a world-space canvas (1 unit = 1 mm) under a root that PanelRouter places
+    /// Base of every menu panel (UI-01): a world-space canvas (1 unit = 1 mockup px) under a root that PanelRouter places
     /// yaw-only in front of the player. Shown and hidden through the canvas, its raycaster and canvas group, never by
     /// deactivating the object. The canvas's event camera is the XR Origin's camera, from the registry.
     /// </summary>

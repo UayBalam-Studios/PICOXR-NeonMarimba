@@ -16,11 +16,12 @@ namespace UayBalam.NeonMarimba.UI
     }
 
     /// <summary>
-    /// Which panel is up (UI-02 – UI-06): one primary panel per <see cref="GameFlow"/> state (Safety: the safety notice;
-    /// Calibrate: calibration; Play: the world-select panel when open), and while paused the pause menu over anything
-    /// (Options replaces it at the same pose). In Safety and Calibrate strikes are off and the instrument is hidden
-    /// (it reappears in Calibrate once a height is set). Panels are placed yaw-only in front of the head when shown,
-    /// waiting until the head is tracked. Registered for the views' buttons.
+    /// Which panel is up (UI-02 – UI-06, UI-12): one primary panel per <see cref="GameFlow"/> state (Safety: the safety
+    /// notice; HeightSetup: the height setup; Play: the world-select panel when open), and while paused the pause menu
+    /// with its Controls panel over anything (Options replaces it at the same pose). In Safety and HeightSetup strikes
+    /// are off and the instrument and the RESONADOR are hidden (the height setup shows ghost bars instead). Panels are
+    /// placed yaw-only in front of the head when shown, waiting until the head is tracked. Registered for the views'
+    /// buttons.
     /// </summary>
     public sealed class PanelRouter : MonoBehaviour
     {
@@ -33,20 +34,19 @@ namespace UayBalam.NeonMarimba.UI
         [SerializeField] InstrumentView _instrument;
         [SerializeField] InstrumentController _strikes;
         [SerializeField] SafetyPanelView _safety;
-        [SerializeField] CalibrationPanelView _calibration;
+        [SerializeField] HeightSetupPanelView _heightSetup;
         [SerializeField] ScenarioSelectPanelView _select;
         [SerializeField] PauseMenuView _pause;
         [SerializeField] OptionsPanelView _options;
+        [SerializeField] ResonadorPanelView _resonador;
 
         GameFlow _flow;
         SessionState _session;
-        SettingsModel _settings;
         SaveService _save;
         PanelOverlay _overlay;
         Pose _overlayPose;
         bool _overlayPlaced;
         bool _selectOpen;
-        bool _heightSetInCalibration;
         bool _refreshPending;
 
         public PanelOverlay Overlay => _overlay;
@@ -69,7 +69,6 @@ namespace UayBalam.NeonMarimba.UI
         {
             GameServices.Registry.TryGet(out _flow);
             GameServices.Registry.TryGet(out _session);
-            GameServices.Registry.TryGet(out _settings);
             GameServices.Registry.TryGet(out _save);
             if (_flow == null || _session == null)
             {
@@ -80,7 +79,6 @@ namespace UayBalam.NeonMarimba.UI
 
             _flow.StateChanged += OnFlowChanged;
             _session.Changed += OnSessionChanged;
-            if (_settings != null) _settings.Changed += OnSettingChanged;
             if (_session.IsPaused) _overlay = PanelOverlay.Pause;
             Refresh();
         }
@@ -89,7 +87,6 @@ namespace UayBalam.NeonMarimba.UI
         {
             if (_flow != null) _flow.StateChanged -= OnFlowChanged;
             if (_session != null) _session.Changed -= OnSessionChanged;
-            if (_settings != null) _settings.Changed -= OnSettingChanged;
         }
 
         void Update()
@@ -121,22 +118,19 @@ namespace UayBalam.NeonMarimba.UI
             Refresh();
         }
 
-        /// <summary>Options → Back: the pause menu again, at the same pose.</summary>
+        /// <summary>Options → Done: the pause menu again, at the same pose.</summary>
         public void Back()
         {
             _overlay = PanelOverlay.Pause;
             Refresh();
         }
 
-        /// <summary>Pause → Adjust Instrument: resumes into calibration.</summary>
+        /// <summary>Pause → Adjust instrument, or Options → Redo height setup: resumes into the height setup.</summary>
         public void Adjust()
         {
             _session.Resume();
             _flow.BeginAdjust();
         }
-
-        /// <summary>Pause → Re-center Instrument: stays paused; the notice confirms it.</summary>
-        public void Recenter() => _anchor.Recenter();
 
         public void Quit()
         {
@@ -148,7 +142,6 @@ namespace UayBalam.NeonMarimba.UI
 
         void OnFlowChanged(FlowState previous, FlowState next)
         {
-            if (next == FlowState.Calibrate) _heightSetInCalibration = false;
             if (next == FlowState.Play && _flow.SelectPending)
             {
                 _selectOpen = true;
@@ -180,14 +173,6 @@ namespace UayBalam.NeonMarimba.UI
             Refresh();
         }
 
-        void OnSettingChanged(SettingField field)
-        {
-            if (field != SettingField.PlayHeight || _flow.State != FlowState.Calibrate || !_settings.HasPlayHeight) return;
-
-            _heightSetInCalibration = true; // UI-03: the bars appear where the player put them
-            Refresh();
-        }
-
         // ---------------------------------------------------------------- layout
 
         bool HeadReady => _camera.localPosition.y > _placement.FirstHeightMinCameraY;
@@ -199,12 +184,13 @@ namespace UayBalam.NeonMarimba.UI
             bool paused = _session.IsPaused;
 
             _strikes.StrikesEnabled = state == FlowState.Play;
-            _instrument.SetHidden(state == FlowState.Safety || (state == FlowState.Calibrate && !_heightSetInCalibration));
+            _instrument.SetHidden(state != FlowState.Play);
+            if (_resonador != null) _resonador.SetVisible(state == FlowState.Play);
 
             SetOverlay(_pause, paused && _overlay == PanelOverlay.Pause);
             SetOverlay(_options, paused && _overlay == PanelOverlay.Options);
             SetPanel(_safety, !paused && state == FlowState.Safety);
-            SetPanel(_calibration, !paused && state == FlowState.Calibrate);
+            SetPanel(_heightSetup, !paused && state == FlowState.HeightSetup);
             SetPanel(_select, !paused && state == FlowState.Play && _selectOpen);
         }
 
@@ -227,7 +213,7 @@ namespace UayBalam.NeonMarimba.UI
             view.Show(PoseFor(view));
         }
 
-        /// <summary>The pause menu and Options share one pose, chosen when the pause opens.</summary>
+        /// <summary>The pause menu (with Controls) and Options share one pose, chosen when the pause opens.</summary>
         void SetOverlay(PanelView view, bool visible)
         {
             if (!visible)
@@ -256,7 +242,13 @@ namespace UayBalam.NeonMarimba.UI
             Vector3 head = _camera.position;
             float yaw = _camera.eulerAngles.y;
             if (view == _safety) return PanelPlacement.AheadOfHead(head, yaw, _config.SafetyDistance, _config.SafetyHeight);
-            if (view == _calibration) return PanelPlacement.AheadOfHead(head, yaw, _config.CalibrationDistance, _config.CalibrationHeight);
+            if (view == _heightSetup)
+            {
+                // UI-03: the panel's top edge sits HeightSetupTopAboveEye above the eyes.
+                float center = _config.HeightSetupTopAboveEye - _config.HeightSetupSize.y * 0.5f * _config.CanvasScale;
+                return PanelPlacement.AheadOfHead(head, yaw, _config.HeightSetupDistance, center);
+            }
+
             if (view == _select) return PanelPlacement.AlongForward(head, _anchor.transform.forward, _config.SelectDistance, _config.SelectHeight);
             return PanelPlacement.AheadOfHead(head, yaw, _config.PauseDistance, -_config.PauseHeightBelowEye);
         }

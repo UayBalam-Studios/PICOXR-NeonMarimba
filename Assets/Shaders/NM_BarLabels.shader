@@ -1,5 +1,5 @@
 // Neon Marimba note labels (PRD GM-28, TECH-10): the baked label atlas on the flat label quads from
-// BarLabelMeshBuilder. Alpha comes from the atlas; color is _Tint (UITheme TextPrimary) × (0.5 + 0.5 × highlight),
+// BarLabelMeshBuilder. Alpha comes from the atlas; color is _Tint (UITheme Ink) × (0.5 + 0.5 × highlight),
 // with highlight = _NM_BarHighlight[bar index from UV2.x], so labels outside the highlighted scale dim with their bars.
 // Unlit, alpha blended, SRP Batcher compatible, single-pass stereo.
 Shader "NeonMarimba/NM_BarLabels"

@@ -1,5 +1,8 @@
+using System;
 using System.Collections.Generic;
+using System.Reflection;
 using NUnit.Framework;
+using UayBalam.NeonMarimba.Core;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -8,8 +11,9 @@ using UnityEngine.SceneManagement;
 namespace UayBalam.NeonMarimba.Tests
 {
     /// <summary>
-    /// Every serialized object reference on the project's own components in the setup-built scenes must be wired.
-    /// (A null config shipped once because a setup script wired assets that a scene load had unloaded.)
+    /// Every serialized object reference on the project's own components in the setup-built scenes must be wired, except
+    /// fields marked [OptionalReference]. (A null config shipped once because a setup script wired assets that a scene
+    /// load had unloaded.)
     /// </summary>
     public class SceneWiringTests
     {
@@ -71,11 +75,28 @@ namespace UayBalam.NeonMarimba.Tests
                     continue;
                 }
 
+                if (property.depth == 0 && IsOptional(behaviour.GetType(), property.name))
+                {
+                    enterChildren = false;
+                    continue;
+                }
+
                 if (property.propertyType == SerializedPropertyType.ObjectReference && property.objectReferenceValue == null)
                 {
                     missing.Add($"{behaviour.gameObject.name}/{behaviour.GetType().Name}.{property.propertyPath}");
                 }
             }
+        }
+
+        static bool IsOptional(Type type, string fieldName)
+        {
+            for (; type != null; type = type.BaseType)
+            {
+                FieldInfo field = type.GetField(fieldName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
+                if (field != null) return field.IsDefined(typeof(OptionalReferenceAttribute), false);
+            }
+
+            return false;
         }
     }
 }
