@@ -115,6 +115,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         {
             Color fill = _theme.Panel;
             if (fillAlpha >= 0f) fill.a = fillAlpha;
+            fill.a = UITheme.Veil(fill.a);
             float line = lineAlpha >= 0f ? lineAlpha : _theme.PanelLineAlpha;
             return Box(parent, name, x, y, size, fill, UITheme.Fade(_theme.Presence, line), _theme.Chamfer, false, true);
         }

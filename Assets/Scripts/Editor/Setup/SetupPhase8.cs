@@ -324,7 +324,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             plateRoot.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
             RectTransform plate = f.CreateCanvas(plateRoot, "Canvas", c.PlateSize, c.PlateScale, false);
             Glow(f, plate, "Glow", 0f, 0f, c.PlateSize, UITheme.Fade(t.Presence, 0.35f));
-            f.Box(plate, "Face", 0f, 0f, c.PlateSize, new Color(8f / 255f, 20f / 255f, 32f / 255f, 0.82f), UITheme.Fade(t.Presence, 0.6f));
+            f.Box(plate, "Face", 0f, 0f, c.PlateSize, new Color(8f / 255f, 20f / 255f, 32f / 255f, UITheme.Veil(0.82f)), UITheme.Fade(t.Presence, 0.6f));
             f.Icon(plate, "Icon", UiIcon.Adjust, 23f, 25f, 26f, t.Presence);
             f.Text(plate, "Label", "Bar height", UiFont.Mono, 13f, t.Tag, 67f, 13f, V(110f, 17f), upper: true, spacing: 14f);
             TextMeshProUGUI height = f.Text(plate, "Height", "94 cm", UiFont.Title, 32f, t.Ink, 67f, 30f, V(115f, 34f), upper: true);
@@ -816,7 +816,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             UIConfig c = f.Config;
             Vector2 size = c.ResonadorSize;
             RectTransform canvas = f.CreateCanvas(root, "Canvas", size, c.ResonadorScale, false);
-            f.Box(canvas, "Face", 0f, 0f, size, new Color32(0x0A, 0x14, 0x1A, 0xF2), UITheme.Fade(t.Presence, 0.28f), t.DisplayChamfer, true);
+            f.Box(canvas, "Face", 0f, 0f, size, new Color(0x0A / 255f, 0x14 / 255f, 0x1A / 255f, UITheme.Veil(0.95f)), UITheme.Fade(t.Presence, 0.28f), t.DisplayChamfer, true);
             TextMeshProUGUI header = f.Text(canvas, "Header", "CEIBA-07 · 52 CH", UiFont.Mono, 14f, t.Amber, 24f, 22f, V(300f, 20f));
             f.Text(canvas, "Title", "Resonador", UiFont.Title, 20f, t.Ink, 236f, 17f, V(300f, 26f), TextAlignmentOptions.TopRight, true, spacing: 8f);
 

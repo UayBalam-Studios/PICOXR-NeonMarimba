@@ -213,5 +213,18 @@ namespace UayBalam.NeonMarimba.UI
             if (peak > 0f) color.a = Mathf.GammaToLinearSpace(color.a * peak) / Mathf.GammaToLinearSpace(peak);
             return color;
         }
+
+        /// <summary>
+        /// The opacity that lets a dark surface (a panel face) hide the world behind it as much as <paramref name="alpha"/>
+        /// does in the mockups. In linear-space blending a bright background shows through far more (8% of a neon edge
+        /// reads as about 30%); this matches the sRGB result for a mid-bright background.
+        /// </summary>
+        public static float Veil(float alpha)
+        {
+            if (alpha >= 1f || alpha <= 0f || QualitySettings.activeColorSpace != ColorSpace.Linear) return alpha;
+
+            const float background = 0.5f;
+            return 1f - Mathf.GammaToLinearSpace((1f - alpha) * background) / Mathf.GammaToLinearSpace(background);
+        }
     }
 }
