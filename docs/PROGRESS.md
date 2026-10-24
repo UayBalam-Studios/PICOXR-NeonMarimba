@@ -771,4 +771,6 @@ Playing needs the controllers:
   - Run All, run twice in the open Editor: the first run reset UIConfig to version 4, and the second changed nothing.
     - The first run also logged `Not allowed to call RecalculateBounds() on mesh 'MayaStela'` from `ArtMeshBaker`. It's Editor-only: batch runs never logged it, and the second run didn't either. The stela asset was unchanged.
     - The likely cause: the stela FBX imports with Read/Write off, so the open Editor can drop the mesh data that the bake reads.
-  - The APK and an emulator check with controllers are still to do.
+  - Dev APK: built with 0 errors (105 MB) in 1,066 s, with the emulator stopped.
+  - Swan emulator: the human's save booted straight into Play. With nothing over the bars, the view ahead is clear, and the log shows no exceptions.
+    - The human checked it with the simulated controllers and approved the new position ("The new look is better!").
