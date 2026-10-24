@@ -11,7 +11,7 @@ namespace UayBalam.NeonMarimba.Config
     public sealed class UIConfig : ScriptableObject
     {
         /// <summary>The layout the asset's values belong to; SetupPhase8 resets older assets to the V2 defaults.</summary>
-        public const int CurrentVersion = 3;
+        public const int CurrentVersion = 4;
 
         [Tooltip("Setup migration marker (CurrentVersion).")]
         public int Version;
@@ -96,10 +96,12 @@ namespace UayBalam.NeonMarimba.Config
         public Vector2 ResonadorSize = new Vector2(560f, 360f);
         [Tooltip("m per canvas unit: 560 units = 420 mm.")]
         public float ResonadorScale = 0.00075f;
-        [Tooltip("InstrumentAnchor local position on the right; mirrored to the left (the looper's mirror pose).")]
-        public Vector3 ResonadorPosition = new Vector3(0.78f, 0.05f, 0.10f);
-        [Tooltip("Turned toward the player (degrees).")]
-        public float ResonadorYaw = 35f;
+        [Tooltip("Beside the instrument's end (SidePanelPose): from the frame's end to the panel's nearest possible edge (m). It follows the size and slide and turns to face the player.")]
+        public float ResonadorEndGap = 0.06f;
+        [Tooltip("Center height above the naturals' top (m).")]
+        public float ResonadorHeight = 0.10f;
+        [Tooltip("Center along the bars, from the naturals' front edge (m).")]
+        public float ResonadorDepth = 0.40f;
         [Tooltip("Tilted back (degrees).")]
         public float ResonadorTilt = 20f;
         public float ResonadorRefreshHz = 30f;

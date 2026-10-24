@@ -207,6 +207,49 @@ namespace UayBalam.NeonMarimba.Tests
         }
     }
 
+    public class SidePanelPoseTests
+    {
+        [Test]
+        public void ClearOfTheFrame_AtEverySizeAndSlide_FacingThePlayer(
+            [Values(RangePreset.Compact, RangePreset.Standard, RangePreset.Concert)] RangePreset range,
+            [Values(-1f, 1f)] float side,
+            [Values(-1f, 0f, 1f)] float slide)
+        {
+            var instrument = ScriptableObject.CreateInstance<InstrumentConfig>();
+            var placement = ScriptableObject.CreateInstance<PlacementConfig>();
+            var ui = ScriptableObject.CreateInstance<UIConfig>();
+            try
+            {
+                InstrumentLayout layout = InstrumentLayout.Build(instrument, range);
+                float frameHalf = (layout.TotalWidth + instrument.FrameRailOverhang) * 0.5f;
+                float slideOffset = slide * new InstrumentPlacement(placement).MaxSlide(layout.TotalWidth);
+                float distance = placement.DistanceDefault;
+                Vector2 size = ui.ResonadorSize * ui.ResonadorScale;
+                Pose pose = SidePanelPose.Compute(frameHalf, slideOffset, distance, side, size.x, ui.ResonadorEndGap,
+                    ui.ResonadorHeight, ui.ResonadorDepth, ui.ResonadorTilt);
+
+                // The frame's end on that side, in anchor space (the Instrument sits at x = −slideOffset).
+                float frameEnd = side * frameHalf - slideOffset;
+                for (int corner = 0; corner < 4; corner++)
+                {
+                    var local = new Vector3((corner & 1) == 0 ? -0.5f : 0.5f, (corner & 2) == 0 ? -0.5f : 0.5f, 0f);
+                    Vector3 p = pose.position + pose.rotation * Vector3.Scale(local, size);
+                    Assert.Greater((p.x - frameEnd) * side, ui.ResonadorEndGap * 0.5f, $"corner {corner} clears the frame");
+                }
+
+                Vector3 facing = pose.rotation * Vector3.back;
+                var toPlayer = new Vector2(-pose.position.x, -distance - pose.position.z);
+                Assert.Greater(Vector2.Dot(new Vector2(facing.x, facing.z).normalized, toPlayer.normalized), 0.999f, "faces the player");
+            }
+            finally
+            {
+                Object.DestroyImmediate(instrument);
+                Object.DestroyImmediate(placement);
+                Object.DestroyImmediate(ui);
+            }
+        }
+    }
+
     public class ResonadorFormatTests
     {
         [Test]

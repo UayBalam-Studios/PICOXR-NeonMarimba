@@ -751,3 +751,24 @@ Playing needs the controllers:
 - **Device acceptance, deferred until the Swan devkit:**
   - [ ] Pause › Choose world resumes play and opens Choose a world 1.5 m along the instrument's forward; the instrument stays playable. Selecting Selva Lacandona (NOW) or pressing Close closes it.
   - [ ] Options › Practice: changing the size (Instrument › Size) redraws the preview with 37, 52 or 61 bars; key, scale, labels and the highlight toggle change it at once.
+
+### Follow-up: RESONADOR beside the instrument's end (2026-10-24)
+- **Why.** Using the emulator's simulated controllers, the human placed the marimba and found the RESONADOR cutting through the low bars.
+  - It stood at a fixed InstrumentAnchor x of ±0.78 m, the PRD's UI-08 looper pose mirrored.
+  - But the frame reaches about ±0.65 m on Compact, ±0.88 m on Standard and ±1.05 m on Concert.
+  - The octave slide also moves the bars along x under it (up to about ±0.44 m on Standard).
+- **Fix.** `SidePanelPose` (plain C#) stands the panel just past the frame's end on its side:
+  - its nearest possible edge is 6 cm beyond the frame;
+  - its center is 10 cm above the naturals' top and 40 cm along the bars;
+  - it turns to face the player's standing point and tilts 20° back.
+  - The view recomputes the pose whenever the InstrumentAnchor moves (size change, slide, distance) and when handedness changes.
+  - UIConfig's `ResonadorPosition` and `ResonadorYaw` became `ResonadorEndGap`, `ResonadorHeight` and `ResonadorDepth`; UIConfig version 4 resets the asset once.
+- **PRD.** UI-08 and UI-12 are updated, with the looper console taking the mirror pose in Phase 11, and copied to the external engineering PRD. The product PRD ("a panel beside the marimba") and the mockups (which draw no poses) needed no change.
+- **Results.**
+  - EditMode: **257/257 passed**, run from the open Editor through the Test Runner API.
+    - The 18 new cases are `SidePanelPoseTests.ClearOfTheFrame_AtEverySizeAndSlide_FacingThePlayer`: 3 sizes × 2 sides × 3 slides (full left, center, full right).
+    - Each case checks that every corner of the panel clears the frame's end, and that the panel faces the player.
+  - Run All, run twice in the open Editor: the first run reset UIConfig to version 4, and the second changed nothing.
+    - The first run also logged `Not allowed to call RecalculateBounds() on mesh 'MayaStela'` from `ArtMeshBaker`. It's Editor-only: batch runs never logged it, and the second run didn't either. The stela asset was unchanged.
+    - The likely cause: the stela FBX imports with Read/Write off, so the open Editor can drop the mesh data that the bake reads.
+  - The APK and an emulator check with controllers are still to do.
