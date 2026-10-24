@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Editor.Art;
+using UayBalam.NeonMarimba.Reactive;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -157,8 +158,11 @@ namespace UayBalam.NeonMarimba.Tests
 
             Assert.Greater(large, 0);
 
-            // Every NM_Lit material follows its row; a large-area one reads only its safe channel. The marimba kit's
-            // materials (_NM_INLAY) take their reactivity per vertex, from the frame-light rows (GM-11b).
+            // Every NM_Lit material follows its rows: its own name's, or the list in its NMRows tag (one per emission
+            // slot, Phase 10); a large-area slot reads only its safe channel. The marimba kit's materials (_NM_INLAY)
+            // take their reactivity per vertex, from the frame-light rows (GM-11b); a per-vertex channel material's
+            // row gives only its response, and must not be a large area.
+            string[] suffixes = { string.Empty, "2", "3" };
             foreach (string guid in AssetDatabase.FindAssets("t:Material", new[] { "Assets/Art/Materials" }))
             {
                 var material = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid));
@@ -169,11 +173,198 @@ namespace UayBalam.NeonMarimba.Tests
                     continue;
                 }
 
+                string[] rows = SelvaMaterials.RowsOf(material);
+                Assert.LessOrEqual(rows.Length, suffixes.Length, material.name);
+                bool perVertex = material.IsKeywordEnabled("_NM_VCHANNEL");
+                for (int slot = 0; slot < rows.Length; slot++)
+                {
+                    Assert.IsTrue(table.TryGet(rows[slot], out ReactiveMaterialTable.Entry row), $"{material.name}: a '{rows[slot]}' row");
+                    if (perVertex)
+                    {
+                        Assert.IsFalse(row.LargeArea, $"{material.name}: per-vertex channels are for small areas");
+                        Assert.AreEqual(-1f, material.GetFloat("_Channel"), material.name);
+                        continue;
+                    }
 
-                Assert.IsTrue(table.TryGet(material.name, out ReactiveMaterialTable.Entry row), $"{material.name} has a table row");
-                Assert.AreEqual(row.Channel, material.GetFloat("_Channel"), material.name);
-                Assert.AreEqual(row.LargeArea ? row.SafeChannel : -1, material.GetFloat("_SafeChannel"), material.name);
+                    string slotName = $"{material.name} slot {slot + 1}";
+                    Assert.AreEqual(row.Channel, material.GetFloat("_Channel" + suffixes[slot]), slotName);
+                    Assert.AreEqual(row.LargeArea ? row.SafeChannel : -1, material.GetFloat("_SafeChannel" + suffixes[slot]), slotName);
+                }
             }
+        }
+
+        [Test]
+        public void PitchClassRows_FollowPitchColorMap()
+        {
+            // Sonochromatic (GM-12): pitch-class rows light in their lane colour, note rows in their note colour.
+            var table = AssetDatabase.LoadAssetAtPath<ReactiveMaterialTable>(TablePath);
+            int pitchClasses = 0, notes = 0;
+            foreach (ReactiveMaterialTable.Entry entry in table.Entries)
+            {
+                Color expected;
+                float idleTint;
+                if (entry.Note >= 0)
+                {
+                    expected = PitchColorMap.NoteColor(entry.Note).linear;
+                    idleTint = 0.08f;
+                    notes++;
+                }
+                else if (entry.Channel >= 8 && entry.Channel < 20 && entry.Name.StartsWith("AR_PitchClass_"))
+                {
+                    expected = PitchColorMap.LaneColor(entry.Channel - 8).linear;
+                    idleTint = 0.1f;
+                    pitchClasses++;
+                }
+                else
+                {
+                    continue;
+                }
+
+                for (int c = 0; c < 3; c++)
+                {
+                    Assert.AreEqual(expected[c], entry.EmissionColor[c], 1e-4f, entry.Name);
+                    Assert.AreEqual(expected[c] * idleTint, entry.AlbedoIdle[c], 1e-4f, $"{entry.Name}: the idle tint");
+                    Assert.AreEqual(expected[c] * 0.5f, entry.AlbedoPeak[c], 1e-4f, $"{entry.Name}: the peak tint");
+                }
+            }
+
+            Assert.AreEqual(12, pitchClasses);
+            Assert.Greater(notes, 0);
+        }
+
+        [Test]
+        public void NoInlayWithLightmap()
+        {
+            // _NM_INLAY's TEXCOORD1 is _NM_LIGHTMAP's lightmap UV (TECH-10); and one emission mode per material.
+            foreach (string guid in AssetDatabase.FindAssets("t:Material", new[] { "Assets" }))
+            {
+                var material = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid));
+                if (material == null || material.shader.name != "NeonMarimba/NM_Lit") continue;
+                Assert.IsFalse(material.IsKeywordEnabled("_NM_INLAY") && material.IsKeywordEnabled("_NM_LIGHTMAP"), material.name);
+                int modes = (material.IsKeywordEnabled("_NM_INLAY") ? 1 : 0) + (material.IsKeywordEnabled("_NM_EMISSIVE_SLOTS") ? 1 : 0)
+                    + (material.IsKeywordEnabled("_NM_VCHANNEL") ? 1 : 0);
+                Assert.LessOrEqual(modes, 1, $"{material.name}: one emission mode");
+            }
+        }
+    }
+
+    /// <summary>NM_Lit's emission (GM-18, GM-15, GM-28) through its C# mirror.</summary>
+    public class ReactiveEmissionModelTests
+    {
+        [Test]
+        public void Drive_IdleToPeakShare()
+        {
+            Assert.AreEqual(0f, ReactiveEmissionModel.Drive(0f));
+            Assert.AreEqual(1f, ReactiveEmissionModel.Drive(2f), 1e-6f);
+            Assert.AreEqual(Mathf.Pow(0.5f, 1.4f), ReactiveEmissionModel.Drive(0.5f), 1e-6f);
+            // The idle at rest, 45 % of the stored peak at full drive.
+            Assert.AreEqual(0.8f, ReactiveEmissionModel.SlotStrength(0.8f, 10f, 0f, 3, -1, 0xFFF), 1e-6f);
+            Assert.AreEqual(4.5f, ReactiveEmissionModel.SlotStrength(0.8f, 10f, 1f, 3, -1, 0xFFF), 1e-5f);
+        }
+
+        [Test]
+        public void PitchClass_DimsOutOfScale_IdleToo()
+        {
+            const int cMajor = 0b101010110101; // C D E F G A B
+            Assert.AreEqual(1f, ReactiveEmissionModel.PitchClassDim(8, cMajor), "C is in C major");
+            Assert.AreEqual(0.45f, ReactiveEmissionModel.PitchClassDim(9, cMajor), 1e-6f, "C♯ isn't");
+            Assert.AreEqual(1f, ReactiveEmissionModel.PitchClassDim(3, cMajor), "a band never dims");
+            Assert.AreEqual(0.8f * 0.45f, ReactiveEmissionModel.SlotStrength(0.8f, 10f, 0f, 9, -1, cMajor), 1e-6f);
+            Assert.AreEqual(0.8f, ReactiveEmissionModel.SlotStrength(0.8f, 10f, 0f, 9, 3, cMajor), 1e-6f, "a safe slot never dims");
+        }
+
+        [Test]
+        public void SafeSlot_ReadsTheLimitedChannel()
+        {
+            var channels = new float[ChannelState.ChannelCount];
+            var safe = new float[8];
+            channels[0] = 1f;
+            safe[0] = 0.25f;
+            Assert.AreEqual(1f, ReactiveEmissionModel.SlotValue(channels, safe, 0.6f, 0, -1));
+            Assert.AreEqual(0.15f, ReactiveEmissionModel.SlotValue(channels, safe, 0.6f, 0, 0), 1e-6f);
+        }
+    }
+
+    /// <summary>Merged static scenery (PERF-03): lightmap cells, channels and mirrored copies.</summary>
+    public class StaticCombinerTests
+    {
+        static Mesh Quad()
+        {
+            var mesh = new Mesh();
+            mesh.SetVertices(new[] { new Vector3(0, 0, 0), new Vector3(1, 0, 0), new Vector3(1, 1, 0), new Vector3(0, 1, 0) });
+            mesh.SetNormals(new[] { Vector3.back, Vector3.back, Vector3.back, Vector3.back });
+            var tangent = new Vector4(1, 0, 0, 1);
+            mesh.SetTangents(new[] { tangent, tangent, tangent, tangent });
+            var uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) };
+            mesh.SetUVs(0, uv);
+            mesh.SetUVs(1, uv);
+            mesh.SetTriangles(new[] { 0, 2, 1, 0, 3, 2 }, 0);
+            return mesh;
+        }
+
+        [Test]
+        public void LightmapCells_NeverOverlap()
+        {
+            for (int count = 1; count <= 30; count++)
+            {
+                int side = LightmapGrid.Side(count);
+                for (int i = 0; i < count; i++)
+                {
+                    Rect a = LightmapGrid.Cell(i, side);
+                    Assert.GreaterOrEqual(a.xMin, 0f);
+                    Assert.LessOrEqual(a.yMax, 1f);
+                    for (int j = i + 1; j < count; j++) Assert.IsFalse(a.Overlaps(LightmapGrid.Cell(j, side)), $"{count}: cells {i} and {j}");
+                }
+            }
+        }
+
+        [Test]
+        public void Combine_PlacesCopies_ChannelsAndCells()
+        {
+            Mesh quad = Quad();
+            var instances = new[]
+            {
+                new StaticCombiner.Instance(quad, Matrix4x4.Translate(new Vector3(10, 0, 0)), 8),
+                new StaticCombiner.Instance(quad, Matrix4x4.TRS(new Vector3(20, 0, 0), Quaternion.identity, new Vector3(-1, 1, 1)), 19),
+            };
+            Mesh combined = StaticCombiner.Combine("Test", instances, new Vector3(10, 0, 0));
+            try
+            {
+                Vector3[] v = combined.vertices;
+                Assert.AreEqual(8, v.Length);
+                Assert.AreEqual(Vector3.zero, v[0], "relative to the pivot");
+                var uvs = new System.Collections.Generic.List<Vector2>();
+                combined.GetUVs(3, uvs);
+                Assert.AreEqual(8f, uvs[0].x);
+                Assert.AreEqual(19f, uvs[4].x);
+                combined.GetUVs(1, uvs);
+                Assert.IsTrue(LightmapGrid.Cell(0, 2).Contains(uvs[0]));
+                Assert.IsTrue(LightmapGrid.Cell(1, 2).Contains(uvs[4]));
+
+                // The mirrored copy still faces the same way: its winding flips with its scale.
+                int[] t = combined.triangles;
+                Vector3 n0 = Vector3.Cross(v[t[1]] - v[t[0]], v[t[2]] - v[t[0]]).normalized;
+                Vector3 n1 = Vector3.Cross(v[t[7]] - v[t[6]], v[t[8]] - v[t[6]]).normalized;
+                Assert.Greater(Vector3.Dot(n0, n1), 0.99f);
+                Assert.Greater(Vector3.Dot(n0, combined.normals[0]), 0.99f, "the normal agrees with the winding");
+                Assert.Greater(Vector3.Dot(n1, combined.normals[4]), 0.99f, "the mirrored normal too");
+            }
+            finally
+            {
+                Object.DestroyImmediate(combined);
+                Object.DestroyImmediate(quad);
+            }
+        }
+    }
+
+    public class SelvaLayoutExportTests
+    {
+        [Test]
+        public void LayoutJson_UpToDate()
+        {
+            Assert.IsTrue(System.IO.File.Exists(SelvaLayoutExport.Path), "run Phase 10's setup");
+            Assert.AreEqual(SelvaLayoutExport.Json(), System.IO.File.ReadAllText(SelvaLayoutExport.Path).Replace("\r\n", "\n"),
+                "ArtSource/selva_layout.json is stale: run Tools/NeonMarimba/Setup/Phase 10");
         }
     }
 }

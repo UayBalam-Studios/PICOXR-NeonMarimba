@@ -34,7 +34,7 @@ float4 _NM_Time;                          // (reactive time: freezes on pause, a
 float _NM_Channels[NM_CHANNEL_COUNT];
 float _NM_ChannelsSafe[NM_SAFE_CHANNEL_COUNT];     // flash-limited bands 0–5, rms 6, onset 7 (GM-15)
 float4 _NM_ChannelColor[NM_SAFE_CHANNEL_COUNT];    // band colours, rms Ink, onset Amber
-float4 _NM_Fog;                                    // rgb color, a = exponential-squared density
+float4 _NM_Fog;                                    // rgb color, a = exponential density (per meter)
 float4 _NM_KeyLight;                               // xyz unit direction toward the key light (world), w intensity
 float _NM_ScaleMask;                               // bit pc set when pitch class pc is in the highlighted scale
 
@@ -91,11 +91,47 @@ half NM_InScale(int pitchClass)
     return fmod(floor(_NM_ScaleMask / exp2((float)pitchClass)), 2.0);
 }
 
-// Exponential-squared fog toward _NM_Fog.rgb by the distance from the camera (GM-20).
+// The colour a channel lights in: a pitch class's lane colour (8–19, sonochromatic, GM-12), a band's (0–5) or the
+// rms/onset meter colour (6–7), else the KeyColor.
+half3 NM_ChannelColorFor(int channel)
+{
+    bool pitchClass = channel >= 8 && channel < 20;
+    bool meter = channel >= 0 && channel < NM_SAFE_CHANNEL_COUNT;
+    half3 lane = _NM_LaneColor[clamp(channel - 8, 0, 11)].rgb;
+    half3 band = _NM_ChannelColor[clamp(channel, 0, NM_SAFE_CHANNEL_COUNT - 1)].rgb;
+    return pitchClass ? lane : (meter ? band : _NM_KeyColor.rgb);
+}
+
+// GM-28: a pitch-class channel outside the highlighted scale lights at 45 %; every other channel at 100 %.
+half NM_PitchClassDim(int channel)
+{
+    return (channel >= 8 && channel < 20) ? lerp(0.45h, 1.0h, NM_InScale(channel - 8)) : 1.0h;
+}
+
+// The share of a surface's light that reaches the eye through the fog (GM-20, the demo's exponential fog): 1 at the
+// eye, exp(−density × scale × distance) beyond. `scale` thins it for the megastructure (0.4) and removes it (0) for the
+// sky.
+half NM_FogFactor(float3 positionWS, float scale)
+{
+    float d = distance(positionWS, _WorldSpaceCameraPos);
+    return saturate(exp(-_NM_Fog.a * scale * d));
+}
+
+// Fog toward _NM_Fog.rgb by the distance from the camera.
 half3 NM_ApplyFog(half3 color, float3 positionWS)
 {
-    float d = distance(positionWS, _WorldSpaceCameraPos) * _NM_Fog.a;
-    return lerp(_NM_Fog.rgb, color, saturate(exp(-d * d)));
+    return lerp(_NM_Fog.rgb, color, NM_FogFactor(positionWS, 1.0));
+}
+
+// The Idle sway (GM-20): ≤ amplitude meters × weight, horizontal, at ~0.1 Hz on ambient time, a travelling wave so
+// merged meshes sway smoothly; none while playing.
+float3 NM_Wind(float3 positionWS, half weight, float amplitude, float hz)
+{
+    float idle = NM_Channel(21);
+    float phase = dot(positionWS.xz, float2(0.37, 0.23));
+    float t = 6.2831853 * hz * _NM_Time.y;
+    float2 sway = float2(0.8 * sin(t + phase), 0.6 * sin(1.3 * t + 1.7 * phase));
+    return float3(sway.x, 0.0, sway.y) * (amplitude * weight * idle);
 }
 
 float NM_Hash(float2 p)

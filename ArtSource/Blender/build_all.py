@@ -4,8 +4,13 @@
 
 Builds every kit/<Area>/<Asset>.py whose inputs changed since the last build (the SHA-256 of the script, the area's
 shared helpers kit/<Area>/_*.py, the shared lib and this file, recorded in export_manifest.json) or whose exports are
-missing, and records what it exported. Unchanged assets aren't rebuilt, so a second run changes nothing."""
+missing, and records what it exported. Unchanged assets aren't rebuilt, so a second run changes nothing.
 
+A script or an area helper can declare more inputs as top-level string lists, read without running it:
+- DEPENDS: other areas' helpers it imports, relative to kit/ (e.g. "Marimba/_brocade.py"); their folders join sys.path.
+- INPUTS: data files it reads, relative to the repo root (e.g. "ArtSource/selva_layout.json")."""
+
+import ast
 import hashlib
 import importlib.util
 import json
@@ -66,10 +71,31 @@ def area_helpers(area):
     return [os.path.join(folder, n) for n in sorted(os.listdir(folder)) if n.startswith("_") and n.endswith(".py")]
 
 
-def load(path, name):
-    folder = os.path.dirname(path)
-    if folder not in sys.path:
-        sys.path.insert(0, folder)
+def declared(path, name):
+    """A top-level list of strings (DEPENDS, INPUTS) in a script, read from its syntax tree without running it."""
+    with open(path, encoding="utf-8") as f:
+        tree = ast.parse(f.read(), path)
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == name for t in node.targets):
+            return [str(v) for v in ast.literal_eval(node.value)]
+    return []
+
+
+def dependencies(path, helpers):
+    """The other areas' helpers and the data files the script and its area's helpers declare, in a stable order."""
+    depends, inputs = [], []
+    for source in [path] + helpers:
+        depends += [os.path.join(KIT, *d.split("/")) for d in declared(source, "DEPENDS")]
+        inputs += [os.path.join(nm.REPO_ROOT, *i.split("/")) for i in declared(source, "INPUTS")]
+    for missing in [p for p in depends + inputs if not os.path.exists(p)]:
+        raise FileNotFoundError(f"{os.path.relpath(path, HERE)} declares {missing}, which doesn't exist")
+    return sorted(set(depends)), sorted(set(inputs))
+
+
+def load(path, name, depends=()):
+    for folder in [os.path.dirname(path)] + [os.path.dirname(d) for d in depends]:
+        if folder not in sys.path:
+            sys.path.insert(0, folder)
     spec = importlib.util.spec_from_file_location(f"kit_{name}", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -89,7 +115,9 @@ def main():
         if options["only"] and options["only"] != asset:
             continue
         key = f"{area}/{asset}"
-        inputs_hash = sha256([path] + area_helpers(area) + shared)
+        helpers = area_helpers(area)
+        depends, inputs = dependencies(path, helpers)
+        inputs_hash = sha256([path] + helpers + depends + inputs + shared)
         entry = manifest["assets"].get(key)
         exports_present = entry is not None and all(os.path.exists(os.path.join(nm.REPO_ROOT, p)) for p in entry["outputs"])
         if not options["force"] and not options["render"] and exports_present and entry["inputs"] == inputs_hash:
@@ -98,7 +126,7 @@ def main():
 
         print(f"[build_all] Building {key}")
         try:
-            module = load(path, asset)
+            module = load(path, asset, depends)
             ctx = nm.BuildContext(area, asset, getattr(module, "SEED", 0), render=options["render"])
             module.build(ctx)
         except Exception:

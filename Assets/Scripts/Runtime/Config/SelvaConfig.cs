@@ -1,21 +1,73 @@
+using System;
 using UnityEngine;
 
 namespace UayBalam.NeonMarimba.Config
 {
-    /// <summary>Selva Lacandona's world tunables (GM-20): fog and the fixed key light for dynamic objects.</summary>
+    /// <summary>
+    /// Selva Lacandona's world tunables (GM-20): the fog, the fixed key light for dynamic objects, the baked lights
+    /// and lightmap densities (5.2) and the distance bands that pick each merged prop's level of detail (PERF-03).
+    /// </summary>
     [CreateAssetMenu(menuName = "NeonMarimba/Config/Selva Config", fileName = "SelvaConfig")]
     public sealed class SelvaConfig : ScriptableObject
     {
+        /// <summary>The fog colour PRD v2.0 first had: the demo's linear value read as bytes (Phase 10 migrates it).</summary>
+        public static readonly Color LegacyFogColor = new Color32(0x09, 0x0B, 0x0B, 0xFF);
+
         [Header("Fog (GM-20)")]
-        [Tooltip("Gamma; blended toward the palette horizon by FogHorizonBlend (GM-17).")]
-        public Color FogColor = new Color32(0x09, 0x0B, 0x0B, 0xFF);
-        [Tooltip("Exponential squared.")]
+        [Tooltip("Gamma (the demo's linear 0.035, 0.04, 0.045); blended toward the palette horizon by FogHorizonBlend (GM-17).")]
+        public Color FogColor = new Color32(0x35, 0x38, 0x3C, 0xFF);
+        [Tooltip("Exponential (the demo's): transmittance = exp(−density × distance).")]
         public float FogDensity = 0.012f;
         [Range(0f, 1f)] public float FogHorizonBlend = 0.25f;
+        [Tooltip("The temple and skyline's fog scale (the demo's megastructure × 0.4).")]
+        [Range(0f, 1f)] public float MegastructureFogScale = 0.4f;
 
         [Header("Key light (GM-18)")]
         [Tooltip("The demo's cyan overhead fill; _NM_KeyLight points from the deck center toward it.")]
         public Vector3 KeyLightPosition = new Vector3(0f, 5.5f, -0.5f);
         public float KeyLightIntensity = 1f;
+
+        [Header("Baked lights (GM-20, 5.2)")]
+        [Tooltip("Point lights baked into the lightmaps and probes (all Baked mode, none realtime).")]
+        public BakedPointLight[] PointLights =
+        {
+            new BakedPointLight { Name = "Sodium", Color = new Color32(0xFF, 0xC5, 0x7C, 0xFF), Intensity = 2.5f, Range = 9f, AtBollards = true },
+            new BakedPointLight { Name = "CyanOverhead", Position = new Vector3(0f, 5.5f, -0.5f), Color = new Color32(0xA1, 0xF7, 0xFF, 0xFF), Intensity = 6f, Range = 16f },
+            new BakedPointLight { Name = "MagentaBack", Position = new Vector3(0f, 3f, 9f), Color = new Color32(0xFF, 0x97, 0xD9, 0xFF), Intensity = 6f, Range = 22f },
+            new BakedPointLight { Name = "FrontFill", Position = new Vector3(0f, 2.2f, -2.6f), Color = new Color32(0xE4, 0xEB, 0xFF, 0xFF), Intensity = 1.5f, Range = 8f },
+        };
+        [Tooltip("The demo's moon: the direction toward it (behind-right and above the player), its colour and intensity.")]
+        public Vector3 MoonDirection = new Vector3(0.318f, 0.848f, -0.424f);
+        public Color MoonColor = new Color32(0xC4, 0xDA, 0xF9, 0xFF);
+        public float MoonIntensity = 0.25f;
+        [Tooltip("The demo's hemisphere ambient: sky and ground (gamma).")]
+        public Color AmbientSky = new Color32(0x6F, 0x79, 0x8B, 0xFF);
+        public Color AmbientGround = new Color32(0x4B, 0x48, 0x3F, 0xFF);
+        public float AmbientIntensity = 0.35f;
+
+        [Header("Lightmaps (5.2)")]
+        public float NearTexelsPerMeter = 8f;
+        public float FarTexelsPerMeter = 2f;
+        [Tooltip("Renderers whose bounds start within this radius of the origin bake at the near density.")]
+        public float NearRadius = 12f;
+        public int MaxLightmapSize = 2048;
+
+        [Header("Levels of detail (PERF-03)")]
+        [Tooltip("Understory beyond this radius from the origin merges as LOD1.")]
+        public float UnderstoryLod1Radius = 12f;
+        [Tooltip("Ceibas beyond this radius from the origin merge as LOD1 (the five heroes stand at ~16 m: LOD0).")]
+        public float CeibaLod1Radius = 20f;
+    }
+
+    /// <summary>One baked point light (GM-20). AtBollards places a copy at each of the deck's six bollards instead.</summary>
+    [Serializable]
+    public struct BakedPointLight
+    {
+        public string Name;
+        public Vector3 Position;
+        [Tooltip("Gamma.")] public Color Color;
+        public float Intensity;
+        public float Range;
+        public bool AtBollards;
     }
 }

@@ -230,7 +230,81 @@ namespace UayBalam.NeonMarimba.Tests
             Assert.AreEqual(99f, Selva.Signs[1].Azimuth);
             Assert.AreEqual(4.7f, Selva.Signs[1].Position.y);
             Assert.AreEqual(new Vector3(0f, 0f, 60f), Selva.TemplePosition);
-            Assert.AreEqual(new Vector3(0f, 52f, 62f), Selva.MandalaPosition);
+            Assert.AreEqual(new Vector3(0f, 52f, 62f), Selva.CrownPosition);
+        }
+
+        [Test]
+        public void NothingWithin2_5mButDeckAndHeliconias()
+        {
+            void AssertOutside(Vector3 p, string label) =>
+                Assert.GreaterOrEqual(Radius(p), Selva.PlayerClearance, label);
+
+            for (int i = 0; i < Selva.SpeakerAzimuths.Length; i++) AssertOutside(Selva.Speaker(i).Position, $"speaker {i}");
+            for (int i = 0; i < Selva.LampAzimuths.Length; i++) AssertOutside(Selva.Lamp(i).Position, $"lamp {i}");
+            for (int i = 0; i < Selva.StelaAzimuths.Length; i++) AssertOutside(Selva.Stela(i).Position, $"stela {i}");
+            for (int i = 0; i < Selva.CeibaAzimuths.Length; i++) AssertOutside(Selva.Ceiba(i).Position, $"ceiba {i}");
+            for (int i = 0; i < Selva.LanternPodCount; i++) AssertOutside(Selva.LanternPod(i).Position, $"lantern pod {i}");
+            foreach (Selva.Placement sign in Selva.Signs) AssertOutside(sign.Position, "sign");
+            foreach (Selva.Scatter plant in Selva.Understory) AssertOutside(plant.Position, "understory");
+            foreach (Selva.Scatter tree in Selva.FarCeibas) AssertOutside(tree.Position, "far ceiba");
+            foreach (Selva.Scatter firefly in Selva.Fireflies) AssertOutside(firefly.Position, "firefly");
+            // The deck's bollards stand on the deck's own skirt.
+            for (int i = 0; i < 6; i++) Assert.LessOrEqual(Radius(Selva.Bollard(i).Position), Selva.DeckSkirtRadius);
+        }
+
+        [Test]
+        public void Understory_SeededSpacedOutsideCorridor()
+        {
+            Selva.Scatter[] plants = Selva.Understory;
+            Assert.AreEqual(60, plants.Length);
+            int[] counts = new int[4];
+            foreach (Selva.Scatter plant in plants)
+            {
+                counts[plant.Kind]++;
+                Assert.IsFalse(Selva.InCorridor(plant.Radius, plant.Azimuth), $"a plant at {plant.Position} blocks the temple");
+                Assert.That(plant.Radius, Is.InRange(5f, 20f));
+            }
+
+            CollectionAssert.AreEqual(Selva.UnderstoryCounts, counts);
+            for (int i = 0; i < plants.Length; i++)
+                for (int j = i + 1; j < plants.Length; j++)
+                    Assert.GreaterOrEqual((plants[i].Position - plants[j].Position).magnitude, 1.0f, $"plants {i} and {j}");
+
+            foreach (Vector3 c in Selva.FixedClearances())
+                foreach (Selva.Scatter plant in plants)
+                    Assert.GreaterOrEqual(new Vector2(plant.Position.x - c.x, plant.Position.z - c.y).magnitude, c.z - 1e-4f);
+        }
+
+        [Test]
+        public void LanternPods_BehindHeliconias()
+        {
+            for (int i = 0; i < Selva.LanternPodCount; i++)
+            {
+                Selva.Placement pod = Selva.LanternPod(i);
+                Assert.Greater(Radius(pod.Position), Selva.HeliconiaRingA, $"pod {i}");
+                Assert.That(Azimuth(pod.Position), Is.InRange(-62.01f, 62.01f));
+            }
+
+            Assert.Less(Selva.LanternPod(0).Position.x, 0f, "the first pod on the left");
+            Assert.Greater(Selva.LanternPodTop(0), Selva.LanternPodTop(Selva.LanternPodCount - 1), "pods hang lower to the right");
+        }
+
+        [Test]
+        public void FarCeibasAndFireflies_InTheirShells()
+        {
+            Assert.AreEqual(22, Selva.FarCeibas.Length);
+            foreach (Selva.Scatter tree in Selva.FarCeibas)
+            {
+                Assert.That(tree.Radius, Is.InRange(30f, 73f));
+                Assert.GreaterOrEqual(Mathf.Abs(tree.Azimuth), Selva.FarCeibaCorridor, "clear of the temple");
+            }
+
+            Assert.AreEqual(96, Selva.Fireflies.Length);
+            foreach (Selva.Scatter firefly in Selva.Fireflies)
+            {
+                Assert.That(firefly.Radius, Is.InRange(3.7f, 14.7f));
+                Assert.That(firefly.Position.y, Is.InRange(0.6f, 6.5f));
+            }
         }
     }
 

@@ -149,7 +149,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
             // The mandala: a halo and a core ring, built flat and turned to face the deck in the scene.
             data.Clear();
-            AnnulusBuilder.Build(data, Layout.MandalaRadius - 1.5f, Layout.MandalaRadius, 64, true);
+            AnnulusBuilder.Build(data, Layout.CrownRadius - 1.5f, Layout.CrownRadius, 64, true);
             AnnulusBuilder.Build(data, 1.5f, 2.5f, 32, true);
             SaveMesh(data, L("Mandala"));
 
@@ -306,11 +306,16 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             ScenarioRoot scenarioRoot = SetupUtils.EnsureComponent<ScenarioRoot>(root);
             GameObject generated = SetupUtils.EnsureChild(root, "Generated");
 
-            // Selva Neón's objects (and anything else not built here) go.
-            RemoveUnexpectedChildren(generated, new HashSet<string>
+            // Selva Neón's objects (and anything else not built here) go, and so does each piece Phase 10's world has
+            // replaced (SetupPhase10.ReplacedGrayBox).
+            HashSet<string> replaced = SetupPhase10.ReplacedGrayBox(root);
+            var expected = new HashSet<string>
             {
                 "Deck", "Ground", "Sky", "Heliconias", "Markers", "Temple", "TempleEdges", "Mandala", "Stelae",
-            });
+            };
+            expected.ExceptWith(replaced);
+            RemoveUnexpectedChildren(generated, expected);
+            bool Keep(string piece) => expected.Contains(piece);
 
             // Until Phase 10 bakes the lighting, NM_Lit's probe path sees this ambient: the palette's night, teal at the
             // horizon.
@@ -321,28 +326,50 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             RenderSettings.ambientIntensity = 1f;
 
             // The ground sits just under the deck's plane so their edges never z-fight.
-            StaticMeshObject(generated, "Deck", Vector3.zero, Quaternion.identity, LoadMesh(L("Deck")), LoadMaterial(L("DeckMat")));
-            StaticMeshObject(generated, "Ground", new Vector3(0f, -0.005f, 0f), Quaternion.identity, LoadMesh(L("Ground")),
-                LoadMaterial(L("GroundMat")));
-            StaticMeshObject(generated, "Sky", Vector3.zero, Quaternion.identity, LoadMesh(L("Sky")), LoadMaterial(L("SkyMat")));
-            StaticMeshObject(generated, "Heliconias", Vector3.zero, Quaternion.identity, LoadMesh(L("Heliconias")),
-                LoadMaterial(L("HeliconiaMat")));
-            StaticMeshObject(generated, "Markers", Vector3.zero, Quaternion.identity, LoadMesh(L("Markers")), LoadMaterial(L("MarkerMat")));
-            StaticMeshObject(generated, "Temple", Layout.TemplePosition, Quaternion.identity, LoadMesh(L("Temple")), LoadMaterial(L("TempleMat")));
-            StaticMeshObject(generated, "TempleEdges", Layout.TemplePosition, Quaternion.identity, LoadMesh(L("TempleEdges")),
-                LoadMaterial(L("TempleEdgeMat")));
-            Quaternion facingDeck = Quaternion.FromToRotation(Vector3.up, -Layout.MandalaPosition.normalized);
-            StaticMeshObject(generated, "Mandala", Layout.MandalaPosition, facingDeck, LoadMesh(L("Mandala")), LoadMaterial(L("MandalaMat")));
+            if (Keep("Deck")) StaticMeshObject(generated, "Deck", Vector3.zero, Quaternion.identity, LoadMesh(L("Deck")), LoadMaterial(L("DeckMat")));
+            if (Keep("Ground"))
+            {
+                StaticMeshObject(generated, "Ground", new Vector3(0f, -0.005f, 0f), Quaternion.identity, LoadMesh(L("Ground")),
+                    LoadMaterial(L("GroundMat")));
+            }
+
+            if (Keep("Sky")) StaticMeshObject(generated, "Sky", Vector3.zero, Quaternion.identity, LoadMesh(L("Sky")), LoadMaterial(L("SkyMat")));
+            if (Keep("Heliconias"))
+            {
+                StaticMeshObject(generated, "Heliconias", Vector3.zero, Quaternion.identity, LoadMesh(L("Heliconias")),
+                    LoadMaterial(L("HeliconiaMat")));
+            }
+
+            if (Keep("Markers")) StaticMeshObject(generated, "Markers", Vector3.zero, Quaternion.identity, LoadMesh(L("Markers")), LoadMaterial(L("MarkerMat")));
+            if (Keep("Temple"))
+            {
+                StaticMeshObject(generated, "Temple", Layout.TemplePosition, Quaternion.identity, LoadMesh(L("Temple")), LoadMaterial(L("TempleMat")));
+            }
+
+            if (Keep("TempleEdges"))
+            {
+                StaticMeshObject(generated, "TempleEdges", Layout.TemplePosition, Quaternion.identity, LoadMesh(L("TempleEdges")),
+                    LoadMaterial(L("TempleEdgeMat")));
+            }
+
+            if (Keep("Mandala"))
+            {
+                Quaternion facingDeck = Quaternion.FromToRotation(Vector3.up, -Layout.CrownPosition.normalized);
+                StaticMeshObject(generated, "Mandala", Layout.CrownPosition, facingDeck, LoadMesh(L("Mandala")), LoadMaterial(L("MandalaMat")));
+            }
 
             // The Maya numeral stelae (GM-20): the Blender pilot asset, its panel toward the deck.
-            GameObject stelae = SetupUtils.EnsureChild(generated, "Stelae");
-            stelae.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
-            var stelaMesh = AssetDatabase.LoadAssetAtPath<Mesh>(ArtMeshBaker.MeshPath("Selva", "MayaStela"));
-            var stelaMaterial = AssetDatabase.LoadAssetAtPath<Material>($"{ArtMaterialsFolder}/Selva/{StelaRow}.mat");
-            for (int i = 0; i < Layout.StelaAzimuths.Length; i++)
+            if (Keep("Stelae"))
             {
-                Layout.Placement placement = Layout.Stela(i);
-                LitStaticObject(stelae, $"Stela{i}", placement.Position, placement.FacingDeck, stelaMesh, stelaMaterial);
+                GameObject stelae = SetupUtils.EnsureChild(generated, "Stelae");
+                stelae.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+                var stelaMesh = AssetDatabase.LoadAssetAtPath<Mesh>(ArtMeshBaker.MeshPath("Selva", "MayaStela"));
+                var stelaMaterial = AssetDatabase.LoadAssetAtPath<Material>($"{ArtMaterialsFolder}/Selva/{StelaRow}.mat");
+                for (int i = 0; i < Layout.StelaAzimuths.Length; i++)
+                {
+                    Layout.Placement placement = Layout.Stela(i);
+                    LitStaticObject(stelae, $"Stela{i}", placement.Position, placement.FacingDeck, stelaMesh, stelaMaterial);
+                }
             }
 
             SetupUtils.Wire(scenarioRoot, "_definition", definition);

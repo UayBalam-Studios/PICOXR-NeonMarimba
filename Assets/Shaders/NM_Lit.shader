@@ -1,16 +1,26 @@
 // Neon Marimba lit surface for the Blender art (PRD TECH-10, GM-18, 5.7): PBR-lite from albedo, normal, ORM
 // (occlusion, roughness, metallic) and emissive maps. Diffuse comes from the lightmap on static objects
 // (_NM_LIGHTMAP with a baked lightmap) or from light probes; specular is GGX from the reflection probe plus the fixed
-// key light (_NM_KeyLight, tinted by the palette line colour: cyan in minor). Emission and an albedo tint follow one
-// reactive channel the demo's way: x = min(1, value)^1.4, emission = mask × _EmissionColor × lerp(idle, peak × 0.45, x).
-// Large-area materials set _SafeChannel and read only the flash-limited channel × SafeMaxBoost (GM-15). Pitch-class
-// channels dim to 45 % outside the highlighted scale (GM-28). Exponential-squared fog from _NM_Fog. A Meta pass feeds
-// albedo and idle emission to the lightmap bake. No realtime lights or shadows (5.5). SRP Batcher compatible,
-// instanced, single-pass stereo.
-// _NM_INLAY (the marimba kit, GM-11b): reactive emission per vertex instead of per material. TEXCOORD1 = (bar index or
-// glow slot, channel), TEXCOORD2 = (idle, peak), COLOR = (tint, mask). A bar index lights the masked faces in
-// _NM_BarColor[i] with _NM_BarGlow[i] and dims the whole bar outside the highlighted scale (GM-28); otherwise a channel
-// lights them in the tint with the demo's drive. Computed per vertex, multiplied by the emissive map if _InlayUseMap.
+// key light (_NM_KeyLight, tinted by the palette line colour: cyan in minor). Emission follows reactive channels the
+// demo's way: x = min(1, value)^1.4, strength = lerp(idle, peak × 0.45, x). Large-area materials read only the
+// flash-limited channels × SafeMaxBoost (GM-15). Pitch-class channels light at 45 % outside the highlighted scale
+// (GM-28). The demo's exponential fog from _NM_Fog (× _FogScale), with emission added after it the demo's way:
+// lit × fog + emission × (1 − 0.6 × fogged). A Meta pass feeds albedo and idle emission to the lightmap bake. No
+// realtime lights or shadows (5.5). SRP Batcher compatible, instanced, single-pass stereo.
+//
+// Emission modes (one per material):
+// - Single (no keyword): one channel (_Channel or _SafeChannel); emission = map × _EmissionColor × strength.
+// - _NM_EMISSIVE_SLOTS: up to three channels, weighted per vertex by COLOR.rgb (Blender writes which part is which);
+//   slot 1 is _Channel/_SafeChannel/_EmissionColor/_EmissionIdle/_EmissionPeak, slots 2 and 3 their "2" and "3"
+//   twins; _SurgeFlood.xyz adds the KeyColor × the Surge envelope per slot. The map keeps its colours (brocade).
+// - _NM_VCHANNEL: the channel per vertex (TEXCOORD3.x), lit in that channel's colour (a pitch class's sonochromatic
+//   lane colour, or a band's) × _EmissionColor. Small areas only (merged heliconias, fibres).
+// - _NM_INLAY (the marimba kit, GM-11b): TEXCOORD1 = (bar index or glow slot, channel), TEXCOORD2 = (idle, peak),
+//   COLOR = (tint, mask). A bar index lights the masked faces in _NM_BarColor[i] with _NM_BarGlow[i] and dims the whole
+//   bar outside the highlighted scale (GM-28); otherwise a channel lights them in the tint. Never with _NM_LIGHTMAP:
+//   TEXCOORD1 is the lightmap UV there.
+// Options: _NM_WIND (Idle sway ≤ _WindAmplitude × COLOR.a), _NM_ALPHACLIP (albedo alpha against _Cutoff),
+// _NM_RIPPLES (the deck's ripples, GM-16, allowed on large areas).
 Shader "NeonMarimba/NM_Lit"
 {
     Properties
@@ -28,11 +38,33 @@ Shader "NeonMarimba/NM_Lit"
         _SafeChannel ("Safe Channel (_NM_ChannelsSafe index, -1 = none; large areas)", Float) = -1
         _EmissionIdle ("Emission Idle", Float) = 0
         _EmissionPeak ("Emission Peak", Float) = 0
+        [HDR] _EmissionColor2 ("Slot 2: Emission Color", Color) = (1, 1, 1, 1)
+        _Channel2 ("Slot 2: Channel", Float) = -1
+        _SafeChannel2 ("Slot 2: Safe Channel", Float) = -1
+        _EmissionIdle2 ("Slot 2: Emission Idle", Float) = 0
+        _EmissionPeak2 ("Slot 2: Emission Peak", Float) = 0
+        [HDR] _EmissionColor3 ("Slot 3: Emission Color", Color) = (1, 1, 1, 1)
+        _Channel3 ("Slot 3: Channel", Float) = -1
+        _SafeChannel3 ("Slot 3: Safe Channel", Float) = -1
+        _EmissionIdle3 ("Slot 3: Emission Idle", Float) = 0
+        _EmissionPeak3 ("Slot 3: Emission Peak", Float) = 0
+        _SurgeFlood ("Surge Flood per Slot (KeyColor × Surge envelope)", Vector) = (0, 0, 0, 0)
         _AlbedoIdle ("Albedo Idle", Color) = (1, 1, 1, 1)
         _AlbedoPeak ("Albedo Peak", Color) = (1, 1, 1, 1)
         _KeyLightSpecular ("Key Light Specular", Float) = 1
+        _FogScale ("Fog Scale (1 = full, 0.4 megastructure)", Float) = 1
+        _MetaEmissionScale ("Emission Into The Bake", Float) = 1
+        _RippleGain ("Ripple Gain", Float) = 1
+        _WindAmplitude ("Wind Amplitude (m)", Float) = 0.05
+        _WindHz ("Wind Frequency (Hz)", Float) = 0.1
+        _Cutoff ("Alpha Cutoff", Range(0, 1)) = 0.5
         [Toggle(_NM_LIGHTMAP)] _Lightmapped ("Static (Lightmap)", Float) = 0
+        [Toggle(_NM_EMISSIVE_SLOTS)] _Slots ("Emission Slots (COLOR.rgb weights)", Float) = 0
+        [Toggle(_NM_VCHANNEL)] _VChannel ("Per-Vertex Channel (TEXCOORD3.x)", Float) = 0
         [Toggle(_NM_INLAY)] _Inlay ("Per-Vertex Reactive Emission (Marimba)", Float) = 0
+        [Toggle(_NM_WIND)] _Wind ("Idle Sway (COLOR.a weight)", Float) = 0
+        [Toggle(_NM_ALPHACLIP)] _AlphaClip ("Alpha Clip", Float) = 0
+        [Toggle(_NM_RIPPLES)] _Ripples ("Ripples (GM-16)", Float) = 0
         [Toggle] _InlayUseMap ("Inlay: Multiply By Emissive Map", Float) = 0
         _OutOfScaleScale ("Inlay: Out-Of-Scale Bar Scale", Range(0, 1)) = 0.45
         _InlayWhiten ("Inlay: Whiten At Full Glow", Range(0, 1)) = 0.6
@@ -56,9 +88,26 @@ Shader "NeonMarimba/NM_Lit"
             float _SafeChannel;
             half _EmissionIdle;
             half _EmissionPeak;
+            half4 _EmissionColor2;
+            float _Channel2;
+            float _SafeChannel2;
+            half _EmissionIdle2;
+            half _EmissionPeak2;
+            half4 _EmissionColor3;
+            float _Channel3;
+            float _SafeChannel3;
+            half _EmissionIdle3;
+            half _EmissionPeak3;
+            half4 _SurgeFlood;
             half4 _AlbedoIdle;
             half4 _AlbedoPeak;
             half _KeyLightSpecular;
+            half _FogScale;
+            half _MetaEmissionScale;
+            half _RippleGain;
+            float _WindAmplitude;
+            float _WindHz;
+            half _Cutoff;
             half _InlayUseMap;
             half _OutOfScaleScale;
             half _InlayWhiten;
@@ -83,10 +132,24 @@ Shader "NeonMarimba/NM_Lit"
             #pragma multi_compile_instancing
             #pragma multi_compile _ LIGHTMAP_ON
             #pragma shader_feature_local _NM_LIGHTMAP
-            #pragma shader_feature_local _NM_INLAY
+            #pragma shader_feature_local _ _NM_INLAY _NM_EMISSIVE_SLOTS _NM_VCHANNEL
+            #pragma shader_feature_local _NM_WIND
+            #pragma shader_feature_local _NM_ALPHACLIP
+            #pragma shader_feature_local _NM_RIPPLES
+
+            #if defined(_NM_INLAY) && defined(_NM_LIGHTMAP)
+                #error "_NM_INLAY reads TEXCOORD1, the lightmap UV of _NM_LIGHTMAP: never enable both."
+            #endif
+            #if defined(_NM_INLAY) || defined(_NM_EMISSIVE_SLOTS) || defined(_NM_VCHANNEL)
+                #define NM_VERTEX_EMISSION
+            #endif
+            #if defined(_NM_INLAY) || defined(_NM_EMISSIVE_SLOTS) || defined(_NM_WIND)
+                #define NM_VERTEX_COLOR
+            #endif
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "NM_Common.hlsl"
+            #include "NM_LitEmission.hlsl"
 
             struct Attributes
             {
@@ -97,6 +160,11 @@ Shader "NeonMarimba/NM_Lit"
                 float2 lightmapUV : TEXCOORD1; // _NM_INLAY: (bar index or glow slot, channel)
                 #if defined(_NM_INLAY)
                     float2 emissionRange : TEXCOORD2;
+                #endif
+                #if defined(_NM_VCHANNEL)
+                    float2 channelData : TEXCOORD3; // x = channel index
+                #endif
+                #if defined(NM_VERTEX_COLOR)
                     half4 color : COLOR;
                 #endif
                 UNITY_VERTEX_INPUT_INSTANCE_ID
@@ -110,8 +178,8 @@ Shader "NeonMarimba/NM_Lit"
                 half3 normalWS : TEXCOORD2;
                 half4 tangentWS : TEXCOORD3; // w = bitangent sign
                 float2 lightmapUV : TEXCOORD4;
-                #if defined(_NM_INLAY)
-                    half4 inlay : TEXCOORD5; // rgb emission, a = the bar's scale-highlight dim
+                #if defined(NM_VERTEX_EMISSION)
+                    half4 emission : TEXCOORD5; // rgb emission, a = albedo dim (the inlay's scale highlight)
                 #endif
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -149,40 +217,40 @@ Shader "NeonMarimba/NM_Lit"
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
 
-                VertexPositionInputs position = GetVertexPositionInputs(input.positionOS.xyz);
+                float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                #if defined(_NM_WIND)
+                    positionWS += NM_Wind(positionWS, input.color.a, _WindAmplitude, _WindHz);
+                #endif
                 VertexNormalInputs normal = GetVertexNormalInputs(input.normalOS, input.tangentOS);
-                output.positionCS = position.positionCS;
-                output.positionWS = position.positionWS;
+                output.positionCS = TransformWorldToHClip(positionWS);
+                output.positionWS = positionWS;
                 output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
                 output.normalWS = normal.normalWS;
                 output.tangentWS = half4(normal.tangentWS, input.tangentOS.w * GetOddNegativeScale());
                 output.lightmapUV = input.lightmapUV * unity_LightmapST.xy + unity_LightmapST.zw;
                 #if defined(_NM_INLAY)
-                    output.inlay = InlayEmission(input);
+                    output.emission = InlayEmission(input);
+                #elif defined(_NM_EMISSIVE_SLOTS)
+                    output.emission = half4(NM_SlotsEmission(input.color.rgb), 1.0h);
+                #elif defined(_NM_VCHANNEL)
+                    output.emission = half4(NM_VChannelEmission((int)round(input.channelData.x)), 1.0h);
                 #endif
                 return output;
-            }
-
-            // The reactive drive: the demo's x = min(1, value)^1.4 from the safe or the raw channel.
-            half ReactiveDrive()
-            {
-                int safe = (int)round(_SafeChannel);
-                int channel = (int)round(_Channel);
-                half value = safe >= 0 ? NM_SafeChannelBoost(safe) : NM_Channel(channel);
-                half x = pow(saturate(value), 1.4h);
-                if (safe < 0 && channel >= 8 && channel < 20) x *= lerp(0.45h, 1.0h, NM_InScale(channel - 8));
-                return x;
             }
 
             half4 Frag(Varyings input) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
-                half x = ReactiveDrive();
-                half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb * _BaseColor.rgb
-                    * lerp(_AlbedoIdle.rgb, _AlbedoPeak.rgb, x);
-                #if defined(_NM_INLAY)
-                    albedo *= input.inlay.a;
+                // Slot 1's drive tints the albedo the demo's way (idle → peak).
+                half x = NM_SlotDrive(_Channel, _SafeChannel);
+                half4 baseSample = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
+                #if defined(_NM_ALPHACLIP)
+                    clip(baseSample.a * _BaseColor.a - _Cutoff);
+                #endif
+                half3 albedo = baseSample.rgb * _BaseColor.rgb * lerp(_AlbedoIdle.rgb, _AlbedoPeak.rgb, x);
+                #if defined(NM_VERTEX_EMISSION)
+                    albedo *= input.emission.a;
                 #endif
                 half3 orm = SAMPLE_TEXTURE2D(_ORMMap, sampler_BaseMap, input.uv).rgb;
                 half occlusion = orm.r;
@@ -211,8 +279,9 @@ Shader "NeonMarimba/NM_Lit"
                 half3 fresnel = f0 + (max(1.0h - roughness, f0) - f0) * pow(1.0h - nv, 5.0h);
                 color += reflection * fresnel;
 
-                half3 keyDir = normalize(_NM_KeyLight.xyz);
-                half3 halfDir = normalize(keyDir + viewWS);
+                // SafeNormalize: before ReactiveGlobals runs (the Editor, a bake) the key light is zero.
+                half3 keyDir = SafeNormalize(_NM_KeyLight.xyz);
+                half3 halfDir = SafeNormalize(keyDir + viewWS);
                 half nl = saturate(dot(normalWS, keyDir));
                 half nh = saturate(dot(normalWS, halfDir));
                 half lh = saturate(dot(keyDir, halfDir));
@@ -221,21 +290,30 @@ Shader "NeonMarimba/NM_Lit"
                 half specular = a2 / ((d * d) * max(0.1h, lh * lh) * (roughness * 4.0h + 2.0h));
                 color += f0 * specular * nl * _NM_KeyLight.w * _KeyLightSpecular * _NM_LineColor.rgb * occlusion;
 
-                // Reactive emission (GM-18), or the kit's per-vertex emission (GM-11b).
+                // Reactive emission (GM-18), per material or per vertex.
                 #if defined(_NM_INLAY)
                     half3 map = _InlayUseMap > 0.5h ? SAMPLE_TEXTURE2D(_EmissionMap, sampler_BaseMap, input.uv).rgb : half3(1.0h, 1.0h, 1.0h);
-                    color += map * input.inlay.rgb;
+                    half3 emission = map * input.emission.rgb;
+                #elif defined(NM_VERTEX_EMISSION)
+                    half3 emission = SAMPLE_TEXTURE2D(_EmissionMap, sampler_BaseMap, input.uv).rgb * input.emission.rgb;
                 #else
-                    half3 mask = SAMPLE_TEXTURE2D(_EmissionMap, sampler_BaseMap, input.uv).rgb;
-                    color += mask * _EmissionColor.rgb * lerp(_EmissionIdle, _EmissionPeak * 0.45h, x);
+                    half3 emission = SAMPLE_TEXTURE2D(_EmissionMap, sampler_BaseMap, input.uv).rgb
+                        * NM_SlotEmission(_EmissionColor.rgb, _EmissionIdle, _EmissionPeak, _Channel, _SafeChannel);
+                #endif
+                #if defined(_NM_RIPPLES)
+                    emission += NM_Ripples(input.positionWS, 0.0).rgb * _RippleGain;
                 #endif
 
-                return half4(NM_ApplyFog(color, input.positionWS), 1.0h);
+                // The demo's order: the lit surface fades into the fog; its emission mostly shines through.
+                half fog = NM_FogFactor(input.positionWS, _FogScale);
+                color = lerp(_NM_Fog.rgb, color, fog) + emission * (1.0h - 0.6h * (1.0h - fog));
+                return half4(color, 1.0h);
             }
             ENDHLSL
         }
 
-        // Albedo and idle emission for the lightmap bake (Phase 10).
+        // Albedo and idle emission for the lightmap bake. The Editor pushes the idle globals before a bake
+        // (EditorGlobals.PushIdle), so lane and band colours are set.
         Pass
         {
             Name "Meta"
@@ -246,8 +324,12 @@ Shader "NeonMarimba/NM_Lit"
             #pragma target 3.0
             #pragma vertex VertMeta
             #pragma fragment FragMeta
+            #pragma shader_feature_local _ _NM_INLAY _NM_EMISSIVE_SLOTS _NM_VCHANNEL
+            #pragma shader_feature_local _NM_ALPHACLIP
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/MetaInput.hlsl"
+            #include "NM_Common.hlsl"
+            #include "NM_LitEmission.hlsl"
 
             struct Attributes
             {
@@ -255,12 +337,15 @@ Shader "NeonMarimba/NM_Lit"
                 float2 uv : TEXCOORD0;
                 float2 lightmapUV : TEXCOORD1;
                 float2 dynamicLightmapUV : TEXCOORD2;
+                float2 channelData : TEXCOORD3;
+                half4 color : COLOR;
             };
 
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
                 float2 uv : TEXCOORD0;
+                half3 emission : TEXCOORD1;
             };
 
             Varyings VertMeta(Attributes input)
@@ -269,14 +354,29 @@ Shader "NeonMarimba/NM_Lit"
                 output.positionCS = MetaVertexPosition(input.positionOS, input.lightmapUV, input.dynamicLightmapUV,
                     unity_LightmapST, unity_DynamicLightmapST);
                 output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
+                #if defined(_NM_EMISSIVE_SLOTS)
+                    output.emission = input.color.r * _EmissionColor.rgb * _EmissionIdle
+                        + input.color.g * _EmissionColor2.rgb * _EmissionIdle2
+                        + input.color.b * _EmissionColor3.rgb * _EmissionIdle3;
+                #elif defined(_NM_VCHANNEL)
+                    output.emission = NM_ChannelColorFor((int)round(input.channelData.x)) * _EmissionColor.rgb * _EmissionIdle;
+                #elif defined(_NM_INLAY)
+                    output.emission = 0.0h; // dynamic: never baked
+                #else
+                    output.emission = _EmissionColor.rgb * _EmissionIdle;
+                #endif
                 return output;
             }
 
             half4 FragMeta(Varyings input) : SV_Target
             {
+                half4 baseSample = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
+                #if defined(_NM_ALPHACLIP)
+                    clip(baseSample.a * _BaseColor.a - _Cutoff);
+                #endif
                 MetaInput meta = (MetaInput)0;
-                meta.Albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb * _BaseColor.rgb * _AlbedoIdle.rgb;
-                meta.Emission = SAMPLE_TEXTURE2D(_EmissionMap, sampler_BaseMap, input.uv).rgb * _EmissionColor.rgb * _EmissionIdle;
+                meta.Albedo = baseSample.rgb * _BaseColor.rgb * _AlbedoIdle.rgb;
+                meta.Emission = SAMPLE_TEXTURE2D(_EmissionMap, sampler_BaseMap, input.uv).rgb * input.emission * _MetaEmissionScale;
                 return MetaFragment(meta);
             }
             ENDHLSL

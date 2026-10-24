@@ -72,10 +72,9 @@ namespace UayBalam.NeonMarimba.Reactive
             UpdateScaleMask();
             ApplyScenario(_startScenario);
 
-            for (int pc = 0; pc < 12; pc++) _laneColors[pc] = PitchColorMap.LaneColor(pc).linear;
-            for (int c = 0; c < ChannelState.SafeCount; c++) _channelColors[c] = _config.ChannelColors[c].linear;
-            Vector3 key = _selva.KeyLightPosition.normalized;
-            _keyLight = new Vector4(key.x, key.y, key.z, _selva.KeyLightIntensity);
+            ReactiveGlobalsWriter.FillPitchLaneColors(_laneColors);
+            ReactiveGlobalsWriter.FillChannelColors(_config, _channelColors);
+            _keyLight = ReactiveGlobalsWriter.KeyLight(_selva);
             Palette.Update(State.Mood, State.KeyColor);
             PushGlobals();
 
@@ -177,10 +176,7 @@ namespace UayBalam.NeonMarimba.Reactive
             Shader.SetGlobalFloat(ShaderIds.SafeMaxBoost, _level.SafeMaxBoost);
             Shader.SetGlobalColor(ShaderIds.KeyColor, key);
             Shader.SetGlobalVector(ShaderIds.State, new Vector4(State.Mood, Density.Intensity, Surge.Envelope, Idle.Idle));
-            Shader.SetGlobalColor(ShaderIds.SkyTop, Palette.SkyTop.linear);
-            Shader.SetGlobalColor(ShaderIds.SkyHorizon, Palette.SkyHorizon.linear);
-            Shader.SetGlobalColor(ShaderIds.GroundColor, Palette.Ground.linear);
-            Shader.SetGlobalColor(ShaderIds.LineColor, Palette.Line.linear);
+            ReactiveGlobalsWriter.WritePalette(Palette.SkyTop, Palette.SkyHorizon, Palette.Ground, Palette.Line);
             Shader.SetGlobalVectorArray(ShaderIds.Ripples, Ripples.Origins);
             Shader.SetGlobalVectorArray(ShaderIds.RippleColors, Ripples.Colors);
             Shader.SetGlobalVector(ShaderIds.RippleShape,
@@ -189,8 +185,7 @@ namespace UayBalam.NeonMarimba.Reactive
             Shader.SetGlobalFloatArray(ShaderIds.Channels, Channels.Channels);
             Shader.SetGlobalFloatArray(ShaderIds.ChannelsSafe, Flash.ChannelsSafe);
             Shader.SetGlobalVectorArray(ShaderIds.ChannelColor, _channelColors);
-            Color fog = Color.Lerp(_selva.FogColor, Palette.SkyHorizon, _selva.FogHorizonBlend).linear;
-            Shader.SetGlobalVector(ShaderIds.Fog, new Vector4(fog.r, fog.g, fog.b, _selva.FogDensity));
+            Shader.SetGlobalVector(ShaderIds.Fog, ReactiveGlobalsWriter.Fog(_selva, Palette.SkyHorizon));
             Shader.SetGlobalVector(ShaderIds.KeyLight, _keyLight);
             Shader.SetGlobalFloat(ShaderIds.ScaleMask, _scaleMask);
         }

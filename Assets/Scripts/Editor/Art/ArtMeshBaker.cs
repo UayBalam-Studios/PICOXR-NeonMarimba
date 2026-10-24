@@ -66,6 +66,76 @@ namespace UayBalam.NeonMarimba.Editor.Art
             return existing;
         }
 
+        /// <summary>A Blender kit's JSON sidecar (Assets/Art/Models/&lt;Area&gt;/&lt;Asset&gt;.json, kit/&lt;Area&gt;/_*.py).</summary>
+        [Serializable]
+        public sealed class KitSidecar
+        {
+            public string asset;
+            public KitSidecarModule[] modules;
+        }
+
+        /// <summary>One module: its FBX (and LOD1's), triangle budget, whether it's lightmapped, and anchor points (x, y, z, …).</summary>
+        [Serializable]
+        public sealed class KitSidecarModule
+        {
+            public string name;
+            public string mesh;
+            public string lod1;
+            public int triangles;
+            public int budget;
+            public bool isStatic = true;
+            public float[] anchors;
+        }
+
+        /// <summary>A baked kit module: LOD0 (and LOD1 if the kit has one), its budget and anchors.</summary>
+        public sealed class BakedModule
+        {
+            public string Name;
+            public Mesh Lod0;
+            public Mesh Lod1;
+            public int Budget;
+            public bool IsStatic;
+            public Vector3[] Anchors = Array.Empty<Vector3>();
+        }
+
+        public static string SidecarPath(string area, string asset) => $"{ModelsFolder}/{area}/{asset}.json";
+
+        /// <summary>Bakes every module (and LOD1) of a kit's sidecar into Meshes/&lt;Area&gt;/, keyed by module name.</summary>
+        public static Dictionary<string, BakedModule> BakeKit(string area, string asset)
+        {
+            string path = SidecarPath(area, asset);
+            if (!System.IO.File.Exists(path))
+            {
+                throw new InvalidOperationException($"[Art] Missing {path}. Build the art first: see docs/ART_PIPELINE.md (Commands).");
+            }
+
+            var sidecar = JsonUtility.FromJson<KitSidecar>(System.IO.File.ReadAllText(path));
+            var baked = new Dictionary<string, BakedModule>();
+            foreach (KitSidecarModule module in sidecar.modules)
+            {
+                var anchors = new List<Vector3>();
+                if (module.anchors != null)
+                {
+                    for (int i = 0; i + 2 < module.anchors.Length; i += 3)
+                    {
+                        anchors.Add(new Vector3(module.anchors[i], module.anchors[i + 1], module.anchors[i + 2]));
+                    }
+                }
+
+                baked[module.name] = new BakedModule
+                {
+                    Name = module.name,
+                    Lod0 = Bake(area, module.mesh),
+                    Lod1 = string.IsNullOrEmpty(module.lod1) ? null : Bake(area, module.lod1),
+                    Budget = module.budget,
+                    IsStatic = module.isStatic,
+                    Anchors = anchors.ToArray(),
+                };
+            }
+
+            return baked;
+        }
+
         /// <summary>The mesh contract: within its triangle budget, with normals, tangents and UV0, and UV1 (lightmap) for static meshes.</summary>
         public static List<string> CheckContract(Mesh mesh, int triangleBudget, bool isStatic)
         {
