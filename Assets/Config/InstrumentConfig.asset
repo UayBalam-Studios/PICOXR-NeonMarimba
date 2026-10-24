@@ -49,7 +49,7 @@ MonoBehaviour:
   ScaleHighlightDefault: 0
   ScaleRootDefault: 0
   ScaleTypeDefault: 2
-  LabelFrontInset: 0.03
+  LabelFrontInset: 0.064
   LabelCapHeight: 0.018
   LabelLift: 0.0005
   FrameColor: {r: 0.13333334, g: 0.08627451, b: 0.07058824, a: 1}

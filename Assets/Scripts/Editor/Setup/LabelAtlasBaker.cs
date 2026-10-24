@@ -9,22 +9,33 @@ using UnityEngine.TextCore.LowLevel;
 namespace UayBalam.NeonMarimba.Editor.Setup
 {
     /// <summary>
-    /// Bakes the note-label atlas (GM-28): the 24 label strings (LabelAtlasLayout: 12 letter names, then 12 solfège names)
-    /// white on transparent, one per 128 px cell of a 1024 × 512 image, cap height LabelAtlasLayout.CapHeightFraction of
-    /// the cell (wider labels shrink to fit). Glyphs come from a temporary dynamic TMP font asset of LiberationSans and
-    /// are composed on the CPU, so it works in batch mode without a graphics device and writes the same file every
-    /// time. Saved as Art/UI/PH_LabelAtlas.png, imported as a single-channel alpha texture without mipmaps.
+    /// Bakes the note-label atlas (GM-28, restyled in Phase 9): the 24 label strings (LabelAtlasLayout: 12 letter names,
+    /// then 12 solfège names) in Chakra Petch Bold, one per 128 px cell of a 1024 × 512 image, cap height
+    /// LabelAtlasLayout.CapHeightFraction of the cell (wider labels shrink to fit), each with a rounded underline below
+    /// it (the mockup). Red holds the glyphs, green the underline (NM_BarLabels draws it in the bar's note colour), alpha
+    /// both. Glyphs come from a temporary dynamic TMP font asset and are composed on the CPU, so it works in batch mode
+    /// without a graphics device and writes the same file every time. Saved as Art/UI/LabelAtlas.png (moved from the
+    /// Phase 6 placeholder, keeping its GUID), linear and uncompressed without mipmaps; the importer's userData records
+    /// the bake's Version.
     /// </summary>
     public static class LabelAtlasBaker
     {
-        public const string AtlasPath = "Assets/Art/UI/PH_LabelAtlas.png";
-        const string FontPath = "Assets/TextMesh Pro/Fonts/LiberationSans.ttf";
+        public const string AtlasPath = "Assets/Art/UI/LabelAtlas.png";
+        const string PlaceholderPath = "Assets/Art/UI/PH_LabelAtlas.png";
+        const string FontPath = "Assets/Art/UI/Fonts/ChakraPetch-Bold.ttf";
+        const string Version = "chakra-petch-underline-1";
         const int SamplingPointSize = 96;
         const int Padding = 4;
 
-        [MenuItem("Tools/NeonMarimba/Setup/Phase 6 - Bake Label Atlas")]
+        // The underline, in cell fractions: its width, thickness, and center below the baseline.
+        const float UnderlineWidth = 0.46f;
+        const float UnderlineThickness = 0.05f;
+        const float UnderlineDrop = 0.12f;
+
+        [MenuItem("Tools/NeonMarimba/Setup/Phase 9 - Bake Label Atlas")]
         public static void Bake()
         {
+            MigratePlaceholder();
             var font = AssetDatabase.LoadAssetAtPath<Font>(FontPath);
             if (font == null)
             {
@@ -46,14 +57,16 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
                 Texture2D source = fontAsset.atlasTexture;
                 Color32[] sourcePixels = source.GetPixels32();
-                var alpha = new float[LabelAtlasLayout.Width * LabelAtlasLayout.Height];
+                var glyphs = new float[LabelAtlasLayout.Width * LabelAtlasLayout.Height];
+                var underlines = new float[glyphs.Length];
                 for (int cell = 0; cell < LabelAtlasLayout.LabelCount; cell++)
                 {
-                    DrawLabel(fontAsset, sourcePixels, source.width, source.height, LabelAtlasLayout.Text(cell),
-                        LabelAtlasLayout.CellPixelRect(cell), alpha);
+                    float baseline = DrawLabel(fontAsset, sourcePixels, source.width, source.height, LabelAtlasLayout.Text(cell),
+                        LabelAtlasLayout.CellPixelRect(cell), glyphs);
+                    DrawUnderline(LabelAtlasLayout.CellPixelRect(cell), baseline, underlines);
                 }
 
-                Write(alpha);
+                Write(glyphs, underlines);
             }
             finally
             {
@@ -68,7 +81,25 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
         public static void BakeIfMissing()
         {
+            MigratePlaceholder();
             if (!File.Exists(AtlasPath)) Bake();
+        }
+
+        /// <summary>Bakes when the atlas is missing or was baked by an older version (Phase 9 restyle).</summary>
+        public static void EnsureCurrent()
+        {
+            MigratePlaceholder();
+            var importer = AssetImporter.GetAtPath(AtlasPath) as TextureImporter;
+            if (importer == null || importer.userData != Version) Bake();
+        }
+
+        /// <summary>Moves the Phase 6 placeholder atlas to its final path once, so materials keep their reference.</summary>
+        static void MigratePlaceholder()
+        {
+            if (File.Exists(AtlasPath) || !File.Exists(PlaceholderPath)) return;
+
+            string error = AssetDatabase.MoveAsset(PlaceholderPath, AtlasPath);
+            if (!string.IsNullOrEmpty(error)) Debug.LogError($"[Setup] Label atlas: {error}");
         }
 
         static string AllCharacters()
@@ -85,8 +116,11 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             return unique.ToString();
         }
 
-        /// <summary>Lays <paramref name="text"/> out on one baseline, centered in <paramref name="cell"/>, scaled to the cap height.</summary>
-        static void DrawLabel(TMP_FontAsset font, Color32[] source, int sourceWidth, int sourceHeight, string text, RectInt cell, float[] alpha)
+        /// <summary>
+        /// Lays <paramref name="text"/> out on one baseline, centered in <paramref name="cell"/>, scaled to the cap height;
+        /// the glyphs and their underline are centered together. Returns the baseline's y.
+        /// </summary>
+        static float DrawLabel(TMP_FontAsset font, Color32[] source, int sourceWidth, int sourceHeight, string text, RectInt cell, float[] alpha)
         {
             float capLine = font.faceInfo.capLine;
             float scale = LabelAtlasLayout.CapHeightFraction * LabelAtlasLayout.CellPixels / capLine;
@@ -106,8 +140,10 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             float maxWidth = LabelAtlasLayout.MaxWidthFraction * LabelAtlasLayout.CellPixels;
             if ((inkRight - inkLeft) * scale > maxWidth) scale = maxWidth / (inkRight - inkLeft);
 
+            float block = LabelAtlasLayout.CapHeightFraction * LabelAtlasLayout.CellPixels;
+            float drop = (UnderlineDrop + UnderlineThickness * 0.5f) * LabelAtlasLayout.CellPixels;
             float originX = cell.x + (cell.width - (inkRight - inkLeft) * scale) * 0.5f - inkLeft * scale;
-            float baselineY = cell.y + (cell.height - capLine * scale) * 0.5f;
+            float baselineY = cell.y + (cell.height - block - drop) * 0.5f + drop;
             float pen = 0f;
             foreach (char c in text)
             {
@@ -118,6 +154,31 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 float bottom = baselineY + (m.horizontalBearingY - m.height) * scale;
                 BlitScaled(source, sourceWidth, sourceHeight, rect, left, bottom, scale, cell, alpha);
                 pen += m.horizontalAdvance;
+            }
+
+            return baselineY;
+        }
+
+        /// <summary>A rounded bar under the label (antialiased coverage).</summary>
+        static void DrawUnderline(RectInt cell, float baseline, float[] alpha)
+        {
+            float size = LabelAtlasLayout.CellPixels;
+            float halfWidth = UnderlineWidth * size * 0.5f;
+            float radius = UnderlineThickness * size * 0.5f;
+            float cx = cell.x + cell.width * 0.5f;
+            float cy = baseline - UnderlineDrop * size;
+            for (int y = cell.yMin; y < cell.yMax; y++)
+            {
+                for (int x = cell.xMin; x < cell.xMax; x++)
+                {
+                    // Distance to the capsule's center segment, minus its radius.
+                    float dx = Mathf.Max(Mathf.Abs(x + 0.5f - cx) - (halfWidth - radius), 0f);
+                    float dy = y + 0.5f - cy;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy) - radius;
+                    float a = Mathf.Clamp01(0.5f - d);
+                    int index = y * LabelAtlasLayout.Width + x;
+                    if (a > alpha[index]) alpha[index] = a;
+                }
             }
         }
 
@@ -167,11 +228,17 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             return source[sy * width + sx].a / 255f;
         }
 
-        static void Write(float[] alpha)
+        static void Write(float[] glyphs, float[] underlines)
         {
-            var texture = new Texture2D(LabelAtlasLayout.Width, LabelAtlasLayout.Height, TextureFormat.RGBA32, false);
-            var pixels = new Color32[alpha.Length];
-            for (int i = 0; i < alpha.Length; i++) pixels[i] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(Mathf.Clamp01(alpha[i]) * 255f));
+            var texture = new Texture2D(LabelAtlasLayout.Width, LabelAtlasLayout.Height, TextureFormat.RGBA32, false, true);
+            var pixels = new Color32[glyphs.Length];
+            for (int i = 0; i < glyphs.Length; i++)
+            {
+                byte glyph = (byte)Mathf.RoundToInt(Mathf.Clamp01(glyphs[i]) * 255f);
+                byte underline = (byte)Mathf.RoundToInt(Mathf.Clamp01(underlines[i]) * 255f);
+                pixels[i] = new Color32(glyph, underline, 0, (byte)Mathf.Max(glyph, underline));
+            }
+
             texture.SetPixels32(pixels);
             texture.Apply();
             Directory.CreateDirectory(Path.GetDirectoryName(AtlasPath));
@@ -183,16 +250,15 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         static void Import()
         {
             var importer = (TextureImporter)AssetImporter.GetAtPath(AtlasPath);
-            importer.textureType = TextureImporterType.SingleChannel;
-            var settings = new TextureImporterSettings();
-            importer.ReadTextureSettings(settings);
-            settings.singleChannelComponent = TextureImporterSingleChannelComponent.Alpha;
-            importer.SetTextureSettings(settings);
+            importer.textureType = TextureImporterType.Default;
+            importer.sRGBTexture = false;
             importer.alphaSource = TextureImporterAlphaSource.FromInput;
+            importer.alphaIsTransparency = false;
             importer.mipmapEnabled = false;
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.filterMode = FilterMode.Bilinear;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.userData = Version;
             importer.SaveAndReimport();
         }
     }

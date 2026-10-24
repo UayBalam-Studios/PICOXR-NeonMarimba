@@ -1,8 +1,52 @@
 {
   "version": 1,
   "assets": {
+    "Marimba/MarimbaEmissive": {
+      "inputs": "8ba914280de01a86b715999c9f7cec13b95475c46e01733c6f6e86d50ca47574",
+      "outputs": [
+        "Assets/Art/Models/Marimba/MarimbaEmissive.json",
+        "Assets/Art/Models/Marimba/MarimbaEmissive_Display.fbx",
+        "Assets/Art/Models/Marimba/MarimbaEmissive_Emblem.fbx",
+        "Assets/Art/Models/Marimba/MarimbaEmissive_FriezeSpan.fbx",
+        "Assets/Art/Models/Marimba/MarimbaEmissive_LedStrip.fbx",
+        "Assets/Art/Models/Marimba/MarimbaEmissive_StatusLeds.fbx",
+        "Assets/Art/Textures/Marimba/MarimbaEmissive_Albedo.png",
+        "Assets/Art/Textures/Marimba/MarimbaEmissive_Emissive.png",
+        "Assets/Art/Textures/Marimba/MarimbaEmissive_Normal.png",
+        "Assets/Art/Textures/Marimba/MarimbaEmissive_ORM.png"
+      ]
+    },
+    "Marimba/MarimbaHardware": {
+      "inputs": "ca7721d75c2896fbb0bdc46ba6be396fd12def48d4b3ed55a4f44f1203509e36",
+      "outputs": [
+        "Assets/Art/Models/Marimba/MarimbaHardware.json",
+        "Assets/Art/Models/Marimba/MarimbaHardware_BackBoard.fbx",
+        "Assets/Art/Models/Marimba/MarimbaHardware_CableRun.fbx",
+        "Assets/Art/Models/Marimba/MarimbaHardware_EndFrame.fbx",
+        "Assets/Art/Models/Marimba/MarimbaHardware_FrontFascia.fbx",
+        "Assets/Art/Models/Marimba/MarimbaHardware_Leg.fbx",
+        "Assets/Art/Models/Marimba/MarimbaHardware_LooperStand.fbx",
+        "Assets/Art/Models/Marimba/MarimbaHardware_MalletHead.fbx",
+        "Assets/Art/Models/Marimba/MarimbaHardware_MalletShaft.fbx",
+        "Assets/Art/Models/Marimba/MarimbaHardware_RailSpan.fbx",
+        "Assets/Art/Models/Marimba/MarimbaHardware_Resonator.fbx",
+        "Assets/Art/Textures/Marimba/MarimbaHardware_Albedo.png",
+        "Assets/Art/Textures/Marimba/MarimbaHardware_Normal.png",
+        "Assets/Art/Textures/Marimba/MarimbaHardware_ORM.png"
+      ]
+    },
+    "Marimba/MarimbaWood": {
+      "inputs": "5fef3089f0947776545b34a41ef73e3bffde629010b9520d261d97c86e8b9da3",
+      "outputs": [
+        "Assets/Art/Models/Marimba/MarimbaWood.json",
+        "Assets/Art/Models/Marimba/MarimbaWood_Bar.fbx",
+        "Assets/Art/Textures/Marimba/MarimbaWood_Albedo.png",
+        "Assets/Art/Textures/Marimba/MarimbaWood_Normal.png",
+        "Assets/Art/Textures/Marimba/MarimbaWood_ORM.png"
+      ]
+    },
     "Selva/MayaStela": {
-      "inputs": "7f4aae6a4ca605a2a08394d79ed0477c30eb5216ad792114ab0df4aa7e8027ad",
+      "inputs": "938cef1cac12e0285b4ef88481c449a668071c30ff0439be3466d788a79bdd1b",
       "outputs": [
         "Assets/Art/Models/Selva/MayaStela.fbx",
         "Assets/Art/Textures/Selva/MayaStela_Albedo.png",
@@ -12,7 +56,7 @@
       ]
     },
     "UI/LineIcons": {
-      "inputs": "0eb8abd1d72de4655d095f7668e7c84b548264170e6e5a1636f216ce0f646c3b",
+      "inputs": "21f41dd909f3ef0763b9b15f4b20c5b2c981d3bbd60de269223dfb92284e308a",
       "outputs": [
         "Assets/Art/UI/Icons/Adjust.png",
         "Assets/Art/UI/Icons/Check.png",

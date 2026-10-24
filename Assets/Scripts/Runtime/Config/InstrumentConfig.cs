@@ -71,8 +71,8 @@ namespace UayBalam.NeonMarimba.Config
         public bool ScaleHighlightDefault = false;
         [Range(0, 11)] public int ScaleRootDefault = 0;
         public ScaleType ScaleTypeDefault = ScaleType.MajorPentatonic;
-        [Tooltip("Label center distance from each bar's front edge (m).")]
-        public float LabelFrontInset = 0.03f;
+        [Tooltip("Label center distance from each bar's front edge (m): on the plain wood between the front cross strip and the inlay (GM-11b).")]
+        public float LabelFrontInset = 0.064f;
         [Tooltip("Cap height of the bar labels (m).")]
         public float LabelCapHeight = 0.018f;
         [Tooltip("Labels float this far above the bar tops (m).")]

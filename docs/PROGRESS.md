@@ -24,7 +24,7 @@ PRD: docs/PRD.md (v2.0; v1.1 archived in docs/archive/PRD_v1.1.md)
 | 6 — Menus, options, practice aids & persistence | done in the emulator; panel interaction and play checks deferred until the Swan devkit |
 | 7 — Selva-only build, reactive channels & art pipeline | done in the emulator; play-driven checks deferred until the Swan devkit |
 | 8 — V2 interface | done in the emulator; panel interaction and placement checks deferred until the Swan devkit |
-| 9 — The marimba | not started |
+| 9 — The marimba | done in the emulator; strike, contact-ring and stand checks with the simulated controllers pending (human); headset look deferred until the Swan devkit |
 | 10 — Selva Lacandona | not started |
 | 11 — Looper & metronome | not started |
 | 12 — Performance & comfort | not started |
@@ -774,3 +774,86 @@ Playing needs the controllers:
   - Dev APK: built with 0 errors (105 MB) in 1,066 s, with the emulator stopped.
   - Swan emulator: the human's save booted straight into Play. With nothing over the bars, the view ahead is clear, and the log shows no exceptions.
     - The human checked it with the simulated controllers and approved the new position ("The new look is better!").
+
+## Phase 9 — The marimba
+
+### Confirmed APIs
+- **bpy and bmesh** (Blender MCP API docs):
+  - Loop layers: `BMLayerAccessLoop.float_color` and `.uv`.
+  - Mesh building: `BMFaceSeq.new`, `BMFace.normal_flip`, `BMEdge.calc_face_angle` and `.smooth`.
+  - Colour attributes: `Mesh.color_attributes` and `AttributeGroupMesh.active_color`.
+  - FBX export: `bpy.ops.export_scene.fbx(colors_type='LINEAR', prioritize_active_color=True)`.
+  - Shader nodes: `ShaderNodeTexWave` (`bands_direction`, `wave_profile`), `ShaderNodeVertexColor.layer_name`.
+  - `bmesh.ops.create_cone`, `create_uvsphere` and `bevel` were looked up but not used: every module is a loft.
+- **Unity:**
+  - `Mesh.SetUVs(2, …)`, `SetColors`, `SetTangents` and `indexFormat`;
+  - `ReflectionProbe` in Custom mode with `customBakedTexture`; `LightProbeGroup.probePositions`;
+  - `Cubemap.SetPixels` and `Apply(true)`;
+  - the Test Runner API (`TestRunnerApi.Execute`) for test runs inside the open Editor.
+
+### Interpretations and deviations
+- **The kit.** There are three Blender scripts, one per texture set: `MarimbaWood`, `MarimbaHardware` and `MarimbaEmissive`. They share `kit/Marimba/_marimba.py`, which lofts 2D profiles along an axis with per-face trim UVs.
+  - Each module exports as its own FBX, with a JSON sidecar describing how it stretches.
+  - Vertex colour R is the emission mask.
+  - `build_all` now hashes an area's `_*.py` helpers into its assets.
+- **Assembly at runtime.** The resonators and legs depend on the play height, so the kit is assembled when it's built, not baked per size. The modules import readable, and SetupPhase9 bakes them into `Config/MarimbaKit`.
+- **One material per texture set.** Per-vertex reactive data (`_NM_INLAY`) takes the place of one material per part, which gives 11 draws for the whole instrument.
+  - The bars, membranes and mallet rims follow their glow (the rims on glow slots 62 and 63, so no extra keyword is needed).
+  - The frame lights follow their table rows.
+- **Hot core.** The demo's struck inlay gets its punch from bloom. Without bloom, idle (0.3) and peak (8.0) both saturate to the same pure colour, and a strike barely shows. So a glowing inlay now whitens toward its peak (`InlayWhiten` 0.6): a strike flashes white-hot and fades back through its colour. The mockup's halo stays as drawn; Phase 12's bloom experiment may lower `InlayWhiten`.
+- **Frame layout.**
+  - **Back board.** It stands behind the accidentals and rises 9.5 cm above their tops. It carries the frieze in two spans around the emblem, plus the display at the low end and the status LEDs at the high end; the PRD gave those two no place.
+  - **LED strip.** It runs on a new front fascia, because the front rail sits under the bars where nobody sees it.
+  - **Copper.** The PRD's "copper fins" became copper rings on the resonators and ferrules on the mallets.
+- **Resonators.** They have a fixed 1.9 cm radius, because modules stretch only along their length. The gray box scaled the radius with the bar's width (1.8–2.1 cm).
+- **Bars and labels.**
+  - The bar's front rigid zone (9.5 cm) holds the front cross strip and the label's wood; the lengthwise strip starts at 9.2 cm.
+  - `LabelFrontInset` moved from 0.03 to 0.064 m (migrated once).
+  - The label atlas is re-baked in Chakra Petch Bold, with the glyph in red and the underline in green. It moved from `PH_LabelAtlas.png` to `LabelAtlas.png`, keeping its GUID.
+  - The labels' material keeps its Phase 6 path, because SetupPhase6 builds it.
+- **Reactive table.** It gains 5 rows, not the 7 in the plan: the demo's hull and cord groups have no light in this kit. It now has 86 rows.
+- **Probes.**
+  - Bootstrap has a light probe group (0.5 m grid, 168 probes) and a box reflection probe.
+  - Nothing is baked yet, so the marimba is lit by the ambient probe (the active scenario's Trilight). It reflects `PH_Marimba_EnvCubemap`, a night-sky gradient that the setup code makes once. Phase 10 bakes both.
+- **Review renders.** Blender renders each script's modules. The per-size renders are Unity render checks, because the assembly is C# and a Python copy would duplicate it.
+- **Setup.**
+  - SetupPhase2's mallet objects are now `MalletShaft` and `MalletHead`; the old `PH_` objects are removed once. Phase 9 swaps in the kit's meshes and the hardware material. `InstrumentMeshBuilder` keeps the placeholder mallet builders that Phase 2 uses.
+  - `ArtMeshBaker` takes an optional baked name, so one FBX can be baked into several meshes (the left and right heads).
+  - It no longer recalculates bounds on unreadable copies, which fixes the Editor-only stela error noted in Phase 8.
+- **FBX determinism.** A forced Blender rebuild writes byte-identical PNGs but not byte-identical FBX: the header and the last bits of a few floats differ. The stela's FBX was restored from git after the `build_all.py` change forced its rebuild (ART_PIPELINE.md).
+
+### Results
+- **Blender**, about a minute per script; a second build exports nothing:
+  - `MarimbaWood`: the bar (284 triangles) and the 2048² wood atlas.
+  - `MarimbaHardware`, 10 modules on a 1024² trim sheet: resonator 306, rail 76, back board 16, end frame 20, leg 116, cable run 208, fascia 16, mallet shaft 124, mallet head 304, stand 208.
+  - `MarimbaEmissive`, 5 modules on a 1024² set with an emissive map: frieze 2, LED strip 2, emblem 70, display 10, status LEDs 10.
+- **Budgets** (instrument, both mallets, the stand and the two rings): Standard 32,844 triangles in 11 draws; Compact 23,964; Concert 38,172.
+- **EditMode: 268/268 passed.** 14 are new and 3 are gone:
+  - New: MarimbaKitTests 11 (EverySize_Budget ×3, Bootstrap_MarimbaDrawCalls, BarsCarryBarIndex, ModulesStretchAlongLengthOnly, Hardware_StandsOnTheFloor_ResonatorsAboveIt ×3, EndFrames_HazardSidesFaceOutward, Bar_MatchesTheLayoutThickness) and ContactRingModelTests 3.
+  - Gone: the gray box's InstrumentMeshBuilderTests 3.
+  - Updated: the label quad's inset and its clearance from the cross strip; the reactive table's 86 rows and the `_NM_INLAY` exemption.
+- **Setup.** Run All runs cleanly in the open Editor, and a further run leaves every file unchanged.
+- **PICO Project Validation:** only the known ETC2/ASTC texture-compression false alarm (Phase 7).
+- **Render checks** (a temporary script through unity-mcp, not committed), in a preview scene under a dim ambient with the reflection probe:
+  - Standard from the player's eye, from three-quarters, in a close-up and from above; Compact and Concert from the front;
+  - struck bars against idle ones, which led to the hot core;
+  - the scale highlight dimming the bars outside the scale;
+  - a mallet over a bar with its contact ring;
+  - the stand past the high end.
+- **Dev APK:** built with 0 errors (105 MB) in 1,253 s, with the emulator stopped.
+- **Swan emulator:** the human's save boots straight into Play, with the new marimba on the deck. The screenshot shows the wood bars and inlays, the back board's frieze, emblem and display, the LED strip, the membranes under the resonators and the RESONADOR past the low end. No managed exceptions.
+
+### Device acceptance (PICO Swan; PICO Emulator until hardware is available)
+Verified in the emulator:
+- [x] The marimba renders at the placed height with wood, inlays, frieze, emblem, display and LED strip, and the RESONADOR stands past the low end.
+- [ ] Human, with the emulator's simulated controllers:
+  - a struck bar's inlay flashes white-hot and fades back to its colour;
+  - the contact ring appears under a mallet head about to land;
+  - the mallet rims flash in the struck note's colour;
+  - the stand stands past the high end;
+  - a size change rebuilds the frame and moves the stand.
+- [ ] Human, editor: approve the look from the render checks, or list changes (wood tone, the hot core's strength `InlayWhiten`, the label size).
+
+#### Deferred until Swan devkit
+- [ ] The marimba's look and brightness in the headset at its real size, and the contact ring's timing against real strikes.
+- Perf gate: none (hardware); Phase 12 measures the marimba against PERF-02.

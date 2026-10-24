@@ -1,5 +1,5 @@
 {
- "_source": "Reference demo marimba_selva_lacandona_standalone.html, material extras.reactive (81 groups); colours linear. LargeArea per PRD GM-15. Regenerate only from the demo; tune in Phase 10 through the table asset.",
+ "_source": "Reference demo marimba_selva_lacandona_standalone.html, material extras.reactive (81 groups); colours linear. LargeArea per PRD GM-15. Plus the marimba kit's 5 frame lights (Phase 9, GM-11b: the demo's marimba_marquetry, marimba_mandala, marimba_trim, marimba_leds and marimba_display bands and colours). Regenerate only from the demo; tune in Phase 10 through the table asset.",
  "Entries": [
   {
    "Name": "AR_Deck",
@@ -2185,6 +2185,141 @@
     "r": 0.1,
     "g": 0.0658,
     "b": 0.0063,
+    "a": 1.0
+   }
+  },
+  {
+   "Name": "Marimba_Frieze",
+   "Channel": 1,
+   "Note": -1,
+   "LargeArea": false,
+   "SafeChannel": -1,
+   "EmissionColor": {
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1.0
+   },
+   "EmissionIdle": 0.35,
+   "EmissionPeak": 3.0,
+   "AlbedoIdle": {
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1.0
+   },
+   "AlbedoPeak": {
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1.0
+   }
+  },
+  {
+   "Name": "Marimba_Emblem",
+   "Channel": 2,
+   "Note": -1,
+   "LargeArea": false,
+   "SafeChannel": -1,
+   "EmissionColor": {
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1.0
+   },
+   "EmissionIdle": 0.6,
+   "EmissionPeak": 5.0,
+   "AlbedoIdle": {
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1.0
+   },
+   "AlbedoPeak": {
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1.0
+   }
+  },
+  {
+   "Name": "Marimba_LedStrip",
+   "Channel": 0,
+   "Note": -1,
+   "LargeArea": false,
+   "SafeChannel": -1,
+   "EmissionColor": {
+    "r": 1.0,
+    "g": 0.352,
+    "b": 0.033,
+    "a": 1.0
+   },
+   "EmissionIdle": 0.8,
+   "EmissionPeak": 6.0,
+   "AlbedoIdle": {
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1.0
+   },
+   "AlbedoPeak": {
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1.0
+   }
+  },
+  {
+   "Name": "Marimba_StatusLeds",
+   "Channel": 6,
+   "Note": -1,
+   "LargeArea": false,
+   "SafeChannel": -1,
+   "EmissionColor": {
+    "r": 0.0409,
+    "g": 0.9131,
+    "b": 0.7454,
+    "a": 1.0
+   },
+   "EmissionIdle": 1.0,
+   "EmissionPeak": 6.0,
+   "AlbedoIdle": {
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1.0
+   },
+   "AlbedoPeak": {
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1.0
+   }
+  },
+  {
+   "Name": "Marimba_Display",
+   "Channel": 3,
+   "Note": -1,
+   "LargeArea": false,
+   "SafeChannel": -1,
+   "EmissionColor": {
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1.0
+   },
+   "EmissionIdle": 0.8,
+   "EmissionPeak": 3.0,
+   "AlbedoIdle": {
+    "r": 1,
+    "g": 1,
+    "b": 1,
+    "a": 1.0
+   },
+   "AlbedoPeak": {
+    "r": 1,
+    "g": 1,
+    "b": 1,
     "a": 1.0
    }
   }

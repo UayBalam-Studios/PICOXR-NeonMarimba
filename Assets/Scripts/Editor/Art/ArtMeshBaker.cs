@@ -23,8 +23,11 @@ namespace UayBalam.NeonMarimba.Editor.Art
 
         public static string MeshPath(string area, string asset) => $"{MeshesFolder}/{area}/{asset}.asset";
 
-        /// <summary>Bakes the model's first mesh; throws if the model hasn't been exported by the Blender build.</summary>
-        public static Mesh Bake(string area, string asset, Action<Mesh> addChannels = null)
+        /// <summary>
+        /// Bakes the model's first mesh to <c>Meshes/&lt;Area&gt;/&lt;bakedName ?? asset&gt;.asset</c> (one model can be
+        /// baked into several meshes with different channels); throws if the model hasn't been exported by the Blender build.
+        /// </summary>
+        public static Mesh Bake(string area, string asset, Action<Mesh> addChannels = null, string bakedName = null)
         {
             string modelPath = ModelPath(area, asset);
             Mesh source = null;
@@ -44,11 +47,11 @@ namespace UayBalam.NeonMarimba.Editor.Art
             }
 
             Mesh baked = Object.Instantiate(source);
-            baked.name = asset;
+            baked.name = bakedName ?? asset;
             addChannels?.Invoke(baked);
-            baked.RecalculateBounds();
+            if (baked.isReadable) baked.RecalculateBounds(); // unreadable copies keep the import's bounds (Editor only)
 
-            string path = MeshPath(area, asset);
+            string path = MeshPath(area, bakedName ?? asset);
             SetupUtils.EnsureFolder(System.IO.Path.GetDirectoryName(path)?.Replace('\\', '/'));
             var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
             if (existing == null)

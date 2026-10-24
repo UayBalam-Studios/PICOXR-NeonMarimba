@@ -87,7 +87,8 @@ namespace UayBalam.NeonMarimba.Tests
 
                 Assert.AreEqual(bar.X, center.x, 1e-5f);
                 Assert.AreEqual(bar.TopY + _configs.Instrument.LabelLift, center.y, 1e-5f, "flat on the bar top");
-                Assert.AreEqual(bar.FrontZ + 0.03f, center.z, 1e-5f, "0.03 m from the front edge");
+                Assert.AreEqual(bar.FrontZ + _configs.Instrument.LabelFrontInset, center.z, 1e-5f, "LabelFrontInset from the front edge");
+                Assert.That(center.z - half, Is.GreaterThan(bar.FrontZ + 0.036f), "clear of the front cross strip (GM-11b)");
                 Assert.AreEqual(2f * half, _data.Vertices[i * 4 + 1].x - _data.Vertices[i * 4].x, 1e-5f);
             }
         }

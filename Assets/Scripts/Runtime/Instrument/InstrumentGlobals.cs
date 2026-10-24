@@ -7,14 +7,16 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.Instrument
 {
     /// <summary>
-    /// Pushes the instrument shader globals (GM-11, GM-18, GM-28): _NM_BarGlow, _NM_BarColor, _NM_BarHighlight (from the
-    /// scale-highlight settings), _NM_Mallet and the mallet colors. Array globals are set once at full length in Awake,
-    /// before anything draws.
+    /// Pushes the instrument shader globals (GM-11, GM-11b, GM-18, GM-28): _NM_BarGlow, _NM_BarColor, _NM_BarHighlight
+    /// (from the scale-highlight settings), _NM_Mallet and the mallet colors. The mallet rims (GM-11b) use two glow slots
+    /// past the bars: each frame their glow is the hand's flash and their colour moves from the rim's teal to the struck
+    /// note's colour with it. Array globals are set once at full length in Awake, before anything draws.
     /// </summary>
     [DefaultExecutionOrder(1000)]
     public sealed class InstrumentGlobals : MonoBehaviour
     {
         [SerializeField] InstrumentConfig _config;
+        [SerializeField] MarimbaVisualConfig _visual;
         [SerializeField] InstrumentView _view;
 
         BarGlowState _glow;
@@ -73,8 +75,20 @@ namespace UayBalam.NeonMarimba.Instrument
             _flashLeft *= flashDecay;
             _flashRight *= flashDecay;
 
+            WriteRim(_visual.RimSlotLeft, _flashLeft, _colorLeft);
+            WriteRim(_visual.RimSlotRight, _flashRight, _colorRight);
             Shader.SetGlobalFloatArray(ShaderIds.BarGlow, _glow.Values);
+            Shader.SetGlobalVectorArray(ShaderIds.BarColor, _barColors);
             Shader.SetGlobalVector(ShaderIds.Mallet, new Vector4(_flashLeft, _flashRight, 0f, 0f));
+        }
+
+        /// <summary>A mallet rim's glow slot: the flash as its glow, teal fading to the struck note's colour as its colour.</summary>
+        void WriteRim(int slot, float flash, Color note)
+        {
+            if (slot < 0 || slot >= BarGlowState.Capacity) return;
+
+            _glow.Values[slot] = flash;
+            _barColors[slot] = Color.Lerp(_visual.RimColor, note, Mathf.Clamp01(flash));
         }
 
         void OnStruck(StrikeEvent strike)

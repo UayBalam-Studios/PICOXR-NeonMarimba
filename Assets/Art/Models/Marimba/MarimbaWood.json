@@ -1,0 +1,21 @@
+{
+  "asset": "MarimbaWood",
+  "set": "Wood",
+  "modules": [
+    {
+      "name": "Bar",
+      "mesh": "MarimbaWood_Bar",
+      "triangles": 284,
+      "axis": "Z",
+      "sign": 1,
+      "length": 0.3,
+      "start": 0.095,
+      "end": 0.045,
+      "tile": 0.0,
+      "width": 0.048,
+      "side": 0.0075,
+      "thickness": 0.02,
+      "columns": 8
+    }
+  ]
+}
