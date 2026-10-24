@@ -54,5 +54,17 @@ MonoBehaviour:
   DeckTexelsPerMeter: 24
   NearRadius: 12
   MaxLightmapSize: 2048
+  CalendarIdleSpeed: 0.6
+  CalendarSurgeSpeed: 2
+  MaxSpinSpeed: 2
+  CalendarBreathScale: 1.03
+  CalendarBreathPeriod: 8
+  LaserCount: 8
+  LaserFanDegrees: 35
+  LaserSweepDegrees: 6
+  LaserSweepHz: 0.05
+  LaserLength: 160
+  LaserWidth: 0.6
+  LaserSurgeAlpha: 0.8
   UnderstoryLod1Radius: 12
   CeibaLod1Radius: 20

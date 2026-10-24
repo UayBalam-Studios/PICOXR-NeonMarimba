@@ -138,7 +138,9 @@ namespace UayBalam.NeonMarimba.Tests
         public void LargeAreaMaterials_UseSafeChannels()
         {
             var table = AssetDatabase.LoadAssetAtPath<ReactiveMaterialTable>(TablePath);
-            Assert.AreEqual(86, table.Entries.Length, "seeded from the demo's 81 reactive groups and the marimba kit's 5 frame lights");
+            Assert.AreEqual(90, table.Entries.Length,
+                "the demo's 81 reactive groups, the marimba kit's 5 frame lights and Phase 10's 4 (heliconia, liana fibre, banner, " +
+                "temple frieze)");
             int large = 0;
             foreach (ReactiveMaterialTable.Entry entry in table.Entries)
             {

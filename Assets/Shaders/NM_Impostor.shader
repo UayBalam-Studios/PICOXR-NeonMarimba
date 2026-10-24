@@ -1,7 +1,8 @@
 // Neon Marimba impostor cards (PRD TECH-10, GM-20, PERF-03): the far ceibas as pre-lit cards rendered in Blender
 // (kit/Selva/SelvaImpostor.py), merged into one mesh whose cards face the origin (the player never leaves the deck).
-// Albedo with alpha (alpha-tested), an emissive map lit by the card's channel per vertex (TEXCOORD3.x: its band, the
-// demo's canopy rows), a tint toward the palette horizon with distance, and the demo's exponential fog × _FogScale.
+// Albedo with alpha (alpha-tested), an emissive map lit by the card's band per vertex (TEXCOORD3.x, the demo's canopy
+// rows) through its flash-limited channel × SafeMaxBoost: a card spans more than 10° both ways (GM-15). A tint toward
+// the palette horizon with distance, and the demo's exponential fog × _FogScale.
 // Opaque queue: no blending, no overdraw sorting. SRP Batcher compatible, instanced, single-pass stereo.
 Shader "NeonMarimba/NM_Impostor"
 {
@@ -80,7 +81,7 @@ Shader "NeonMarimba/NM_Impostor"
                 output.positionCS = TransformWorldToHClip(output.positionWS);
                 output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
                 int channel = (int)round(input.channelData.x);
-                half x = pow(saturate(NM_Channel(channel)), 1.4h);
+                half x = pow(saturate(NM_SafeChannelBoost(channel)), 1.4h);
                 output.emission = NM_ChannelColorFor(channel) * _EmissionColor.rgb * lerp(_EmissionIdle, _EmissionPeak * 0.45h, x);
                 return output;
             }

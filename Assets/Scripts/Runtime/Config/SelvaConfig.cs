@@ -54,6 +54,28 @@ namespace UayBalam.NeonMarimba.Config
         public float NearRadius = 12f;
         public int MaxLightmapSize = 2048;
 
+        [Header("Calendar wheel (GM-20, XR-06)")]
+        [Tooltip("The number ring's speed at rest (°/s); the day ring turns 13/20 as fast the other way.")]
+        public float CalendarIdleSpeed = 0.6f;
+        [Tooltip("Its speed at the height of a Surge (°/s).")]
+        public float CalendarSurgeSpeed = 2f;
+        [Tooltip("The comfort cap for anything that turns in view (°/s, XR-06).")]
+        public float MaxSpinSpeed = 2f;
+        [Tooltip("In Idle the wheel breathes up to this scale over this period (s).")]
+        public float CalendarBreathScale = 1.03f;
+        public float CalendarBreathPeriod = 8f;
+
+        [Header("Surge lasers (GM-20)")]
+        public int LaserCount = 8;
+        [Tooltip("The beams fan from −this to +this from vertical, over the canopy.")]
+        public float LaserFanDegrees = 35f;
+        [Tooltip("Each beam sweeps ±this at LaserSweepHz: peak 2π × 6° × 0.05 Hz = 1.9°/s, under the comfort cap.")]
+        public float LaserSweepDegrees = 6f;
+        public float LaserSweepHz = 0.05f;
+        public float LaserLength = 160f;
+        public float LaserWidth = 0.6f;
+        [Range(0f, 1f)] public float LaserSurgeAlpha = 0.8f;
+
         [Header("Levels of detail (PERF-03)")]
         [Tooltip("Understory beyond this radius from the origin merges as LOD1.")]
         public float UnderstoryLod1Radius = 12f;

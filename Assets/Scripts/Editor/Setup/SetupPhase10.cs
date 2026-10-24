@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using UayBalam.NeonMarimba.Config;
+using UayBalam.NeonMarimba.Editor.Audio;
 using UayBalam.NeonMarimba.Editor.Art;
 using UayBalam.NeonMarimba.Reactive;
+using UayBalam.NeonMarimba.Scenarios.Common;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -16,8 +18,10 @@ namespace UayBalam.NeonMarimba.Editor.Setup
     /// Phase 10 — Selva Lacandona (PRD GM-20, GM-17, GM-15, 5.2). Idempotent:
     /// - SelvaConfig: the demo's fog colour replaces the first PRD's misread one (once).
     /// - ReactiveMaterialTable: the pitch-class and note rows follow PitchColorMap (sonochromatic, GM-12) on every run.
-    /// - ReactiveMaterialTable: brocade rows emit white, so the brocade keeps the weavers' colours (GM-20).
+    /// - ReactiveMaterialTable: Phase 10's rows are added once (<see cref="NewRows"/>); brocade rows emit white, so the
+    ///   brocade keeps the weavers' colours (GM-20).
     /// - ArtSource/selva_layout.json from SelvaLacandonaLayout, for the Blender kit.
+    /// - AUD-03: the night bed (SelvaBedGenerator, generated once) becomes Selva's ambience.
     /// - Scenario_Selva: the world under ScenarioRoot/World, element group by group (<see cref="SelvaWorldBuilder"/>);
     ///   Phase 7's gray box keeps each piece until the World replaces it (<see cref="ReplacedGrayBox"/>). The light
     ///   probes, the reflection probe, the baked lights and the LightingSettings live here, in the world's scene (5.2);
@@ -30,10 +34,31 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         const string ConfigFolder = "Assets/Config";
         const string SelvaConfigPath = ConfigFolder + "/SelvaConfig.asset";
         const string TablePath = ConfigFolder + "/ReactiveMaterialTable.asset";
+        const string DefinitionPath = ConfigFolder + "/Scenarios/Selva.asset";
         const string LegacyBootstrapProbes = "MarimbaProbes";
 
         /// <summary>Rows whose emissive maps are brocade pictures in their own colours: the row's colour stays white.</summary>
         static readonly string[] BrocadeRows = { "AR_DeckRim" };
+
+        /// <summary>
+        /// Phase 10's rows, added once (tuning in the asset stays): templates for the per-vertex channel materials (the
+        /// channel and its colour come per vertex: a heliconia's pitch class, a ceiba's band), the banners' brocade and the
+        /// temple's brocade friezes (a large area: its band's safe channel).
+        /// </summary>
+        static readonly ReactiveMaterialTable.Entry[] NewRows =
+        {
+            Row("AR_Heliconia", ChannelState.PitchClassStart, 0.8f, 10f),
+            Row("AR_LianaFiber", ChannelState.BandLow, 0.9f, 8f),
+            Row("AR_Banner", ChannelState.BandMid, 0.35f, 2.5f),
+            Row("AR_TempleFrieze", ChannelState.BandPresence, 0.6f, 4f, largeArea: true),
+        };
+
+        static ReactiveMaterialTable.Entry Row(string name, int channel, float idle, float peak, bool largeArea = false) =>
+            new ReactiveMaterialTable.Entry
+            {
+                Name = name, Channel = channel, Note = -1, LargeArea = largeArea, SafeChannel = largeArea ? channel : -1,
+                EmissionColor = Color.white, EmissionIdle = idle, EmissionPeak = peak, AlbedoIdle = Color.white, AlbedoPeak = Color.white,
+            };
 
         /// <summary>The gray-box pieces (Scenario_Selva/ScenarioRoot/Generated) each World child replaces.</summary>
         static readonly Dictionary<string, string[]> Replaces = new()
@@ -42,7 +67,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             { "Terrain", new[] { "Ground" } },
             { "Sky", new[] { "Sky" } },
             { "Foliage", new[] { "Heliconias" } },
-            { "Hardware", new[] { "Markers" } },
+            { "Hardware", new[] { "HardwareMarkers" } },
+            { "Ceibas", new[] { "CeibaMarkers" } },
             { "Temple", new[] { "Temple", "TempleEdges" } },
             { "Crown", new[] { "Mandala" } },
             { "Stelae", new[] { "Stelae" } },
@@ -54,11 +80,13 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             SelvaConfig selva = MigrateSelvaConfig();
             var table = AssetDatabase.LoadAssetAtPath<ReactiveMaterialTable>(TablePath);
             if (table == null) throw new InvalidOperationException($"[Setup] Missing {TablePath}. Run Phase 7 first.");
+            AddNewRows(table);
             SyncPitchColors(table);
             WhiteBrocadeRows(table);
             AssetDatabase.SaveAssets();
             SelvaLayoutExport.Write();
 
+            BuildNightBed();
             BuildWorld(selva, table);
             RemoveBootstrapProbes();
             AssetDatabase.SaveAssets();
@@ -136,6 +164,20 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
         static Color Tint(Color color, float share) => new Color(color.r * share, color.g * share, color.b * share, 1f);
 
+        static void AddNewRows(ReactiveMaterialTable table)
+        {
+            var rows = new List<ReactiveMaterialTable.Entry>(table.Entries);
+            foreach (ReactiveMaterialTable.Entry row in NewRows)
+            {
+                if (!table.TryGet(row.Name, out _)) rows.Add(row);
+            }
+
+            if (rows.Count == table.Entries.Length) return;
+            table.Entries = rows.ToArray();
+            EditorUtility.SetDirty(table);
+            Debug.Log($"[Setup] ReactiveMaterialTable: {rows.Count} rows.");
+        }
+
         static void WhiteBrocadeRows(ReactiveMaterialTable table)
         {
             for (int i = 0; i < table.Entries.Length; i++)
@@ -154,6 +196,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         {
             Scene scene = SetupUtils.OpenOrCreateScene(SetupPhase7.SelvaScenePath);
             SceneManager.SetActiveScene(scene);
+            // Opening a scene in Single mode unloads unreferenced assets: load the configs again before wiring them.
+            selva = AssetDatabase.LoadAssetAtPath<SelvaConfig>(SelvaConfigPath);
+            table = AssetDatabase.LoadAssetAtPath<ReactiveMaterialTable>(TablePath);
             GameObject root = SetupUtils.EnsureRootObject(scene, "ScenarioRoot");
             GameObject world = SetupUtils.EnsureChild(root, WorldRoot);
             world.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
@@ -162,6 +207,13 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             Vector3[] lenses = SelvaWorldBuilder.BuildDeck(world, selva, table);
             SelvaWorldBuilder.BuildTerrain(world, selva, table);
             SelvaWorldBuilder.BuildSky(world);
+            SelvaWorldBuilder.BuildFoliage(world, selva, table);
+            SelvaWorldBuilder.BuildHardware(world, selva, table);
+            SelvaWorldBuilder.BuildCeibas(world, table);
+            SelvaWorldBuilder.BuildFarCeibas(world);
+            SelvaWorldBuilder.BuildTemple(world, selva, table);
+            SelvaWorldBuilder.BuildCrown(world, selva, table);
+            SelvaWorldBuilder.BuildFireflies(world, table);
             SelvaWorldBuilder.BuildLights(world, selva, lenses);
             SelvaLighting.ApplySettings(scene, selva);
             RemoveReplacedGrayBox(root);
@@ -174,6 +226,20 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 Debug.LogWarning("[Setup] Scenario_Selva's lightmaps are stale: run Tools/NeonMarimba/Setup/Bake Selva Lighting " +
                                  "(or SelvaLighting.BakeLightingBatch in batch mode, without -nographics).");
             }
+        }
+
+        /// <summary>AUD-03: the night bed (generated once) is Selva's ambience.</summary>
+        static void BuildNightBed()
+        {
+            SelvaBedGenerator.GenerateIfMissing();
+            var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(SelvaBedGenerator.Path);
+            var definition = AssetDatabase.LoadAssetAtPath<ScenarioDefinition>(DefinitionPath);
+            if (clip == null || definition == null) throw new InvalidOperationException($"[Setup] Missing {SelvaBedGenerator.Path} or {DefinitionPath}.");
+            if (definition.AmbienceClip == clip) return;
+            var serialized = new SerializedObject(definition);
+            serialized.FindProperty(nameof(ScenarioDefinition.AmbienceClip)).objectReferenceValue = clip;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            Debug.Log("[Setup] Selva's ambience is the night bed.");
         }
 
         /// <summary>Phase 7's gray-box pieces the World now replaces (Run All builds Phase 7 first).</summary>

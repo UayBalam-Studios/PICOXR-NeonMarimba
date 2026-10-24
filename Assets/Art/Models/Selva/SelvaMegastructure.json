@@ -1,0 +1,28 @@
+{
+  "asset": "SelvaMegastructure",
+  "set": "SelvaMegastructure",
+  "modules": [
+    {
+      "name": "Temple",
+      "mesh": "SelvaMegastructure_Temple",
+      "lod1": "",
+      "triangles": 570,
+      "budget": 25000,
+      "isStatic": true,
+      "anchors": [
+        0.0,
+        43.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Skyline",
+      "mesh": "SelvaMegastructure_Skyline",
+      "lod1": "",
+      "triangles": 888,
+      "budget": 15000,
+      "isStatic": false,
+      "anchors": []
+    }
+  ]
+}

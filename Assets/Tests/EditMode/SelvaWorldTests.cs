@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Editor.Art;
 using UayBalam.NeonMarimba.Editor.Setup;
+using UayBalam.NeonMarimba.Scenarios.Selva;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -14,7 +16,11 @@ namespace UayBalam.NeonMarimba.Tests
     public class SelvaWorldTests
     {
         const string ScenePath = "Assets/Scenes/Scenario_Selva.unity";
-        static readonly string[] Kits = { "SelvaDeck", "SelvaTerrain", "SelvaSky" };
+        static readonly string[] Kits =
+        {
+            "SelvaDeck", "SelvaTerrain", "SelvaSky", "SelvaFoliage", "SelvaHardware", "SelvaCeiba", "SelvaImpostor", "SelvaMegastructure",
+            "SelvaCalendar",
+        };
 
         static Transform OpenWorld(out Scene scene)
         {
@@ -49,9 +55,11 @@ namespace UayBalam.NeonMarimba.Tests
             try
             {
                 Assert.IsNotNull(world);
-                foreach (string group in new[] { "Deck", "Terrain", "Sky", "Lighting" }) Assert.IsNotNull(world.Find(group), group);
+                foreach (string group in new[] { "Deck", "Terrain", "Sky", "Foliage", "Hardware", "Ceibas", "FarCeibas", "Temple", "Crown", "Lighting" })
+                    Assert.IsNotNull(world.Find(group), group);
                 Transform generated = world.parent.Find("Generated");
-                foreach (string piece in new[] { "Deck", "Ground", "Sky" }) Assert.IsNull(generated.Find(piece), $"gray-box {piece}");
+                foreach (string piece in new[] { "Deck", "Ground", "Sky", "Heliconias", "HardwareMarkers", "CeibaMarkers", "Temple", "TempleEdges", "Mandala" })
+                    Assert.IsNull(generated.Find(piece), $"gray-box {piece}");
 
                 // The deck's top is at y 0 and spans the layout's hexagon; the terrain meets its skirt.
                 Bounds top = world.Find("Deck/DeckTop").GetComponent<MeshFilter>().sharedMesh.bounds;
@@ -59,6 +67,42 @@ namespace UayBalam.NeonMarimba.Tests
                 Assert.AreEqual(Selva.DeckHexRadius, top.max.x, 0.01f, "corners at ±90°");
                 Bounds near = world.Find("Terrain/TerrainNear").GetComponent<MeshFilter>().sharedMesh.bounds;
                 Assert.AreEqual(-Selva.DeckSkirtDepth, near.min.y, 0.02f);
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        [Test]
+        public void Heliconias_CarryTheirPitchClass_CLeftBRight()
+        {
+            // GM-19/GM-20: each heliconia copy's vertices carry its pitch class's channel; C on the left, B on the right.
+            Transform world = OpenWorld(out Scene scene);
+            try
+            {
+                Transform front = world.Find("Foliage/HeliconiasFront");
+                Mesh mesh = front.GetComponent<MeshFilter>().sharedMesh;
+                var channels = new List<Vector2>();
+                mesh.GetUVs(3, channels);
+                Vector3[] vertices = mesh.vertices;
+                var sums = new float[12];
+                var counts = new int[12];
+                for (int v = 0; v < vertices.Length; v++)
+                {
+                    int pc = Mathf.RoundToInt(channels[v].x) - 8;
+                    Assert.That(pc, Is.InRange(0, 11), "a pitch-class channel");
+                    sums[pc] += front.TransformPoint(vertices[v]).x;
+                    counts[pc]++;
+                }
+
+                for (int pc = 1; pc < 12; pc++)
+                {
+                    Assert.Greater(counts[pc], 0);
+                    Assert.Greater(sums[pc] / counts[pc], sums[pc - 1] / counts[pc - 1], $"pitch class {pc} right of {pc - 1}");
+                }
+
+                Assert.AreEqual("AR_Heliconia", front.GetComponent<MeshRenderer>().sharedMaterial.name);
             }
             finally
             {
@@ -132,6 +176,38 @@ namespace UayBalam.NeonMarimba.Tests
                 if (previous.IsValid()) SceneManager.SetActiveScene(previous);
                 EditorSceneManager.CloseScene(scene, true);
             }
+        }
+    }
+
+    /// <summary>XR-06: nothing in view turns faster than 2°/s — the calendar wheel at any Surge level, the lasers' sweep.</summary>
+    public class ComfortAuditTests
+    {
+        static SelvaConfig Config => AssetDatabase.LoadAssetAtPath<SelvaConfig>("Assets/Config/SelvaConfig.asset");
+
+        [Test]
+        public void CalendarWheel_NeverOver2DegreesPerSecond()
+        {
+            SelvaConfig config = Config;
+            Assert.LessOrEqual(config.MaxSpinSpeed, 2f);
+            var state = new CalendarSpinState();
+            for (float envelope = -0.5f; envelope <= 1.5f; envelope += 0.05f)
+            {
+                float speed = CalendarSpinState.Speed(config.CalendarIdleSpeed, config.CalendarSurgeSpeed, config.MaxSpinSpeed, envelope);
+                Assert.LessOrEqual(speed, 2f + 1e-5f, $"envelope {envelope}");
+                Assert.GreaterOrEqual(speed, 0f);
+                float numbers = state.NumbersAngle, days = state.DaysAngle;
+                state.Step(1f, speed);
+                Assert.AreEqual(speed, Mathf.DeltaAngle(numbers, state.NumbersAngle), 1e-3f);
+                Assert.AreEqual(-speed * 13f / 20f, Mathf.DeltaAngle(days, state.DaysAngle), 1e-3f, "the day ring turns back, 13/20 as fast");
+            }
+        }
+
+        [Test]
+        public void Lasers_SweepUnder2DegreesPerSecond()
+        {
+            SelvaConfig config = Config;
+            float peak = 2f * Mathf.PI * config.LaserSweepDegrees * config.LaserSweepHz;
+            Assert.LessOrEqual(peak, 2f, "a sinusoid's peak angular speed: 2π × amplitude × frequency");
         }
     }
 }

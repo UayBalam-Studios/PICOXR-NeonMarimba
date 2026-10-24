@@ -21,7 +21,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
     /// Phase 7 (PRD v2.0): the Selva-only build. Sets Build Settings to Bootstrap and the shipping scenes; boots
     /// Selva Lacandona (ScenarioService, ReactiveGlobals with the SelvaConfig fog and key light) and gives GameBootstrap the
     /// catalog so GameFlow skips the world select; deletes Selva Neón's generated PH_Selva_ assets; rebuilds
-    /// Scenario_Selva's Generated root as the GM-20 gray box (hex deck, ground, NM_Sky dome, PH_Lacandona_ markers).
+    /// Scenario_Selva's Generated root as the GM-20 gray box (hex deck, ground, NM_Sky dome, PH_Lacandona_ markers), piece
+    /// by piece until Phase 10's World replaces it; once the World replaces every piece, the PH_Lacandona_ assets go.
     /// Art (PRD 5.7): seeds the ReactiveMaterialTable from the demo's groups (once; Phase 10 tunes the asset), bakes the
     /// Blender stela into Art/Meshes, builds its NM_Lit material from the table and places four stelae at the GM-20
     /// positions. Objects update in place by name. Idempotent.
@@ -54,7 +55,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             SetupUtils.EnsureAsset<SelvaConfig>(SelvaConfigPath);
             EditorUtility.SetDirty(AssetDatabase.LoadAssetAtPath<ReactiveConfig>(ReactiveConfigPath)); // GM-13b fields
             ReactiveMaterialTable table = BuildReactiveTable();
-            BuildSelvaAssets();
+            BuildSelvaAssets(ReplacedSelvaPieces());
             ArtMeshBaker.Bake("Selva", "MayaStela");
             BuildArtMaterial("Selva", "MayaStela", StelaRow, table, true);
             AssetDatabase.SaveAssets();
@@ -71,10 +72,53 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
         static string L(string element) => $"PH_Lacandona_{element}";
 
+        /// <summary>The gray box's pieces under Scenario_Selva/ScenarioRoot/Generated (the stelae are the real art).</summary>
+        static readonly string[] GrayBoxPieces =
+        {
+            "Deck", "Ground", "Sky", "Heliconias", "HardwareMarkers", "CeibaMarkers", "Temple", "TempleEdges", "Mandala",
+        };
+
+        /// <summary>Every PH_Lacandona_ mesh and material (and the single Markers mesh of the first gray box).</summary>
+        static readonly string[] Placeholders =
+        {
+            "Deck", "Ground", "Sky", "Heliconias", "HardwareMarkers", "CeibaMarkers", "Markers", "Temple", "TempleEdges", "Mandala",
+            "DeckMat", "GroundMat", "SkyMat", "HeliconiaMat", "MarkerMat", "TempleMat", "TempleEdgeMat", "MandalaMat",
+        };
+
+        /// <summary>The gray-box pieces Phase 10's World already replaces in Scenario_Selva (none before it exists).</summary>
+        static HashSet<string> ReplacedSelvaPieces()
+        {
+            if (!System.IO.File.Exists(SelvaScenePath)) return new HashSet<string>();
+            Scene scene = EditorSceneManager.OpenScene(SelvaScenePath, OpenSceneMode.Single);
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                if (root.name == "ScenarioRoot") return SetupPhase10.ReplacedGrayBox(root);
+            }
+
+            return new HashSet<string>();
+        }
+
         // ---------------------------------------------------------------- Selva Lacandona gray box (GM-20)
 
-        static void BuildSelvaAssets()
+        /// <summary>
+        /// The gray box's meshes and materials, while any of its pieces is still in use; once Phase 10's World replaces
+        /// them all, the PH_Lacandona_ assets are deleted instead.
+        /// </summary>
+        static void BuildSelvaAssets(HashSet<string> replaced)
         {
+            if (replaced.IsSupersetOf(GrayBoxPieces))
+            {
+                foreach (string name in Placeholders)
+                {
+                    foreach (string path in new[] { MeshPath(L(name)), MaterialPath(L(name)) })
+                    {
+                        if (AssetDatabase.LoadAssetAtPath<Object>(path) != null && AssetDatabase.DeleteAsset(path)) Debug.Log($"[Setup] Deleted {path}.");
+                    }
+                }
+
+                return;
+            }
+
             var data = new MeshData(16384);
             var part = new MeshData(512);
 
@@ -108,7 +152,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
             SaveMesh(data, L("Heliconias"));
 
-            // Every other GM-20 element as a dark block at its place, in one mesh.
+            // The speakers, lamps and signs as dark blocks at their places, in one mesh.
             data.Clear();
             for (int i = 0; i < Layout.SpeakerAzimuths.Length; i++)
             {
@@ -126,6 +170,10 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 AppendSlab(data, part, sign, Vector3.zero, new Vector3(6.0f, 1.5f, 0.2f));
             }
 
+            SaveMesh(data, L("HardwareMarkers"));
+
+            // The hero ceibas as trunks with flat canopies.
+            data.Clear();
             for (int i = 0; i < Layout.CeibaAzimuths.Length; i++)
             {
                 part.Clear();
@@ -136,7 +184,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 data.Append(part, Matrix4x4.Translate(Layout.Ceiba(i).Position));
             }
 
-            SaveMesh(data, L("Markers"));
+            SaveMesh(data, L("CeibaMarkers"));
 
             // The temple-megastructure and its edges, around its own base center.
             data.Clear();
@@ -309,10 +357,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             // Selva Neón's objects (and anything else not built here) go, and so does each piece Phase 10's world has
             // replaced (SetupPhase10.ReplacedGrayBox).
             HashSet<string> replaced = SetupPhase10.ReplacedGrayBox(root);
-            var expected = new HashSet<string>
-            {
-                "Deck", "Ground", "Sky", "Heliconias", "Markers", "Temple", "TempleEdges", "Mandala", "Stelae",
-            };
+            var expected = new HashSet<string>(GrayBoxPieces) { "Stelae" };
             expected.ExceptWith(replaced);
             RemoveUnexpectedChildren(generated, expected);
             bool Keep(string piece) => expected.Contains(piece);
@@ -340,7 +385,10 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                     LoadMaterial(L("HeliconiaMat")));
             }
 
-            if (Keep("Markers")) StaticMeshObject(generated, "Markers", Vector3.zero, Quaternion.identity, LoadMesh(L("Markers")), LoadMaterial(L("MarkerMat")));
+            foreach (string markers in new[] { "HardwareMarkers", "CeibaMarkers" })
+            {
+                if (Keep(markers)) StaticMeshObject(generated, markers, Vector3.zero, Quaternion.identity, LoadMesh(L(markers)), LoadMaterial(L("MarkerMat")));
+            }
             if (Keep("Temple"))
             {
                 StaticMeshObject(generated, "Temple", Layout.TemplePosition, Quaternion.identity, LoadMesh(L("Temple")), LoadMaterial(L("TempleMat")));

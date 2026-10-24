@@ -1,0 +1,42 @@
+{
+  "asset": "SelvaCalendar",
+  "set": "SelvaCalendar",
+  "modules": [
+    {
+      "name": "CalendarCore",
+      "mesh": "SelvaCalendar_CalendarCore",
+      "lod1": "",
+      "triangles": 384,
+      "budget": 2000,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "CalendarNumbers",
+      "mesh": "SelvaCalendar_CalendarNumbers",
+      "lod1": "",
+      "triangles": 768,
+      "budget": 2000,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "CalendarDays",
+      "mesh": "SelvaCalendar_CalendarDays",
+      "lod1": "",
+      "triangles": 768,
+      "budget": 2000,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "CalendarHalo",
+      "mesh": "SelvaCalendar_CalendarHalo",
+      "lod1": "",
+      "triangles": 768,
+      "budget": 2000,
+      "isStatic": false,
+      "anchors": []
+    }
+  ]
+}

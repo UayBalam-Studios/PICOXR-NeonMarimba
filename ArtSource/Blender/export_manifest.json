@@ -55,8 +55,22 @@
         "Assets/Art/Textures/Selva/MayaStela_ORM.png"
       ]
     },
+    "Selva/SelvaCalendar": {
+      "inputs": "6e295126a45ac138db5e2c853acc73a78e612ca9b13482ecf613f2314f1bbf72",
+      "outputs": [
+        "Assets/Art/Models/Selva/SelvaCalendar.json",
+        "Assets/Art/Models/Selva/SelvaCalendar_CalendarCore.fbx",
+        "Assets/Art/Models/Selva/SelvaCalendar_CalendarDays.fbx",
+        "Assets/Art/Models/Selva/SelvaCalendar_CalendarHalo.fbx",
+        "Assets/Art/Models/Selva/SelvaCalendar_CalendarNumbers.fbx",
+        "Assets/Art/Textures/Selva/SelvaCalendar_Albedo.png",
+        "Assets/Art/Textures/Selva/SelvaCalendar_Emissive.png",
+        "Assets/Art/Textures/Selva/SelvaCalendar_Normal.png",
+        "Assets/Art/Textures/Selva/SelvaCalendar_ORM.png"
+      ]
+    },
     "Selva/SelvaCeiba": {
-      "inputs": "13401e62fbee1c1df9341abcf88a5b1eb996fc77c6a98b59d811d40a39feaffe",
+      "inputs": "59945015160d1fae8fede57f19324f52c00a5305238baced492127fa99b467ea",
       "outputs": [
         "Assets/Art/Models/Selva/SelvaCeiba.json",
         "Assets/Art/Models/Selva/SelvaCeiba_Bromeliad.fbx",
@@ -94,7 +108,7 @@
       ]
     },
     "Selva/SelvaFoliage": {
-      "inputs": "6f4db56bdd89ae7e8232e2f28c4aca1bb0b1e21147d8d49c016e1674f696d8ae",
+      "inputs": "7b519113fe85dbe0ab771703e0ba042e2d447c1847bfacc0864fa2c96dba24a3",
       "outputs": [
         "Assets/Art/Models/Selva/SelvaFoliage.json",
         "Assets/Art/Models/Selva/SelvaFoliage_Fern.fbx",
@@ -138,6 +152,18 @@
         "Assets/Art/Models/Selva/SelvaImpostor_Card3.fbx",
         "Assets/Art/Textures/Selva/SelvaImpostor_AlbedoA.png",
         "Assets/Art/Textures/Selva/SelvaImpostor_Emissive.png"
+      ]
+    },
+    "Selva/SelvaMegastructure": {
+      "inputs": "5a52c93f0b78eb48dcf40d5b8731e311b4a9e1fdb43653187b913e85728900c3",
+      "outputs": [
+        "Assets/Art/Models/Selva/SelvaMegastructure.json",
+        "Assets/Art/Models/Selva/SelvaMegastructure_Skyline.fbx",
+        "Assets/Art/Models/Selva/SelvaMegastructure_Temple.fbx",
+        "Assets/Art/Textures/Selva/SelvaMegastructure_Albedo.png",
+        "Assets/Art/Textures/Selva/SelvaMegastructure_Emissive.png",
+        "Assets/Art/Textures/Selva/SelvaMegastructure_Normal.png",
+        "Assets/Art/Textures/Selva/SelvaMegastructure_ORM.png"
       ]
     },
     "Selva/SelvaSky": {

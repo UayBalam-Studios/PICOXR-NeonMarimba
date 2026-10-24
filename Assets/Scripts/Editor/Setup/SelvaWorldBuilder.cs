@@ -1,11 +1,17 @@
 using System;
 using System.Collections.Generic;
+using TMPro;
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Editor.Art;
+using UayBalam.NeonMarimba.Reactive;
+using UayBalam.NeonMarimba.Scenarios.Common;
+using UayBalam.NeonMarimba.Scenarios.MeshGen;
+using UayBalam.NeonMarimba.Scenarios.Selva;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Layout = UayBalam.NeonMarimba.Scenarios.Selva.SelvaLacandonaLayout;
+using Object = UnityEngine.Object;
 
 namespace UayBalam.NeonMarimba.Editor.Setup
 {
@@ -19,6 +25,17 @@ namespace UayBalam.NeonMarimba.Editor.Setup
     {
         const string Area = "Selva";
         const string SkyShader = "NeonMarimba/NM_Sky";
+        const string ImpostorShader = "NeonMarimba/NM_Impostor";
+        const string GlowShader = "NeonMarimba/NM_Glow";
+        const float PlayerEyeHeight = 1.6f;   // the crown faces a standing player's head at the deck centre
+        const float FireflySize = 0.06f;
+        const float SignTextOffset = 0.075f;  // in front of the board's face (its depth 0.12)
+        static readonly Color SignTextColor = new Color32(0xDB, 0xF5, 0xF1, 0xFF);   // UITheme Ink
+        const string SignFontPath = "Assets/Art/UI/Fonts/UI_ChakraPetch-Bold SDF.asset";
+        const string InstrumentConfigPath = "Assets/Config/InstrumentConfig.asset";
+        const string MergedFolder = "Assets/Art/Meshes/Selva/Merged";
+        const int ImpostorVariants = 4;
+        const int TrunkEpiphytes = 6;   // the last six anchors of a SelvaCeiba tree are on its trunk (kit/Selva/SelvaCeiba.py)
 
         /// <summary>Deck: the hex top (one row, ripples) and the rim with its brocade and the bollards' sodium lenses.</summary>
         public static Vector3[] BuildDeck(GameObject world, SelvaConfig selva, ReactiveMaterialTable table)
@@ -81,6 +98,485 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             var renderer = SetupUtils.EnsureComponent<MeshRenderer>(dome);
             SetupUtils.ConfigureUnlitRenderer(renderer, material);
             GameObjectUtility.SetStaticEditorFlags(dome, 0);
+        }
+
+        /// <summary>
+        /// Foliage (GM-20): the 24 heliconias (each copy carries its pitch class's channel, C on the left, B on the right),
+        /// the 60 understory plants (LOD1 past SelvaConfig.UnderstoryLod1Radius) and the 12 lantern pods, merged per material
+        /// and per front/back half (StaticCombiner), so the foliage costs a handful of draw calls.
+        /// </summary>
+        public static void BuildFoliage(GameObject world, SelvaConfig selva, ReactiveMaterialTable table)
+        {
+            Dictionary<string, ArtMeshBaker.BakedModule> kit = ArtMeshBaker.BakeKit(Area, "SelvaFoliage");
+            Material heliconia = SelvaMaterials.Build(new SelvaMaterialSpec
+            {
+                Name = "AR_Heliconia", TextureSet = "SelvaFoliage", Mode = EmissionMode.VChannel, Rows = new[] { "AR_Heliconia" },
+                Wind = true,
+            }, table);
+            Material understory = SelvaMaterials.Build(new SelvaMaterialSpec
+            {
+                Name = "AR_Understory", TextureSet = "SelvaFoliage", Mode = EmissionMode.Slots,
+                Rows = new[] { "AR_Understory", "AR_Fern", "AR_Fungi" }, Wind = true,
+            }, table);
+            Material pods = SelvaMaterials.Build(new SelvaMaterialSpec
+            {
+                Name = "AR_BromeliadCore", TextureSet = "SelvaFoliage", Rows = new[] { "AR_BromeliadCore" },
+            }, table);
+
+            GameObject foliage = Group(world, "Foliage");
+            float far = selva.FarTexelsPerMeter / selva.NearTexelsPerMeter;
+
+            for (int ring = 0; ring < 2; ring++)
+            {
+                var instances = new List<StaticCombiner.Instance>();
+                for (int pc = 0; pc < 12; pc++)
+                {
+                    Layout.Placement placement = Layout.Heliconia(ring, pc);
+                    Vector3 scale = Vector3.one * (ring == 0 ? 1f : Layout.HeliconiaRingBScale);
+                    instances.Add(new StaticCombiner.Instance(kit["Heliconia"].Lod0, Matrix4x4.TRS(placement.Position, placement.FacingDeck, scale),
+                        ChannelState.PitchClassStart + pc));
+                }
+
+                MergedRenderer(foliage, ring == 0 ? "HeliconiasFront" : "HeliconiasBack", instances, heliconia, 1f);
+            }
+
+            var groups = new Dictionary<string, List<StaticCombiner.Instance>>();
+            string[] modules = { "Monstera", "Fern", "Palm", "Mushroom" };
+            foreach (Layout.Scatter plant in Layout.Understory)
+            {
+                ArtMeshBaker.BakedModule module = kit[modules[plant.Kind]];
+                bool lod1 = new Vector2(plant.Position.x, plant.Position.z).magnitude > selva.UnderstoryLod1Radius;
+                Mesh mesh = lod1 && module.Lod1 != null ? module.Lod1 : module.Lod0;
+                string key = $"Understory{(lod1 ? "Far" : "Near")}{(plant.Position.z >= 0f ? "Front" : "Back")}";
+                if (!groups.TryGetValue(key, out List<StaticCombiner.Instance> list)) groups[key] = list = new List<StaticCombiner.Instance>();
+                list.Add(new StaticCombiner.Instance(mesh, Matrix4x4.TRS(plant.Position, Quaternion.Euler(0f, plant.Yaw, 0f),
+                    Vector3.one * plant.Scale)));
+            }
+
+            foreach (string key in new[] { "UnderstoryNearFront", "UnderstoryNearBack", "UnderstoryFarFront", "UnderstoryFarBack" })
+            {
+                if (groups.TryGetValue(key, out List<StaticCombiner.Instance> list))
+                    MergedRenderer(foliage, key, list, understory, key.Contains("Far") ? far : 1f);
+            }
+
+            var podInstances = new List<StaticCombiner.Instance>();
+            for (int i = 0; i < Layout.LanternPodCount; i++)
+            {
+                Layout.Placement pod = Layout.LanternPod(i);
+                float top = Layout.LanternPodTop(i);
+                podInstances.Add(new StaticCombiner.Instance(kit["PodPole"].Lod0, Matrix4x4.TRS(pod.Position, pod.FacingDeck, new Vector3(1f, top, 1f))));
+                podInstances.Add(new StaticCombiner.Instance(kit["PodFruit"].Lod0,
+                    Matrix4x4.TRS(pod.Position + Vector3.up * top, pod.FacingDeck, Vector3.one)));
+            }
+
+            MergedRenderer(foliage, "LanternPods", podInstances, pods, 1f);
+        }
+
+        /// <summary>A merged mesh, drawn by one static lightmapped renderer at its instances' centre (rounded to a centimetre).</summary>
+        static GameObject MergedRenderer(GameObject parent, string name, IReadOnlyList<StaticCombiner.Instance> instances, Material material,
+            float lightmapScale)
+        {
+            Vector3 pivot = Vector3.zero;
+            foreach (StaticCombiner.Instance instance in instances) pivot += (Vector3)instance.Transform.GetColumn(3);
+            pivot /= instances.Count;
+            pivot = new Vector3(Mathf.Round(pivot.x * 100f) / 100f, 0f, Mathf.Round(pivot.z * 100f) / 100f);
+            GameObject go = WorldRenderer(parent, name, SaveMerged(name, instances, pivot), material, lightmapScale);
+            go.transform.localPosition = pivot;
+            return go;
+        }
+
+        /// <summary>Merges the instances and saves the mesh as Meshes/Selva/Merged/Selva_&lt;name&gt;.asset (updated in place).</summary>
+        static Mesh SaveMerged(string name, IReadOnlyList<StaticCombiner.Instance> instances, Vector3 pivot)
+        {
+            Mesh combined = StaticCombiner.Combine($"Selva_{name}", instances, pivot);
+            Mesh mesh = SetupUtils.SaveMeshAsset(combined, $"{MergedFolder}/Selva_{name}.asset");
+            if (mesh != combined) Object.DestroyImmediate(combined);
+            return mesh;
+        }
+
+        /// <summary>
+        /// Hardware (GM-20): the four speaker stacks with their banners, the six lamp posts and the two sign boards on their
+        /// legs, merged per material (speakers and lamps: AR_Hardware; signs: AR_Signs, one slot per sign).
+        /// </summary>
+        public static void BuildHardware(GameObject world, SelvaConfig selva, ReactiveMaterialTable table)
+        {
+            Dictionary<string, ArtMeshBaker.BakedModule> kit = ArtMeshBaker.BakeKit(Area, "SelvaHardware");
+            Material hardware = SelvaMaterials.Build(new SelvaMaterialSpec
+            {
+                Name = "AR_Hardware", TextureSet = "SelvaHardware", Mode = EmissionMode.Slots,
+                Rows = new[] { "AR_SpeakerRings", "AR_SodiumLamps", "AR_Banner" }, Wind = true,
+            }, table);
+            Material signs = SelvaMaterials.Build(new SelvaMaterialSpec
+            {
+                Name = "AR_Signs", TextureSet = "SelvaHardware", Mode = EmissionMode.Slots,
+                Rows = new[] { "AR_Sign_Lacandona", "AR_Sign_CeibaNet" },
+            }, table);
+
+            GameObject group = Group(world, "Hardware");
+            var speakers = new List<StaticCombiner.Instance>();
+            for (int i = 0; i < Layout.SpeakerAzimuths.Length; i++)
+            {
+                Layout.Placement speaker = Layout.Speaker(i);
+                speakers.Add(new StaticCombiner.Instance(kit["Speaker"].Lod0, Matrix4x4.TRS(speaker.Position, speaker.FacingDeck, Vector3.one)));
+            }
+
+            for (int i = 0; i < Layout.LampAzimuths.Length; i++)
+            {
+                Layout.Placement lamp = Layout.Lamp(i);
+                speakers.Add(new StaticCombiner.Instance(kit["LampPost"].Lod0, Matrix4x4.TRS(lamp.Position, lamp.FacingDeck, Vector3.one)));
+            }
+
+            MergedRenderer(group, "SpeakersAndLamps", speakers, hardware, 1f);
+
+            var boards = new List<StaticCombiner.Instance>();
+            string[] boardModules = { "SignBoardA", "SignBoardB" };
+            for (int i = 0; i < Layout.Signs.Length; i++)
+            {
+                Layout.Placement sign = Layout.Signs[i];
+                boards.Add(new StaticCombiner.Instance(kit[boardModules[i]].Lod0, Matrix4x4.TRS(sign.Position, sign.FacingDeck, Vector3.one)));
+                float legTop = sign.Position.y - Layout.SignHeight * 0.5f;
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    Vector3 foot = sign.Position + sign.FacingDeck * new Vector3(side * Layout.SignLegOffset, 0f, 0f);
+                    foot.y = -Layout.SignLegSink;
+                    boards.Add(new StaticCombiner.Instance(kit["SignLeg"].Lod0,
+                        Matrix4x4.TRS(foot, sign.FacingDeck, new Vector3(1f, legTop + Layout.SignLegSink, 1f))));
+                }
+            }
+
+            MergedRenderer(group, "Signs", boards, signs, selva.FarTexelsPerMeter / selva.NearTexelsPerMeter * 2f);
+            BuildSignText(group);
+        }
+
+        /// <summary>
+        /// Ceibas (GM-20): the five hero trees, merged by canopy material (bands low, lowmid, mid on AR_CanopyA; presence and
+        /// brilliance on AR_CanopyB; the slots carry each tree's band); their sap lines and lianas in their band (per-vertex
+        /// channel); and the epiphytes at each tree's anchors: bromeliads (click) on the branches and on the trunk with
+        /// shelf fungi (brilliance).
+        /// </summary>
+        public static void BuildCeibas(GameObject world, ReactiveMaterialTable table)
+        {
+            Dictionary<string, ArtMeshBaker.BakedModule> kit = ArtMeshBaker.BakeKit(Area, "SelvaCeiba");
+            Material canopyA = SelvaMaterials.Build(new SelvaMaterialSpec
+            {
+                Name = "AR_CanopyA", TextureSet = "SelvaCeiba", Mode = EmissionMode.Slots,
+                Rows = new[] { "AR_Canopy_low", "AR_Canopy_lowmid", "AR_Canopy_mid" },
+            }, table);
+            Material canopyB = SelvaMaterials.Build(new SelvaMaterialSpec
+            {
+                Name = "AR_CanopyB", TextureSet = "SelvaCeiba", Mode = EmissionMode.Slots,
+                Rows = new[] { "AR_Canopy_presence", "AR_Canopy_brilliance" },
+            }, table);
+            Material glow = SelvaMaterials.Build(new SelvaMaterialSpec
+            {
+                Name = "AR_LianaFiber", TextureSet = "SelvaCeiba", Mode = EmissionMode.VChannel, Rows = new[] { "AR_LianaFiber" },
+            }, table);
+
+            GameObject group = Group(world, "Ceibas");
+            var groupA = new List<StaticCombiner.Instance>();
+            var groupB = new List<StaticCombiner.Instance>();
+            var glows = new List<StaticCombiner.Instance>();
+            var epiphytes = new List<StaticCombiner.Instance>();
+            for (int i = 0; i < Layout.CeibaAzimuths.Length; i++)
+            {
+                Vector3 position = Layout.Ceiba(i).Position;
+                int band = Layout.CeibaBands[i];
+                Matrix4x4 place = Matrix4x4.Translate(position);
+                ArtMeshBaker.BakedModule tree = kit[$"Ceiba{i}"];
+                (band <= ChannelState.BandMid ? groupA : groupB).Add(new StaticCombiner.Instance(tree.Lod0, place));
+                glows.Add(new StaticCombiner.Instance(kit[$"CeibaGlow{i}"].Lod0, place, band));
+
+                for (int a = 0; a < tree.Anchors.Length; a++)
+                {
+                    Vector3 anchor = position + tree.Anchors[a];
+                    bool onBranch = a < tree.Anchors.Length - TrunkEpiphytes;
+                    bool fungus = !onBranch && a % 2 == 0;
+                    Vector3 outward = new Vector3(tree.Anchors[a].x, 0f, tree.Anchors[a].z).normalized;
+                    Quaternion rotation = onBranch ? Quaternion.Euler(0f, a * 47f, 0f) : Quaternion.LookRotation(outward, Vector3.up);
+                    epiphytes.Add(new StaticCombiner.Instance(kit[fungus ? "ShelfFungus" : "Bromeliad"].Lod0,
+                        Matrix4x4.TRS(anchor, rotation, Vector3.one), fungus ? ChannelState.BandBrilliance : ChannelState.BandClick));
+                }
+            }
+
+            MergedRenderer(group, "CeibasA", groupA, canopyA, 1f);
+            MergedRenderer(group, "CeibasB", groupB, canopyB, 1f);
+            MergedRenderer(group, "CeibaGlow", glows, glow, 1f);
+            MergedRenderer(group, "Epiphytes", epiphytes, glow, 1f);
+        }
+
+        /// <summary>
+        /// The 22 far ceibas (GM-20, PERF-03): impostor cards (NM_Impostor, four variants) facing the deck, merged into one
+        /// mesh; each card's rim glows faintly in its band (per-vertex channel). Pre-lit: not lightmapped, no probes.
+        /// </summary>
+        public static void BuildFarCeibas(GameObject world)
+        {
+            Dictionary<string, ArtMeshBaker.BakedModule> kit = ArtMeshBaker.BakeKit(Area, "SelvaImpostor");
+            SetupUtils.EnsureFolder(SelvaMaterials.Folder);
+            Material material = SetupUtils.EnsureMaterial(SelvaMaterials.MaterialPath("Selva_Impostor"), ImpostorShader);
+            foreach ((string property, string map) in new[] { ("_BaseMap", "AlbedoA"), ("_EmissionMap", "Emissive") })
+            {
+                string path = $"{SelvaMaterials.TexturesFolder}/SelvaImpostor_{map}.png";
+                var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+                if (texture == null) throw new InvalidOperationException($"[Setup] Missing {path}. Build the art first (docs/ART_PIPELINE.md).");
+                if (material.GetTexture(property) != texture) material.SetTexture(property, texture);
+            }
+
+            ScenarioSetupUtils.SetFloat(material, "_EmissionIdle", 0.15f);
+            ScenarioSetupUtils.SetFloat(material, "_EmissionPeak", 2f);
+            ScenarioSetupUtils.SetFloat(material, "_Cutoff", 0.5f);
+            material.renderQueue = (int)RenderQueue.AlphaTest;
+            material.enableInstancing = true;
+            EditorUtility.SetDirty(material);
+
+            var cards = new List<StaticCombiner.Instance>();
+            Layout.Scatter[] trees = Layout.FarCeibas;
+            for (int i = 0; i < trees.Length; i++)
+            {
+                Vector3 toDeck = -new Vector3(trees[i].Position.x, 0f, trees[i].Position.z).normalized;
+                cards.Add(new StaticCombiner.Instance(kit[$"Card{i % ImpostorVariants}"].Lod0,
+                    Matrix4x4.TRS(trees[i].Position, Quaternion.LookRotation(toDeck, Vector3.up), Vector3.one * trees[i].Scale),
+                    trees[i].Kind));
+            }
+
+            GameObject group = Group(world, "FarCeibas");
+            Mesh mesh = SaveMerged("FarCeibas", cards, Vector3.zero);
+            GameObject go = SetupUtils.EnsureChild(group, "Cards");
+            go.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            SetupUtils.EnsureComponent<MeshFilter>(go).sharedMesh = mesh;
+            SetupUtils.ConfigureUnlitRenderer(SetupUtils.EnsureComponent<MeshRenderer>(go), material);
+            GameObjectUtility.SetStaticEditorFlags(go, 0);
+        }
+
+        /// <summary>
+        /// The temple-megastructure (GM-20) at its layout position facing the deck, lightmapped at the far density, its
+        /// windows, edges and brocade friezes on safe channels (its edges flood in the KeyColor during a Surge); the skyline
+        /// around it (probe-lit: too far for the bake); and the eight Surge lasers fanning from the roof comb's top.
+        /// </summary>
+        public static void BuildTemple(GameObject world, SelvaConfig selva, ReactiveMaterialTable table)
+        {
+            Dictionary<string, ArtMeshBaker.BakedModule> kit = ArtMeshBaker.BakeKit(Area, "SelvaMegastructure");
+            Material temple = SelvaMaterials.Build(new SelvaMaterialSpec
+            {
+                Name = "AR_Megastructure", TextureSet = "SelvaMegastructure", Mode = EmissionMode.Slots,
+                Rows = new[] { "AR_Megastructure_Windows", "AR_Megastructure_Edges", "AR_TempleFrieze" },
+                FogScale = selva.MegastructureFogScale, SurgeFlood = new Vector3(0f, 1f, 0f),
+            }, table);
+            Material skyline = SelvaMaterials.Build(new SelvaMaterialSpec
+            {
+                Name = "AR_Skyline", TextureSet = "SelvaMegastructure", Mode = EmissionMode.Slots,
+                Rows = new[] { "AR_Megastructure_Windows", "AR_Beacons" }, Lightmapped = false,   // full fog: a silhouette
+            }, table);
+
+            GameObject group = Group(world, "Temple");
+            Quaternion facing = Quaternion.LookRotation(-new Vector3(Layout.TemplePosition.x, 0f, Layout.TemplePosition.z).normalized);
+            GameObject body = WorldRenderer(group, "Megastructure", kit["Temple"].Lod0, temple, selva.FarTexelsPerMeter / selva.NearTexelsPerMeter);
+            body.transform.SetLocalPositionAndRotation(Layout.TemplePosition, facing);
+            DynamicRenderer(group, "Skyline", kit["Skyline"].Lod0, skyline);
+
+            Vector3 combTop = Layout.TemplePosition + facing * kit["Temple"].Anchors[0];
+            BuildLasers(group, selva, combTop);
+        }
+
+        /// <summary>Surge: beams fanned in the plane facing the deck, each sweeping slowly; shown only while a Surge lasts.</summary>
+        static void BuildLasers(GameObject group, SelvaConfig selva, Vector3 origin)
+        {
+            var data = new MeshData(8);
+            QuadBuilder.Build(data, selva.LaserWidth, selva.LaserLength, new Vector2(0.5f, 0f));
+            Mesh built = data.ToMesh("Selva_LaserBeam");
+            Mesh beam = SetupUtils.SaveMeshAsset(built, $"{ArtMeshBaker.MeshesFolder}/{Area}/Selva_LaserBeam.asset");
+            if (beam != built) Object.DestroyImmediate(built);
+            SetupUtils.EnsureFolder(SelvaMaterials.Folder);
+            Material material = SetupUtils.EnsureMaterial(SelvaMaterials.MaterialPath("Selva_Laser"), GlowShader);
+            ScenarioSetupUtils.SetFloat(material, "_ColorSource", 1f);
+            ScenarioSetupUtils.SetFloat(material, "_SurgeDrive", 1f);
+            ScenarioSetupUtils.SetFloat(material, "_SurgeAlpha", selva.LaserSurgeAlpha);
+            ScenarioSetupUtils.SetFloat(material, "_AcrossAxis", 0f);
+            ScenarioSetupUtils.SetFloat(material, "_Softness", 0.5f);
+            ScenarioSetupUtils.SetFloat(material, "_AlongFade", 0.7f);
+            ScenarioSetupUtils.SetFloat(material, "_Fog", 1f);
+            ScenarioSetupUtils.SetFloat(material, "_FogScale", selva.MegastructureFogScale);
+
+            GameObject lasers = SetupUtils.EnsureChild(group, "Lasers");
+            Quaternion facingDeck = Quaternion.LookRotation(-new Vector3(origin.x, 0f, origin.z).normalized);
+            lasers.transform.SetLocalPositionAndRotation(origin, facingDeck);
+            var renderers = new List<Object>();
+            var expected = new HashSet<string>();
+            for (int i = 0; i < selva.LaserCount; i++)
+            {
+                string name = $"Laser{i}";
+                expected.Add(name);
+                float roll = Mathf.Lerp(-selva.LaserFanDegrees, selva.LaserFanDegrees, selva.LaserCount > 1 ? i / (selva.LaserCount - 1f) : 0.5f);
+                GameObject laser = SetupUtils.EnsureChild(lasers, name);
+                laser.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, 0f, roll));
+                SetupUtils.EnsureComponent<MeshFilter>(laser).sharedMesh = beam;
+                var renderer = SetupUtils.EnsureComponent<MeshRenderer>(laser);
+                SetupUtils.ConfigureUnlitRenderer(renderer, material);
+                renderer.enabled = false; // SurgeSetPiece shows them during a Surge
+                renderers.Add(renderer);
+                SinusoidSweep sweep = SetupUtils.EnsureComponent<SinusoidSweep>(laser);
+                sweep.Configure(Vector3.forward, selva.LaserSweepDegrees, selva.LaserSweepHz, i / (float)selva.LaserCount);
+                EditorUtility.SetDirty(sweep);
+            }
+
+            ScenarioSetupUtils.RemoveUnexpectedChildren(lasers, expected);
+            SurgeSetPiece surge = SetupUtils.EnsureComponent<SurgeSetPiece>(lasers);
+            ScenarioSetupUtils.WireArray(surge, "_renderers", renderers.ToArray());
+        }
+
+        /// <summary>
+        /// The crown (GM-20): the Maya calendar wheel facing the player's head, its core and halo still, its number and day
+        /// rings counter-rotating (CalendarSpin), the whole breathing in Idle. Probe-lit: the rings turn.
+        /// </summary>
+        public static void BuildCrown(GameObject world, SelvaConfig selva, ReactiveMaterialTable table)
+        {
+            Dictionary<string, ArtMeshBaker.BakedModule> kit = ArtMeshBaker.BakeKit(Area, "SelvaCalendar");
+            Material calendar = SelvaMaterials.Build(new SelvaMaterialSpec
+            {
+                Name = "AR_Calendar", TextureSet = "SelvaCalendar", Mode = EmissionMode.Slots,
+                Rows = new[] { "AR_Mandala_Core", "AR_Mandala_Spikes", "AR_Mandala_Halo" }, Lightmapped = false,
+                FogScale = selva.MegastructureFogScale,
+            }, table);
+
+            GameObject crown = Group(world, "Crown");
+            Vector3 toHead = new Vector3(0f, PlayerEyeHeight, 0f) - Layout.CrownPosition;
+            crown.transform.SetLocalPositionAndRotation(Layout.CrownPosition, Quaternion.LookRotation(toHead.normalized, Vector3.up));
+            DynamicRenderer(crown, "Core", kit["CalendarCore"].Lod0, calendar);
+            GameObject numbers = DynamicRenderer(crown, "Numbers", kit["CalendarNumbers"].Lod0, calendar);
+            GameObject days = DynamicRenderer(crown, "Days", kit["CalendarDays"].Lod0, calendar);
+            DynamicRenderer(crown, "Halo", kit["CalendarHalo"].Lod0, calendar);
+
+            CalendarSpin spin = SetupUtils.EnsureComponent<CalendarSpin>(crown);
+            SetupUtils.Wire(spin, "_config", selva);
+            SetupUtils.Wire(spin, "_numbers", numbers.transform);
+            SetupUtils.Wire(spin, "_days", days.transform);
+            IdleScaleBreath breath = SetupUtils.EnsureComponent<IdleScaleBreath>(crown);
+            breath.Configure(selva.CalendarBreathScale, selva.CalendarBreathPeriod);
+            EditorUtility.SetDirty(breath);
+        }
+
+        /// <summary>A renderer that moves or is too far to bake: lit by the probes, casting nothing, not static.</summary>
+        static GameObject DynamicRenderer(GameObject parent, string name, Mesh mesh, Material material)
+        {
+            GameObject go = SetupUtils.EnsureChild(parent, name);
+            go.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            go.transform.localScale = Vector3.one;
+            SetupUtils.EnsureComponent<MeshFilter>(go).sharedMesh = mesh;
+            var renderer = SetupUtils.EnsureComponent<MeshRenderer>(go);
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            renderer.receiveGI = ReceiveGI.LightProbes;
+            renderer.lightProbeUsage = LightProbeUsage.BlendProbes;
+            renderer.reflectionProbeUsage = ReflectionProbeUsage.BlendProbes;
+            renderer.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;
+            GameObjectUtility.SetStaticEditorFlags(go, 0);
+            EditorUtility.SetDirty(renderer);
+            return go;
+        }
+
+        /// <summary>
+        /// The 96 fireflies (GM-20): one ParticleSystem that never simulates (FireflySwarm writes every particle each
+        /// frame), round NM_Glow sprites in the fog, the three sets coloured and driven by the AR_Firefly rows.
+        /// </summary>
+        public static void BuildFireflies(GameObject world, ReactiveMaterialTable table)
+        {
+            SetupUtils.EnsureFolder(SelvaMaterials.Folder);
+            Material material = SetupUtils.EnsureMaterial(SelvaMaterials.MaterialPath("Selva_Firefly"), GlowShader);
+            ScenarioSetupUtils.SetFloat(material, "_ColorSource", 0f);
+            ScenarioSetupUtils.SetFloat(material, "_Shape", 1f);
+            ScenarioSetupUtils.SetFloat(material, "_Intensity", 3f);
+            ScenarioSetupUtils.SetFloat(material, "_Fog", 1f);
+
+            GameObject go = Group(world, "Fireflies");
+            var system = SetupUtils.EnsureComponent<ParticleSystem>(go);
+            ParticleSystem.MainModule main = system.main;
+            Layout.Scatter[] fireflies = Layout.Fireflies;
+            main.loop = false;
+            main.playOnAwake = true;
+            main.maxParticles = fireflies.Length;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startLifetime = 1e6f;
+            main.startSpeed = 0f;
+            main.startSize = FireflySize;
+            main.gravityModifier = 0f;
+            ParticleSystem.EmissionModule emission = system.emission;
+            emission.enabled = false;
+            ParticleSystem.ShapeModule shape = system.shape;
+            shape.enabled = false;
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Billboard;
+            SetupUtils.ConfigureUnlitRenderer(renderer, material);
+
+            var homes = new Vector3[fireflies.Length];
+            var sets = new int[fireflies.Length];
+            var phases = new float[fireflies.Length];
+            for (int i = 0; i < fireflies.Length; i++)
+            {
+                homes[i] = fireflies[i].Position;
+                sets[i] = fireflies[i].Kind;
+                phases[i] = fireflies[i].Scale;
+            }
+
+            var colors = new Color[3];
+            string[] rows = { "AR_Firefly_A", "AR_Firefly_B", "AR_Firefly_C" };
+            ReactiveMaterialTable.Entry first = default;
+            for (int s = 0; s < rows.Length; s++)
+            {
+                if (!table.TryGet(rows[s], out ReactiveMaterialTable.Entry row))
+                    throw new InvalidOperationException($"[Setup] No '{rows[s]}' row in the reactive table.");
+                colors[s] = row.EmissionColor;
+                if (s == 0) first = row;
+            }
+
+            FireflySwarm swarm = SetupUtils.EnsureComponent<FireflySwarm>(go);
+            var serialized = new SerializedObject(swarm);
+            SetArray(serialized.FindProperty("_homes"), homes.Length, (p, i) => p.vector3Value = homes[i]);
+            SetArray(serialized.FindProperty("_sets"), sets.Length, (p, i) => p.intValue = sets[i]);
+            SetArray(serialized.FindProperty("_phases"), phases.Length, (p, i) => p.floatValue = phases[i]);
+            SetArray(serialized.FindProperty("_colors"), colors.Length, (p, i) => p.colorValue = colors[i]);
+            serialized.FindProperty("_idleLevel").floatValue = first.EmissionIdle;
+            serialized.FindProperty("_peak").floatValue = first.EmissionPeak;
+            serialized.FindProperty("_size").floatValue = FireflySize;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static void SetArray(SerializedProperty array, int count, Action<SerializedProperty, int> set)
+        {
+            array.arraySize = count;
+            for (int i = 0; i < count; i++) set(array.GetArrayElementAtIndex(i), i);
+        }
+
+        /// <summary>The two signs' text (TextMeshPro, Chakra Petch 700) just in front of their boards, and the live CEIBA·NET line.</summary>
+        static void BuildSignText(GameObject group)
+        {
+            var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(SignFontPath);
+            if (font == null) throw new InvalidOperationException($"[Setup] Missing {SignFontPath}.");
+            string[] lines = { "SELVA LACANDONA · BIOSÍNTESIS · SECTOR 07 · CHIAPAS · MX", SelvaSignage.CeibaNetFormat };
+            var texts = new TMP_Text[Layout.Signs.Length];
+            for (int i = 0; i < Layout.Signs.Length; i++)
+            {
+                Layout.Placement sign = Layout.Signs[i];
+                GameObject go = SetupUtils.EnsureChild(group, $"SignText{i}");
+                // TextMeshPro reads from its −Z side: turn it to face the deck with the board.
+                go.transform.SetLocalPositionAndRotation(sign.Position + sign.FacingDeck * new Vector3(0f, 0f, SignTextOffset),
+                    sign.FacingDeck * Quaternion.Euler(0f, 180f, 0f));
+                var text = SetupUtils.EnsureComponent<TextMeshPro>(go);
+                text.font = font;
+                text.text = i == 0 ? lines[0] : string.Format(lines[1], 131f, 1047f);
+                text.enableAutoSizing = true;
+                text.fontSizeMin = 1f;
+                text.fontSizeMax = 6f;
+                text.alignment = TextAlignmentOptions.Center;
+                text.color = SignTextColor;
+                text.rectTransform.sizeDelta = new Vector2(Layout.SignWidth - 0.6f, Layout.SignHeight - 0.5f);
+                text.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+                EditorUtility.SetDirty(text);
+                texts[i] = text;
+            }
+
+            SelvaSignage signage = SetupUtils.EnsureComponent<SelvaSignage>(group);
+            SetupUtils.Wire(signage, "_ceibaNet", texts[1]);
+            SetupUtils.Wire(signage, "_instrument", AssetDatabase.LoadAssetAtPath<InstrumentConfig>(InstrumentConfigPath));
         }
 
         /// <summary>

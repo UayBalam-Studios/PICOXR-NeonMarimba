@@ -13,7 +13,8 @@ Built phase by phase from [`docs/PRD.md`](docs/PRD.md) (v2.0). Progress, deviati
 | 0–6: setup, XR rig, playable marimba, reactive engine, five worlds, menus, options and saving | Done in the emulator; controller and performance checks wait for Swan hardware |
 | 7–8: Selva-only build, reactive channels, Blender art pipeline, V2 interface | Done in the emulator |
 | 9: the marimba (Blender kit, brocade inlays, woven mallet grips, sonochromatic note colours) | Built; checks with the simulated controllers pending |
-| 10–13: Selva Lacandona, looper, performance, store | Planned |
+| 10: Selva Lacandona (the world: Blender kit, baked night lighting, the calendar wheel, brocade across the world) | In progress |
+| 11–13: looper, performance, store | Planned |
 
 PRD v2.0 refocused v1 on one hand-crafted world. The four other worlds built in Phases 3–5 (Synth Horizon, Bioluminescent Abyss, Crystal Cavern, Celestial Observatory) stay in the repo, out of the build, for a later update.
 
@@ -45,6 +46,21 @@ the reference for the frieze. The symbols keep their meaning:
 The inlays are drawn as line art and the grips are woven cell by cell, every row a float of weft. Each pattern is drawn
 in white first and coloured afterwards in the weavers' palette: red first, with green, blue, gold and wine. Never a
 rainbow. The build script is `ArtSource/Blender/kit/Marimba/_brocade.py`.
+
+**The world's symbols.** The same brocade runs through Selva Lacandona: the deck's rim carries the marimba's frieze, the
+speaker stacks fly woven banners with the grips' figures, the signs are framed by it, and a frieze runs along every tier
+of the temple, which takes the stepped terraces and roof comb of Yaxchilán and Bonampak, the Lacandon region's own
+cities. The temple is crowned by a **Maya calendar wheel**: the K'in sun at its heart, a ring of the 13 numbers of the
+tzolk'in in bar-and-dot, and a ring of the 20 day signs, Imix to Ajaw, drawn from Mark Pitts's *The Maya Days*
+(FAMSI). The two rings turn against each other the way the 13 numbers and 20 names mesh in the Calendar Round; four
+signs that are heads too fine for line art (Manik', Ok, Eb, Men) hold SAT seeds instead. The hero trees are ceibas,
+the Yaxché, the Maya world tree.
+
+| Where | Symbol | Meaning |
+|---|---|---|
+| Deck rim, signs, temple tiers | **BE CHON** around **PEJEL** (the marimba's frieze) | The serpent's path; the world |
+| Speaker banners | **PEPEN**, **PEJEL**, **XPOCOC**, **C'ANALJ'NAL**, **SAT** (woven) | The butterfly, the world, the toad, the star, the seed |
+| The temple's crown | **K'in**, the 13 numbers, the 20 day signs | The sun and the day; the sacred count of 260 days |
 
 **Neil Harbisson's Sonochromatic Scale.** The colour a bar shows when it's struck comes from the Sonochromatic Music
 Scale of Neil Harbisson, the artist who hears colour: F red, F♯ orange, G yellow, G♯ chartreuse, A green, A♯ spring,

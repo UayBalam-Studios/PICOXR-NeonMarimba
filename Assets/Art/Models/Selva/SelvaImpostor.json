@@ -1,0 +1,42 @@
+{
+  "asset": "SelvaImpostor",
+  "set": "SelvaImpostor",
+  "modules": [
+    {
+      "name": "Card0",
+      "mesh": "SelvaImpostor_Card0",
+      "lod1": "",
+      "triangles": 2,
+      "budget": 2,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "Card1",
+      "mesh": "SelvaImpostor_Card1",
+      "lod1": "",
+      "triangles": 2,
+      "budget": 2,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "Card2",
+      "mesh": "SelvaImpostor_Card2",
+      "lod1": "",
+      "triangles": 2,
+      "budget": 2,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "Card3",
+      "mesh": "SelvaImpostor_Card3",
+      "lod1": "",
+      "triangles": 2,
+      "budget": 2,
+      "isStatic": false,
+      "anchors": []
+    }
+  ]
+}

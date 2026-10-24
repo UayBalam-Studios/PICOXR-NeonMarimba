@@ -1,0 +1,69 @@
+{
+  "asset": "SelvaFoliage",
+  "set": "SelvaFoliage",
+  "modules": [
+    {
+      "name": "Heliconia",
+      "mesh": "SelvaFoliage_Heliconia",
+      "lod1": "",
+      "triangles": 916,
+      "budget": 1000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Monstera",
+      "mesh": "SelvaFoliage_Monstera",
+      "lod1": "SelvaFoliage_MonsteraLod1",
+      "triangles": 760,
+      "budget": 900,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Fern",
+      "mesh": "SelvaFoliage_Fern",
+      "lod1": "SelvaFoliage_FernLod1",
+      "triangles": 672,
+      "budget": 720,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Palm",
+      "mesh": "SelvaFoliage_Palm",
+      "lod1": "SelvaFoliage_PalmLod1",
+      "triangles": 492,
+      "budget": 900,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Mushroom",
+      "mesh": "SelvaFoliage_Mushroom",
+      "lod1": "",
+      "triangles": 272,
+      "budget": 400,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "PodPole",
+      "mesh": "SelvaFoliage_PodPole",
+      "lod1": "",
+      "triangles": 12,
+      "budget": 80,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "PodFruit",
+      "mesh": "SelvaFoliage_PodFruit",
+      "lod1": "",
+      "triangles": 184,
+      "budget": 400,
+      "isStatic": true,
+      "anchors": []
+    }
+  ]
+}

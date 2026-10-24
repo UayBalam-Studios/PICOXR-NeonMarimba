@@ -46,6 +46,9 @@ ArtSource/Blender/
   kit/<Area>/<Asset>.py   one deterministic script per asset, exposing build(ctx)
   kit/<Area>/_*.py        an area's shared helpers (kit/Marimba/_marimba.py), hashed into its assets
   kit/Marimba/            MarimbaWood, MarimbaHardware, MarimbaEmissive: the marimba kit's modules and texture sets
+  kit/Selva/              the world (Phase 10): deck, terrain, sky, foliage, hardware, ceibas, impostors, temple,
+                          calendar wheel and the stela, sharing _selva.py
+ArtSource/selva_layout.json  the world's layout, written by Unity (SelvaLayoutExport) for the Selva kit
   kit/UI/LineIcons.py     the UI-11 line icons (self-contained, so the build hash covers it)
   renders/                review renders (git-ignored)
 Assets/Art/
@@ -111,6 +114,33 @@ Then import in Unity: open the project (or run `Tools/NeonMarimba/Setup/Run All`
     their shape, and u shifts where the texture tiles.
   - **Determinism.** A forced rebuild exports byte-identical PNGs, but not byte-identical FBX (the header and the last
     bits of a few floats differ). Restore an FBX from git when a rebuild was forced only by a shared-file change.
+- **Declared inputs:** a script or an area helper can list other areas' helpers it imports in `DEPENDS` (relative to
+  `kit/`, e.g. `"Marimba/_brocade.py"`) and data files it reads in `INPUTS` (relative to the repo, e.g.
+  `"ArtSource/selva_layout.json"`). `build_all` reads both from the syntax tree without running the script, puts the
+  helpers' folders on the import path and hashes everything into the asset's inputs.
+- **The Selva kit (Phase 10):**
+  - **One layout.** Positions come from `SelvaLacandonaLayout` in Unity, exported to `ArtSource/selva_layout.json`
+    (`SelvaLayoutExport`; the `LayoutJson_UpToDate` test fails when it's stale: run the Phase 10 setup). Its points are
+    Unity world space; `_selva.to_blender` swaps y and z (Blender x = Unity x).
+  - **Helpers (`_selva.py`).** `Builder` makes faces, grids and lathes (each face's outside from its profile's normal)
+    with UV0 and the `Slots` corner colour: rgb = NM_Lit's emission-slot weights, a = the wind weight. Textures are
+    numpy arrays saved by `save_map` (colour maps are linear in code and encoded to sRGB on save; a byte image stores
+    pixels as given). `spectral_noise` is tileable FFT noise without a lattice's square artifacts; `strokes` draws
+    antialiased segments (the mycelium); `normal_map` turns a height field in mm into an OpenGL normal map.
+  - **Lightmap UVs.** Height fields (the deck's top, the terrain) project straight down (`lightmap_unwrap(planar=True)`):
+    one island, no seams. Everything else uses Smart UV Project islands. Lightmap Pack would put every face in its own
+    island.
+  - **Atlases.** Anything that tiles along u (walls, bark, the frieze, facades) gets a band across the full width, so
+    u can run past 1. LOD meshes are `<Module>Lod1`: Unity's FBX importer treats an `_LOD1` suffix as LOD-group naming.
+  - **Sidecar.** `<Asset>.json` lists each module's mesh, LOD1, triangles, budget, whether it's lightmapped, and anchor
+    points in Unity axes (the bollards' lenses, the epiphytes' places, the roof comb's top). `ArtMeshBaker.BakeKit`
+    bakes them; `SelvaWorldBuilder` places and merges them.
+  - **Facing the deck.** A module's front is Blender +Y. Seen from the deck after Unity turns it, its right is Blender
+    −X: a picture that must read the right way (the calendar wheel) maps u = 0.5 − x / size.
+  - **Brocade.** The world reuses `_brocade.py` (DEPENDS): the frieze on the deck rim, the sign frames and the temple's
+    tiers, the grips' woven figures on the speaker banners. Its table rows emit white, so the picture keeps its colours.
+  - **Calendar day signs** follow Mark Pitts, *The Maya Days* (FAMSI): Manik', Ok, Eb and Men, which are heads and a
+    hand, hold SAT seeds.
 - **UI icons:** `kit/UI/LineIcons.py` holds each icon as the mockups' 24 × 24 SVG path data (stroke 2, round caps and
   joins), flattens it with a small SVG path reader (M L H V C S A Z) and rasterizes the stroke's coverage at 96 px with
   `bpy.data.images` (white, alpha = coverage). Add an icon there and to `UiIcon`; the theme picks it up by name.
@@ -118,4 +148,5 @@ Then import in Unity: open the project (or run `Tools/NeonMarimba/Setup/Run All`
 - **Licensing:** everything is made by our scripts; no downloaded models, textures or HDRIs. The reference demo is
   reference only.
 - **Review:** each asset gets a Blender render and a Unity render check; the human approves the look before it
-  replaces its placeholder.
+  replaces its placeholder. For the Selva world (Phase 10), at the human's request, the review happens in Unity render
+  checks and the emulator only.

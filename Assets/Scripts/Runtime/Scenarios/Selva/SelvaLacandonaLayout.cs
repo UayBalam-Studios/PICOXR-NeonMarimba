@@ -86,6 +86,8 @@ namespace UayBalam.NeonMarimba.Scenarios.Selva
         public const float HeliconiaArc = 140f;
         public const float HeliconiaFrontStart = -70f;
         public const float HeliconiaBackStart = -110f;
+        /// <summary>Ring B's heliconias stand taller (the demo's 2.7 m against ring A's 2.2 m).</summary>
+        public const float HeliconiaRingBScale = 1.2f;
 
         // Lantern pods (12): behind the front heliconias, −62° … +62°, staggered between two radii; their pods hang
         // lower from left (C) to right.
@@ -111,6 +113,11 @@ namespace UayBalam.NeonMarimba.Scenarios.Selva
 
         public const float SignRadius = 12.2f;
         public static readonly Placement[] Signs = { new Placement(SignRadius, -71f, 3.8f), new Placement(SignRadius, 99f, 4.7f) };
+        /// <summary>A sign board's size; its two legs stand this far either side of its centre, sunk this deep.</summary>
+        public const float SignWidth = 6f;
+        public const float SignHeight = 1.5f;
+        public const float SignLegOffset = 2.6f;
+        public const float SignLegSink = 0.5f;
 
         public static readonly Vector3 TemplePosition = new Vector3(0f, 0f, 60f);
         public const float TempleBase = 40f;
