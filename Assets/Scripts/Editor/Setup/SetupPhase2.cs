@@ -269,8 +269,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         }
 
         /// <summary>
-        /// Controller/Mallet (grip pivot) with PH_MalletShaft and PH_MalletHead, and a MalletRig on the controller
-        /// wired to its TrackedPoseDriver and its XRPokeInteractor's attach transform (XR-13).
+        /// Controller/Mallet (grip pivot) with MalletShaft and MalletHead (placeholder meshes here; Phase 9 swaps in the
+        /// marimba kit's), and a MalletRig on the controller wired to its TrackedPoseDriver and its XRPokeInteractor's
+        /// attach transform (XR-13).
         /// </summary>
         static MalletRig BuildMallet(Transform controller, Hand hand, StrikeConfig strike, string headMaterialPath)
         {
@@ -278,10 +279,17 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             pivot.transform.localPosition = strike.GripLocalOffset;
             pivot.transform.localRotation = Quaternion.Euler(strike.MalletAngleDefault, 0f, 0f);
 
+            // The objects were PH_MalletShaft and PH_MalletHead before Phase 9.
+            foreach (string legacy in new[] { "PH_MalletShaft", "PH_MalletHead" })
+            {
+                Transform old = pivot.transform.Find(legacy);
+                if (old != null) Object.DestroyImmediate(old.gameObject);
+            }
+
             var shaftMesh = AssetDatabase.LoadAssetAtPath<Mesh>(MalletShaftMeshPath);
             var headMesh = AssetDatabase.LoadAssetAtPath<Mesh>(MalletHeadMeshPath);
-            MeshFilter shaft = EnsureMeshObject(pivot, "PH_MalletShaft", shaftMesh, LoadMaterial(MalletShaftMaterialPath), pivot.layer);
-            MeshFilter head = EnsureMeshObject(pivot, "PH_MalletHead", headMesh, LoadMaterial(headMaterialPath), pivot.layer);
+            MeshFilter shaft = EnsureMeshObject(pivot, "MalletShaft", shaftMesh, LoadMaterial(MalletShaftMaterialPath), pivot.layer);
+            MeshFilter head = EnsureMeshObject(pivot, "MalletHead", headMesh, LoadMaterial(headMaterialPath), pivot.layer);
             head.transform.localPosition = new Vector3(0f, 0f, strike.ShaftLength);
 
             XRPokeInteractor poke = controller.GetComponentInChildren<XRPokeInteractor>(true);

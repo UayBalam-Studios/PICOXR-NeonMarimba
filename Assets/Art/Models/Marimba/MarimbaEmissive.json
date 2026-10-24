@@ -1,0 +1,65 @@
+{
+  "asset": "MarimbaEmissive",
+  "set": "Emissive",
+  "modules": [
+    {
+      "name": "FriezeSpan",
+      "mesh": "MarimbaEmissive_FriezeSpan",
+      "triangles": 2,
+      "axis": "X",
+      "sign": 1,
+      "length": 0.72,
+      "start": 0.0,
+      "end": 0.0,
+      "tile": 0.19
+    },
+    {
+      "name": "LedStrip",
+      "mesh": "MarimbaEmissive_LedStrip",
+      "triangles": 2,
+      "axis": "X",
+      "sign": 1,
+      "length": 0.72,
+      "start": 0.0,
+      "end": 0.0,
+      "tile": 0.1
+    },
+    {
+      "name": "Emblem",
+      "mesh": "MarimbaEmissive_Emblem",
+      "triangles": 70,
+      "axis": "",
+      "sign": 1,
+      "length": 0.0,
+      "start": 0.0,
+      "end": 0.0,
+      "tile": 0.0,
+      "radius": 0.065,
+      "height": 0.08
+    },
+    {
+      "name": "Display",
+      "mesh": "MarimbaEmissive_Display",
+      "triangles": 10,
+      "axis": "",
+      "sign": 1,
+      "length": 0.0,
+      "start": 0.0,
+      "end": 0.0,
+      "tile": 0.0,
+      "width": 0.16
+    },
+    {
+      "name": "StatusLeds",
+      "mesh": "MarimbaEmissive_StatusLeds",
+      "triangles": 10,
+      "axis": "",
+      "sign": 1,
+      "length": 0.0,
+      "start": 0.0,
+      "end": 0.0,
+      "tile": 0.0,
+      "width": 0.16
+    }
+  ]
+}

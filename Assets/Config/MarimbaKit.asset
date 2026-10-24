@@ -1,0 +1,175 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20bccd077d971a649901dea7e5a926d1, type: 3}
+  m_Name: MarimbaKit
+  m_EditorClassIdentifier: 
+  Modules:
+  - Name: Bar
+    Mesh: {fileID: 4300000, guid: 01e249547c7a9e14c92f597521776776, type: 2}
+    Axis: 3
+    Sign: 1
+    Length: 0.3
+    Start: 0.095
+    End: 0.045
+    Tile: 0
+    Width: 0.048
+    Side: 0.0075
+  - Name: Resonator
+    Mesh: {fileID: 4300000, guid: 6a4b2bdd58a25854580bb48e9891f941, type: 2}
+    Axis: 2
+    Sign: -1
+    Length: 0.4
+    Start: 0.045
+    End: 0.06
+    Tile: 0.4
+    Width: 0.038
+    Side: 0
+  - Name: RailSpan
+    Mesh: {fileID: 4300000, guid: 863c0f8ac3c786040a5a4ab412c36476, type: 2}
+    Axis: 1
+    Sign: 1
+    Length: 0.6
+    Start: 0.003
+    End: 0.003
+    Tile: 0.4
+    Width: 0
+    Side: 0
+  - Name: BackBoard
+    Mesh: {fileID: 4300000, guid: c9800d64f2e80d24b8cd6573afcc28c9, type: 2}
+    Axis: 1
+    Sign: 1
+    Length: 0.6
+    Start: 0
+    End: 0
+    Tile: 0.4
+    Width: 0
+    Side: 0
+  - Name: EndFrame
+    Mesh: {fileID: 4300000, guid: b550ed03a536018459405bd1335ec7ad, type: 2}
+    Axis: 3
+    Sign: 1
+    Length: 0.6
+    Start: 0
+    End: 0
+    Tile: 0.4
+    Width: 0
+    Side: 0
+  - Name: Leg
+    Mesh: {fileID: 4300000, guid: 9eefffb6a9b394149a83fc41f1f6bd70, type: 2}
+    Axis: 2
+    Sign: -1
+    Length: 0.6
+    Start: 0.016
+    End: 0.03
+    Tile: 0.4
+    Width: 0
+    Side: 0
+  - Name: CableRun
+    Mesh: {fileID: 4300000, guid: 26022961144c53f44a5faee4653f924c, type: 2}
+    Axis: 1
+    Sign: 1
+    Length: 0.6
+    Start: 0
+    End: 0
+    Tile: 0.4
+    Width: 0
+    Side: 0
+  - Name: FrontFascia
+    Mesh: {fileID: 4300000, guid: 45bd102a0b7780947bfccaf8a7bd6eb2, type: 2}
+    Axis: 1
+    Sign: 1
+    Length: 0.6
+    Start: 0
+    End: 0
+    Tile: 0.4
+    Width: 0
+    Side: 0
+  - Name: MalletShaft
+    Mesh: {fileID: 4300000, guid: 2e594dafc6b30914faf45df97f303521, type: 2}
+    Axis: 0
+    Sign: 1
+    Length: 0
+    Start: 0
+    End: 0
+    Tile: 0
+    Width: 0
+    Side: 0
+  - Name: MalletHead
+    Mesh: {fileID: 4300000, guid: 424a2e03bf3f41b40ba323d4f4ff9165, type: 2}
+    Axis: 0
+    Sign: 1
+    Length: 0
+    Start: 0
+    End: 0
+    Tile: 0
+    Width: 0
+    Side: 0
+  - Name: LooperStand
+    Mesh: {fileID: 4300000, guid: 46a4e2ac09f5ff2459c79fcaaa58cc07, type: 2}
+    Axis: 2
+    Sign: 1
+    Length: 0.9
+    Start: 0.035
+    End: 0.05
+    Tile: 0.4
+    Width: 0
+    Side: 0
+  - Name: FriezeSpan
+    Mesh: {fileID: 4300000, guid: 8c8221a5118ed2a4987eb65af8cf0076, type: 2}
+    Axis: 1
+    Sign: 1
+    Length: 0.72
+    Start: 0
+    End: 0
+    Tile: 0.19
+    Width: 0
+    Side: 0
+  - Name: LedStrip
+    Mesh: {fileID: 4300000, guid: a68a31bb593e3de408c0bbc48bdb33fd, type: 2}
+    Axis: 1
+    Sign: 1
+    Length: 0.72
+    Start: 0
+    End: 0
+    Tile: 0.1
+    Width: 0
+    Side: 0
+  - Name: Emblem
+    Mesh: {fileID: 4300000, guid: 13b6a21b0661c9143bf109b1c67c4580, type: 2}
+    Axis: 0
+    Sign: 1
+    Length: 0
+    Start: 0
+    End: 0
+    Tile: 0
+    Width: 0.13
+    Side: 0
+  - Name: Display
+    Mesh: {fileID: 4300000, guid: 2066ebab5894bdd4d90dd4cefb3ddc3c, type: 2}
+    Axis: 0
+    Sign: 1
+    Length: 0
+    Start: 0
+    End: 0
+    Tile: 0
+    Width: 0.16
+    Side: 0
+  - Name: StatusLeds
+    Mesh: {fileID: 4300000, guid: 98d6ae9de31242245933cd027b738bde, type: 2}
+    Axis: 0
+    Sign: 1
+    Length: 0
+    Start: 0
+    End: 0
+    Tile: 0
+    Width: 0.16
+    Side: 0

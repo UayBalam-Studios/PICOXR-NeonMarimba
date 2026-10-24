@@ -1,0 +1,117 @@
+{
+  "asset": "MarimbaHardware",
+  "set": "Hardware",
+  "modules": [
+    {
+      "name": "Resonator",
+      "mesh": "MarimbaHardware_Resonator",
+      "triangles": 306,
+      "axis": "Y",
+      "sign": -1,
+      "length": 0.4,
+      "start": 0.045,
+      "end": 0.06,
+      "tile": 0.4,
+      "radius": 0.019
+    },
+    {
+      "name": "RailSpan",
+      "mesh": "MarimbaHardware_RailSpan",
+      "triangles": 76,
+      "axis": "X",
+      "sign": 1,
+      "length": 0.6,
+      "start": 0.003,
+      "end": 0.003,
+      "tile": 0.4
+    },
+    {
+      "name": "BackBoard",
+      "mesh": "MarimbaHardware_BackBoard",
+      "triangles": 16,
+      "axis": "X",
+      "sign": 1,
+      "length": 0.6,
+      "start": 0.0,
+      "end": 0.0,
+      "tile": 0.4
+    },
+    {
+      "name": "EndFrame",
+      "mesh": "MarimbaHardware_EndFrame",
+      "triangles": 20,
+      "axis": "Z",
+      "sign": 1,
+      "length": 0.6,
+      "start": 0.0,
+      "end": 0.0,
+      "tile": 0.4
+    },
+    {
+      "name": "Leg",
+      "mesh": "MarimbaHardware_Leg",
+      "triangles": 116,
+      "axis": "Y",
+      "sign": -1,
+      "length": 0.6,
+      "start": 0.016,
+      "end": 0.03,
+      "tile": 0.4
+    },
+    {
+      "name": "CableRun",
+      "mesh": "MarimbaHardware_CableRun",
+      "triangles": 208,
+      "axis": "X",
+      "sign": 1,
+      "length": 0.6,
+      "start": 0.0,
+      "end": 0.0,
+      "tile": 0.4
+    },
+    {
+      "name": "FrontFascia",
+      "mesh": "MarimbaHardware_FrontFascia",
+      "triangles": 16,
+      "axis": "X",
+      "sign": 1,
+      "length": 0.6,
+      "start": 0.0,
+      "end": 0.0,
+      "tile": 0.4
+    },
+    {
+      "name": "MalletShaft",
+      "mesh": "MarimbaHardware_MalletShaft",
+      "triangles": 860,
+      "axis": "",
+      "sign": 1,
+      "length": 0.0,
+      "start": 0.0,
+      "end": 0.0,
+      "tile": 0.0
+    },
+    {
+      "name": "MalletHead",
+      "mesh": "MarimbaHardware_MalletHead",
+      "triangles": 716,
+      "axis": "",
+      "sign": 1,
+      "length": 0.0,
+      "start": 0.0,
+      "end": 0.0,
+      "tile": 0.0
+    },
+    {
+      "name": "LooperStand",
+      "mesh": "MarimbaHardware_LooperStand",
+      "triangles": 208,
+      "axis": "Y",
+      "sign": 1,
+      "length": 0.9,
+      "start": 0.035,
+      "end": 0.05,
+      "tile": 0.4
+    }
+  ]
+}

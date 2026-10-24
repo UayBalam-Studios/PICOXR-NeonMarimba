@@ -1,6 +1,7 @@
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Core;
 using UayBalam.NeonMarimba.Persistence;
+using UayBalam.NeonMarimba.Reactive;
 using UayBalam.NeonMarimba.XR;
 using UnityEngine;
 
@@ -8,23 +9,28 @@ namespace UayBalam.NeonMarimba.Instrument
 {
     /// <summary>
     /// Runs strike and dead-stroke detection each LateUpdate on both mallet heads in instrument space and publishes
-    /// the results on <see cref="StrikeBus"/> (GM-05 – GM-08). Skipped while paused; every mallet's previous sample
-    /// resets when the anchor moves, the range changes, tracking changes or the game resumes.
+    /// the results on <see cref="StrikeBus"/> (GM-05 – GM-08), and places each head's contact ring (GM-11b). Skipped
+    /// while paused (the rings hide); every mallet's previous sample resets when the anchor moves, the range changes,
+    /// tracking changes or the game resumes.
     /// </summary>
     public sealed class InstrumentController : MonoBehaviour
     {
         const int MalletCount = 2;
 
         [SerializeField] StrikeConfig _config;
+        [SerializeField] MarimbaVisualConfig _marimba;
         [SerializeField] InstrumentView _view;
         [SerializeField] InstrumentAnchor _anchor;
         [SerializeField] MalletRig _leftMallet;
         [SerializeField] MalletRig _rightMallet;
+        [SerializeField] ContactRingView _leftRing;
+        [SerializeField] ContactRingView _rightRing;
 
         StrikeDetector _strikes;
         DeadStrokeDetector _deadStrokes;
         MalletVisualSolver _visual;
         readonly MalletRig[] _mallets = new MalletRig[MalletCount];
+        readonly ContactRingView[] _rings = new ContactRingView[MalletCount];
         readonly bool[] _wasTracked = new bool[MalletCount];
         SessionState _session;
         StrikeBus _bus;
@@ -50,7 +56,11 @@ namespace UayBalam.NeonMarimba.Instrument
                     return;
                 }
 
-                for (int i = 0; i < MalletCount; i++) _mallets[i].SetVisualPitch(0f);
+                for (int i = 0; i < MalletCount; i++)
+                {
+                    _mallets[i].SetVisualPitch(0f);
+                    _rings[i].Hide();
+                }
             }
         }
 
@@ -61,6 +71,8 @@ namespace UayBalam.NeonMarimba.Instrument
             _visual = new MalletVisualSolver(_config);
             _mallets[0] = _leftMallet;
             _mallets[1] = _rightMallet;
+            _rings[0] = _leftRing;
+            _rings[1] = _rightRing;
         }
 
         void OnEnable()
@@ -99,7 +111,11 @@ namespace UayBalam.NeonMarimba.Instrument
 
         void LateUpdate()
         {
-            if (_session.IsPaused || !_strikesEnabled) return;
+            if (_session.IsPaused || !_strikesEnabled)
+            {
+                for (int i = 0; i < MalletCount; i++) _rings[i].Hide();
+                return;
+            }
 
             float dt = Time.unscaledDeltaTime;
             float time = Time.unscaledTime;
@@ -117,9 +133,16 @@ namespace UayBalam.NeonMarimba.Instrument
                     _deadStrokes.ResetMallet(i);
                 }
 
-                if (!mallet.IsTracked) continue;
+                if (!mallet.IsTracked)
+                {
+                    _rings[i].Hide();
+                    continue;
+                }
 
                 Vector3 head = instrument.InverseTransformPoint(mallet.HeadWorld);
+                ContactRing ring = ContactRingModel.Solve(layout, head, _config.HeadRadius, _marimba.ContactRingDistance, _marimba.ContactRingLift);
+                if (ring.Visible) _rings[i].Show(ring, PitchColorMap.NoteColor(layout[ring.BarIndex].Midi).linear);
+                else _rings[i].Hide();
 
                 if (_strikes.Step(i, head, dt, time, out StrikeHit hit))
                 {

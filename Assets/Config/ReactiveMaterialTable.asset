@@ -823,3 +823,53 @@ MonoBehaviour:
     EmissionPeak: 12
     AlbedoIdle: {r: 0.1, g: 0.0658, b: 0.0063, a: 1}
     AlbedoPeak: {r: 0.1, g: 0.0658, b: 0.0063, a: 1}
+  - Name: Marimba_Frieze
+    Channel: 1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0.35
+    EmissionPeak: 3
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: Marimba_Emblem
+    Channel: 2
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0.6
+    EmissionPeak: 5
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: Marimba_LedStrip
+    Channel: 0
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.352, b: 0.033, a: 1}
+    EmissionIdle: 0.8
+    EmissionPeak: 6
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: Marimba_StatusLeds
+    Channel: 6
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.0409, g: 0.9131, b: 0.7454, a: 1}
+    EmissionIdle: 1
+    EmissionPeak: 6
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: Marimba_Display
+    Channel: 3
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0.8
+    EmissionPeak: 3
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}

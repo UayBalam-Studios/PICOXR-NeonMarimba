@@ -11,10 +11,46 @@ Built phase by phase from [`docs/PRD.md`](docs/PRD.md) (v2.0). Progress, deviati
 | Phases | State |
 |---|---|
 | 0–6: setup, XR rig, playable marimba, reactive engine, five worlds, menus, options and saving | Done in the emulator; controller and performance checks wait for Swan hardware |
-| 7: Selva-only build, reactive channels, art pipeline | Next |
-| 8–13: V2 interface, the marimba, Selva Lacandona, looper, performance, store | Planned |
+| 7–8: Selva-only build, reactive channels, Blender art pipeline, V2 interface | Done in the emulator |
+| 9: the marimba (Blender kit, brocade inlays, woven mallet grips, sonochromatic note colours) | Built; checks with the simulated controllers pending |
+| 10–13: Selva Lacandona, looper, performance, store | Planned |
 
 PRD v2.0 refocused v1 on one hand-crafted world. The four other worlds built in Phases 3–5 (Synth Horizon, Bioluminescent Abyss, Crystal Cavern, Celestial Observatory) stay in the repo, out of the build, for a later update.
+
+## Art direction & inspirations
+
+Neon Marimba is a Chiapas marimba played in an imagined future of the Lacandon jungle. Three sources shape how it looks
+and sounds; the full rules are in [`docs/PRD.md`](docs/PRD.md) (section 2, GM-11b, GM-12) and
+[`docs/ART_PIPELINE.md`](docs/ART_PIPELINE.md).
+
+**Selva Lacandona, the reference demo.** The world, the marimba's build and the light come from the studio's reference
+demo: an audio-reactive industrial jungle of steel ceibas, circuit-leaf plants, speaker stacks, Maya stelae and a
+megastructure temple, in a teal and magenta night. Its style references are Syd Mead's megastructures and chrome and
+Katsuhiro Otomo's industrial plating and hazard paint (references only; nothing of theirs is reproduced). Everything is
+rebuilt in Blender from Python build scripts, lit with baked light for a mobile VR GPU, and every light listens to the
+music through the reactive channels.
+
+**Chiapas brocade.** The marimba's decoration is Tzotzil and Tzeltal brocade, taken from Walter S. Morris Jr.,
+*Diseño e iconografía de Chiapas: geometrías de la imaginación*, and from a traditional band the project owner chose as
+the reference for the frieze. The symbols keep their meaning:
+
+| Where | Symbol | Meaning |
+|---|---|---|
+| Frieze along the back board | **BE CHON** zigzags enclosing a chain of **PEJEL** rhombi with spirals | The serpent's path; the world, its four sides bounding time and space |
+| Emblem | **XOCOM BALUMIL** | The sides of the Earth: East and West (where the sun rises and sets) joined to the world, North and South apart |
+| Display | **C'ANALETIC** | Stars reflected in the water; the zigzag is the water and the serpent's path to the underworld |
+| Status LEDs, grip rings | **SAT** | The seed in the earth, the eye in the sky: the origin |
+| Mallet grips | **PEPEN**, **PEJEL**, **XPOCOC**, **C'ANALJ'NAL** | The butterfly (the sun, a door to the underworld), the world, the toad (who sings for the rain), the star |
+
+The inlays are drawn as line art and the grips are woven cell by cell, every row a float of weft. Each pattern is drawn
+in white first and coloured afterwards in the weavers' palette: red first, with green, blue, gold and wine. Never a
+rainbow. The build script is `ArtSource/Blender/kit/Marimba/_brocade.py`.
+
+**Neil Harbisson's Sonochromatic Scale.** The colour a bar shows when it's struck comes from the Sonochromatic Music
+Scale of Neil Harbisson, the artist who hears colour: F red, F♯ orange, G yellow, G♯ chartreuse, A green, A♯ spring,
+B cyan, C azure, C♯ blue, D violet, D♯ magenta, E rose. As in his chart, the middle octave (F4–E5) is full colour, lower
+octaves are darker and higher octaves paler. The same colours run through the labels, the contact rings, the lanes and
+the world's reactions (`PitchColorMap`).
 
 ## Getting started
 

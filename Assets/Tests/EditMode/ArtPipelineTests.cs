@@ -137,7 +137,7 @@ namespace UayBalam.NeonMarimba.Tests
         public void LargeAreaMaterials_UseSafeChannels()
         {
             var table = AssetDatabase.LoadAssetAtPath<ReactiveMaterialTable>(TablePath);
-            Assert.AreEqual(81, table.Entries.Length, "seeded from the demo's 81 reactive groups");
+            Assert.AreEqual(86, table.Entries.Length, "seeded from the demo's 81 reactive groups and the marimba kit's 5 frame lights");
             int large = 0;
             foreach (ReactiveMaterialTable.Entry entry in table.Entries)
             {
@@ -157,11 +157,18 @@ namespace UayBalam.NeonMarimba.Tests
 
             Assert.Greater(large, 0);
 
-            // Every NM_Lit material follows its row; a large-area one reads only its safe channel.
+            // Every NM_Lit material follows its row; a large-area one reads only its safe channel. The marimba kit's
+            // materials (_NM_INLAY) take their reactivity per vertex, from the frame-light rows (GM-11b).
             foreach (string guid in AssetDatabase.FindAssets("t:Material", new[] { "Assets/Art/Materials" }))
             {
                 var material = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid));
                 if (material.shader.name != "NeonMarimba/NM_Lit") continue;
+                if (material.IsKeywordEnabled("_NM_INLAY"))
+                {
+                    Assert.AreEqual(-1f, material.GetFloat("_Channel"), $"{material.name}: per-vertex reactivity only");
+                    continue;
+                }
+
 
                 Assert.IsTrue(table.TryGet(material.name, out ReactiveMaterialTable.Entry row), $"{material.name} has a table row");
                 Assert.AreEqual(row.Channel, material.GetFloat("_Channel"), material.name);

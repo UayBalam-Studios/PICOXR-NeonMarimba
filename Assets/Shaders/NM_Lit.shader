@@ -7,6 +7,10 @@
 // channels dim to 45 % outside the highlighted scale (GM-28). Exponential-squared fog from _NM_Fog. A Meta pass feeds
 // albedo and idle emission to the lightmap bake. No realtime lights or shadows (5.5). SRP Batcher compatible,
 // instanced, single-pass stereo.
+// _NM_INLAY (the marimba kit, GM-11b): reactive emission per vertex instead of per material. TEXCOORD1 = (bar index or
+// glow slot, channel), TEXCOORD2 = (idle, peak), COLOR = (tint, mask). A bar index lights the masked faces in
+// _NM_BarColor[i] with _NM_BarGlow[i] and dims the whole bar outside the highlighted scale (GM-28); otherwise a channel
+// lights them in the tint with the demo's drive. Computed per vertex, multiplied by the emissive map if _InlayUseMap.
 Shader "NeonMarimba/NM_Lit"
 {
     Properties
@@ -28,6 +32,10 @@ Shader "NeonMarimba/NM_Lit"
         _AlbedoPeak ("Albedo Peak", Color) = (1, 1, 1, 1)
         _KeyLightSpecular ("Key Light Specular", Float) = 1
         [Toggle(_NM_LIGHTMAP)] _Lightmapped ("Static (Lightmap)", Float) = 0
+        [Toggle(_NM_INLAY)] _Inlay ("Per-Vertex Reactive Emission (Marimba)", Float) = 0
+        [Toggle] _InlayUseMap ("Inlay: Multiply By Emissive Map", Float) = 0
+        _OutOfScaleScale ("Inlay: Out-Of-Scale Bar Scale", Range(0, 1)) = 0.45
+        _InlayWhiten ("Inlay: Whiten At Full Glow", Range(0, 1)) = 0.6
     }
 
     SubShader
@@ -51,6 +59,9 @@ Shader "NeonMarimba/NM_Lit"
             half4 _AlbedoIdle;
             half4 _AlbedoPeak;
             half _KeyLightSpecular;
+            half _InlayUseMap;
+            half _OutOfScaleScale;
+            half _InlayWhiten;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap);
@@ -72,6 +83,7 @@ Shader "NeonMarimba/NM_Lit"
             #pragma multi_compile_instancing
             #pragma multi_compile _ LIGHTMAP_ON
             #pragma shader_feature_local _NM_LIGHTMAP
+            #pragma shader_feature_local _NM_INLAY
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "NM_Common.hlsl"
@@ -82,7 +94,11 @@ Shader "NeonMarimba/NM_Lit"
                 float3 normalOS : NORMAL;
                 float4 tangentOS : TANGENT;
                 float2 uv : TEXCOORD0;
-                float2 lightmapUV : TEXCOORD1;
+                float2 lightmapUV : TEXCOORD1; // _NM_INLAY: (bar index or glow slot, channel)
+                #if defined(_NM_INLAY)
+                    float2 emissionRange : TEXCOORD2;
+                    half4 color : COLOR;
+                #endif
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -94,8 +110,38 @@ Shader "NeonMarimba/NM_Lit"
                 half3 normalWS : TEXCOORD2;
                 half4 tangentWS : TEXCOORD3; // w = bitangent sign
                 float2 lightmapUV : TEXCOORD4;
+                #if defined(_NM_INLAY)
+                    half4 inlay : TEXCOORD5; // rgb emission, a = the bar's scale-highlight dim
+                #endif
                 UNITY_VERTEX_OUTPUT_STEREO
             };
+
+            #if defined(_NM_INLAY)
+            // Per-vertex reactive emission (GM-11b): a bar or glow slot glows in its colour, else a channel in the tint.
+            half4 InlayEmission(Attributes input)
+            {
+                int bar = (int)round(input.lightmapUV.x);
+                int channel = (int)round(input.lightmapUV.y);
+                half3 color = 0.0h;
+                half drive = 0.0h;
+                half dim = 1.0h;
+                if (bar >= 0 && bar < NM_BAR_CAPACITY)
+                {
+                    drive = saturate(_NM_BarGlow[bar]);
+                    // A hot core: the glow whitens toward its peak, so a strike reads without bloom.
+                    color = lerp(_NM_BarColor[bar].rgb, half3(1.0h, 1.0h, 1.0h), drive * _InlayWhiten);
+                    dim = lerp(_OutOfScaleScale, 1.0h, _NM_BarHighlight[bar]);
+                }
+                else if (channel >= 0)
+                {
+                    color = input.color.rgb;
+                    drive = pow(saturate(NM_Channel(channel)), 1.4h);
+                }
+
+                half strength = lerp(input.emissionRange.x, input.emissionRange.y, drive);
+                return half4(color * input.color.a * strength * dim, dim);
+            }
+            #endif
 
             Varyings Vert(Attributes input)
             {
@@ -111,6 +157,9 @@ Shader "NeonMarimba/NM_Lit"
                 output.normalWS = normal.normalWS;
                 output.tangentWS = half4(normal.tangentWS, input.tangentOS.w * GetOddNegativeScale());
                 output.lightmapUV = input.lightmapUV * unity_LightmapST.xy + unity_LightmapST.zw;
+                #if defined(_NM_INLAY)
+                    output.inlay = InlayEmission(input);
+                #endif
                 return output;
             }
 
@@ -132,6 +181,9 @@ Shader "NeonMarimba/NM_Lit"
                 half x = ReactiveDrive();
                 half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb * _BaseColor.rgb
                     * lerp(_AlbedoIdle.rgb, _AlbedoPeak.rgb, x);
+                #if defined(_NM_INLAY)
+                    albedo *= input.inlay.a;
+                #endif
                 half3 orm = SAMPLE_TEXTURE2D(_ORMMap, sampler_BaseMap, input.uv).rgb;
                 half occlusion = orm.r;
                 half perceptualRoughness = max(orm.g * _RoughnessScale, 0.045h);
@@ -169,9 +221,14 @@ Shader "NeonMarimba/NM_Lit"
                 half specular = a2 / ((d * d) * max(0.1h, lh * lh) * (roughness * 4.0h + 2.0h));
                 color += f0 * specular * nl * _NM_KeyLight.w * _KeyLightSpecular * _NM_LineColor.rgb * occlusion;
 
-                // Reactive emission (GM-18).
-                half3 mask = SAMPLE_TEXTURE2D(_EmissionMap, sampler_BaseMap, input.uv).rgb;
-                color += mask * _EmissionColor.rgb * lerp(_EmissionIdle, _EmissionPeak * 0.45h, x);
+                // Reactive emission (GM-18), or the kit's per-vertex emission (GM-11b).
+                #if defined(_NM_INLAY)
+                    half3 map = _InlayUseMap > 0.5h ? SAMPLE_TEXTURE2D(_EmissionMap, sampler_BaseMap, input.uv).rgb : half3(1.0h, 1.0h, 1.0h);
+                    color += map * input.inlay.rgb;
+                #else
+                    half3 mask = SAMPLE_TEXTURE2D(_EmissionMap, sampler_BaseMap, input.uv).rgb;
+                    color += mask * _EmissionColor.rgb * lerp(_EmissionIdle, _EmissionPeak * 0.45h, x);
+                #endif
 
                 return half4(NM_ApplyFog(color, input.positionWS), 1.0h);
             }

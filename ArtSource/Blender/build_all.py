@@ -2,9 +2,9 @@
 
     "<BLENDER>" --background --factory-startup --python ArtSource/Blender/build_all.py -- [--only <Asset>] [--force] [--render]
 
-Builds every kit/<Area>/<Asset>.py whose inputs changed since the last build (the SHA-256 of the script, the shared
-lib and this file, recorded in export_manifest.json) or whose exports are missing, and records what it exported.
-Unchanged assets aren't rebuilt, so a second run changes nothing."""
+Builds every kit/<Area>/<Asset>.py whose inputs changed since the last build (the SHA-256 of the script, the area's
+shared helpers kit/<Area>/_*.py, the shared lib and this file, recorded in export_manifest.json) or whose exports are
+missing, and records what it exported. Unchanged assets aren't rebuilt, so a second run changes nothing."""
 
 import hashlib
 import importlib.util
@@ -60,7 +60,16 @@ def kit_scripts():
                 yield area, name[:-3], os.path.join(folder, name)
 
 
+def area_helpers(area):
+    """The area's shared helper modules (kit/<Area>/_*.py): importable by its scripts and part of their hash."""
+    folder = os.path.join(KIT, area)
+    return [os.path.join(folder, n) for n in sorted(os.listdir(folder)) if n.startswith("_") and n.endswith(".py")]
+
+
 def load(path, name):
+    folder = os.path.dirname(path)
+    if folder not in sys.path:
+        sys.path.insert(0, folder)
     spec = importlib.util.spec_from_file_location(f"kit_{name}", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -80,7 +89,7 @@ def main():
         if options["only"] and options["only"] != asset:
             continue
         key = f"{area}/{asset}"
-        inputs_hash = sha256([path] + shared)
+        inputs_hash = sha256([path] + area_helpers(area) + shared)
         entry = manifest["assets"].get(key)
         exports_present = entry is not None and all(os.path.exists(os.path.join(nm.REPO_ROOT, p)) for p in entry["outputs"])
         if not options["force"] and not options["render"] and exports_present and entry["inputs"] == inputs_hash:

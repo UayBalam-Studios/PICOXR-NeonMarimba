@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 374083795d3929643960d2b8f699d5d5, type: 3}
+  m_Name: MarimbaVisualConfig
+  m_EditorClassIdentifier: 
+  InlayIdle: 0.3
+  InlayPeak: 8
+  WoodVariants: 8
+  MembraneIdle: 0.15
+  MembranePeak: 3
+  RimSlotLeft: 62
+  RimSlotRight: 63
+  RimColor: {r: 0.0409, g: 0.9131, b: 0.7454, a: 1}
+  RimIdle: 0.6
+  RimPeak: 6
+  BackBoardGap: 0.012
+  EndFrameFront: 0.03
+  LegInset: 0.03
+  PanelInset: 0.05
+  FriezeGap: 0.02
+  CableY: -0.12
+  CableDepth: 0.03
+  Frieze:
+    Row: Marimba_Frieze
+    Channel: 1
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    Idle: 0.35
+    Peak: 3
+  Emblem:
+    Row: Marimba_Emblem
+    Channel: 2
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    Idle: 0.6
+    Peak: 5
+  LedStrip:
+    Row: Marimba_LedStrip
+    Channel: 0
+    Color: {r: 1, g: 0.352, b: 0.033, a: 1}
+    Idle: 0.8
+    Peak: 6
+  StatusLeds:
+    Row: Marimba_StatusLeds
+    Channel: 6
+    Color: {r: 0.0409, g: 0.9131, b: 0.7454, a: 1}
+    Idle: 1
+    Peak: 6
+  Display:
+    Row: Marimba_Display
+    Channel: 3
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    Idle: 0.8
+    Peak: 3
+  ContactRingDistance: 0.02
+  ContactRingSize: 0.05
+  ContactRingLift: 0.0008
+  ContactRingIntensity: 2.5
+  StandEndGap: 0.1
+  StandDepth: 0.3
+  StandHeight: 0.05
+  StandRadius: 0.16

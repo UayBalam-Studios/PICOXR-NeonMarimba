@@ -7,11 +7,12 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.Instrument
 {
     /// <summary>
-    /// Builds the instrument meshes (GM-02, GM-11, GM-28): bars, resonators + frame, and the note labels. All are built
-    /// at boot in the saved range and on a range change; resonators + frame are also rebuilt when PlayHeight changes,
-    /// because the legs reach the tracking floor and the resonators are clipped above it; the labels are rebuilt when
-    /// the label mode changes. The renderers stay hidden until the anchor's first placement, and while hidden by the
-    /// panel router (Safety, Calibrate).
+    /// Builds the instrument meshes from the marimba kit (GM-02, GM-11b, GM-28): bars, hardware (resonators and frame),
+    /// lights (frieze, emblem, display, status LEDs, LED strip) and the note labels. All are built at boot in the saved
+    /// range and on a range change; the hardware is also rebuilt when PlayHeight changes, because the legs reach the
+    /// tracking floor and the resonators are clipped above it; the labels are rebuilt when the label mode changes. The
+    /// renderers stay hidden until the anchor's first placement, and while hidden by the panel router (Safety, height
+    /// setup).
     /// </summary>
     public sealed class InstrumentView : MonoBehaviour
     {
@@ -19,9 +20,18 @@ namespace UayBalam.NeonMarimba.Instrument
         const float UnplacedFloorY = -1f;
 
         [SerializeField] InstrumentConfig _config;
+        [SerializeField] MarimbaVisualConfig _visual;
+        [SerializeField] MarimbaKit _kit;
         [SerializeField] InstrumentAnchor _anchor;
+
+        [Tooltip("Bars (Marimba_Wood).")]
         [SerializeField] MeshFilter _bars;
+
+        [Tooltip("Resonators and frame (Marimba_Hardware).")]
         [SerializeField] MeshFilter _resonatorsFrame;
+
+        [Tooltip("Frieze, emblem, display, status LEDs and LED strip (Marimba_Emissive).")]
+        [SerializeField] MeshFilter _lights;
 
         [Tooltip("Note labels (GM-28): one quad per bar, drawn with NM_BarLabels.")]
         [SerializeField] MeshFilter _labels;
@@ -29,10 +39,12 @@ namespace UayBalam.NeonMarimba.Instrument
         InstrumentMeshBuilder _builder;
         MeshData _data;
         Mesh _barsMesh;
-        Mesh _resonatorsFrameMesh;
+        Mesh _hardwareMesh;
+        Mesh _lightsMesh;
         Mesh _labelsMesh;
         MeshRenderer _barsRenderer;
-        MeshRenderer _resonatorsFrameRenderer;
+        MeshRenderer _hardwareRenderer;
+        MeshRenderer _lightsRenderer;
         MeshRenderer _labelsRenderer;
         SettingsModel _settings;
         NoteLabelMode _labelMode;
@@ -47,18 +59,27 @@ namespace UayBalam.NeonMarimba.Instrument
 
         public bool IsHidden => _hidden;
 
+        /// <summary>Whether the instrument is drawn (placed and not hidden); the looper stand follows it.</summary>
+        public bool IsVisible => _visible;
+
+        /// <summary>The frame's lines on the current layout.</summary>
+        public MarimbaFrame Frame => MarimbaFrame.Of(Layout, _config, _visual);
+
         void Awake()
         {
-            _builder = new InstrumentMeshBuilder(_config);
-            _data = new MeshData(4096);
+            _builder = new InstrumentMeshBuilder(_config, _visual, new MarimbaKitModules(_kit));
+            _data = new MeshData(32768);
             _barsMesh = new Mesh { name = "NM_Bars" };
-            _resonatorsFrameMesh = new Mesh { name = "NM_ResonatorsFrame" };
+            _hardwareMesh = new Mesh { name = "NM_Hardware" };
+            _lightsMesh = new Mesh { name = "NM_Lights" };
             _labelsMesh = new Mesh { name = "NM_BarLabels" };
             _bars.sharedMesh = _barsMesh;
-            _resonatorsFrame.sharedMesh = _resonatorsFrameMesh;
+            _resonatorsFrame.sharedMesh = _hardwareMesh;
+            _lights.sharedMesh = _lightsMesh;
             _labels.sharedMesh = _labelsMesh;
             _barsRenderer = _bars.GetComponent<MeshRenderer>();
-            _resonatorsFrameRenderer = _resonatorsFrame.GetComponent<MeshRenderer>();
+            _hardwareRenderer = _resonatorsFrame.GetComponent<MeshRenderer>();
+            _lightsRenderer = _lights.GetComponent<MeshRenderer>();
             _labelsRenderer = _labels.GetComponent<MeshRenderer>();
             SetRenderersVisible(false);
 
@@ -89,7 +110,8 @@ namespace UayBalam.NeonMarimba.Instrument
         {
             if (_settings != null) _settings.Changed -= OnSettingChanged;
             Destroy(_barsMesh);
-            Destroy(_resonatorsFrameMesh);
+            Destroy(_hardwareMesh);
+            Destroy(_lightsMesh);
             Destroy(_labelsMesh);
         }
 
@@ -103,7 +125,7 @@ namespace UayBalam.NeonMarimba.Instrument
             _anchor.OnLayoutChanged();
         }
 
-        /// <summary>Hides the instrument (Safety, Calibrate: UI-03); it shows again once placed and not hidden.</summary>
+        /// <summary>Hides the instrument (Safety, height setup: UI-03); it shows again once placed and not hidden.</summary>
         public void SetHidden(bool hidden)
         {
             _hidden = hidden;
@@ -129,14 +151,16 @@ namespace UayBalam.NeonMarimba.Instrument
 
             _builder.BuildBars(Layout, _data);
             _data.ApplyTo(_barsMesh);
-            BuildResonatorsAndFrame(CurrentFloorY());
+            BuildHardware(CurrentFloorY());
+            _builder.BuildLights(Layout, _data);
+            _data.ApplyTo(_lightsMesh);
             BuildLabels();
         }
 
-        void BuildResonatorsAndFrame(float floorY)
+        void BuildHardware(float floorY)
         {
-            _builder.BuildResonatorsAndFrame(Layout, floorY, _data);
-            _data.ApplyTo(_resonatorsFrameMesh);
+            _builder.BuildHardware(Layout, floorY, _data);
+            _data.ApplyTo(_hardwareMesh);
             _builtFloorY = floorY;
         }
 
@@ -152,7 +176,7 @@ namespace UayBalam.NeonMarimba.Instrument
             if (!_anchor.IsPlaced) return;
 
             float floorY = CurrentFloorY();
-            if (!(Mathf.Abs(floorY - _builtFloorY) < 0.0005f)) BuildResonatorsAndFrame(floorY);
+            if (!(Mathf.Abs(floorY - _builtFloorY) < 0.0005f)) BuildHardware(floorY);
             if (!_hidden && !_visible) SetRenderersVisible(true);
         }
 
@@ -163,7 +187,8 @@ namespace UayBalam.NeonMarimba.Instrument
         {
             _visible = visible;
             _barsRenderer.enabled = visible;
-            _resonatorsFrameRenderer.enabled = visible;
+            _hardwareRenderer.enabled = visible;
+            _lightsRenderer.enabled = visible;
             _labelsRenderer.enabled = visible && _labelMode != NoteLabelMode.Off;
         }
     }

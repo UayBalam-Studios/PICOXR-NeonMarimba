@@ -217,27 +217,27 @@ namespace UayBalam.NeonMarimba.Tests
         {
             ReactiveTestUtil.PlayChord(_state, CMajor, 0.5f, 6f);
 
-            Assert.AreEqual(210f, _state.LastNoteHue, 1e-3f);
-            Assert.AreEqual(0f, Mathf.DeltaAngle(0f, _state.KeyHue), 1f, "the root C (0°), not the last note G (210°)");
+            Assert.AreEqual(60f, _state.LastNoteHue, 1e-3f);
+            Assert.AreEqual(0f, Mathf.DeltaAngle(210f, _state.KeyHue), 1f, "the root C (210°), not the last note G (60°)");
         }
 
         [Test]
         public void NoChord_UsesLastNoteHue()
         {
-            _state.Strike(62, 1f, false); // D: hue 60°
+            _state.Strike(62, 1f, false); // D: hue 270°
             ReactiveTestUtil.Run(dt => _state.Tick(dt), 6f);
 
-            Assert.AreEqual(60f, _state.KeyHue, 1f);
+            Assert.AreEqual(270f, _state.KeyHue, 1f);
         }
 
         [Test]
         public void HueSmoothing_TakesShortestArc()
         {
-            _state.Strike(71, 1f, false); // B: 330°
+            _state.Strike(76, 1f, false); // E: 330°
             ReactiveTestUtil.Run(dt => _state.Tick(dt), 8f);
             Assert.AreEqual(0f, Mathf.DeltaAngle(330f, _state.KeyHue), 1f);
 
-            _state.Strike(61, 1f, false); // C#: 30°, 60° away through 0°
+            _state.Strike(66, 1f, false); // F#: 30°, 60° away through 0°
             bool crossedZero = false;
             for (int i = 0; i < 720; i++)
             {

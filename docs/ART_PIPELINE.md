@@ -44,6 +44,8 @@ ArtSource/Blender/
   export_manifest.json    per asset: SHA-256 of its script, the lib and its inputs, and the files it exported
   lib/nm_blender.py       shared helpers: scene reset, units, naming, materials, bake, LOD, export
   kit/<Area>/<Asset>.py   one deterministic script per asset, exposing build(ctx)
+  kit/<Area>/_*.py        an area's shared helpers (kit/Marimba/_marimba.py), hashed into its assets
+  kit/Marimba/            MarimbaWood, MarimbaHardware, MarimbaEmissive: the marimba kit's modules and texture sets
   kit/UI/LineIcons.py     the UI-11 line icons (self-contained, so the build hash covers it)
   renders/                review renders (git-ignored)
 Assets/Art/
@@ -87,6 +89,28 @@ Then import in Unity: open the project (or run `Tools/NeonMarimba/Setup/Run All`
   attribute or switching modes invalidates earlier `uv_layers` references: fetch them again.
 - **Map sizes:** 1024² unless an asset's budget says otherwise. A glyph should span at least ~20 texels.
 - **Determinism:** scripts are seeded and use bpy only; the same inputs give byte-identical exports.
+- **Kits (the marimba, GM-11b):** an area can share helpers in `kit/<Area>/_*.py`. They aren't assets: `build_all`
+  puts them on the import path and hashes them into every asset of the area.
+  - **Modules and sidecar.** A kit script exports several modules as `<Asset>_<Module>.fbx`, plus `<Asset>.json`, which
+    lists each module's stretch: its axis (Unity's), sign, authored length, rigid start and end zones, and u tile.
+    `kit/Marimba/_marimba.py` builds modules by lofting a 2D profile along a straight axis.
+  - **Emission mask.** Vertex colour R is the mask: faces that glow (inlays, membranes, rims, frame lights) are 1.
+  - **Three texture sets.** `MarimbaWood` (2048² wood atlas, 8 plank columns), `MarimbaHardware` (1024² trim sheet in
+    horizontal bands that tile in u) and `MarimbaEmissive` (1024², with an emissive map).
+  - **Seamless tiling.** Trim noise is sampled on a circle in u, so the sheet repeats without a seam.
+  - **Brocade (`kit/Marimba/_brocade.py`).** The decoration is Chiapas brocade from W. S. Morris Jr.'s catalogue
+    (the symbols and their meanings are in the PRD, GM-11b, and the README). Patterns are drawn with numpy in
+    named layers, white first, then coloured from a table (`FRIEZE_COLOURS` and the like): change a colour there,
+    never in the drawing. Inlays are antialiased line art in mm (`Drawing`); the mallet grips are woven on a cell
+    grid (`grip_ink`, every row a float of weft). The images reach a texture set through `kit.array_image` and
+    `kit.sample`. To look at a pattern without Blender, run it with Blender's bundled Python and numpy.
+  - **Custom UVs.** `Module.loft(..., uv=...)` sets each corner's UV: the mallet grip maps each half of its
+    circumference to its own half of the woven band, so the weave has twice the texels.
+  - **In Unity.** The modules import readable (`ArtModelPostprocessor`). SetupPhase9 bakes them and fills
+    `Config/MarimbaKit.asset` from the sidecars. `KitModule` stretches a module along its axis only: its end zones keep
+    their shape, and u shifts where the texture tiles.
+  - **Determinism.** A forced rebuild exports byte-identical PNGs, but not byte-identical FBX (the header and the last
+    bits of a few floats differ). Restore an FBX from git when a rebuild was forced only by a shared-file change.
 - **UI icons:** `kit/UI/LineIcons.py` holds each icon as the mockups' 24 × 24 SVG path data (stroke 2, round caps and
   joins), flattens it with a small SVG path reader (M L H V C S A Z) and rasterizes the stroke's coverage at 96 px with
   `bpy.data.images` (white, alpha = coverage). Add an icon there and to `UiIcon`; the theme picks it up by name.
