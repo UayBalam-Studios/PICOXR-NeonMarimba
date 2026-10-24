@@ -92,11 +92,14 @@ class Builder:
                 weights = slots(r, c) if callable(slots) else slots
                 self.face(quad, uvs, weights, wind, facing(r, c) if callable(facing) else facing)
 
-    def lathe(self, center, profile, sides, bands, slots=None, u_span=1.0, cap=None):
+    def lathe(self, center, profile, sides, bands, slots=None, u_range=(0.0, 1.0), matrix=None):
         """A surface of revolution around a vertical axis through `center` (Blender x, y, z of the profile's z = 0):
-        profile [(radius, z)], bands [(v0, v1)] per profile segment (v runs along it), u 0..u_span around. slots(seg)
-        -> weights. A profile ending at radius 0 closes its tip; `cap` (u, v) closes an open top with a fan."""
-        cx, cy, cz = center
+        profile [(radius, z)] from bottom to top with the outside on its right, bands [(v0, v1)] per profile segment
+        (v runs along it), u across u_range around. slots(seg) -> weights. A profile ending at radius 0 closes its tip.
+        Each face's outside comes from its profile segment's normal, so flat rings (a cap's gills) face the right way.
+        With `matrix` (a mathutils Matrix), the surface is built around the local z axis and transformed by it (a speaker
+        cone facing forward); `center` is then ignored."""
+        cx, cy, cz = (0.0, 0.0, 0.0) if matrix is not None else center
         rings = []
         for radius, z in profile:
             ring = []
@@ -104,20 +107,24 @@ class Builder:
                 angle = 2.0 * math.pi * (s % sides) / sides
                 ring.append((cx + radius * math.cos(angle), cy + radius * math.sin(angle), cz + z))
             rings.append(ring)
+        if matrix is not None:
+            rings = [[tuple(matrix @ Vector(co)) for co in ring] for ring in rings]
         verts = [[self.vert(co) for co in ring[:-1]] for ring in rings]
         for seg in range(len(profile) - 1):
             v0, v1 = bands[seg]
             weights = slots(seg) if slots else (0.0, 0.0, 0.0)
             a, b = verts[seg], verts[seg + 1]
+            dr, dz = profile[seg + 1][0] - profile[seg][0], profile[seg + 1][1] - profile[seg][1]
             for s in range(sides):
                 t = (s + 1) % sides
-                u0, u1 = u_span * s / sides, u_span * (s + 1) / sides
-                mid = Vector(((rings[seg][s][0] + rings[seg][s + 1][0]) * 0.5 - cx,
-                              (rings[seg][s][1] + rings[seg][s + 1][1]) * 0.5 - cy, 0.0))
-                out = mid if mid.length > 1e-6 else Vector((0.0, 0.0, 1.0 if profile[seg + 1][1] > profile[seg][1] else -1.0))
+                u0 = u_range[0] + (u_range[1] - u_range[0]) * s / sides
+                u1 = u_range[0] + (u_range[1] - u_range[0]) * (s + 1) / sides
+                angle = 2.0 * math.pi * (s + 0.5) / sides
+                out = Vector((math.cos(angle) * dz, math.sin(angle) * dz, -dr))
+                if matrix is not None:
+                    out = matrix.to_3x3() @ out
                 if profile[seg + 1][0] == 0.0:
-                    self.face([a[s], a[t], b[0]], [(u0, v0), (u1, v0), ((u0 + u1) * 0.5, v1)], weights,
-                              facing=(0.0, 0.0, 1.0) if profile[seg + 1][1] >= profile[seg][1] else (0.0, 0.0, -1.0))
+                    self.face([a[s], a[t], b[0]], [(u0, v0), (u1, v0), ((u0 + u1) * 0.5, v1)], weights, facing=out)
                     continue
                 self.face([a[s], a[t], b[t], b[s]], [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], weights, facing=out)
             if profile[seg + 1][0] == 0.0:
@@ -138,33 +145,54 @@ class Builder:
         return nm.object_from_bmesh(f"{ctx.asset}_{self.name}", self.bm)
 
 
-def lightmap_unwrap(obj, margin_div=0.2):
-    """UV1 "Lightmap" by Lightmap Pack (non-overlapping, for Unity's bake), keeping UV0 as built."""
-    nm.make_active(obj)
+def lightmap_unwrap(obj, planar=False, margin=0.01):
+    """UV1 "Lightmap" for Unity's bake, keeping UV0 as built. A height field (the deck's top, the terrain) projects
+    straight down into 0..1 (one island, no seams); anything else gets Smart UV Project islands, packed apart."""
     mesh = obj.data
     if "Lightmap" not in mesh.uv_layers:
         mesh.uv_layers.new(name="Lightmap")
+    if planar:
+        xs = [v.co.x for v in mesh.vertices]
+        ys = [v.co.y for v in mesh.vertices]
+        size = max(max(xs) - min(xs), max(ys) - min(ys))
+        x0 = (min(xs) + max(xs) - size) * 0.5
+        y0 = (min(ys) + max(ys) - size) * 0.5
+        scale = (1.0 - 2.0 * margin) / size
+        lightmap = mesh.uv_layers["Lightmap"]
+        for loop in mesh.loops:
+            co = mesh.vertices[loop.vertex_index].co
+            lightmap.uv[loop.index].vector = (margin + (co.x - x0) * scale, margin + (co.y - y0) * scale)
+        return
+
+    nm.make_active(obj)
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
     mesh.uv_layers.active = mesh.uv_layers["Lightmap"]
-    bpy.ops.uv.lightmap_pack(PREF_CONTEXT="ALL_FACES", PREF_PACK_IN_ONE=True, PREF_NEW_UVLAYER=False,
-                             PREF_MARGIN_DIV=margin_div)
+    bpy.ops.uv.smart_project(angle_limit=1.15192, island_margin=0.03, correct_aspect=True)
     bpy.ops.object.mode_set(mode="OBJECT")
     mesh.uv_layers.active = mesh.uv_layers["UVMap"]
 
 
 # ---------------------------------------------------------------- texture sets (numpy; row 0 at the bottom)
 
+def linear_to_srgb(values):
+    values = np.clip(values, 0.0, 1.0)
+    return np.where(values <= 0.0031308, values * 12.92, 1.055 * np.power(values, 1.0 / 2.4) - 0.055)
+
+
 def save_map(ctx, texture_set, kind, values):
     """Saves Assets/Art/Textures/Selva/<set>_<kind>.png from an array (height, width, 3 or 4) or (height, width) in
-    0..1: sRGB colour for Albedo, AlbedoA and Sky, raw data for the others (ArtTextureImporter imports by suffix)."""
+    0..1, linear: colour maps (Albedo, AlbedoA, Sky) are encoded to sRGB on the way out (a byte image's pixels are
+    stored as given), data maps stay raw (ArtTextureImporter imports by suffix). Alpha stays linear."""
     values = np.clip(values, 0.0, 1.0)
     if values.ndim == 2:
         values = np.repeat(values[..., None], 3, axis=2)
     height, width, channels = values.shape
+    colour = kind in ("Albedo", "AlbedoA", "Sky")
+    if colour:
+        values = np.concatenate([linear_to_srgb(values[..., :3]), values[..., 3:]], axis=2)
     if channels == 3:
         values = np.concatenate([values, np.ones((height, width, 1))], axis=2)
-    colour = kind in ("Albedo", "AlbedoA", "Sky")
     image = bpy.data.images.new(f"{texture_set}_{kind}", width, height, alpha=channels == 4, is_data=not colour)
     image.pixels.foreach_set(values.astype(np.float32).ravel())
     path = os.path.join(nm.TEXTURES_ROOT, ctx.area, f"{texture_set}_{kind}.png")
@@ -211,6 +239,72 @@ def value_noise(shape, cells, rng, octaves=4, persistence=0.5):
         norm += amplitude
         amplitude *= persistence
         cx, cy = cx * 2, cy * 2
+    return total / norm
+
+
+def spectral_noise(shape, rng, beta=3.0, low_cut=1.0, stretch=(1.0, 1.0)):
+    """Tileable noise in 0..1 (mean 0.5) of shape (height, width), without a lattice's square artifacts: random phases
+    under a 1 / f^beta power spectrum, inverse-FFT'd (so it wraps both ways). Frequencies below `low_cut` cycles per
+    sheet are dropped; stretch (x, y) > 1 elongates features along that axis (its frequencies count higher)."""
+    height, width = shape
+    fy = np.fft.fftfreq(height)[:, None] * height
+    fx = np.fft.rfftfreq(width)[None, :] * width
+    f = np.hypot(fx * stretch[0], fy * stretch[1])
+    amplitude = np.where(f >= low_cut, np.power(np.maximum(f, 1e-6), -beta * 0.5), 0.0)
+    phase = rng.random(amplitude.shape) * 2.0 * math.pi
+    field = np.fft.irfft2(amplitude * np.exp(1j * phase), s=shape)
+    return np.clip(0.5 + 0.18 * field / (field.std() or 1.0), 0.0, 1.0)
+
+
+def strokes(shape, sheet_mm, segments, wrap=True):
+    """Antialiased coverage (height, width) of line segments [(x0, y0, x1, y1, half_width, value)] in mm on a sheet
+    of `sheet_mm` (x, y), row 0 at the bottom; each pixel keeps the brightest value covering it. Wraps at the edges."""
+    height, width = shape
+    mm_x, mm_y = sheet_mm[0] / width, sheet_mm[1] / height
+    aa = 0.5 * (mm_x + mm_y)
+    out = np.zeros(shape)
+    shifts = [(sx, sy) for sx in (-sheet_mm[0], 0.0, sheet_mm[0]) for sy in (-sheet_mm[1], 0.0, sheet_mm[1])] if wrap \
+        else [(0.0, 0.0)]
+    for x0, y0, x1, y1, half, value in segments:
+        reach = half + aa
+        for sx, sy in shifts:
+            ax, ay, bx, by = x0 + sx, y0 + sy, x1 + sx, y1 + sy
+            i0, i1 = max(0, int((min(ax, bx) - reach) / mm_x)), min(width, int((max(ax, bx) + reach) / mm_x) + 2)
+            j0, j1 = max(0, int((min(ay, by) - reach) / mm_y)), min(height, int((max(ay, by) + reach) / mm_y) + 2)
+            if i0 >= i1 or j0 >= j1:
+                continue
+            px, py = np.meshgrid((np.arange(i0, i1) + 0.5) * mm_x, (np.arange(j0, j1) + 0.5) * mm_y)
+            dx, dy = bx - ax, by - ay
+            length = dx * dx + dy * dy
+            t = np.clip(((px - ax) * dx + (py - ay) * dy) / length, 0.0, 1.0) if length > 0.0 else 0.0
+            d = np.hypot(px - (ax + t * dx), py - (ay + t * dy))
+            window = out[j0:j1, i0:i1]
+            np.maximum(window, value * np.clip(0.5 + (half - d) / aa, 0.0, 1.0), out=window)
+    return out
+
+
+def point_noise(x, y, frequency, seed, octaves=4, persistence=0.5):
+    """Fractal value noise in 0..1 at arbitrary points (numpy arrays, meters), for heights: a hashed integer lattice
+    (no tiling), smoothstep-interpolated, each octave twice as fine."""
+    total = np.zeros(np.shape(x))
+    amplitude, norm = 1.0, 0.0
+    for octave in range(octaves):
+        fx, fy = np.asarray(x) * frequency, np.asarray(y) * frequency
+        ix, iy = np.floor(fx).astype(np.int64), np.floor(fy).astype(np.int64)
+        tx, ty = fx - ix, fy - iy
+        tx, ty = tx * tx * (3 - 2 * tx), ty * ty * (3 - 2 * ty)
+
+        def lattice(i, j):
+            h = (i * 374761393 + j * 668265263 + (seed + octave * 1013) * 2147483647) & 0xFFFFFFFF
+            h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
+            return ((h ^ (h >> 16)) & 0xFFFF) / 65535.0
+
+        a = lattice(ix, iy) * (1 - tx) + lattice(ix + 1, iy) * tx
+        b = lattice(ix, iy + 1) * (1 - tx) + lattice(ix + 1, iy + 1) * tx
+        total += amplitude * (a * (1 - ty) + b * ty)
+        norm += amplitude
+        amplitude *= persistence
+        frequency *= 2.0
     return total / norm
 
 

@@ -16,10 +16,13 @@ namespace UayBalam.NeonMarimba.Editor.Setup
     /// Phase 10 — Selva Lacandona (PRD GM-20, GM-17, GM-15, 5.2). Idempotent:
     /// - SelvaConfig: the demo's fog colour replaces the first PRD's misread one (once).
     /// - ReactiveMaterialTable: the pitch-class and note rows follow PitchColorMap (sonochromatic, GM-12) on every run.
+    /// - ReactiveMaterialTable: brocade rows emit white, so the brocade keeps the weavers' colours (GM-20).
     /// - ArtSource/selva_layout.json from SelvaLacandonaLayout, for the Blender kit.
-    /// - Scenario_Selva: the world under ScenarioRoot/World, element group by group; Phase 7's gray box keeps each piece
-    ///   until the World replaces it (<see cref="ReplacedGrayBox"/>). The light probes and the reflection probe live
-    ///   here, in the world's scene (5.2); Bootstrap's from Phase 9 go.
+    /// - Scenario_Selva: the world under ScenarioRoot/World, element group by group (<see cref="SelvaWorldBuilder"/>);
+    ///   Phase 7's gray box keeps each piece until the World replaces it (<see cref="ReplacedGrayBox"/>). The light
+    ///   probes, the reflection probe, the baked lights and the LightingSettings live here, in the world's scene (5.2);
+    ///   Bootstrap's probes from Phase 9 go. The bake itself runs on demand (<see cref="SelvaLighting"/>): the setup
+    ///   only warns when the lightmaps are stale.
     /// </summary>
     public static class SetupPhase10
     {
@@ -28,6 +31,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         const string SelvaConfigPath = ConfigFolder + "/SelvaConfig.asset";
         const string TablePath = ConfigFolder + "/ReactiveMaterialTable.asset";
         const string LegacyBootstrapProbes = "MarimbaProbes";
+
+        /// <summary>Rows whose emissive maps are brocade pictures in their own colours: the row's colour stays white.</summary>
+        static readonly string[] BrocadeRows = { "AR_DeckRim" };
 
         /// <summary>The gray-box pieces (Scenario_Selva/ScenarioRoot/Generated) each World child replaces.</summary>
         static readonly Dictionary<string, string[]> Replaces = new()
@@ -49,10 +55,11 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             var table = AssetDatabase.LoadAssetAtPath<ReactiveMaterialTable>(TablePath);
             if (table == null) throw new InvalidOperationException($"[Setup] Missing {TablePath}. Run Phase 7 first.");
             SyncPitchColors(table);
+            WhiteBrocadeRows(table);
             AssetDatabase.SaveAssets();
             SelvaLayoutExport.Write();
 
-            BuildWorld(selva);
+            BuildWorld(selva, table);
             RemoveBootstrapProbes();
             AssetDatabase.SaveAssets();
             Debug.Log("[Setup] Phase 10 complete.");
@@ -129,19 +136,57 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
         static Color Tint(Color color, float share) => new Color(color.r * share, color.g * share, color.b * share, 1f);
 
+        static void WhiteBrocadeRows(ReactiveMaterialTable table)
+        {
+            for (int i = 0; i < table.Entries.Length; i++)
+            {
+                ReactiveMaterialTable.Entry entry = table.Entries[i];
+                if (Array.IndexOf(BrocadeRows, entry.Name) < 0 || entry.EmissionColor == Color.white) continue;
+                entry.EmissionColor = Color.white;
+                table.Entries[i] = entry;
+                EditorUtility.SetDirty(table);
+            }
+        }
+
         // ---------------------------------------------------------------- the world (Scenario_Selva)
 
-        static void BuildWorld(SelvaConfig selva)
+        static void BuildWorld(SelvaConfig selva, ReactiveMaterialTable table)
         {
             Scene scene = SetupUtils.OpenOrCreateScene(SetupPhase7.SelvaScenePath);
+            SceneManager.SetActiveScene(scene);
             GameObject root = SetupUtils.EnsureRootObject(scene, "ScenarioRoot");
             GameObject world = SetupUtils.EnsureChild(root, WorldRoot);
             world.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
 
             BuildProbes(world);
+            Vector3[] lenses = SelvaWorldBuilder.BuildDeck(world, selva, table);
+            SelvaWorldBuilder.BuildTerrain(world, selva, table);
+            SelvaWorldBuilder.BuildSky(world);
+            SelvaWorldBuilder.BuildLights(world, selva, lenses);
+            SelvaLighting.ApplySettings(scene, selva);
+            RemoveReplacedGrayBox(root);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            if (SelvaLighting.IsStale(scene))
+            {
+                Debug.LogWarning("[Setup] Scenario_Selva's lightmaps are stale: run Tools/NeonMarimba/Setup/Bake Selva Lighting " +
+                                 "(or SelvaLighting.BakeLightingBatch in batch mode, without -nographics).");
+            }
+        }
+
+        /// <summary>Phase 7's gray-box pieces the World now replaces (Run All builds Phase 7 first).</summary>
+        static void RemoveReplacedGrayBox(GameObject root)
+        {
+            Transform generated = root.transform.Find("Generated");
+            if (generated == null) return;
+            HashSet<string> replaced = ReplacedGrayBox(root);
+            for (int i = generated.childCount - 1; i >= 0; i--)
+            {
+                GameObject piece = generated.GetChild(i).gameObject;
+                if (replaced.Contains(piece.name)) UnityEngine.Object.DestroyImmediate(piece);
+            }
         }
 
         /// <summary>
@@ -181,12 +226,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             probe.boxProjection = false;
             probe.importance = 1;
             probe.resolution = 512;
-            // The placeholder environment until the first bake (Phase 10 M2) makes it Baked.
-            if (probe.mode == ReflectionProbeMode.Custom || probe.bakedTexture == null)
-            {
-                probe.mode = ReflectionProbeMode.Custom;
-                probe.customBakedTexture = AssetDatabase.LoadAssetAtPath<Cubemap>(SetupPhase9.EnvCubemapPath);
-            }
+            probe.mode = ReflectionProbeMode.Baked;
+            probe.customBakedTexture = null;
         }
 
         static void RemoveBootstrapProbes()

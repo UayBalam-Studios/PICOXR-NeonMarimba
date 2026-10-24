@@ -1,0 +1,43 @@
+{
+  "asset": "SelvaDeck",
+  "set": "SelvaDeck",
+  "modules": [
+    {
+      "name": "DeckTop",
+      "mesh": "SelvaDeck_DeckTop",
+      "lod1": "",
+      "triangles": 72,
+      "budget": 300,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "DeckRim",
+      "mesh": "SelvaDeck_DeckRim",
+      "lod1": "",
+      "triangles": 2928,
+      "budget": 5700,
+      "isStatic": true,
+      "anchors": [
+        -1.725,
+        0.93,
+        -2.9878,
+        -3.45,
+        0.93,
+        0,
+        -1.725,
+        0.93,
+        2.9878,
+        1.725,
+        0.93,
+        2.9878,
+        3.45,
+        0.93,
+        0,
+        1.725,
+        0.93,
+        -2.9878
+      ]
+    }
+  ]
+}

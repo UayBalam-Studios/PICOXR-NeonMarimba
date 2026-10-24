@@ -48,6 +48,8 @@ namespace UayBalam.NeonMarimba.Config
         [Header("Lightmaps (5.2)")]
         public float NearTexelsPerMeter = 8f;
         public float FarTexelsPerMeter = 2f;
+        [Tooltip("The deck and its rim, under the player's feet: the sodium pools and the bollards' shadows stay crisp.")]
+        public float DeckTexelsPerMeter = 24f;
         [Tooltip("Renderers whose bounds start within this radius of the origin bake at the near density.")]
         public float NearRadius = 12f;
         public int MaxLightmapSize = 2048;

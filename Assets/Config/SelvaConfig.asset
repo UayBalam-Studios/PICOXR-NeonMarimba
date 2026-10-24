@@ -51,6 +51,7 @@ MonoBehaviour:
   AmbientIntensity: 0.35
   NearTexelsPerMeter: 8
   FarTexelsPerMeter: 2
+  DeckTexelsPerMeter: 24
   NearRadius: 12
   MaxLightmapSize: 2048
   UnderstoryLod1Radius: 12

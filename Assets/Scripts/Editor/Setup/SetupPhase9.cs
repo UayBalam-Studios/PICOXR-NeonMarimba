@@ -44,7 +44,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         const string EmissiveMaterialPath = MaterialsFolder + "/Marimba_Emissive.mat";
         const string RingMaterialPath = MaterialsFolder + "/Marimba_ContactRing.mat";
         const string RingMeshPath = "Assets/Art/Meshes/Marimba/ContactRing.asset";
-        internal const string EnvCubemapPath = "Assets/Art/Placeholder/PH_Marimba_EnvCubemap.cubemap";
+        const string EnvCubemapPath = "Assets/Art/Placeholder/PH_Marimba_EnvCubemap.cubemap";
         const string LitShader = "NeonMarimba/NM_Lit";
         const string GlowShader = "NeonMarimba/NM_Glow";
 

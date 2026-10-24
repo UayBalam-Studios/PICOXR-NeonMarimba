@@ -1,0 +1,24 @@
+{
+  "asset": "SelvaTerrain",
+  "set": "SelvaTerrain",
+  "modules": [
+    {
+      "name": "TerrainNear",
+      "mesh": "SelvaTerrain_TerrainNear",
+      "lod1": "",
+      "triangles": 3168,
+      "budget": 4000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "TerrainFar",
+      "mesh": "SelvaTerrain_TerrainFar",
+      "lod1": "",
+      "triangles": 5760,
+      "budget": 7000,
+      "isStatic": true,
+      "anchors": []
+    }
+  ]
+}

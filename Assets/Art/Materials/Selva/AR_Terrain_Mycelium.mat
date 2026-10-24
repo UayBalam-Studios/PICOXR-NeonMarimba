@@ -1,0 +1,87 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: AR_Terrain_Mycelium
+  m_Shader: {fileID: 4800000, guid: 3bedcb6e99095c240a2ebd3888bf66a5, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _NM_LIGHTMAP
+  - _NM_RIPPLES
+  m_InvalidKeywords: []
+  m_LightmapFlags: 2
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 8b2b8c367ca91134db18b941966c07f2, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 2800000, guid: 4872224905064b243913acf80033b8da, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NormalMap:
+        m_Texture: {fileID: 2800000, guid: 90b2d36a55782cc48a28790001afa666, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ORMMap:
+        m_Texture: {fileID: 2800000, guid: 651010f9430acd846a41d6120baab12e, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AlphaClip: 0
+    - _Channel: 6
+    - _Channel2: -1
+    - _Channel3: -1
+    - _Cutoff: 0.5
+    - _EmissionIdle: 0.3
+    - _EmissionIdle2: 0
+    - _EmissionIdle3: 0
+    - _EmissionPeak: 4
+    - _EmissionPeak2: 0
+    - _EmissionPeak3: 0
+    - _FogScale: 1
+    - _Inlay: 0
+    - _InlayUseMap: 0
+    - _InlayWhiten: 0.6
+    - _KeyLightSpecular: 1
+    - _Lightmapped: 1
+    - _MetaEmissionScale: 1
+    - _MetallicScale: 1
+    - _NormalScale: 1
+    - _OutOfScaleScale: 0.45
+    - _RippleGain: 1
+    - _Ripples: 1
+    - _RoughnessScale: 1
+    - _SafeChannel: 6
+    - _SafeChannel2: -1
+    - _SafeChannel3: -1
+    - _Slots: 0
+    - _VChannel: 0
+    - _Wind: 0
+    - _WindAmplitude: 0.05
+    - _WindHz: 0.1
+    m_Colors:
+    - _AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    - _AlbedoPeak: {r: 0.7843255, g: 1, b: 0.90982765, a: 1}
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 0.20783907, g: 1, b: 0.6902292, a: 1}
+    - _EmissionColor2: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor3: {r: 1, g: 1, b: 1, a: 1}
+    - _SurgeFlood: {r: 0, g: 0, b: 0, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

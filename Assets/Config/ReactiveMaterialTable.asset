@@ -48,7 +48,7 @@ MonoBehaviour:
     Note: -1
     LargeArea: 0
     SafeChannel: -1
-    EmissionColor: {r: 1, g: 0.3515, b: 0.0331, a: 1}
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
     EmissionIdle: 1.2
     EmissionPeak: 10
     AlbedoIdle: {r: 0.0103, g: 0.003, b: 0.0012, a: 1}

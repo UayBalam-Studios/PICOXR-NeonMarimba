@@ -1,0 +1,15 @@
+{
+  "asset": "SelvaSky",
+  "set": "SelvaSky",
+  "modules": [
+    {
+      "name": "Dome",
+      "mesh": "SelvaSky_Dome",
+      "lod1": "",
+      "triangles": 1920,
+      "budget": 2000,
+      "isStatic": false,
+      "anchors": []
+    }
+  ]
+}
