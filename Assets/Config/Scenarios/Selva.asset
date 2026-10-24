@@ -32,4 +32,9 @@ MonoBehaviour:
   TileSwatch:
   - {r: 0.101960786, g: 0.043137256, b: 0.18039216, a: 1}
   - {r: 1, g: 0.18039216, b: 0.5921569, a: 1}
+  Description: An artificial Lacandon jungle of steel ceibas, circuit-leaf palms
+    and a glowing temple.
+  CardTags:
+  - "Notes \xB7 Heliconias"
+  - Forest
   Seed: 3007

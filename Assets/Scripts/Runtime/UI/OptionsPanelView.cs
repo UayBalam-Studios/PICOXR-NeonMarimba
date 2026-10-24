@@ -1,40 +1,53 @@
 using System;
+using TMPro;
+using UayBalam.NeonMarimba.Audio;
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Core;
 using UayBalam.NeonMarimba.Instrument;
 using UayBalam.NeonMarimba.Persistence;
+using UayBalam.NeonMarimba.Reactive;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace UayBalam.NeonMarimba.UI
 {
     /// <summary>
-    /// Options (UI-06): five tabs — INSTRUMENT (range, mallets, mallet angle, height, distance), PRACTICE (labels, scale
-    /// highlight, root, scale), VISUALS (reactivity; the reactive debug panel in development builds), SOUND (four volume
-    /// steppers, reverb, haptics) and COMFORT (seated mode, dominant hand). Every control writes SettingsModel, so changes
-    /// apply at once and are saved; the panel refreshes from it whenever it's shown or a setting changes. It replaces the
-    /// pause menu at the same pose; Back returns to it.
+    /// Options (UI-06, mockup "Options"): a left rail (Practice, Instrument, Visuals, Sound, Comfort), "Settings save
+    /// automatically" and Done, which returns to the pause menu at the same pose.
+    /// PRACTICE: note labels, scale highlight, key chips, scale, and a preview of the whole marimba (<see cref="ScalePreview"/>).
+    /// INSTRUMENT: size, mallets, mallet angle, height and distance sliders, Redo height setup.
+    /// VISUALS: reactivity cards; reactive debug in development builds. SOUND: four volume sliders, world reverb and
+    /// vibration. COMFORT: seated mode and handedness. Every control writes SettingsModel, so changes apply at once and
+    /// are saved; the panel refreshes from it when shown and whenever a setting changes.
     /// </summary>
     public sealed class OptionsPanelView : PanelView
     {
-        static readonly string[] RootNames = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
-
         [SerializeField] UiSegmented _tabs;
-        [Tooltip("One page per tab: Instrument, Practice, Visuals, Sound, Comfort.")]
+        [Tooltip("One page per rail tab: Practice, Instrument, Visuals, Sound, Comfort.")]
         [SerializeField] GameObject[] _pages = Array.Empty<GameObject>();
-        [SerializeField] UiButton _back;
-
-        [Header("Instrument")]
-        [SerializeField] UiSegmented _range;
-        [SerializeField] UiSegmented _mallets;
-        [SerializeField] StepperControl _angle;
-        [SerializeField] StepperControl _height;
-        [SerializeField] StepperControl _distance;
+        [SerializeField] UiButton _done;
 
         [Header("Practice")]
         [SerializeField] UiSegmented _labels;
         [SerializeField] UiToggle _highlight;
-        [SerializeField] StepperControl _root;
+        [SerializeField] UiSegmented _keys;
         [SerializeField] UiSegmented _scale;
+        [Tooltip("The area the whole-marimba preview fills.")]
+        [SerializeField] RectTransform _previewArea;
+        [Tooltip("MarimbaPreviewLayout.MaxBars bars, each with a name label and a note-colour underline.")]
+        [SerializeField] Image[] _previewBars = Array.Empty<Image>();
+        [SerializeField] TMP_Text[] _previewLabels = Array.Empty<TMP_Text>();
+        [SerializeField] Image[] _previewDots = Array.Empty<Image>();
+        [SerializeField] TMP_Text _previewTitle;
+        [SerializeField] TMP_Text _previewSize;
+
+        [Header("Instrument")]
+        [SerializeField] UiSegmented _size;
+        [SerializeField] UiSegmented _mallets;
+        [SerializeField] UiSlider _angle;
+        [SerializeField] UiSlider _height;
+        [SerializeField] UiSlider _distance;
+        [SerializeField] UiButton _redo;
 
         [Header("Visuals")]
         [SerializeField] UiSegmented _reactivity;
@@ -43,10 +56,10 @@ namespace UayBalam.NeonMarimba.UI
         [SerializeField] GameObject _reactiveDebugRow;
 
         [Header("Sound")]
-        [SerializeField] StepperControl _master;
-        [SerializeField] StepperControl _instrumentVolume;
-        [SerializeField] StepperControl _ambience;
-        [SerializeField] StepperControl _clicks;
+        [SerializeField] UiSlider _master;
+        [SerializeField] UiSlider _instrumentVolume;
+        [SerializeField] UiSlider _ambience;
+        [SerializeField] UiSlider _clicks;
         [SerializeField] UiToggle _reverb;
         [SerializeField] UiToggle _haptics;
 
@@ -54,6 +67,12 @@ namespace UayBalam.NeonMarimba.UI
         [SerializeField] UiToggle _seated;
         [SerializeField] UiSegmented _hand;
 
+        [Header("Colours")]
+        [SerializeField] UITheme _theme;
+
+        readonly PreviewBar[] _layout = new PreviewBar[MarimbaPreviewLayout.MaxBars];
+        int _barCount;
+        RangePreset _laidOut = (RangePreset)(-1);
         SettingsModel _settings;
         PanelRouter _router;
         InstrumentAnchor _anchor;
@@ -69,26 +88,27 @@ namespace UayBalam.NeonMarimba.UI
             _reactiveDebugRow.SetActive(false);
 #endif
             _tabs.Changed += ShowPage;
-            _back.onClick.AddListener(OnBack);
-
-            _range.Changed += OnRange;
-            _mallets.Changed += i => _settings.MalletHardness = (MalletHardness)i;
-            _angle.Stepped += d => _settings.MalletAngleDeg += d * _strike.MalletAngleStep;
-            _height.Stepped += OnHeight;
-            _distance.Stepped += d => _settings.Distance += d * _placement.DistanceStep;
+            _done.onClick.AddListener(OnDone);
 
             _labels.Changed += i => _settings.NoteLabels = (NoteLabelMode)i;
             _highlight.Changed += on => _settings.ScaleHighlight = on;
-            _root.Stepped += d => _settings.ScaleRoot += d;
+            _keys.Changed += i => _settings.ScaleRoot = i;
             _scale.Changed += i => _settings.ScaleType = (ScaleType)i;
+
+            _size.Changed += OnSize;
+            _mallets.Changed += i => _settings.MalletHardness = (MalletHardness)i;
+            _angle.Changed += i => _settings.MalletAngleDeg = _strike.MalletAngleMin + i * _strike.MalletAngleStep;
+            _height.Changed += OnHeight;
+            _distance.Changed += i => _settings.Distance = _placement.DistanceMin + i * _placement.DistanceStep;
+            _redo.onClick.AddListener(OnRedo);
 
             _reactivity.Changed += i => _settings.Reactivity = (ReactivityLevel)i;
             _reactiveDebug.Changed += on => _settings.ReactiveDebug = on;
 
-            _master.Stepped += d => _settings.MasterStep += d;
-            _instrumentVolume.Stepped += d => _settings.InstrumentStep += d;
-            _ambience.Stepped += d => _settings.AmbienceStep += d;
-            _clicks.Stepped += d => _settings.ClicksStep += d;
+            _master.Changed += i => _settings.MasterStep = i;
+            _instrumentVolume.Changed += i => _settings.InstrumentStep = i;
+            _ambience.Changed += i => _settings.AmbienceStep = i;
+            _clicks.Changed += i => _settings.ClicksStep = i;
             _reverb.Changed += on => _settings.ReverbEnabled = on;
             _haptics.Changed += on => _settings.HapticsEnabled = on;
 
@@ -125,19 +145,21 @@ namespace UayBalam.NeonMarimba.UI
             for (int i = 0; i < _pages.Length; i++) _pages[i].SetActive(i == page);
         }
 
-        void OnBack() => _router?.Back();
+        void OnDone() => _router?.Back();
 
-        void OnRange(int index)
+        void OnRedo() => _router?.Adjust();
+
+        void OnSize(int index)
         {
             _settings.Range = (RangePreset)index;
             _notices?.Post(NoticeKind.Range, index);
         }
 
-        void OnHeight(int direction)
+        void OnHeight(int index)
         {
             if (_anchor == null) return;
 
-            _anchor.SetPlayHeight(_anchor.PlayHeight + direction * _placement.HeightNudgeStep);
+            _anchor.SetPlayHeight(_placement.HeightMin + index * _placement.HeightNudgeStep);
         }
 
         void OnSettingChanged(SettingField field)
@@ -150,30 +172,34 @@ namespace UayBalam.NeonMarimba.UI
         {
             if (_settings == null) return;
 
-            _range.Select((int)_settings.Range, false);
-            _mallets.Select((int)_settings.MalletHardness, false);
-            _angle.ValueText.SetText("{0:0}°", _settings.MalletAngleDeg);
-            _angle.SetLimits(_settings.MalletAngleDeg > _strike.MalletAngleMin, _settings.MalletAngleDeg < _strike.MalletAngleMax);
-
-            float height = _anchor != null ? _anchor.PlayHeight : _settings.PlayHeight;
-            if (height >= 0f) _height.ValueText.SetText("{0:2} m", height);
-            else _height.ValueText.SetText("-");
-            _height.SetLimits(height > _placement.HeightMin, height >= 0f && height < _placement.HeightMax);
-            _distance.ValueText.SetText("{0:3} m", _settings.Distance);
-            _distance.SetLimits(_settings.Distance > _placement.DistanceMin + 1e-4f, _settings.Distance < _placement.DistanceMax - 1e-4f);
-
             _labels.Select((int)_settings.NoteLabels, false);
             _highlight.SetValue(_settings.ScaleHighlight, false);
-            _root.ValueText.SetText(RootNames[_settings.ScaleRoot]);
+            _keys.Select(_settings.ScaleRoot, false);
             _scale.Select((int)_settings.ScaleType, false);
+            RefreshPreview();
+
+            _size.Select((int)_settings.Range, false);
+            _mallets.Select((int)_settings.MalletHardness, false);
+            float angle = _settings.MalletAngleDeg;
+            _angle.Show(Steps(angle - _strike.MalletAngleMin, _strike.MalletAngleStep), Steps(_strike.MalletAngleMax - _strike.MalletAngleMin, _strike.MalletAngleStep));
+            if (angle > 0f) _angle.ValueText.SetText("+{0:0}°", angle);
+            else _angle.ValueText.SetText("{0:0}°", angle);
+
+            float height = _anchor != null ? _anchor.PlayHeight : _settings.PlayHeight;
+            float heightRange = _placement.HeightMax - _placement.HeightMin;
+            _height.Show(Steps(height - _placement.HeightMin, _placement.HeightNudgeStep), Steps(heightRange, _placement.HeightNudgeStep));
+            _height.ValueText.SetText("{0:0} cm", Mathf.Round(height * 100f));
+            float distance = _settings.Distance;
+            _distance.Show(Steps(distance - _placement.DistanceMin, _placement.DistanceStep), Steps(_placement.DistanceMax - _placement.DistanceMin, _placement.DistanceStep));
+            _distance.ValueText.SetText("{0:0} cm", Mathf.Round(distance * 100f));
 
             _reactivity.Select((int)_settings.Reactivity, false);
             _reactiveDebug.SetValue(_settings.ReactiveDebug, false);
 
-            SetVolume(_master, _settings.MasterStep);
-            SetVolume(_instrumentVolume, _settings.InstrumentStep);
-            SetVolume(_ambience, _settings.AmbienceStep);
-            SetVolume(_clicks, _settings.ClicksStep);
+            ShowVolume(_master, _settings.MasterStep);
+            ShowVolume(_instrumentVolume, _settings.InstrumentStep);
+            ShowVolume(_ambience, _settings.AmbienceStep);
+            ShowVolume(_clicks, _settings.ClicksStep);
             _reverb.SetValue(_settings.ReverbEnabled, false);
             _haptics.SetValue(_settings.HapticsEnabled, false);
 
@@ -181,10 +207,55 @@ namespace UayBalam.NeonMarimba.UI
             _hand.Select((int)_settings.DominantHand, false);
         }
 
-        static void SetVolume(StepperControl stepper, int step)
+        /// <summary>
+        /// The whole marimba (GM-28): laid out again only when the size changes, then in-scale bars in lit wood and the rest
+        /// dimmed. Naturals wide enough to read carry their names in the label mode; every bar shows its note colour.
+        /// </summary>
+        void RefreshPreview()
         {
-            stepper.ValueText.SetText("{0:0}", step);
-            stepper.SetLimits(step > 0, step < Audio.AudioGain.MaxStep);
+            RangePreset range = _settings.Range;
+            if (range != _laidOut)
+            {
+                _laidOut = range;
+                _barCount = MarimbaPreviewLayout.Build(range, _previewArea.rect.size, _layout);
+                for (int i = 0; i < _previewBars.Length; i++)
+                {
+                    bool used = i < _barCount;
+                    if (used) MarimbaPreviewLayout.Place(_previewBars[i].rectTransform, _layout[i].Rect);
+                    if (_previewBars[i].gameObject.activeSelf != used) _previewBars[i].gameObject.SetActive(used);
+                }
+
+                _previewSize.SetText(ScalePreview.SizeLine(range));
+            }
+
+            NoteLabelMode mode = _settings.NoteLabels;
+            for (int i = 0; i < _barCount; i++)
+            {
+                PreviewBar bar = _layout[i];
+                int pc = NoteMath.PitchClass(bar.Midi);
+                bool lit = ScalePreview.Lit(bar.Midi, _settings.ScaleHighlight, _settings.ScaleRoot, _settings.ScaleType);
+                _previewBars[i].color = lit ? _theme.WoodLit : _theme.WoodDim;
+                bool named = mode != NoteLabelMode.Off && !bar.Accidental && bar.Rect.width >= MarimbaPreviewLayout.MinLabelWidth;
+                _previewLabels[i].enabled = named;
+                if (named)
+                {
+                    _previewLabels[i].SetText(ScalePreview.Label(mode, pc));
+                    _previewLabels[i].color = lit ? _theme.WoodText : UITheme.Fade(_theme.WoodText, 0.4f);
+                }
+
+                _previewDots[i].enabled = mode != NoteLabelMode.Off;
+                _previewDots[i].color = UITheme.Fade(PitchColorMap.LaneColor(pc), lit ? 0.95f : 0.3f);
+            }
+
+            _previewTitle.SetText(ScalePreview.Title(_settings.ScaleRoot, _settings.ScaleType));
+        }
+
+        static int Steps(float amount, float step) => step > 0f ? Mathf.RoundToInt(amount / step) : 0;
+
+        static void ShowVolume(UiSlider slider, int step)
+        {
+            slider.Show(step, AudioGain.MaxStep);
+            slider.ValueText.SetText("{0:0}%", step * 100f / AudioGain.MaxStep);
         }
     }
 }

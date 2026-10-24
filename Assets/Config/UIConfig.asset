@@ -12,40 +12,54 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5553ee0cd4565cc4cb5d570edb350f87, type: 3}
   m_Name: UIConfig
   m_EditorClassIdentifier: 
-  CanvasScale: 0.001
+  Version: 4
+  CanvasScale: 0.00125
   MinButtonSizeMm: 80
   PokeDepthMm: 10
-  TitleFontSize: 60
-  HeaderFontSize: 44
-  BodyFontSize: 34
-  ButtonFontSize: 34
-  LabelFontSize: 28
-  NoticeFontSize: 44
-  TitleCardFontSize: 120
-  ConsoleFontSize: 18
-  SafetySize: {x: 760, y: 520}
+  SafetySize: {x: 920, y: 700}
   SafetyDistance: 1.4
   SafetyHeight: -0.1
-  CalibrationSize: {x: 700, y: 420}
-  CalibrationDistance: 1.3
-  CalibrationHeight: -0.15
-  CalibrationGhostSize: {x: 1.6, y: 0.5}
-  CalibrationGhostAlpha: 0.3
-  SelectSize: {x: 1000, y: 560}
+  HeightSetupSize: {x: 800, y: 300}
+  HeightSetupDistance: 1.4
+  HeightSetupTopAboveEye: 0.25
+  PlateSize: {x: 560, y: 76}
+  PlateScale: 0.000786
+  PlateDistance: 0.8
+  PlateAboveMallets: 0.25
+  PlateFollowRate: 8
+  GhostDash: 0.03
+  GhostGap: 0.02
+  GhostLineWidth: 0.004
+  GhostAlpha: 0.7
+  SelectSize: {x: 1440, y: 700}
   SelectDistance: 1.5
   SelectHeight: 0.05
-  TileSize: {x: 170, y: 220}
-  PauseSize: {x: 600, y: 700}
+  TileSize: {x: 268, y: 430}
+  TileGap: 22
+  PauseSize: {x: 560, y: 620}
+  ControlsSize: {x: 380, y: 620}
+  PauseGap: 24
   PauseDistance: 1.2
   PauseHeightBelowEye: 0.15
-  OptionsSize: {x: 1000, y: 720}
-  ToggleSize: {x: 120, y: 64}
+  OptionsSize: {x: 1240, y: 760}
+  ToggleSize: {x: 76, y: 44}
+  ToggleKnob: 31
+  ToggleInset: 5
   NoticeDistance: 1.5
   NoticeBelowEye: 0.3
   NoticeSeconds: 1.5
   NoticeFadeSeconds: 0.2
-  NoticeSize: {x: 560, y: 90}
+  NoticeSize: {x: 480, y: 72}
+  NoticeFontSize: 28
   TitleCardDistance: 1.8
   TitleCardAboveEye: 0.3
+  TitleCardFontSize: 96
   TitleCardHoldSeconds: 2
   TitleCardFadeSeconds: 0.3
+  ResonadorSize: {x: 560, y: 360}
+  ResonadorScale: 0.00075
+  ResonadorEndGap: 0.06
+  ResonadorHeight: 0.1
+  ResonadorDepth: 0.4
+  ResonadorTilt: 20
+  ResonadorRefreshHz: 30

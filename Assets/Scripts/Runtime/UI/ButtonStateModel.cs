@@ -1,63 +1,56 @@
 namespace UayBalam.NeonMarimba.UI
 {
-    /// <summary>The button offsets from UITheme, in millimeters.</summary>
+    /// <summary>The button state numbers from UITheme (canvas units, opacity 0–1).</summary>
     public readonly struct ButtonMetrics
     {
-        public readonly float BaseOffset;
         public readonly float HoverLift;
-        public readonly float PressedBaseOffset;
+        public readonly float PressedDrop;
+        public readonly float DisabledOpacity;
 
-        public ButtonMetrics(float baseOffset, float hoverLift, float pressedBaseOffset)
+        public ButtonMetrics(float hoverLift, float pressedDrop, float disabledOpacity)
         {
-            BaseOffset = baseOffset;
             HoverLift = hoverLift;
-            PressedBaseOffset = pressedBaseOffset;
+            PressedDrop = pressedDrop;
+            DisabledOpacity = disabledOpacity;
         }
     }
 
     /// <summary>How a button looks in one state (UI-11).</summary>
     public readonly struct ButtonVisualState
     {
-        /// <summary>The face's vertical offset from its rest position (mm; + up).</summary>
-        public readonly float FaceOffset;
+        /// <summary>The body's vertical offset from rest (canvas units; + up).</summary>
+        public readonly float Offset;
 
-        /// <summary>How far the hard base shows below the face (mm).</summary>
-        public readonly float BaseOffset;
+        /// <summary>The Presence hairline at full opacity and the hover ring around it.</summary>
+        public readonly bool Focused;
 
-        public readonly bool BaseVisible;
-        public readonly bool RingVisible;
+        /// <summary>The whole button's opacity.</summary>
+        public readonly float Opacity;
+
         public readonly bool Disabled;
 
-        public ButtonVisualState(float faceOffset, float baseOffset, bool baseVisible, bool ringVisible, bool disabled)
+        public ButtonVisualState(float offset, bool focused, float opacity, bool disabled)
         {
-            FaceOffset = faceOffset;
-            BaseOffset = baseOffset;
-            BaseVisible = baseVisible;
-            RingVisible = ringVisible;
+            Offset = offset;
+            Focused = focused;
+            Opacity = opacity;
             Disabled = disabled;
         }
     }
 
     /// <summary>
-    /// Button states (UI-11), plain C#. The base sits BaseOffset below the face at rest. Hover: the Accent ring shows
-    /// and the face lifts HoverLift. Pressed: the face drops onto its base until only PressedBaseOffset shows (the
-    /// view fires UiPress). Disabled: Slate, no base, no ring, not interactable.
+    /// Button states (UI-11), plain C#. Hover: the Presence hairline at full opacity with its ring, and the body lifts
+    /// HoverLift. Pressed: the body drops PressedDrop below rest (the view fires UiPress) and keeps the focus look.
+    /// Disabled: DisabledOpacity, no focus, at rest.
     /// </summary>
     public static class ButtonStateModel
     {
         public static ButtonVisualState Evaluate(bool interactable, bool hovered, bool pressed, in ButtonMetrics metrics)
         {
-            if (!interactable) return new ButtonVisualState(0f, 0f, false, false, true);
-
-            if (pressed)
-            {
-                float drop = metrics.BaseOffset - metrics.PressedBaseOffset;
-                return new ButtonVisualState(-drop, metrics.PressedBaseOffset, true, hovered, false);
-            }
-
-            if (hovered) return new ButtonVisualState(metrics.HoverLift, metrics.BaseOffset + metrics.HoverLift, true, true, false);
-
-            return new ButtonVisualState(0f, metrics.BaseOffset, true, false, false);
+            if (!interactable) return new ButtonVisualState(0f, false, metrics.DisabledOpacity, true);
+            if (pressed) return new ButtonVisualState(-metrics.PressedDrop, true, 1f, false);
+            if (hovered) return new ButtonVisualState(metrics.HoverLift, true, 1f, false);
+            return new ButtonVisualState(0f, false, 1f, false);
         }
     }
 }

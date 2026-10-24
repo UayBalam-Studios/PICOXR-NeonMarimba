@@ -1,4 +1,5 @@
 using System;
+using UayBalam.NeonMarimba.Core;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 using UnityEngine.XR.Interaction.Toolkit.Interactors.Visuals;
@@ -9,6 +10,7 @@ namespace UayBalam.NeonMarimba.XR
     /// XR-13: each controller's UI ray line shows only while it points at UI. XRI 3.4's CurveVisualController has no such
     /// setting, so this switches the visual and its LineRenderer on and off from
     /// <see cref="NearFarInteractor.TryGetCurveEndPoint"/>. The ray itself keeps working (strikes stay active too).
+    /// Registered, so the height setup can tell a trigger pull aimed at UI from one that places the marimba (UI-03).
     /// </summary>
     public sealed class UiRayLineGate : MonoBehaviour
     {
@@ -17,6 +19,20 @@ namespace UayBalam.NeonMarimba.XR
         [SerializeField] LineRenderer[] _lines = Array.Empty<LineRenderer>();
 
         bool[] _shown;
+
+        void OnEnable()
+        {
+            GameServices.Registry.Unregister<UiRayLineGate>();
+            GameServices.Registry.Register(this);
+        }
+
+        void OnDisable()
+        {
+            if (GameServices.Registry.TryGet(out UiRayLineGate current) && current == this)
+            {
+                GameServices.Registry.Unregister<UiRayLineGate>();
+            }
+        }
 
         void Start()
         {
@@ -32,11 +48,24 @@ namespace UayBalam.NeonMarimba.XR
         {
             for (int i = 0; i < _interactors.Length; i++)
             {
-                NearFarInteractor interactor = _interactors[i];
-                bool show = interactor.isActiveAndEnabled && interactor.TryGetCurveEndPoint(out _) == EndPointType.UI;
+                bool show = PointsAtUi(_interactors[i]);
                 if (show != _shown[i]) Apply(i, show);
             }
         }
+
+        /// <summary>True while the <paramref name="hand"/> controller's ray ends on a UI target.</summary>
+        public bool IsOnUi(InteractorHandedness hand)
+        {
+            foreach (NearFarInteractor interactor in _interactors)
+            {
+                if (interactor.handedness == hand && PointsAtUi(interactor)) return true;
+            }
+
+            return false;
+        }
+
+        static bool PointsAtUi(NearFarInteractor interactor) =>
+            interactor.isActiveAndEnabled && interactor.TryGetCurveEndPoint(out _) == EndPointType.UI;
 
         void Apply(int index, bool show)
         {

@@ -1,50 +1,51 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using UayBalam.NeonMarimba.Config;
+using UayBalam.NeonMarimba.Instrument;
 using UayBalam.NeonMarimba.Persistence;
 using UayBalam.NeonMarimba.Scenarios.Common;
 using UayBalam.NeonMarimba.Tests.Fakes;
 using UayBalam.NeonMarimba.UI;
 using UnityEngine;
+using MeshData = UayBalam.NeonMarimba.Scenarios.MeshGen.MeshData;
 
 namespace UayBalam.NeonMarimba.Tests
 {
     public class ButtonStateModelTests
     {
-        static readonly ButtonMetrics Metrics = new ButtonMetrics(10f, 2f, 1f);
+        static readonly ButtonMetrics Metrics = new ButtonMetrics(2f, 1f, 0.4f);
 
         [Test]
-        public void Hover_Lift2mm_RingOn()
+        public void Hover_FullHairline_Lift2()
         {
             ButtonVisualState rest = ButtonStateModel.Evaluate(true, false, false, Metrics);
-            Assert.AreEqual(0f, rest.FaceOffset);
-            Assert.AreEqual(10f, rest.BaseOffset, "the hard base sits 10 mm below the face");
-            Assert.IsFalse(rest.RingVisible);
+            Assert.AreEqual(0f, rest.Offset);
+            Assert.IsFalse(rest.Focused, "the hairline rests at its faint opacity");
+            Assert.AreEqual(1f, rest.Opacity);
 
             ButtonVisualState hover = ButtonStateModel.Evaluate(true, true, false, Metrics);
-            Assert.AreEqual(2f, hover.FaceOffset, "the face lifts 2 mm");
-            Assert.AreEqual(12f, hover.BaseOffset);
-            Assert.IsTrue(hover.RingVisible);
-            Assert.IsTrue(hover.BaseVisible);
+            Assert.AreEqual(2f, hover.Offset, "lifts 2");
+            Assert.IsTrue(hover.Focused, "Presence hairline at 100% with its ring");
+            Assert.AreEqual(1f, hover.Opacity);
         }
 
         [Test]
-        public void Pressed_Base1mm()
+        public void Pressed_Drop1()
         {
             ButtonVisualState pressed = ButtonStateModel.Evaluate(true, true, true, Metrics);
-            Assert.AreEqual(1f, pressed.BaseOffset, "the face drops onto its base");
-            Assert.AreEqual(-9f, pressed.FaceOffset);
-            Assert.IsTrue(pressed.BaseVisible);
+            Assert.AreEqual(-1f, pressed.Offset, "drops 1 below rest");
+            Assert.IsTrue(pressed.Focused);
+            Assert.IsFalse(pressed.Disabled);
         }
 
         [Test]
-        public void Disabled_NoBase()
+        public void Disabled_40PercentOpacity()
         {
             ButtonVisualState disabled = ButtonStateModel.Evaluate(false, true, true, Metrics);
             Assert.IsTrue(disabled.Disabled);
-            Assert.IsFalse(disabled.BaseVisible);
-            Assert.IsFalse(disabled.RingVisible);
-            Assert.AreEqual(0f, disabled.FaceOffset);
+            Assert.AreEqual(0.4f, disabled.Opacity);
+            Assert.IsFalse(disabled.Focused, "no hover look while disabled");
+            Assert.AreEqual(0f, disabled.Offset);
         }
     }
 
@@ -78,55 +79,226 @@ namespace UayBalam.NeonMarimba.Tests
         }
     }
 
-    public class CalibrationModelTests
+    public class HeightSetupModelTests
     {
-        static CalibrationModel Create() => new CalibrationModel(1.0f, 0.016f, 0.55f, 1.25f);
+        TestConfigs _configs;
+        SettingsModel _settings;
 
-        [Test]
-        public void Hold1s_SetsMeanHeightMinusRadius()
+        [SetUp]
+        public void SetUp()
         {
-            CalibrationModel model = Create();
-            bool done = false;
-            for (int i = 0; i < 10; i++)
-            {
-                float y = i % 2 == 0 ? 0.90f : 1.00f; // mean 0.95
-                done |= model.Tick(true, true, y, 0.1f);
-                if (i < 9) Assert.IsFalse(done, "not before 1 s");
-            }
-
-            Assert.IsTrue(done);
-            Assert.IsTrue(model.HasHeight);
-            Assert.AreEqual(0.95f - 0.016f, model.Height, 1e-4f);
-            Assert.AreEqual(1f, model.Progress01);
-            Assert.IsFalse(model.Tick(true, true, 1.2f, 0.1f), "holding on doesn't fire again");
+            _configs = new TestConfigs();
+            _settings = new SettingsModel(null, _configs.Rules);
         }
 
+        [TearDown]
+        public void TearDown() => _configs.Dispose();
+
+        HeightSetupModel Create() => new HeightSetupModel(_settings, 0.016f, _configs.Placement.HeightMin, _configs.Placement.HeightMax);
+
         [Test]
-        public void ReleaseEarly_NoChange()
+        public void Trigger_PlacesAtMeanMinusRadius()
         {
-            CalibrationModel model = Create();
-            for (int i = 0; i < 6; i++) model.Tick(true, true, 0.9f, 0.1f);
-            Assert.AreEqual(0.6f, model.Progress01, 1e-4f);
+            HeightSetupModel model = Create();
+            Assert.IsFalse(model.TryPlace(false, false, true, 0.95f), "no trigger, no placement");
+            Assert.IsFalse(_settings.HasPlayHeight);
 
-            Assert.IsFalse(model.Tick(false, true, 0.9f, 0.1f));
-            Assert.IsFalse(model.HasHeight);
-            Assert.AreEqual(0f, model.Progress01, "the hold starts over");
+            Assert.IsFalse(model.TryPlace(true, true, true, 0.95f), "a trigger aimed at UI is a click");
+            Assert.IsFalse(model.TryPlace(true, false, false, 0.95f), "no tracked mallet");
+            Assert.IsFalse(_settings.HasPlayHeight);
 
-            for (int i = 0; i < 6; i++) model.Tick(true, true, 0.9f, 0.1f);
-            model.Tick(true, false, 0.9f, 0.1f); // the mallets went untracked
-            Assert.IsFalse(model.HasHeight);
+            Assert.IsTrue(model.TryPlace(true, false, true, 0.95f));
+            Assert.AreEqual(0.95f - 0.016f, _settings.PlayHeight, 1e-3f, "the bar tops meet the mallet heads");
         }
 
         [Test]
         public void Clamped()
         {
-            CalibrationModel model = Create();
-            for (int i = 0; i < 11; i++) model.Tick(true, true, 2.0f, 0.1f);
-            Assert.AreEqual(1.25f, model.Height, "HeightMax");
+            HeightSetupModel model = Create();
+            Assert.AreEqual(_configs.Placement.HeightMax, model.HeightFor(2.0f), 1e-5f, "HeightMax");
+            Assert.AreEqual(_configs.Placement.HeightMin, model.HeightFor(0.1f), 1e-5f, "HeightMin");
 
-            model.Reset();
-            for (int i = 0; i < 11; i++) model.Tick(true, true, 0.1f, 0.1f);
-            Assert.AreEqual(0.55f, model.Height, "HeightMin");
+            model.TryPlace(true, false, true, 2.0f);
+            Assert.AreEqual(_configs.Placement.HeightMax, _settings.PlayHeight, 1e-5f);
+        }
+
+        [Test]
+        public void SizeChoice_WritesRange()
+        {
+            HeightSetupModel model = Create();
+            Assert.AreEqual(RangePreset.Standard, model.Size);
+
+            model.ChooseSize(RangePreset.Compact);
+            Assert.AreEqual(RangePreset.Compact, _settings.Range);
+            model.ChooseSize(RangePreset.Concert);
+            Assert.AreEqual(RangePreset.Concert, model.Size);
+        }
+    }
+
+    public class ScalePreviewTests
+    {
+        [Test]
+        public void CMajorPentatonic_LitBars()
+        {
+            // Standard (A2–C7): C D E G A in every octave are lit; F, B and the accidentals are dimmed.
+            var bars = new PreviewBar[MarimbaPreviewLayout.MaxBars];
+            int count = MarimbaPreviewLayout.Build(RangePreset.Standard, new Vector2(852f, 170f), bars);
+            int lit = 0;
+            for (int i = 0; i < count; i++)
+            {
+                if (ScalePreview.Lit(bars[i].Midi, true, 0, ScaleType.MajorPentatonic)) lit++;
+            }
+
+            Assert.AreEqual(22, lit, "C D E G A across 52 bars");
+            Assert.IsTrue(ScalePreview.Lit(60, true, 0, ScaleType.MajorPentatonic), "C4");
+            Assert.IsFalse(ScalePreview.Lit(65, true, 0, ScaleType.MajorPentatonic), "F4");
+            Assert.IsFalse(ScalePreview.Lit(61, true, 0, ScaleType.MajorPentatonic), "C#4");
+            Assert.IsTrue(ScalePreview.Lit(65, false, 0, ScaleType.MajorPentatonic), "every bar is lit while the highlight is off");
+            Assert.AreEqual("C major pentatonic", ScalePreview.Title(0, ScaleType.MajorPentatonic));
+            Assert.AreEqual("Preview · Standard · 52 bars", ScalePreview.SizeLine(RangePreset.Standard));
+        }
+
+        [Test]
+        public void Labels_UseSharps()
+        {
+            Assert.AreEqual("F\u266F", ScalePreview.Label(NoteLabelMode.Letters, 6));
+            Assert.AreEqual("Sol\u266F", ScalePreview.Label(NoteLabelMode.Solfege, 8));
+            Assert.AreEqual(string.Empty, ScalePreview.Label(NoteLabelMode.Off, 0));
+            Assert.AreEqual("A\u266F blues", ScalePreview.Title(10, ScaleType.Blues));
+        }
+    }
+
+    public class MarimbaPreviewLayoutTests
+    {
+        [TestCase(RangePreset.Compact, 37)]
+        [TestCase(RangePreset.Standard, 52)]
+        [TestCase(RangePreset.Concert, 61)]
+        public void WholeMarimba_FitsArea_NaturalsBelowAccidentals(RangePreset range, int expected)
+        {
+            var area = new Vector2(852f, 170f);
+            var bars = new PreviewBar[MarimbaPreviewLayout.MaxBars];
+            int count = MarimbaPreviewLayout.Build(range, area, bars);
+            Assert.AreEqual(expected, count, "every bar of the size");
+
+            float lastNaturalX = -1f;
+            for (int i = 0; i < count; i++)
+            {
+                PreviewBar bar = bars[i];
+                Rect r = bar.Rect;
+                Assert.GreaterOrEqual(r.xMin, 0f);
+                Assert.LessOrEqual(r.xMax, area.x + 0.01f);
+                Assert.GreaterOrEqual(r.yMin, 0f);
+                Assert.LessOrEqual(r.yMax, area.y + 0.01f);
+                if (i > 0) Assert.AreEqual(bars[i - 1].Midi + 1, bar.Midi, "low to high, chromatic");
+                Assert.AreEqual(NoteMath.IsAccidental(bar.Midi), bar.Accidental);
+                if (bar.Accidental)
+                {
+                    Assert.AreEqual(0f, r.yMin, 1e-4f, "accidentals along the top");
+                }
+                else
+                {
+                    Assert.AreEqual(area.y, r.yMax, 1e-3f, "naturals along the bottom");
+                    Assert.Greater(r.xMin, lastNaturalX);
+                    lastNaturalX = r.xMin;
+                }
+            }
+
+            Assert.Greater(bars[0].Rect.height, bars[count - 1].Rect.height, "graduated: low bars are longer");
+        }
+    }
+
+    public class SidePanelPoseTests
+    {
+        [Test]
+        public void ClearOfTheFrame_AtEverySizeAndSlide_FacingThePlayer(
+            [Values(RangePreset.Compact, RangePreset.Standard, RangePreset.Concert)] RangePreset range,
+            [Values(-1f, 1f)] float side,
+            [Values(-1f, 0f, 1f)] float slide)
+        {
+            var instrument = ScriptableObject.CreateInstance<InstrumentConfig>();
+            var placement = ScriptableObject.CreateInstance<PlacementConfig>();
+            var ui = ScriptableObject.CreateInstance<UIConfig>();
+            try
+            {
+                InstrumentLayout layout = InstrumentLayout.Build(instrument, range);
+                float frameHalf = (layout.TotalWidth + instrument.FrameRailOverhang) * 0.5f;
+                float slideOffset = slide * new InstrumentPlacement(placement).MaxSlide(layout.TotalWidth);
+                float distance = placement.DistanceDefault;
+                Vector2 size = ui.ResonadorSize * ui.ResonadorScale;
+                Pose pose = SidePanelPose.Compute(frameHalf, slideOffset, distance, side, size.x, ui.ResonadorEndGap,
+                    ui.ResonadorHeight, ui.ResonadorDepth, ui.ResonadorTilt);
+
+                // The frame's end on that side, in anchor space (the Instrument sits at x = −slideOffset).
+                float frameEnd = side * frameHalf - slideOffset;
+                for (int corner = 0; corner < 4; corner++)
+                {
+                    var local = new Vector3((corner & 1) == 0 ? -0.5f : 0.5f, (corner & 2) == 0 ? -0.5f : 0.5f, 0f);
+                    Vector3 p = pose.position + pose.rotation * Vector3.Scale(local, size);
+                    Assert.Greater((p.x - frameEnd) * side, ui.ResonadorEndGap * 0.5f, $"corner {corner} clears the frame");
+                }
+
+                Vector3 facing = pose.rotation * Vector3.back;
+                var toPlayer = new Vector2(-pose.position.x, -distance - pose.position.z);
+                Assert.Greater(Vector2.Dot(new Vector2(facing.x, facing.z).normalized, toPlayer.normalized), 0.999f, "faces the player");
+            }
+            finally
+            {
+                Object.DestroyImmediate(instrument);
+                Object.DestroyImmediate(placement);
+                Object.DestroyImmediate(ui);
+            }
+        }
+    }
+
+    public class ResonadorFormatTests
+    {
+        [Test]
+        public void Readouts_0To99()
+        {
+            var buffer = new char[2];
+            Assert.AreEqual(0, ResonadorFormat.Readout(-1f));
+            Assert.AreEqual(99, ResonadorFormat.Readout(1f));
+            Assert.AreEqual(99, ResonadorFormat.Readout(3f));
+            Assert.AreEqual(50, ResonadorFormat.Readout(0.505f));
+
+            Assert.AreEqual(1, ResonadorFormat.Write(7, buffer));
+            Assert.AreEqual('7', buffer[0]);
+            Assert.AreEqual(2, ResonadorFormat.Write(92, buffer));
+            Assert.AreEqual("92", new string(buffer, 0, 2));
+        }
+
+        [Test]
+        public void NoAllocations()
+        {
+            var buffer = new char[2];
+            int total = 0;
+            ResonadorFormat.Write(ResonadorFormat.Readout(0.5f), buffer); // warm up
+            long before = System.GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 1000; i++) total += ResonadorFormat.Write(ResonadorFormat.Readout(i / 1000f), buffer);
+            long allocated = System.GC.GetAllocatedBytesForCurrentThread() - before;
+
+            Assert.Greater(total, 0);
+            Assert.AreEqual(0, allocated, "the 30 Hz refresh allocates nothing");
+        }
+    }
+
+    public class HeightGhostBuilderTests
+    {
+        [Test]
+        public void DashesOutlineEveryBar()
+        {
+            using var configs = new TestConfigs();
+            InstrumentLayout layout = InstrumentLayout.Build(configs.Instrument, RangePreset.Compact);
+            var data = new MeshData();
+            HeightGhostBuilder.Build(layout, 0.03f, 0.02f, 0.004f, data);
+
+            Assert.GreaterOrEqual(data.TriangleCount, layout.BarCount * 8, "at least one dash per edge, two triangles each");
+            Assert.AreEqual(data.VertexCount / 2, data.TriangleCount, "quads only");
+            foreach (Vector3 v in data.Vertices)
+            {
+                Assert.GreaterOrEqual(v.z, layout[0].FrontZ - 0.01f);
+                Assert.Greater(v.y, -0.001f, "on or above the bar tops");
+            }
         }
     }
 
@@ -165,6 +337,7 @@ namespace UayBalam.NeonMarimba.Tests
             Assert.AreEqual(0f, notices.Alpha);
         }
     }
+
     public class GameFlowTests
     {
         TestConfigs _configs;
@@ -176,7 +349,7 @@ namespace UayBalam.NeonMarimba.Tests
         public void TearDown() => _configs.Dispose();
 
         [Test]
-        public void FirstRun_SafetyThenCalibrateThenPlayWithSelect()
+        public void FirstRun_SafetyThenHeightSetupThenPlayWithSelect()
         {
             var settings = new SettingsModel(null, _configs.Rules);
             var flow = new GameFlow(settings, new ProgressService(null));
@@ -187,18 +360,18 @@ namespace UayBalam.NeonMarimba.Tests
             Assert.IsFalse(flow.AllowsPlayInput);
 
             flow.AcceptSafety(false);
-            Assert.AreEqual(FlowState.Calibrate, flow.State);
+            Assert.AreEqual(FlowState.HeightSetup, flow.State);
             Assert.IsTrue(settings.SafetyNoticeSeen);
 
-            Assert.IsFalse(flow.CompleteCalibration(), "Done needs a height");
+            Assert.IsFalse(flow.CompleteHeightSetup(), "placing needs a height");
             settings.PlayHeight = 0.9f;
-            Assert.IsTrue(flow.CompleteCalibration());
+            Assert.IsTrue(flow.CompleteHeightSetup());
 
             Assert.AreEqual(FlowState.Play, flow.State);
             Assert.IsTrue(flow.AllowsPlayInput);
             Assert.IsTrue(settings.CalibrationDone);
-            Assert.IsTrue(flow.SelectPending, "the first calibration opens the world-select panel");
-            CollectionAssert.AreEqual(new[] { FlowState.Calibrate, FlowState.Play }, states);
+            Assert.IsTrue(flow.SelectPending, "the first height setup opens the world-select panel");
+            CollectionAssert.AreEqual(new[] { FlowState.HeightSetup, FlowState.Play }, states);
 
             flow.ConsumeSelect();
             Assert.IsFalse(flow.SelectPending);
@@ -212,15 +385,15 @@ namespace UayBalam.NeonMarimba.Tests
             progress.RecordScenario(ScenarioId.Selva);
 
             var flow = new GameFlow(settings, progress);
-            Assert.AreEqual(FlowState.Play, flow.State, "no safety or calibration");
+            Assert.AreEqual(FlowState.Play, flow.State, "no safety or height setup");
             Assert.AreEqual(ScenarioId.Selva, flow.BootScenario);
             Assert.IsFalse(flow.SelectPending);
 
             flow.BeginAdjust();
-            Assert.AreEqual(FlowState.Calibrate, flow.State);
-            Assert.IsTrue(flow.CompleteCalibration());
+            Assert.AreEqual(FlowState.HeightSetup, flow.State);
+            Assert.IsTrue(flow.CompleteHeightSetup());
             Assert.AreEqual(FlowState.Play, flow.State);
-            Assert.IsFalse(flow.SelectPending, "recalibrating doesn't reopen the select panel");
+            Assert.IsFalse(flow.SelectPending, "redoing the height setup doesn't reopen the select panel");
         }
 
         [Test]
@@ -234,7 +407,7 @@ namespace UayBalam.NeonMarimba.Tests
 
             Assert.AreEqual(ReactivityLevel.Calm, settings.Reactivity);
             Assert.IsTrue(settings.SafetyNoticeSeen);
-            Assert.AreEqual(FlowState.Calibrate, flow.State);
+            Assert.AreEqual(FlowState.HeightSetup, flow.State);
         }
     }
 }

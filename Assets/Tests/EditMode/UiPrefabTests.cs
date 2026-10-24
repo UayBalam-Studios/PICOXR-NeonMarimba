@@ -1,4 +1,7 @@
 using NUnit.Framework;
+using TMPro;
+using UayBalam.NeonMarimba.Config;
+using UayBalam.NeonMarimba.Scenarios.Common;
 using UayBalam.NeonMarimba.UI;
 using UnityEditor;
 using UnityEngine;
@@ -6,29 +9,151 @@ using UnityEngine.UI;
 
 namespace UayBalam.NeonMarimba.Tests
 {
-    /// <summary>The setup-built UI prefabs keep the state they show, so runtime changes redraw them correctly.</summary>
+    /// <summary>
+    /// The setup-built V2 UI prefabs (UI-01 – UI-12): every panel exists with its view fully wired, at the configured
+    /// canvas scale, in the UI-11 typefaces with every glyph it shows; groups keep the selection they show.
+    /// </summary>
     public class UiPrefabTests
     {
-        [Test]
-        public void Segmented_SelectAnother_OnlyThatSegmentHighlighted()
+        const string Folder = "Assets/Prefabs/UI/";
+
+        static readonly string[] Panels =
         {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/OptionsPanel.prefab");
-            GameObject instance = Object.Instantiate(prefab);
+            "SafetyPanel", "HeightSetupPanel", "ScenarioSelectPanel", "PauseMenu", "OptionsPanel", "Notice", "TitleCard", "ResonadorPanel",
+        };
+
+        static GameObject Load(string name)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Folder + name + ".prefab");
+            Assert.IsNotNull(prefab, name);
+            return prefab;
+        }
+
+        [Test]
+        public void EveryPanel_ViewFullyWired([ValueSource(nameof(Panels))] string name)
+        {
+            GameObject prefab = Load(name);
+            MonoBehaviour view = null;
+            foreach (MonoBehaviour behaviour in prefab.GetComponents<MonoBehaviour>())
+            {
+                if (behaviour.GetType().Namespace == typeof(PanelView).Namespace) view = behaviour;
+            }
+
+            Assert.IsNotNull(view, $"{name} has its view");
+            var serialized = new SerializedObject(view);
+            SerializedProperty property = serialized.GetIterator();
+            while (property.NextVisible(true))
+            {
+                if (property.propertyType == SerializedPropertyType.ObjectReference && property.name != "m_Script")
+                {
+                    Assert.IsNotNull(property.objectReferenceValue, $"{name}.{property.propertyPath}");
+                }
+            }
+        }
+
+        [Test]
+        public void Canvases_AtTheConfiguredScale()
+        {
+            var ui = AssetDatabase.LoadAssetAtPath<UIConfig>("Assets/Config/UIConfig.asset");
+            Assert.AreEqual(UIConfig.CurrentVersion, ui.Version);
+            Assert.AreEqual(0.00125f, ui.CanvasScale, 1e-7f, "1 unit = 1 mockup px = 1.25 mm");
+
+            foreach (string name in Panels)
+            {
+                Transform canvas = Load(name).transform.Find("Canvas");
+                float expected = name == "ResonadorPanel" ? ui.ResonadorScale : ui.CanvasScale;
+                Assert.AreEqual(expected, canvas.localScale.x, 1e-7f, name);
+            }
+
+            Transform plate = Load("HeightSetupPanel").transform.Find("Plate/Canvas");
+            Assert.AreEqual(ui.PlateScale, plate.localScale.x, 1e-7f, "the readout plate");
+            Assert.AreEqual(440f, ui.PlateSize.x * ui.PlateScale * 1000f, 1f, "the plate is 440 mm wide (UI-03)");
+        }
+
+        [Test]
+        public void Texts_UseTheThemeFonts_EveryGlyphAvailable()
+        {
+            var theme = AssetDatabase.LoadAssetAtPath<UITheme>("Assets/Config/UITheme.asset");
+            foreach (string name in Panels)
+            {
+                foreach (TMP_Text text in Load(name).GetComponentsInChildren<TMP_Text>(true))
+                {
+                    TMP_FontAsset font = text.font;
+                    Assert.IsTrue(font == theme.TitleFont || font == theme.BodyFont || font == theme.MonoFont, $"{name}/{text.name} uses {font}");
+                    foreach (char c in text.text)
+                    {
+                        if (char.IsWhiteSpace(c)) continue;
+                        Assert.IsTrue(font.HasCharacter(c, true), $"{name}/{text.name}: '{c}' (U+{(int)c:X4}) in {font.name} or its fallback");
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void SharpAndArrows_ComeFromTheSymbolsFallback()
+        {
+            var theme = AssetDatabase.LoadAssetAtPath<UITheme>("Assets/Config/UITheme.asset");
+            foreach (TMP_FontAsset font in new[] { theme.TitleFont, theme.BodyFont, theme.MonoFont })
+            {
+                foreach (char c in "♯↕←→↑↓·×")
+                {
+                    Assert.IsTrue(font.HasCharacter(c, true), $"{font.name}: '{c}'");
+                }
+            }
+        }
+
+        [Test]
+        public void Group_SelectAnother_OnlyThatCardHighlighted()
+        {
+            GameObject instance = Object.Instantiate(Load("OptionsPanel"));
             try
             {
-                // Range: the prefab shows Compact selected; a saved Standard is selected when the panel opens.
-                var range = instance.transform.Find("Canvas/PageInstrument/Control0").GetComponent<UiSegmented>();
-                range.Select(1, false);
-                for (int i = 0; i < range.Count; i++)
+                // Key: the prefab shows C selected; a saved key is selected when the panel opens.
+                var keys = instance.transform.Find("Canvas/PagePractice/Keys").GetComponent<UiSegmented>();
+                Assert.AreEqual(12, keys.Count);
+                keys.Select(3, false);
+                for (int i = 0; i < keys.Count; i++)
                 {
-                    Color face = range.transform.Find($"Segment{i}/Face").GetComponent<Image>().color;
-                    Assert.AreEqual(i == 1, face.a > 0.5f, $"segment {i}");
+                    Color fill = keys.transform.Find($"Key{i}/Body/Fill").GetComponent<Image>().color;
+                    Assert.AreEqual(i == 3, fill.r > 0.9f, $"key {i}: Low when selected, faint Presence otherwise");
                 }
             }
             finally
             {
                 Object.DestroyImmediate(instance);
             }
+        }
+
+        [Test]
+        public void ChooseAWorld_OneCardPerShippingWorld()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<ScenarioCatalog>("Assets/Config/ScenarioCatalog.asset");
+            GameObject select = Load("ScenarioSelectPanel");
+            var view = select.GetComponent<ScenarioSelectPanelView>();
+            var serialized = new SerializedObject(view);
+            Assert.AreEqual(catalog.ShippingCount, serialized.FindProperty("_tiles").arraySize, "v1: Selva Lacandona only");
+            Assert.AreEqual((int)ScenarioId.Selva, serialized.FindProperty("_worlds").GetArrayElementAtIndex(0).intValue);
+            Assert.IsNull(select.transform.Find("Canvas/Tile1"), "no hidden cards for worlds that don't ship");
+
+            Transform worlds = Load("PauseMenu").transform.Find("Canvas/Menu/Worlds");
+            Assert.IsTrue(worlds.gameObject.activeSelf, "Pause › Choose world opens it");
+        }
+
+        [Test]
+        public void Options_RailAndPages_InMockupOrder()
+        {
+            Transform canvas = Load("OptionsPanel").transform.Find("Canvas");
+            string[] pages = { "PagePractice", "PageInstrument", "PageVisuals", "PageSound", "PageComfort" };
+            for (int i = 0; i < pages.Length; i++)
+            {
+                Assert.IsNotNull(canvas.Find(pages[i]), pages[i]);
+                Assert.AreEqual(i == 0, canvas.Find(pages[i]).gameObject.activeSelf, "the prefab stores Practice open");
+                Assert.IsNotNull(canvas.Find($"Tabs/Tab{i}/Body/Icon").GetComponent<Image>().sprite, $"tab {i} icon");
+            }
+
+            Assert.AreEqual(3, canvas.Find("PageInstrument").GetComponentsInChildren<UiSlider>(true).Length, "angle, height, distance");
+            Assert.AreEqual(4, canvas.Find("PageSound").GetComponentsInChildren<UiSlider>(true).Length, "four volume sliders (UI-06)");
+            Assert.AreEqual(MarimbaPreviewLayout.MaxBars, canvas.Find("PagePractice/Preview/Marimba").childCount, "the whole marimba, up to Concert");
         }
     }
 }

@@ -35,7 +35,7 @@ namespace UayBalam.NeonMarimba.Instrument
 
         public MalletRig RightMallet => _rightMallet;
 
-        /// <summary>Off in Safety and Calibrate (PanelRouter): no strikes, no dead strokes, no visual clamp.</summary>
+        /// <summary>Off in Safety and HeightSetup (PanelRouter): no strikes, no dead strokes, no visual clamp.</summary>
         public bool StrikesEnabled
         {
             get => _strikesEnabled;

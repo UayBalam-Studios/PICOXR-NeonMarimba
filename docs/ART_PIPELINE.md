@@ -44,11 +44,13 @@ ArtSource/Blender/
   export_manifest.json    per asset: SHA-256 of its script, the lib and its inputs, and the files it exported
   lib/nm_blender.py       shared helpers: scene reset, units, naming, materials, bake, LOD, export
   kit/<Area>/<Asset>.py   one deterministic script per asset, exposing build(ctx)
+  kit/UI/LineIcons.py     the UI-11 line icons (self-contained, so the build hash covers it)
   renders/                review renders (git-ignored)
 Assets/Art/
   Models/<Area>/<Asset>.fbx         exported meshes (never edit)
   Textures/<Area>/<Asset>_<Map>.png albedo, normal, ORM, emissive (never edit)
   Meshes/<Area>/<Asset>.asset       baked by ArtMeshBaker with the reactive channel data (never edit)
+  UI/Icons/<Icon>.png               96 px white line icons, imported as sprites by ArtIconImporter (never edit)
 ```
 
 ## Commands
@@ -85,6 +87,9 @@ Then import in Unity: open the project (or run `Tools/NeonMarimba/Setup/Run All`
   attribute or switching modes invalidates earlier `uv_layers` references: fetch them again.
 - **Map sizes:** 1024² unless an asset's budget says otherwise. A glyph should span at least ~20 texels.
 - **Determinism:** scripts are seeded and use bpy only; the same inputs give byte-identical exports.
+- **UI icons:** `kit/UI/LineIcons.py` holds each icon as the mockups' 24 × 24 SVG path data (stroke 2, round caps and
+  joins), flattens it with a small SVG path reader (M L H V C S A Z) and rasterizes the stroke's coverage at 96 px with
+  `bpy.data.images` (white, alpha = coverage). Add an icon there and to `UiIcon`; the theme picks it up by name.
 - **Names:** final art has no `PH_` prefix; placeholders keep it.
 - **Licensing:** everything is made by our scripts; no downloaded models, textures or HDRIs. The reference demo is
   reference only.

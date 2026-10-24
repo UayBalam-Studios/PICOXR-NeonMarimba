@@ -32,4 +32,8 @@ MonoBehaviour:
   TileSwatch:
   - {r: 0.22745098, g: 0.047058824, b: 0.6392157, a: 1}
   - {r: 1, g: 0.18039216, b: 0.5921569, a: 1}
+  Description: A retro neon grid under a striped sun, ringed by mountains.
+  CardTags:
+  - "Notes \xB7 Mountains"
+  - Auditorium
   Seed: 7

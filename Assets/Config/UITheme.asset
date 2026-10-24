@@ -12,32 +12,107 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c43f4aa90768663479299b6748ed74c1, type: 3}
   m_Name: UITheme
   m_EditorClassIdentifier: 
-  PanelFill: {r: 0.05490196, g: 0.043137256, b: 0.12156863, a: 1}
-  PanelFrame: {r: 1, g: 0.24313726, b: 0.64705884, a: 1}
-  PanelBase: {r: 0.5411765, g: 0.105882354, b: 0.3529412, a: 1}
-  Well: {r: 0.02745098, g: 0.023529412, b: 0.05882353, a: 1}
-  TextPrimary: {r: 0.9490196, g: 0.93333334, b: 1, a: 1}
-  TextMuted: {r: 0.64705884, g: 0.60784316, b: 0.7882353, a: 1}
-  TextDim: {r: 0.38431373, g: 0.3529412, b: 0.52156866, a: 1}
-  Ink: {r: 0.043137256, g: 0.02745098, b: 0.08627451, a: 1}
-  Accent: {r: 0.16078432, g: 0.90588236, b: 1, a: 1}
-  AccentBase: {r: 0.07058824, g: 0.5019608, b: 0.56078434, a: 1}
-  Secondary: {r: 0.9019608, g: 0.88235295, b: 0.9607843, a: 1}
-  SecondaryBase: {r: 0.56078434, g: 0.53333336, b: 0.6784314, a: 1}
-  Slate: {r: 0.18039216, g: 0.15686275, b: 0.3137255, a: 1}
-  SlateText: {r: 0.47843137, g: 0.4392157, b: 0.6392157, a: 1}
-  Ok: {r: 0.23921569, g: 0.9607843, b: 0.6313726, a: 1}
-  Warn: {r: 1, g: 0.7607843, b: 0.23921569, a: 1}
-  Rec: {r: 1, g: 0.3019608, b: 0.3019608, a: 1}
-  PanelRadius: 40
-  ButtonRadius: 24
-  WellRadius: 20
-  PanelFrameWidth: 6
-  PanelBaseOffset: 10
-  ButtonBaseOffset: 10
-  HoverRingWidth: 4
+  Version: 2
+  Void: {r: 0.019607844, g: 0.02745098, b: 0.047058824, a: 1}
+  Low: {r: 1, g: 0.18039216, b: 0.5921569, a: 1}
+  Lowmid: {r: 1, g: 0.47843137, b: 0.16470589, a: 1}
+  Mid: {r: 0.6509804, g: 1, b: 0, a: 1}
+  Presence: {r: 0.22352941, g: 0.9607843, b: 0.8784314, a: 1}
+  Brilliance: {r: 0.3019608, g: 0.4862745, b: 1, a: 1}
+  Click: {r: 0.6901961, g: 0.36078432, b: 1, a: 1}
+  Amber: {r: 1, g: 0.7019608, b: 0.2784314, a: 1}
+  Panel: {r: 0.02745098, g: 0.050980393, b: 0.07450981, a: 0.92156863}
+  Rail: {r: 0.011764706, g: 0.03529412, b: 0.047058824, a: 0.4509804}
+  Well: {r: 0.007843138, g: 0.02745098, b: 0.03529412, a: 0.54901963}
+  Ink: {r: 0.85882354, g: 0.9607843, b: 0.94509804, a: 1}
+  Soft: {r: 0.6627451, g: 0.79607844, b: 0.7764706, a: 1}
+  Dim: {r: 0.5254902, g: 0.6627451, b: 0.6509804, a: 1}
+  Label: {r: 0.49803922, g: 0.6313726, b: 0.6156863, a: 1}
+  Tag: {r: 0.60784316, g: 1, b: 0.9490196, a: 1}
+  Value: {r: 1, g: 0.54901963, b: 0.76862746, a: 1}
+  Chip: {r: 0.7490196, g: 0.8901961, b: 0.87058824, a: 1}
+  OnLow: {r: 0.03137255, g: 0.09411765, b: 0.10980392, a: 1}
+  Selected: {r: 1, g: 1, b: 1, a: 1}
+  WoodLit: {r: 0.47843137, g: 0.27450982, b: 0.1764706, a: 1}
+  WoodDim: {r: 0.16470589, g: 0.09411765, b: 0.07058824, a: 1}
+  WoodText: {r: 1, g: 0.9529412, b: 0.9019608, a: 1}
+  PanelLineAlpha: 0.22
+  CardFillAlpha: 0.05
+  CardLineAlpha: 0.22
+  ButtonFillAlpha: 0.06
+  ButtonLineAlpha: 0.24
+  GhostLineAlpha: 0.14
+  SelectedFillAlpha: 0.16
+  RailSelectedLineAlpha: 0.6
+  GlowAlpha: 0.3
+  PrimaryGlowAlpha: 0.45
+  HoverRingAlpha: 0.25
+  ToggleOffFillAlpha: 0.08
+  ToggleOffLineAlpha: 0.34
+  ToggleOnFillAlpha: 0.24
+  ChipFillAlpha: 0.1
+  TagFillAlpha: 0.16
+  TrackAlpha: 0.18
+  RuleAlpha: 0.08
+  MeterTrackAlpha: 0.07
+  SubTextAlpha: 0.85
+  Chamfer: 6
+  ButtonChamfer: 12
+  TileChamfer: 16
+  DisplayChamfer: 18
+  HoverRing: 4
+  GlowSize: 20
   HoverLift: 2
-  PressedBaseOffset: 1
-  Font: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  PressedDrop: 1
+  DisabledOpacity: 0.4
+  TitleFont: {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  BodyFont: {fileID: 11400000, guid: e16ca3f8f6ca939459648867a6b2b0d8, type: 2}
+  MonoFont: {fileID: 11400000, guid: a1ed30ac813b9ec468743a8834373c1a, type: 2}
+  TitleSpacing: 3.5
+  MonoSpacing: 12
+  Chamfer4: {fileID: 21300000, guid: f136536222ff58949a36d50f6969d3e3, type: 3}
+  Chamfer4Line: {fileID: 21300000, guid: 16e1c288cd2abef4d8d0dd1e0a273d1b, type: 3}
+  Chamfer2: {fileID: 21300000, guid: 83d81973b854eeb4c8f99380f0c59043, type: 3}
+  Chamfer2Line: {fileID: 21300000, guid: e89ac501363be774aa614454ba6efc6c, type: 3}
+  Glow: {fileID: 21300000, guid: 011791027511fba4aad2d147e6064cd7, type: 3}
+  Glow2: {fileID: 21300000, guid: 57feb4fe328c3ca4c9003ad2d3f0ffbd, type: 3}
   Rounded: {fileID: 21300000, guid: 07e93d4274a4f4042bc7a5f2eb614cd1, type: 3}
   Ring: {fileID: 21300000, guid: 9389b9cbc10e2494ba8f973be4764f9c, type: 3}
+  White: {fileID: 21300000, guid: b207fd0601f68904c90c1499c924d92b, type: 3}
+  Icons:
+  - Icon: 0
+    Sprite: {fileID: 21300000, guid: f547cd9fb4145794cb3a00bc045b46c9, type: 3}
+  - Icon: 1
+    Sprite: {fileID: 21300000, guid: fc982373325421f4fa5c8d803e8e89c6, type: 3}
+  - Icon: 2
+    Sprite: {fileID: 21300000, guid: 1a4613027b79e9644824d95b1442c7ad, type: 3}
+  - Icon: 3
+    Sprite: {fileID: 21300000, guid: a45bc9d45fe2aa24cb727cda80ebe9c6, type: 3}
+  - Icon: 4
+    Sprite: {fileID: 21300000, guid: 9511dee00724ee84bbf3a4c98e78bad3, type: 3}
+  - Icon: 5
+    Sprite: {fileID: 21300000, guid: 97633688c75da0a498a942f1a0165304, type: 3}
+  - Icon: 6
+    Sprite: {fileID: 21300000, guid: ef10f036b56e4774ca59264438d8f209, type: 3}
+  - Icon: 7
+    Sprite: {fileID: 21300000, guid: 60718c320371e0c4c9a8a8f79bbd0746, type: 3}
+  - Icon: 8
+    Sprite: {fileID: 21300000, guid: 57dc69246ae3105488468a1d69d320fa, type: 3}
+  - Icon: 9
+    Sprite: {fileID: 21300000, guid: 870f4438b0943694384fdfee112803ed, type: 3}
+  - Icon: 10
+    Sprite: {fileID: 21300000, guid: 20cebe91fa35c08409a27fe56842b91b, type: 3}
+  - Icon: 11
+    Sprite: {fileID: 21300000, guid: aad91a2fa828b8f4c800ac51feceb572, type: 3}
+  - Icon: 12
+    Sprite: {fileID: 21300000, guid: 575c49c5012567244b6ef6e7857fa736, type: 3}
+  - Icon: 13
+    Sprite: {fileID: 21300000, guid: 3af3c320d633a064db3f91c83b3c05d7, type: 3}
+  - Icon: 14
+    Sprite: {fileID: 21300000, guid: 0c820a9aa77e3b844b0eb24cfc15185e, type: 3}
+  - Icon: 15
+    Sprite: {fileID: 21300000, guid: d0713e02b65766549aeb6788d32acb6c, type: 3}
+  - Icon: 16
+    Sprite: {fileID: 21300000, guid: 020fb33bd128293408790fb7ca778360, type: 3}
+  - Icon: 17
+    Sprite: {fileID: 21300000, guid: 058f3584361304e4e9ba11a54cbd85a4, type: 3}

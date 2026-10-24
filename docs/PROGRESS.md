@@ -23,7 +23,7 @@ PRD: docs/PRD.md (v2.0; v1.1 archived in docs/archive/PRD_v1.1.md)
 | 5 — Selva Neón & Celestial Observatory | done in the emulator; switching and play-driven checks deferred until the Swan devkit |
 | 6 — Menus, options, practice aids & persistence | done in the emulator; panel interaction and play checks deferred until the Swan devkit |
 | 7 — Selva-only build, reactive channels & art pipeline | done in the emulator; play-driven checks deferred until the Swan devkit |
-| 8 — V2 interface | not started |
+| 8 — V2 interface | done in the emulator; panel interaction and placement checks deferred until the Swan devkit |
 | 9 — The marimba | not started |
 | 10 — Selva Lacandona | not started |
 | 11 — Looper & metronome | not started |
@@ -658,3 +658,119 @@ Playing needs the controllers:
   - The FBX copy in `05_MarimbaSimulator` was replaced with the new export.
   - Dev APK: built with 0 errors (105 MB) in 470 s with the emulator stopped; the first Phase 7 build took 3,698 s with it running.
   - Swan emulator: boots into Scenario_Selva with no managed exceptions. The two front stelae show the arched crown, the stepped plinth and the cartouche grid with crisp numerals.
+
+## Phase 8 — V2 interface
+
+### Fonts and confirmed APIs
+- **Fonts (task 1).** At the human's OK, Chakra Petch Medium and Bold and IBM Plex Mono Medium (with their OFL.txt) were downloaded from the google/fonts repository into `Art/UI/Fonts/`. `UiFontBuilder` makes static TMP SDF assets from them once (64 pt sampling, 1024² atlas): Basic Latin, Latin-1 (the Spanish accents) and · – — ’ … › × ° ± ← ↑ → ↓. Chakra Petch has no ♯, ↕ or µ and Plex Mono no ♯, so `UI_Symbols SDF` (256² atlas, from the project's Liberation Sans, OFL) holds ♯ ↕ µ and the arrows and is every font's fallback.
+- **TMP (com.unity.ugui 2.0 source):** `TMP_FontAsset.CreateFontAsset(Font, samplingPointSize, atlasPadding, GlyphRenderMode, atlasWidth, atlasHeight, AtlasPopulationMode, enableMultiAtlasSupport)`, `TryAddCharacters(string, out string, bool)`, `atlasPopulationMode`, `atlasTextures`, `fallbackFontAssetTable`, `HasCharacter(char, bool, bool)`; `TMP_Text.SetCharArray(char[], int, int)` and `SetText(string, float)`.
+- **XRI 3.4:** `XRBaseInteractor.handedness` (`InteractorHandedness` None/Left/Right). **PICO SDK:** the controller layout's `triggerPressed` (`Runtime/InputSystem/DeviceLayouts.cs`, `PICO4ControllerProfile`).
+- **bpy (Blender MCP API docs):** `BlendDataImages.new(name, width, height, alpha=…)` and `remove(image)`; the image calls Phase 7 already confirmed.
+
+### Interpretations and deviations
+- **Units (UI-01).** The mockups' panel sizes are px (Options 1240 px wide), but their type is far smaller than the PRD's mm sizes: at 1 unit = 1 mm the PRD's 30 mm body text wouldn't fit its own 900 × 640 mm Safety panel, and the mockups' 64 px buttons would miss the 80 mm minimum. So every panel is built from the mockups' numbers with **1 canvas unit = 1 mockup px = 1.25 mm** (`UIConfig.CanvasScale` 0.00125): 64 px buttons are 80 mm, body text 22 mm (16 mm at 1 m), and at the v1.1 poses the panels fill the view about as the mockups show. The PRD now gives sizes in units with mm in brackets. Option chips are 52 px (65 mm) tall, so they're treated as console-class targets (≥ 50 mm).
+- **Measured, not guessed.** The mockup pages were decoded, served on localhost and measured in the browser (every element's rect, font size, weight and colour), and the setup places each element at those coordinates, top-left based like the CSS.
+- **Sliders (UI-06).** The human chose the mockup's sliders over the PRD's steppers for mallet angle, height, distance and the four volumes. They snap to the settings' existing steps (angle 10°, height 1 cm, distance 2.5 cm, volume 10%), so the mockup's −30…+30° and 60–130 cm ranges aren't used: the configs' ranges stay.
+- **Primary buttons** cut their top-left and bottom-right corners (the mockups' clip-path), not top-right/bottom-left as the PRD said.
+- **Linear blending.** The project renders in linear colour space, where a 6% Presence wash comes out near 25% (the mockups blend in sRGB). `UITheme.Fade` picks the alpha that gives the mockup's result over a dark panel, so cards and rows read as in the mockups. The reverse also holds: the first emulator run showed the temple's neon edges clearly through a 92% panel, so `UITheme.Veil` raises panel and display faces to the opacity that hides the world as the mockups' blend does (92% → 98.5%, 82% → 96%).
+- **Glows** use hollow 9-slice sprites whose clear inside follows the chamfer, so they hug cut corners (CSS box-shadow follows the radius).
+- **Icons** are rendered in Blender from the mockups' own SVG paths (`kit/UI/LineIcons.py`, see ART_PIPELINE.md), including the Safety notice's Flash, Space and Eye and a globe for Choose world, which the mockups don't draw.
+- **Height setup (UI-03).** The panel is 800 × 297 units. The readout plate has its own canvas (560 × 76 units at 0.786 mm = 440 × 60 mm); it stays on the panel's bearing 0.8 m ahead and follows the mallets' height smoothly. The ghost bars are dashed Presence outlines of the chosen size, rebuilt only when the size changes. A trigger places the marimba unless that hand's ray ends on UI (`UiRayLineGate.IsOnUi`, now registered); then it's a UI click. Placing goes straight to Play (no Done button). `Play/TriggerLeft` and `Play/TriggerRight` were added to NeonInput, keeping every action's id.
+- **Pause (UI-05).** The menu and Controls share one canvas. Choose world sits below Quit, so hiding it (one world) leaves no gap; the world-switch Controls row hides the same way. Re-center left the menu (the left-stick click does it).
+- **Options (UI-06).** Done returns to the pause menu. The World reverb description became "The forest's own space around you." (the mockup's "from a cave to a concert hall" spoke of five worlds); mirrored into the mockup bundle. Reactive debug is a toggle row under the flash-safety note (development builds only; the mockup doesn't show it).
+- **RESONADOR (UI-12).** 560 × 360 units at 0.75 mm (420 × 270 mm), a child of the InstrumentAnchor at (∓0.78, 0.05, 0.10), turned 35° toward the player and tilted 20° back, on the non-dominant side (it moves when handedness changes). Its readouts are written into a char buffer and shown with `SetCharArray`. The signage's frequency range waits for the Phase 10 signage.
+- **Prefab migration.** SetupPhase8 clears a Phase 6 prefab's children once (its canvas still has the V1 Base or Fill) and then builds by name, so the prefabs keep their GUIDs and scene references and reruns change nothing. SetupPhase6 no longer builds panels. The CalibrationPanel prefab, its scene instance, `PH_UI_CalibrationGhost` and its material are deleted; `PH_UI_Rounded`/`PH_UI_Ring` were renamed `UI_Rounded`/`UI_Ring` (same GUIDs). UITheme and UIConfig are reset once to their V2 defaults (their new `Version` field).
+- **GameFlow.** `FlowState.Calibrate` became `HeightSetup` and `CompleteCalibration` `CompleteHeightSetup`; the saved `CalibrationDone` flag keeps its name.
+- **PRD.** These decisions are in docs/PRD.md (UI-01 – UI-03, UI-05, UI-06, UI-11, UI-12, 5.4, the Phase 8 tasks and a changelog revision), copied to the external engineering PRD. The product PRD gained the sliders and the 8 cm buttons. In the mockup only the World reverb text changed.
+
+### Results
+- Compile: 0 errors. EditMode: **235/235 passed**. 21 are new and 4 are gone:
+  - New: HeightSetupModelTests 3 (Trigger_PlacesAtMeanMinusRadius, Clamped, SizeChoice_WritesRange), ScalePreviewTests 2 (CMajorPentatonic_LitBars, Labels_UseSharps), ResonadorFormatTests 2 (Readouts_0To99, NoAllocations), HeightGhostBuilderTests 1, and UiPrefabTests 13 (every panel's view fully wired ×8, canvas scales, theme fonts with every glyph shown, ♯ and arrows via the fallback, group selection, Options rail and pages).
+  - Gone: CalibrationModelTests 3 and the Phase 6 segmented-control prefab test. ButtonStateModelTests now check the V2 states (hover hairline and 2-unit lift, 1-unit drop, 40% opacity).
+  - SceneWiringTests skips fields marked `[OptionalReference]` (a button's glow, ring and knob, which some styles don't have).
+- Run All (Phases 0–8) runs cleanly, and a second run leaves every file unchanged. Adding ArtIconImporter made Unity reimport every texture once, as ArtTextureImporter did in Phase 7.
+- Blender: `kit/UI/LineIcons.py` renders the 18 icons in about 5 s. A forced rebuild is byte-identical, and a normal second build exports nothing ("Built 0, unchanged 2").
+- PICO Project Validation report: 0 failing.
+- **Render checks** (temporary scripts through unity-mcp, not committed): every prefab rendered in a preview scene and compared with its mockup page. They match in layout, type, colours and states. The renders caught three bugs, all fixed: the toggle knob was anchored to a corner, the slider knob sat above its track (uGUI's Slider stretches the handle over its area), and faint fills came out four times too strong (linear blending; see Fade).
+- The mockup bundle (backed up first) has the new World reverb description in all five Options pages; the patched page renders.
+- Development APK (`NM_DEV_BUILD=1`): built with 0 errors (105 MB). The first build took 1,677 s and the rebuild after the opacity fix 1,293 s, with the emulator stopped; the IL2CPP link was still short of memory (0.4 GB free with the human's other apps open).
+- Swan emulator runs, first launch after `pm clear`:
+  - The V2 safety notice renders in Chakra Petch with its icons, the Calm toggle (off) and the glowing Continue with the TRIGGER chip. The emulator's head pose looks down, so only the panel's lower half is in view. In the first run the temple's neon edges showed through the panel; after `UITheme.Veil` they're barely visible.
+  - With a pushed save (SafetyNoticeSeen, no CalibrationDone) the app boots into the height setup: no safety notice, the instrument and the RESONADOR hidden, and no ghost bars or plate without tracked mallets. The panel is above the emulator's view (its top edge is at eye height + 0.25 m), and pico-cli has no head-pose control.
+  - Log: `Save Missing` (expected) / `Save Loaded`, `Scenario 'Scenario_Selva' loaded and active`, no managed exceptions. One run logged the known non-fatal `libPxrPlatform` SIGSEGV (Phase 6); the process kept running.
+  - Right after a cold boot the launcher keeps focus and the "Controllers Required" prompt ignores the D-pad. Waiting about 40 s after boot before launching fixes it.
+
+### Device acceptance (PICO Swan; PICO Emulator until hardware is available)
+Verified in the emulator, without controllers:
+- [x] First launch shows the V2 safety notice over the Selva gray box, with no exceptions.
+- [x] After the notice, the app enters the height setup (the instrument stays hidden).
+- [ ] Human, editor steps:
+  - In the Editor, open each prefab under `Prefabs/UI` (or play Bootstrap) and compare it with its mockup page; approve the look or list changes.
+  - Read the panels at their real size in the headset view: text uses the mockups' sizes at 1.25 mm per px (body ~22 mm at 1.2–1.4 m). If it's too small or large, `UIConfig.CanvasScale` scales every panel together.
+
+#### Deferred until Swan devkit
+Playing needs the controllers:
+- [ ] Continue with the trigger; the Calm toggle applies Calm.
+- [ ] Height setup: the ghost bars follow the mallets, the plate reads the height, a size card changes the ghost, and a trigger away from the panel places the marimba (Calibrated haptic and notice) and starts play. A trigger on a size card only selects it.
+- [ ] Pause: Resume, Adjust instrument (back to the height setup), Options, Quit; the Controls panel beside it.
+- [ ] Options: every card, chip, toggle and slider changes its setting at once and persists; the Practice preview follows the key, scale and labels; Done returns to the pause menu.
+- [ ] RESONADOR: on the non-dominant side, meters and readouts move with playing, and it switches sides with handedness.
+- [ ] Hover lifts and outlines buttons; pressing drops them with the UiPress sound.
+- Perf gate: none (hardware).
+
+
+### Follow-up: whole-marimba preview, one-world Choose a world (2026-10-23)
+- **Why.** The human read the Practice preview's single octave as the marimba mapping only one octave or one scale. The key and scale controls already matched the mockup, and the highlight always covered every octave. The fix is in what the preview shows.
+- **Whole-marimba preview (UI-06).** The preview shows every bar of the chosen size (37, 52 or 61), laid out like a concert marimba from the player's side:
+  - naturals along the bottom and accidentals along the top;
+  - low notes on the left, with bars shortening toward the high end;
+  - lit and dimmed by the key and scale, naturals named when they're wide enough (Compact and Standard), and every bar with its note-colour underline.
+  - `MarimbaPreviewLayout` (plain C#) holds the formula, and the mockup uses the same one. The view lays the bars out again only when the size changes; 61 bars are built into the prefab.
+- **Choose a world (UI-04, UI-05).** The mockup's "World select" replaces the Phase 6 five-tile panel. It is built from the shipping worlds only, so v1 shows one card: Selva Lacandona, marked NOW.
+  - Pause › Choose world opens it. The row is second, with the current world as its hint.
+  - The first-run world select and B/Y switching stay off while one world ships.
+  - The card's copy lives on `ScenarioDefinition` (`Description`, `CardTags`). Its chip reads "Notes · Heliconias", since heliconias are what the notes light in Selva; the mockup said Ceibas.
+  - The card picture is drawn from the world's palette with UI shapes: sky, mandala ring, stepped temple, the six channel colours at the horizon. It's simpler than the mockup's illustration, and a render of the real world can replace it in Phase 10.
+- **PRD and mockups.**
+  - docs/PRD.md: UI-04, UI-05, UI-06 and 2.2, plus the changelog revision; copied to the external engineering PRD. The product PRD has the same changes.
+  - The mockup bundle (backed up first):
+    - every Options page draws the whole-marimba preview;
+    - World select shows one centered card, NOW, and Close in place of the B/Y hints, under a banner saying v1 ships Selva only;
+    - Pause has the Choose world row.
+  - Each edit was matched by exact count and scoped to its page, and the patched pages were rendered to check them.
+- **Pause.** Choose world is now the menu's second row and always shown, which replaces the Phase 8 note above (below Quit, hidden with one world).
+- **Results.**
+  - EditMode: **239/239 passed**. The 4 new tests:
+    - MarimbaPreviewLayoutTests ×3 (Compact 37, Standard 52, Concert 61), each checking that every bar is inside the area, chromatic from low to high, with naturals on the bottom edge, accidentals on the top edge, and graduated heights;
+    - `ChooseAWorld_OneCardPerShippingWorld`.
+  - Updated tests: `CMajorPentatonic_LitBars` counts 22 lit bars across Standard, and the Options prefab test checks for 61 preview bars.
+  - Run All runs cleanly, and a second run leaves every file unchanged.
+  - Render checks: Practice (Standard, C major pentatonic, Letters), Choose a world and Pause were each rendered in a preview scene and compared with the patched mockup pages.
+  - Dev APK: built with 0 errors (105 MB) in 1,095 s, with the emulator stopped.
+  - Swan emulator, first launch after `pm clear`: the V2 safety notice over Selva, `Save Missing`, then `Scenario 'Scenario_Selva' loaded and active`, with no managed exceptions or crashes. Choose a world and the Practice preview sit behind Pause, which needs the Menu button, so they wait for the devkit.
+- **Device acceptance, deferred until the Swan devkit:**
+  - [ ] Pause › Choose world resumes play and opens Choose a world 1.5 m along the instrument's forward; the instrument stays playable. Selecting Selva Lacandona (NOW) or pressing Close closes it.
+  - [ ] Options › Practice: changing the size (Instrument › Size) redraws the preview with 37, 52 or 61 bars; key, scale, labels and the highlight toggle change it at once.
+
+### Follow-up: RESONADOR beside the instrument's end (2026-10-24)
+- **Why.** Using the emulator's simulated controllers, the human placed the marimba and found the RESONADOR cutting through the low bars.
+  - It stood at a fixed InstrumentAnchor x of ±0.78 m, the PRD's UI-08 looper pose mirrored.
+  - But the frame reaches about ±0.65 m on Compact, ±0.88 m on Standard and ±1.05 m on Concert.
+  - The octave slide also moves the bars along x under it (up to about ±0.44 m on Standard).
+- **Fix.** `SidePanelPose` (plain C#) stands the panel just past the frame's end on its side:
+  - its nearest possible edge is 6 cm beyond the frame;
+  - its center is 10 cm above the naturals' top and 40 cm along the bars;
+  - it turns to face the player's standing point and tilts 20° back.
+  - The view recomputes the pose whenever the InstrumentAnchor moves (size change, slide, distance) and when handedness changes.
+  - UIConfig's `ResonadorPosition` and `ResonadorYaw` became `ResonadorEndGap`, `ResonadorHeight` and `ResonadorDepth`; UIConfig version 4 resets the asset once.
+- **PRD.** UI-08 and UI-12 are updated, with the looper console taking the mirror pose in Phase 11, and copied to the external engineering PRD. The product PRD ("a panel beside the marimba") and the mockups (which draw no poses) needed no change.
+- **Results.**
+  - EditMode: **257/257 passed**, run from the open Editor through the Test Runner API.
+    - The 18 new cases are `SidePanelPoseTests.ClearOfTheFrame_AtEverySizeAndSlide_FacingThePlayer`: 3 sizes × 2 sides × 3 slides (full left, center, full right).
+    - Each case checks that every corner of the panel clears the frame's end, and that the panel faces the player.
+  - Run All, run twice in the open Editor: the first run reset UIConfig to version 4, and the second changed nothing.
+    - The first run also logged `Not allowed to call RecalculateBounds() on mesh 'MayaStela'` from `ArtMeshBaker`. It's Editor-only: batch runs never logged it, and the second run didn't either. The stela asset was unchanged.
+    - The likely cause: the stela FBX imports with Read/Write off, so the open Editor can drop the mesh data that the bake reads.
+  - Dev APK: built with 0 errors (105 MB) in 1,066 s, with the emulator stopped.
+  - Swan emulator: the human's save booted straight into Play. With nothing over the bars, the view ahead is clear, and the log shows no exceptions.
+    - The human checked it with the simulated controllers and approved the new position ("The new look is better!").

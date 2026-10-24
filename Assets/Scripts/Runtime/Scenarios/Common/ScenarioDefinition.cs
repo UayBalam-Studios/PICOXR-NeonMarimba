@@ -42,6 +42,12 @@ namespace UayBalam.NeonMarimba.Scenarios.Common
         [Tooltip("The two swatch colors of this world's tile in the scenario select panel (Phase 6).")]
         public Color[] TileSwatch = new Color[2];
 
+        [Tooltip("The world's card in Choose a world (UI-04): one line about the place.")]
+        [TextArea] public string Description;
+
+        [Tooltip("The card's chips: what the notes light, then the reverb (UI-04).")]
+        public string[] CardTags = new string[0];
+
         [Tooltip("Layout seed; starts at the ScenarioId index × 1000 + 7.")]
         public int Seed;
 

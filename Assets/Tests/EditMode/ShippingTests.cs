@@ -35,11 +35,11 @@ namespace UayBalam.NeonMarimba.Tests
 
             flow.AcceptSafety(false);
             settings.PlayHeight = 0.9f;
-            Assert.IsTrue(flow.CompleteCalibration());
+            Assert.IsTrue(flow.CompleteHeightSetup());
 
             Assert.AreEqual(FlowState.Play, flow.State);
             Assert.IsFalse(flow.OffersWorldSelect);
-            Assert.IsFalse(flow.SelectPending, "with one shipping world the first calibration goes straight to play");
+            Assert.IsFalse(flow.SelectPending, "with one shipping world the first height setup goes straight to play");
         }
     }
 }

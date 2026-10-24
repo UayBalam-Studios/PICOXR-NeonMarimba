@@ -5,6 +5,7 @@
         "NeonMarimba.Runtime",
         "NeonMarimba.Editor",
         "UnityEngine.UI",
+        "Unity.TextMeshPro",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

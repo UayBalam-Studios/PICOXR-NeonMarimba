@@ -1,3 +1,4 @@
+using System;
 using TMPro;
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.UI;
@@ -5,26 +6,28 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.XR.Interaction.Toolkit.UI;
+using Object = UnityEngine.Object;
 
 namespace UayBalam.NeonMarimba.Editor.Setup
 {
-    /// <summary>The text roles of UI-11, each with its font size from UIConfig.</summary>
-    public enum LabelRole
+    /// <summary>The three typefaces of UI-11.</summary>
+    public enum UiFont
     {
+        /// <summary>Chakra Petch 700.</summary>
         Title,
-        Header,
+
+        /// <summary>Chakra Petch 500.</summary>
         Body,
-        Button,
-        Label,
-        Notice,
-        TitleCard,
+
+        /// <summary>IBM Plex Mono 500.</summary>
+        Mono,
     }
 
     /// <summary>
-    /// Builds the UI's controls (UI-01, UI-11) inside panel prefabs: panels, buttons, toggles, segmented controls,
-    /// steppers, labels, tiles and notice pills. Every color and size comes from UITheme and UIConfig. Objects are found
-    /// by name and updated in place, so rebuilding a prefab leaves it unchanged. No layout groups or auto-sizing: every
-    /// rect is set explicitly. Everything is on the UI layer, which the controller UI ray hits.
+    /// Builds the V2 UI (UI-01, UI-11) inside panel prefabs from the mockups' numbers. Every rect is placed like the
+    /// mockup's CSS: from its parent's top-left corner, y down, in canvas units (1 unit = 1 mockup px). Colours, shapes
+    /// and type come from UITheme and sizes from UIConfig. Objects are found by name and updated in place, so rebuilding a
+    /// prefab leaves it unchanged. No layout groups or auto-sizing. Everything is on the UI layer, which the ray hits.
     /// </summary>
     public sealed class UiFactory
     {
@@ -42,300 +45,128 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         public UITheme Theme => _theme;
         public UIConfig Config => _config;
 
+        /// <summary>A button and its body, where its content goes; finish it with <see cref="Finish"/>.</summary>
+        public readonly struct ButtonParts
+        {
+            public readonly UiButton Button;
+            public readonly RectTransform Body;
+
+            public ButtonParts(UiButton button, RectTransform body)
+            {
+                Button = button;
+                Body = body;
+            }
+        }
+
+        // ---------------------------------------------------------------- canvases and boxes
+
         /// <summary>
-        /// A world-space panel under <paramref name="root"/>: a "Canvas" child at CanvasScale (1 unit = 1 mm) with the
-        /// tracked-device raycaster and a canvas group, and its base (PanelBaseOffset below), neon frame and fill. Controls
-        /// go under the returned canvas rect. <paramref name="interactive"/> false builds no raycaster.
+        /// A world-space canvas child "Canvas" of <paramref name="root"/>, <paramref name="size"/> units at
+        /// <paramref name="scale"/> m per unit, with a canvas group and (when <paramref name="interactive"/>) the
+        /// tracked-device raycaster. Content is placed from its top-left corner.
         /// </summary>
-        public RectTransform CreatePanel(GameObject root, Vector2 size, bool interactive, bool framed = true)
+        public RectTransform CreateCanvas(GameObject root, string name, Vector2 size, float scale, bool interactive)
         {
             SetLayer(root);
-            GameObject canvasGo = SetupUtils.EnsureChild(root, "Canvas");
-            RectTransform canvasRect = Rect(canvasGo, size, Vector2.zero);
-            canvasRect.localScale = Vector3.one * _config.CanvasScale;
+            GameObject go = SetupUtils.EnsureChild(root, name);
+            SetLayer(go);
+            RectTransform rect = SetupUtils.EnsureComponent<RectTransform>(go);
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = size;
+            rect.anchoredPosition3D = Vector3.zero;
+            rect.localRotation = Quaternion.identity;
+            rect.localScale = Vector3.one * scale;
 
-            Canvas canvas = SetupUtils.EnsureComponent<Canvas>(canvasGo);
+            Canvas canvas = SetupUtils.EnsureComponent<Canvas>(go);
             canvas.renderMode = RenderMode.WorldSpace;
             canvas.additionalShaderChannels = AdditionalCanvasShaderChannels.TexCoord1 | AdditionalCanvasShaderChannels.Normal |
                                               AdditionalCanvasShaderChannels.Tangent;
             canvas.sortingOrder = 0;
-            SetupUtils.EnsureComponent<CanvasGroup>(canvasGo);
+            SetupUtils.EnsureComponent<CanvasGroup>(go);
             if (interactive)
             {
-                TrackedDeviceGraphicRaycaster raycaster = SetupUtils.EnsureComponent<TrackedDeviceGraphicRaycaster>(canvasGo);
+                TrackedDeviceGraphicRaycaster raycaster = SetupUtils.EnsureComponent<TrackedDeviceGraphicRaycaster>(go);
                 raycaster.ignoreReversedGraphics = true;
                 raycaster.checkFor3DOcclusion = false;
                 raycaster.checkFor2DOcclusion = false;
             }
 
-            if (framed)
-            {
-                float frame = _theme.PanelFrameWidth;
-                const float separation = UITheme.SliceSeparation;
-                Rounded(canvasRect, "Base", size + Vector2.one * (2f * frame), new Vector2(0f, -_theme.PanelBaseOffset), _theme.PanelBase,
-                    _theme.PanelRadius + frame + 2f * separation, false).transform.SetSiblingIndex(0);
-                Rounded(canvasRect, "Frame", size + Vector2.one * (2f * frame), Vector2.zero, _theme.PanelFrame,
-                    _theme.PanelRadius + frame + separation, false).transform.SetSiblingIndex(1);
-                Rounded(canvasRect, "Fill", size, Vector2.zero, _theme.PanelFill, _theme.PanelRadius, interactive).transform.SetSiblingIndex(2);
-            }
-
-            return canvasRect;
+            return rect;
         }
 
         /// <summary>
-        /// A button (UI-11): a Ring (hover), the hard Base, and the Face with its Label, driven by UiButtonVisual. Primary and
-        /// secondary styles have a base; segments and toggles are flat.
+        /// A chamfered box: an empty rect "name" holding its Fill and Line (a quarter-chamfer hairline), with content
+        /// going under the returned rect. <paramref name="cut2"/> cuts only the top-left and bottom-right corners.
         /// </summary>
-        public UiButton CreateButton(RectTransform parent, string name, string text, UiButtonStyle style, Vector2 size, Vector2 position,
-            float radius = -1f, float fontSize = -1f)
+        public RectTransform Box(RectTransform parent, string name, float x, float y, Vector2 size, Color fill, Color line,
+            float chamfer = -1f, bool cut2 = false, bool raycast = false)
         {
-            if (radius < 0f) radius = _theme.ButtonRadius;
-            if (fontSize < 0f) fontSize = _config.ButtonFontSize;
-
-            GameObject go = SetupUtils.EnsureChild(parent.gameObject, name);
-            Rect(go, size, position);
-            SetLayer(go);
-
-            float ring = _theme.HoverRingWidth;
-            const float separation = UITheme.SliceSeparation;
-            Image ringImage = Rounded((RectTransform)go.transform, "Ring", size + Vector2.one * (2f * ring), Vector2.zero, _theme.Accent,
-                radius + ring + 2f * separation, false);
-            Image baseImage = Rounded((RectTransform)go.transform, "Base", size, new Vector2(0f, -_theme.ButtonBaseOffset), _theme.SecondaryBase,
-                radius + separation, false);
-            Image face = Rounded((RectTransform)go.transform, "Face", size, Vector2.zero, _theme.Secondary, radius, true);
-            ringImage.transform.SetSiblingIndex(0);
-            baseImage.transform.SetSiblingIndex(1);
-            face.transform.SetSiblingIndex(2);
-
-            TextMeshProUGUI label = Label((RectTransform)face.transform, "Label", text, fontSize, _theme.Ink, size, Vector2.zero,
-                TextAlignmentOptions.Center, false);
-
-            UiButton button = SetupUtils.EnsureComponent<UiButton>(go);
-            button.transition = Selectable.Transition.None;
-            button.navigation = new Navigation { mode = Navigation.Mode.None };
-            button.targetGraphic = face;
-
-            UiButtonVisual visual = SetupUtils.EnsureComponent<UiButtonVisual>(go);
-            SetupUtils.Wire(visual, "_theme", _theme);
-            SetupUtils.WireEnum(visual, "_style", (int)style);
-            SetupUtils.Wire(visual, "_face", face.rectTransform);
-            SetupUtils.Wire(visual, "_faceImage", face);
-            SetupUtils.Wire(visual, "_base", baseImage);
-            SetupUtils.Wire(visual, "_ring", ringImage.rectTransform);
-            SetupUtils.Wire(visual, "_ringImage", ringImage);
-            SetupUtils.Wire(visual, "_label", label);
-            SetupUtils.Wire(button, "_visual", visual);
-
-            visual.Apply(true, false, false); // the resting look, as the prefab stores it
-            ringImage.enabled = false;
-            EditorUtility.SetDirty(button);
-            return button;
+            if (chamfer < 0f) chamfer = _theme.Chamfer;
+            RectTransform rect = Node(parent, name, x, y, size);
+            Image fillImage = Shape(rect, "Fill", cut2 ? _theme.Chamfer2 : _theme.Chamfer4, chamfer, fill, raycast);
+            Image lineImage = Shape(rect, "Line", cut2 ? _theme.Chamfer2Line : _theme.Chamfer4Line, chamfer, line, false);
+            fillImage.transform.SetSiblingIndex(0);
+            lineImage.transform.SetSiblingIndex(1);
+            return rect;
         }
 
-        /// <summary>A pill toggle (UI-11): ToggleSize, fully round, with a knob.</summary>
-        public UiToggle CreateToggle(RectTransform parent, string name, Vector2 position)
+        /// <summary>A panel face (Panel colour, Presence hairline) filling <paramref name="parent"/> or at a rect.</summary>
+        public RectTransform Panel(RectTransform parent, string name, float x, float y, Vector2 size, float fillAlpha = -1f, float lineAlpha = -1f)
         {
-            Vector2 size = _config.ToggleSize;
-            UiButton button = CreateButton(parent, name, string.Empty, UiButtonStyle.Toggle, size, position, size.y * 0.5f);
-            var face = (RectTransform)button.transform.Find("Face");
-            float knobSize = size.y - 12f;
-            Image knob = Rounded(face, "Knob", Vector2.one * knobSize, Vector2.zero, _theme.TextPrimary, knobSize * 0.5f - UITheme.SliceSeparation, false);
-
-            UiToggle toggle = SetupUtils.EnsureComponent<UiToggle>(button.gameObject);
-            SetupUtils.Wire(toggle, "_config", _config);
-            SetupUtils.Wire(toggle, "_button", button);
-            SetupUtils.Wire(toggle, "_knob", knob.rectTransform);
-            toggle.SetValue(false, false);
-            return toggle;
+            Color fill = _theme.Panel;
+            if (fillAlpha >= 0f) fill.a = fillAlpha;
+            fill.a = UITheme.Veil(fill.a);
+            float line = lineAlpha >= 0f ? lineAlpha : _theme.PanelLineAlpha;
+            return Box(parent, name, x, y, size, fill, UITheme.Fade(_theme.Presence, line), _theme.Chamfer, false, true);
         }
 
-        /// <summary>A segmented control (UI-11): a Well track with one flat segment per label.</summary>
-        public UiSegmented CreateSegmented(RectTransform parent, string name, string[] labels, Vector2 position, Vector2 segmentSize,
-            float fontSize = -1f)
+        /// <summary>A plain image rect (meters, rules, preview bars), optionally rounded.</summary>
+        public Image Rect(RectTransform parent, string name, float x, float y, Vector2 size, Color color, float radius = 0f)
         {
-            if (fontSize < 0f) fontSize = _config.LabelFontSize;
-
-            const float inset = 6f;
-            var trackSize = new Vector2(labels.Length * segmentSize.x + 2f * inset, segmentSize.y + 2f * inset);
-            GameObject go = SetupUtils.EnsureChild(parent.gameObject, name);
-            RectTransform rect = Rect(go, trackSize, position);
-            SetLayer(go);
-            Rounded(rect, "Track", trackSize, Vector2.zero, _theme.Well, _theme.WellRadius, false).transform.SetSiblingIndex(0);
-
-            var segments = new Object[labels.Length];
-            float left = -trackSize.x * 0.5f + inset + segmentSize.x * 0.5f;
-            for (int i = 0; i < labels.Length; i++)
-            {
-                segments[i] = CreateButton(rect, $"Segment{i}", labels[i], UiButtonStyle.Segment, segmentSize,
-                    new Vector2(left + i * segmentSize.x, 0f), _theme.WellRadius - inset * 0.5f, fontSize);
-            }
-
-            UiSegmented segmented = SetupUtils.EnsureComponent<UiSegmented>(go);
-            ScenarioSetupUtils.WireArray(segmented, "_segments", segments);
-            segmented.Select(0, false);
-            return segmented;
-        }
-
-        /// <summary>A − value + stepper: two secondary buttons (MinButtonSizeMm) around a value label.</summary>
-        public StepperControl CreateStepper(RectTransform parent, string name, Vector2 position, float valueWidth)
-        {
-            float button = _config.MinButtonSizeMm;
-            const float gap = 10f;
-            var size = new Vector2(2f * button + valueWidth + 2f * gap, button);
-            GameObject go = SetupUtils.EnsureChild(parent.gameObject, name);
-            RectTransform rect = Rect(go, size, position);
-            SetLayer(go);
-
-            UiButton minus = CreateButton(rect, "Minus", "-", UiButtonStyle.Secondary, Vector2.one * button,
-                new Vector2(-size.x * 0.5f + button * 0.5f, 0f));
-            UiButton plus = CreateButton(rect, "Plus", "+", UiButtonStyle.Secondary, Vector2.one * button,
-                new Vector2(size.x * 0.5f - button * 0.5f, 0f));
-            TextMeshProUGUI value = Label(rect, "Value", "0", _config.BodyFontSize, _theme.TextPrimary, new Vector2(valueWidth, button),
-                Vector2.zero, TextAlignmentOptions.Center, false);
-
-            StepperControl stepper = SetupUtils.EnsureComponent<StepperControl>(go);
-            SetupUtils.Wire(stepper, "_minus", minus);
-            SetupUtils.Wire(stepper, "_plus", plus);
-            SetupUtils.Wire(stepper, "_value", value);
-            return stepper;
-        }
-
-        /// <summary>A text label in one of the UI-11 roles.</summary>
-        public TextMeshProUGUI CreateLabel(RectTransform parent, string name, string text, LabelRole role, Vector2 position, Vector2 size,
-            TextAlignmentOptions alignment = TextAlignmentOptions.Center, bool muted = false)
-        {
-            bool wrap = role == LabelRole.Body || role == LabelRole.Label;
-            return Label(parent, name, text, FontSize(role), muted ? _theme.TextMuted : _theme.TextPrimary, size, position, alignment, wrap);
-        }
-
-        /// <summary>
-        /// A world tile (UI-04): a Tile-style button with the world's name, a two-color swatch strip and a "NOW" tag (the
-        /// tag is returned for the view to show on the current world, the name for <see cref="FitLongestWords"/>).
-        /// </summary>
-        public UiButton CreateTile(RectTransform parent, string name, string title, Color swatchA, Color swatchB, Vector2 position,
-            out GameObject nowTag, out TextMeshProUGUI nameLabel)
-        {
-            Vector2 size = _config.TileSize;
-            UiButton tile = CreateButton(parent, name, string.Empty, UiButtonStyle.Tile, size, position);
-            var face = (RectTransform)tile.transform.Find("Face");
-
-            nameLabel = Label(face, "Name", title, _config.LabelFontSize, _theme.TextPrimary, new Vector2(size.x - 16f, size.y * 0.5f),
-                new Vector2(0f, size.y * 0.18f), TextAlignmentOptions.Center, true);
-
-            float stripWidth = size.x - 30f;
-            const float stripHeight = 26f;
-            float stripY = -size.y * 0.5f + 28f;
-            Rounded(face, "SwatchA", new Vector2(stripWidth * 0.5f, stripHeight), new Vector2(-stripWidth * 0.25f, stripY), swatchA, 6f, false);
-            Rounded(face, "SwatchB", new Vector2(stripWidth * 0.5f, stripHeight), new Vector2(stripWidth * 0.25f, stripY), swatchB, 6f, false);
-
-            var tagSize = new Vector2(78f, 36f);
-            Image tag = Rounded(face, "Now", tagSize, new Vector2(0f, stripY + 46f), _theme.Accent, tagSize.y * 0.5f, false);
-            Label(tag.rectTransform, "Text", "NOW", _config.ConsoleFontSize + 6f, _theme.Ink, tagSize, Vector2.zero, TextAlignmentOptions.Center, false);
-            nowTag = tag.gameObject;
-            return tile;
-        }
-
-        /// <summary>The notice pill (UI-07): a fully round neon-framed pill with the notice text, returned.</summary>
-        public TextMeshProUGUI CreateNoticePill(RectTransform canvas)
-        {
-            Vector2 size = _config.NoticeSize;
-            float frame = _theme.PanelFrameWidth * 0.5f;
-            Rounded(canvas, "Frame", size + Vector2.one * (2f * frame), Vector2.zero, _theme.PanelFrame,
-                size.y * 0.5f + frame + UITheme.SliceSeparation, false).transform.SetSiblingIndex(0);
-            Rounded(canvas, "Fill", size, Vector2.zero, _theme.PanelFill, size.y * 0.5f, false).transform.SetSiblingIndex(1);
-            return Label(canvas, "Text", "Notice", _config.NoticeFontSize, _theme.TextPrimary, size, Vector2.zero, TextAlignmentOptions.Center, false);
-        }
-
-        /// <summary>The Options tabs: a segmented control with label-sized text.</summary>
-        public UiSegmented CreateTabs(RectTransform parent, string name, string[] labels, Vector2 position, Vector2 tabSize) =>
-            CreateSegmented(parent, name, labels, position, tabSize, _config.LabelFontSize);
-
-        /// <summary>
-        /// Gives <paramref name="labels"/> one font size: the largest, up to their current size, at which every label's longest
-        /// word fits its width (TMP otherwise breaks a word that's too long, e.g. "Bioluminescent", mid-word).
-        /// </summary>
-        public static void FitLongestWords(TMP_Text[] labels)
-        {
-            float size = float.MaxValue;
-            foreach (TMP_Text label in labels)
-            {
-                float width = label.rectTransform.rect.width;
-                size = Mathf.Min(size, label.fontSize);
-                foreach (string word in label.text.Split(' '))
-                {
-                    float wordWidth = label.GetPreferredValues(word).x;
-                    if (wordWidth > width) size = Mathf.Min(size, label.fontSize * width / wordWidth);
-                }
-            }
-
-            size = Mathf.Floor(size);
-            foreach (TMP_Text label in labels) label.fontSize = size;
-        }
-
-        /// <summary>A rounded rectangle from the theme's 9-slice sprite, with a corner radius in millimeters.</summary>
-        public Image Rounded(RectTransform parent, string name, Vector2 size, Vector2 position, Color color, float radius, bool raycastTarget)
-        {
-            GameObject go = SetupUtils.EnsureChild(parent.gameObject, name);
-            Rect(go, size, position);
-            SetLayer(go);
-            Image image = SetupUtils.EnsureComponent<Image>(go);
-            image.sprite = _theme.Rounded;
-            image.type = Image.Type.Sliced;
-            image.fillCenter = true;
-            image.pixelsPerUnitMultiplier = UITheme.RadiusMultiplier(radius);
-            image.color = color;
-            image.raycastTarget = raycastTarget;
-            return image;
-        }
-
-        /// <summary>A radial fill ring (the calibration hold) from the theme's ring sprite.</summary>
-        public Image Ring(RectTransform parent, string name, float diameter, Vector2 position, Color color, bool filled)
-        {
-            GameObject go = SetupUtils.EnsureChild(parent.gameObject, name);
-            Rect(go, Vector2.one * diameter, position);
-            SetLayer(go);
-            Image image = SetupUtils.EnsureComponent<Image>(go);
-            image.sprite = _theme.Ring;
+            RectTransform rect = Node(parent, name, x, y, size);
+            Image image = SetupUtils.EnsureComponent<Image>(rect.gameObject);
+            image.sprite = radius > 0f ? _theme.Rounded : null;
+            image.type = radius > 0f ? Image.Type.Sliced : Image.Type.Simple;
+            image.pixelsPerUnitMultiplier = radius > 0f ? UITheme.RadiusMultiplier(radius) : 1f;
             image.color = color;
             image.raycastTarget = false;
-            image.type = filled ? Image.Type.Filled : Image.Type.Simple;
-            if (filled)
-            {
-                image.fillMethod = Image.FillMethod.Radial360;
-                image.fillOrigin = (int)Image.Origin360.Top;
-                image.fillClockwise = true;
-                image.fillAmount = 0f;
-            }
-
             return image;
         }
 
-        public float FontSize(LabelRole role)
+        /// <summary>A line icon (96 px sprite) at its mockup size.</summary>
+        public Image Icon(RectTransform parent, string name, UiIcon icon, float x, float y, float size, Color color)
         {
-            switch (role)
-            {
-                case LabelRole.Title: return _config.TitleFontSize;
-                case LabelRole.Header: return _config.HeaderFontSize;
-                case LabelRole.Body: return _config.BodyFontSize;
-                case LabelRole.Button: return _config.ButtonFontSize;
-                case LabelRole.Notice: return _config.NoticeFontSize;
-                case LabelRole.TitleCard: return _config.TitleCardFontSize;
-                default: return _config.LabelFontSize;
-            }
+            RectTransform rect = Node(parent, name, x, y, new Vector2(size, size));
+            Image image = SetupUtils.EnsureComponent<Image>(rect.gameObject);
+            image.sprite = _theme.Icon(icon);
+            image.type = Image.Type.Simple;
+            image.preserveAspect = true;
+            image.color = color;
+            image.raycastTarget = false;
+            if (image.sprite == null) Debug.LogError($"[Setup] UITheme has no sprite for icon {icon}.");
+            return image;
         }
 
-        TextMeshProUGUI Label(RectTransform parent, string name, string text, float fontSize, Color color, Vector2 size, Vector2 position,
-            TextAlignmentOptions alignment, bool wrap)
+        // ---------------------------------------------------------------- text
+
+        /// <summary>
+        /// A text in one of the UI-11 typefaces. <paramref name="upper"/> sets uppercase with the face's letter spacing
+        /// (titles and mono labels); <paramref name="wrap"/> wraps within the rect.
+        /// </summary>
+        public TextMeshProUGUI Text(RectTransform parent, string name, string text, UiFont font, float size, Color color,
+            float x, float y, Vector2 box, TextAlignmentOptions alignment = TextAlignmentOptions.TopLeft, bool upper = false,
+            bool wrap = false, float spacing = float.NaN)
         {
-            GameObject go = SetupUtils.EnsureChild(parent.gameObject, name);
-            Rect(go, size, position);
-            SetLayer(go);
-            TextMeshProUGUI label = SetupUtils.EnsureComponent<TextMeshProUGUI>(go);
-            label.font = _theme.Font;
-            label.fontSharedMaterial = _theme.Font.material;
+            RectTransform rect = Node(parent, name, x, y, box);
+            TextMeshProUGUI label = SetupUtils.EnsureComponent<TextMeshProUGUI>(rect.gameObject);
+            TMP_FontAsset asset = Font(font);
+            label.font = asset;
+            label.fontSharedMaterial = asset.material;
             label.text = text;
-            label.fontSize = fontSize;
+            label.fontSize = size;
             label.enableAutoSizing = false;
+            label.fontStyle = upper ? FontStyles.UpperCase : FontStyles.Normal;
+            label.characterSpacing = !float.IsNaN(spacing) ? spacing : upper ? (font == UiFont.Mono ? _theme.MonoSpacing : _theme.TitleSpacing) : 0f;
             label.color = color;
             label.alignment = alignment;
             label.textWrappingMode = wrap ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
@@ -346,17 +177,281 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             return label;
         }
 
-        static RectTransform Rect(GameObject go, Vector2 size, Vector2 position)
+        /// <summary>A mono section label (NOTE LABELS, KEY, …) in the Label colour.</summary>
+        public TextMeshProUGUI SectionLabel(RectTransform parent, string name, string text, float x, float y, float width = 430f) =>
+            Text(parent, name, text, UiFont.Mono, 15f, _theme.Label, x, y, new Vector2(width, 19f), TextAlignmentOptions.TopLeft, true);
+
+        /// <summary>A hint chip (TRIGGER, MENU): bold small caps on a tinted or outlined chip.</summary>
+        public TextMeshProUGUI HintChip(RectTransform parent, string name, string text, float x, float y, Vector2 size, Color textColor,
+            Color fill, Color line)
         {
+            RectTransform chip = Box(parent, name, x, y, size, fill, line, 4f);
+            return Text(chip, "Text", text, UiFont.Title, 13f, textColor, 0f, 0f, size, TextAlignmentOptions.Center, false, false, 8f);
+        }
+
+        /// <summary>A mono tag (DEFAULT) on a Presence chip.</summary>
+        public void Tag(RectTransform parent, string name, string text, float x, float y, Vector2 size)
+        {
+            RectTransform chip = Box(parent, name, x, y, size, UITheme.Fade(_theme.Presence, _theme.TagFillAlpha), UITheme.Fade(_theme.Presence, 0f), 4f);
+            Text(chip, "Text", text, UiFont.Mono, 11f, _theme.Tag, 0f, 0f, size, TextAlignmentOptions.Center, true, false, 8f);
+        }
+
+        // ---------------------------------------------------------------- buttons
+
+        /// <summary>
+        /// A button (UI-11): Glow (primary, cards, rail), Ring (hover), Fill (the raycast target) and Line under a Body that
+        /// lifts and drops; content goes under <see cref="ButtonParts.Body"/>. A canvas group fades it when disabled.
+        /// </summary>
+        public ButtonParts Button(RectTransform parent, string name, UiButtonStyle style, float x, float y, Vector2 size)
+        {
+            RectTransform root = Node(parent, name, x, y, size);
+            SetupUtils.EnsureComponent<CanvasGroup>(root.gameObject);
+            RectTransform body = Stretch(root, "Body", 0f);
+
+            bool primary = style == UiButtonStyle.Primary;
+            bool tile = style == UiButtonStyle.Tile;
+            bool cut2 = primary || tile;
+            float chamfer = primary ? _theme.ButtonChamfer : tile ? _theme.TileChamfer : _theme.Chamfer;
+            bool glow = primary || tile || style == UiButtonStyle.Card || style == UiButtonStyle.Rail;
+            bool ring = style != UiButtonStyle.Rail && style != UiButtonStyle.Toggle;
+
+            Image glowImage = null;
+            if (glow)
+            {
+                RectTransform glowRect = Stretch(body, "Glow", -_theme.GlowSize);
+                glowImage = SetupUtils.EnsureComponent<Image>(glowRect.gameObject);
+                glowImage.sprite = cut2 ? _theme.Glow2 : _theme.Glow;
+                glowImage.type = Image.Type.Sliced;
+                glowImage.fillCenter = false;
+                glowImage.pixelsPerUnitMultiplier = UITheme.GlowMultiplier(_theme.GlowSize);
+                glowImage.raycastTarget = false;
+            }
+
+            Image ringImage = null;
+            if (ring)
+            {
+                RectTransform ringRect = Stretch(body, "Ring", -_theme.HoverRing);
+                ringImage = SetupUtils.EnsureComponent<Image>(ringRect.gameObject);
+                float ringChamfer = _theme.HoverRing * 4f; // its line is a quarter of the chamfer: the ring's width
+                ringImage.sprite = cut2 ? _theme.Chamfer2Line : _theme.Chamfer4Line;
+                ringImage.type = Image.Type.Sliced;
+                ringImage.pixelsPerUnitMultiplier = UITheme.ChamferMultiplier(ringChamfer);
+                ringImage.raycastTarget = false;
+                ringImage.enabled = false;
+            }
+
+            Image fill = Shape(body, "Fill", cut2 ? _theme.Chamfer2 : _theme.Chamfer4, chamfer, Color.clear, true);
+            Image line = Shape(body, "Line", cut2 ? _theme.Chamfer2Line : _theme.Chamfer4Line, chamfer, Color.clear, false);
+            int order = 0;
+            if (glowImage != null) glowImage.transform.SetSiblingIndex(order++);
+            if (ringImage != null) ringImage.transform.SetSiblingIndex(order++);
+            fill.transform.SetSiblingIndex(order++);
+            line.transform.SetSiblingIndex(order);
+
+            UiButton button = SetupUtils.EnsureComponent<UiButton>(root.gameObject);
+            button.transition = Selectable.Transition.None;
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
+            button.targetGraphic = fill;
+
+            UiButtonVisual visual = SetupUtils.EnsureComponent<UiButtonVisual>(root.gameObject);
+            SetupUtils.Wire(visual, "_theme", _theme);
+            SetupUtils.WireEnum(visual, "_style", (int)style);
+            SetupUtils.Wire(visual, "_body", body);
+            SetupUtils.Wire(visual, "_group", root.GetComponent<CanvasGroup>());
+            SetupUtils.Wire(visual, "_fill", fill);
+            SetupUtils.Wire(visual, "_line", line);
+            SetupUtils.Wire(visual, "_ring", ringImage);
+            SetupUtils.Wire(visual, "_glow", glowImage);
+            SetupUtils.Wire(button, "_visual", visual);
+            return new ButtonParts(button, body);
+        }
+
+        /// <summary>Wires the texts and icons that follow the button's state colour and stores its resting look.</summary>
+        public UiButton Finish(ButtonParts parts, TMP_Text[] texts, Image[] icons = null)
+        {
+            UiButtonVisual visual = parts.Button.Visual;
+            ScenarioSetupUtils.WireArray(visual, "_texts", texts ?? Array.Empty<Object>());
+            ScenarioSetupUtils.WireArray(visual, "_icons", icons ?? Array.Empty<Object>());
+            visual.Apply(true, false, false);
+            EditorUtility.SetDirty(parts.Button);
+            return parts.Button;
+        }
+
+        /// <summary>A button with one centered label (Continue, Done, cards with only a title).</summary>
+        public UiButton LabelButton(RectTransform parent, string name, UiButtonStyle style, string text, float x, float y, Vector2 size,
+            float fontSize, UiFont font = UiFont.Title)
+        {
+            ButtonParts parts = Button(parent, name, style, x, y, size);
+            TextMeshProUGUI label = Text(parts.Body, "Label", text, font, fontSize, Color.white, 0f, 0f, size, TextAlignmentOptions.Center);
+            return Finish(parts, new TMP_Text[] { label });
+        }
+
+        /// <summary>
+        /// An option card (UI-06): a bold title with an optional subtitle and note, centered (<paramref name="left"/>
+        /// false) or from the left like the size cards; positions are the mockup's.
+        /// </summary>
+        public UiButton Card(RectTransform parent, string name, float x, float y, Vector2 size, string title, float titleSize,
+            string sub = null, float subSize = 13f, string note = null, float noteSize = 14f, bool left = false)
+        {
+            ButtonParts parts = Button(parent, name, UiButtonStyle.Card, x, y, size);
+            var texts = new System.Collections.Generic.List<TMP_Text>();
+            TextAlignmentOptions align = left ? TextAlignmentOptions.Left : TextAlignmentOptions.Center;
+            float padding = left ? 21f : 0f;
+            float width = size.x - 2f * padding;
+            float titleHeight = titleSize * 1.3f;
+            float subHeight = sub != null ? subSize * 1.35f : 0f;
+            float noteHeight = note != null ? noteSize * 1.3f : 0f;
+            float gap = left ? 4f : 2f;
+            float total = titleHeight + (sub != null ? gap + subHeight : 0f) + (note != null ? gap + noteHeight : 0f);
+            float top = (size.y - total) * 0.5f;
+            texts.Add(Text(parts.Body, "Title", title, UiFont.Title, titleSize, Color.white, padding, top, new Vector2(width, titleHeight), align));
+            top += titleHeight + gap;
+            if (sub != null)
+            {
+                texts.Add(Text(parts.Body, "Sub", sub, UiFont.Body, subSize, Color.white, padding, top, new Vector2(width, subHeight), align));
+                top += subHeight + gap;
+            }
+
+            if (note != null) texts.Add(Text(parts.Body, "Note", note, UiFont.Body, noteSize, Color.white, padding, top, new Vector2(width, noteHeight), align));
+            return Finish(parts, texts.ToArray());
+        }
+
+        /// <summary>A group of buttons (cards, chips or rail tabs) of which one is selected.</summary>
+        public UiSegmented Group(RectTransform parent, string name, Func<RectTransform, int, UiButton> build, int count)
+        {
+            RectTransform rect = Stretch(parent, name, 0f);
+            var buttons = new Object[count];
+            for (int i = 0; i < count; i++) buttons[i] = build(rect, i);
+            UiSegmented group = SetupUtils.EnsureComponent<UiSegmented>(rect.gameObject);
+            ScenarioSetupUtils.WireArray(group, "_segments", buttons);
+            group.Select(0, false);
+            return group;
+        }
+
+        /// <summary>A toggle (UI-11): ToggleSize, its knob a circle sliding to the on side.</summary>
+        public UiToggle Toggle(RectTransform parent, string name, float x, float y)
+        {
+            Vector2 size = _config.ToggleSize;
+            ButtonParts parts = Button(parent, name, UiButtonStyle.Toggle, x, y, size);
+            float knob = _config.ToggleKnob;
+            Image knobImage = Rect(parts.Body, "Knob", 0f, 0f, new Vector2(knob, knob), Color.white, knob * 0.5f);
+            RectTransform knobRect = knobImage.rectTransform;
+            knobRect.anchorMin = knobRect.anchorMax = knobRect.pivot = new Vector2(0.5f, 0.5f); // UiToggle slides it from the center
+            SetupUtils.Wire(parts.Button.Visual, "_knob", knobImage);
+            Finish(parts, Array.Empty<TMP_Text>());
+
+            UiToggle toggle = SetupUtils.EnsureComponent<UiToggle>(parts.Button.gameObject);
+            SetupUtils.Wire(toggle, "_config", _config);
+            SetupUtils.Wire(toggle, "_button", parts.Button);
+            SetupUtils.Wire(toggle, "_knob", knobImage.rectTransform);
+            toggle.SetValue(false, false);
+            return toggle;
+        }
+
+        /// <summary>
+        /// A slider (UI-06, mockup): the mono label and the pink value above a 6-unit Presence track with a Low fill and a
+        /// 28-unit white knob, in a 44-unit hit area, <paramref name="width"/> wide, from (x, y) = the label's top-left.
+        /// </summary>
+        public UiSlider Slider(RectTransform parent, string name, string label, float x, float y, float width)
+        {
+            RectTransform root = Node(parent, name, x, y, new Vector2(width, 75f));
+            SectionLabel(root, "Label", label, 0f, 3f, width * 0.7f);
+            TextMeshProUGUI value = Text(root, "Value", "0", UiFont.Title, 18f, _theme.Value, width - 120f, 0f, new Vector2(120f, 23f),
+                TextAlignmentOptions.TopRight);
+
+            RectTransform area = Node(root, "Track", 0f, 31f, new Vector2(width, 44f));
+            Image hit = SetupUtils.EnsureComponent<Image>(area.gameObject);
+            hit.sprite = null;
+            hit.color = Color.clear;
+            hit.raycastTarget = true;
+            Rect(area, "Rail", 0f, 19f, new Vector2(width, 6f), UITheme.Fade(_theme.Presence, _theme.TrackAlpha), 3f);
+
+            RectTransform fillArea = Node(area, "FillArea", 0f, 19f, new Vector2(width, 6f));
+            Image fill = Rect(fillArea, "Fill", 0f, 0f, new Vector2(0f, 6f), _theme.Low, 3f);
+            RectTransform handleArea = Node(area, "HandleArea", 0f, 0f, new Vector2(width, 44f));
+            RectTransform handle = Node(handleArea, "Handle", 0f, 0f, new Vector2(28f, 28f));
+            Image glow = Rect(handle, "Glow", -6f, -6f, new Vector2(40f, 40f), UITheme.Fade(_theme.Low, 0.35f), 20f);
+            Image knob = Rect(handle, "Knob", 0f, 0f, new Vector2(28f, 28f), Color.white, 14f);
+            glow.transform.SetSiblingIndex(0);
+            knob.transform.SetSiblingIndex(1);
+
+            // uGUI's Slider drives the fill's and handle's anchors along x; their parents span the track.
+            fill.rectTransform.anchorMin = new Vector2(0f, 0f);
+            fill.rectTransform.anchorMax = new Vector2(0f, 1f);
+            fill.rectTransform.pivot = new Vector2(0f, 0.5f);
+            fill.rectTransform.sizeDelta = Vector2.zero;
+            fill.rectTransform.anchoredPosition = Vector2.zero;
+            handle.anchorMin = new Vector2(0f, 0.5f);
+            handle.anchorMax = new Vector2(0f, 0.5f);
+            handle.pivot = new Vector2(0.5f, 0.5f);
+            handle.sizeDelta = new Vector2(28f, 28f - 44f); // the Slider stretches it over the 44-unit area: 28 tall
+            handle.anchoredPosition = Vector2.zero;
+
+            Slider slider = SetupUtils.EnsureComponent<Slider>(area.gameObject);
+            slider.transition = Selectable.Transition.None;
+            slider.navigation = new Navigation { mode = Navigation.Mode.None };
+            slider.targetGraphic = knob;
+            slider.fillRect = fill.rectTransform;
+            slider.handleRect = handle;
+            slider.direction = UnityEngine.UI.Slider.Direction.LeftToRight;
+            slider.wholeNumbers = true;
+            slider.minValue = 0f;
+            slider.maxValue = 10f;
+            slider.SetValueWithoutNotify(0f);
+
+            UiSlider control = SetupUtils.EnsureComponent<UiSlider>(root.gameObject);
+            SetupUtils.Wire(control, "_slider", slider);
+            SetupUtils.Wire(control, "_value", value);
+            return control;
+        }
+
+        // ---------------------------------------------------------------- helpers
+
+        public TMP_FontAsset Font(UiFont font) =>
+            font == UiFont.Title ? _theme.TitleFont : font == UiFont.Mono ? _theme.MonoFont : _theme.BodyFont;
+
+        /// <summary>An empty rect at (x, y) from the parent's top-left, y down.</summary>
+        public static RectTransform Node(RectTransform parent, string name, float x, float y, Vector2 size)
+        {
+            GameObject go = SetupUtils.EnsureChild(parent.gameObject, name);
+            SetLayer(go);
             RectTransform rect = SetupUtils.EnsureComponent<RectTransform>(go);
-            rect.anchorMin = new Vector2(0.5f, 0.5f);
-            rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 1f);
             rect.sizeDelta = size;
-            rect.anchoredPosition = position;
+            rect.anchoredPosition3D = new Vector3(x, -y, 0f);
             rect.localRotation = Quaternion.identity;
-            if (go.transform.parent != null && go.transform.parent.GetComponent<RectTransform>() != null) rect.localScale = Vector3.one;
+            rect.localScale = Vector3.one;
             return rect;
+        }
+
+        /// <summary>A rect filling its parent, grown by -<paramref name="inset"/> on every side.</summary>
+        public static RectTransform Stretch(RectTransform parent, string name, float inset)
+        {
+            GameObject go = SetupUtils.EnsureChild(parent.gameObject, name);
+            SetLayer(go);
+            RectTransform rect = SetupUtils.EnsureComponent<RectTransform>(go);
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.offsetMin = new Vector2(inset, inset);
+            rect.offsetMax = new Vector2(-inset, -inset);
+            rect.anchoredPosition3D = Vector3.zero;
+            rect.localRotation = Quaternion.identity;
+            rect.localScale = Vector3.one;
+            return rect;
+        }
+
+        Image Shape(RectTransform parent, string name, Sprite sprite, float chamfer, Color color, bool raycast)
+        {
+            RectTransform rect = Stretch(parent, name, 0f);
+            Image image = SetupUtils.EnsureComponent<Image>(rect.gameObject);
+            image.sprite = sprite;
+            image.type = Image.Type.Sliced;
+            image.fillCenter = true;
+            image.pixelsPerUnitMultiplier = UITheme.ChamferMultiplier(chamfer);
+            image.color = color;
+            image.raycastTarget = raycast;
+            return image;
         }
 
         static void SetLayer(GameObject go) => go.layer = UiLayer;

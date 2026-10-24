@@ -10,6 +10,29 @@
         "Assets/Art/Textures/Selva/MayaStela_Normal.png",
         "Assets/Art/Textures/Selva/MayaStela_ORM.png"
       ]
+    },
+    "UI/LineIcons": {
+      "inputs": "0eb8abd1d72de4655d095f7668e7c84b548264170e6e5a1636f216ce0f646c3b",
+      "outputs": [
+        "Assets/Art/UI/Icons/Adjust.png",
+        "Assets/Art/UI/Icons/Check.png",
+        "Assets/Art/UI/Icons/ChooseWorld.png",
+        "Assets/Art/UI/Icons/Clear.png",
+        "Assets/Art/UI/Icons/Comfort.png",
+        "Assets/Art/UI/Icons/Eye.png",
+        "Assets/Art/UI/Icons/Flash.png",
+        "Assets/Art/UI/Icons/Instrument.png",
+        "Assets/Art/UI/Icons/Metronome.png",
+        "Assets/Art/UI/Icons/Options.png",
+        "Assets/Art/UI/Icons/Practice.png",
+        "Assets/Art/UI/Icons/Quit.png",
+        "Assets/Art/UI/Icons/Rec.png",
+        "Assets/Art/UI/Icons/Resume.png",
+        "Assets/Art/UI/Icons/Sound.png",
+        "Assets/Art/UI/Icons/Space.png",
+        "Assets/Art/UI/Icons/Undo.png",
+        "Assets/Art/UI/Icons/Visuals.png"
+      ]
     }
   }
 }
