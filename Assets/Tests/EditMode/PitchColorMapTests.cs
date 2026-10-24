@@ -8,19 +8,46 @@ namespace UayBalam.NeonMarimba.Tests
     public class PitchColorMapTests
     {
         [Test]
-        public void Chromatic_C_Red_B_Rose()
+        public void Sonochromatic_F_Red_E_Rose()
         {
-            Assert.AreEqual(0f, PitchColorMap.Hue(0), 1e-4f);
-            Assert.AreEqual(30f, PitchColorMap.Hue(1), 1e-4f);
-            Assert.AreEqual(210f, PitchColorMap.Hue(7), 1e-4f);
-            Assert.AreEqual(330f, PitchColorMap.Hue(11), 1e-4f);
+            Assert.AreEqual(0f, PitchColorMap.Hue(5), 1e-4f);       // F red
+            Assert.AreEqual(30f, PitchColorMap.Hue(6), 1e-4f);      // F♯ orange
+            Assert.AreEqual(60f, PitchColorMap.Hue(7), 1e-4f);      // G yellow
+            Assert.AreEqual(210f, PitchColorMap.Hue(0), 1e-4f);     // C azure
+            Assert.AreEqual(240f, PitchColorMap.Hue(1), 1e-4f);     // C♯ blue
+            Assert.AreEqual(330f, PitchColorMap.Hue(4), 1e-4f);     // E rose
 
-            // The reference demo's bar emissives: C #FF1414, G #148AFF, B #FF148A, the same in every octave.
-            AssertColor(new Color32(0xFF, 0x14, 0x14, 0xFF), PitchColorMap.NoteColor(60));
-            AssertColor(new Color32(0x14, 0x8A, 0xFF, 0xFF), PitchColorMap.NoteColor(67));
-            AssertColor(new Color32(0xFF, 0x14, 0x8A, 0xFF), PitchColorMap.NoteColor(71));
-            AssertColor(PitchColorMap.NoteColor(48), PitchColorMap.NoteColor(84));
-            AssertColor(PitchColorMap.LaneColor(4), PitchColorMap.NoteColor(64));
+            // The middle octave (F4–E5) at full color: F4 #FF1414, C5 #148AFF, E5 #FF148A.
+            AssertColor(new Color32(0xFF, 0x14, 0x14, 0xFF), PitchColorMap.NoteColor(65));
+            AssertColor(new Color32(0x14, 0x8A, 0xFF, 0xFF), PitchColorMap.NoteColor(72));
+            AssertColor(new Color32(0xFF, 0x14, 0x8A, 0xFF), PitchColorMap.NoteColor(76));
+            AssertColor(PitchColorMap.LaneColor(5), PitchColorMap.NoteColor(65));
+            AssertColor(PitchColorMap.LaneColor(4), PitchColorMap.NoteColor(76));
+        }
+
+        [Test]
+        public void Octaves_DarkerBelow_PalerAbove()
+        {
+            Assert.AreEqual(0, PitchColorMap.Octave(65));
+            Assert.AreEqual(0, PitchColorMap.Octave(76));
+            Assert.AreEqual(-1, PitchColorMap.Octave(64));
+            Assert.AreEqual(1, PitchColorMap.Octave(77));
+            Assert.AreEqual(-3, PitchColorMap.Octave(12));
+            Assert.AreEqual(3, PitchColorMap.Octave(127));
+
+            Color f4 = PitchColorMap.NoteColor(65);
+            Color f3 = PitchColorMap.NoteColor(53);
+            Color f5 = PitchColorMap.NoteColor(77);
+            Assert.Less(f3.maxColorComponent, f4.maxColorComponent);
+            Assert.Greater(f5.g, f4.g);
+            Assert.Greater(f5.b, f4.b);
+            Assert.AreEqual(1f, f3.a, 1e-4f);
+
+            // The same hue in every octave.
+            Color.RGBToHSV(f3, out float h3, out _, out _);
+            Color.RGBToHSV(f5, out float h5, out _, out _);
+            Assert.AreEqual(0f, Mathf.DeltaAngle(h3 * 360f, 0f), 0.5f);
+            Assert.AreEqual(0f, Mathf.DeltaAngle(h5 * 360f, 0f), 0.5f);
         }
 
         static void AssertColor(Color expected, Color actual)

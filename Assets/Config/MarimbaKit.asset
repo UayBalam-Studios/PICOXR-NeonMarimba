@@ -130,7 +130,7 @@ MonoBehaviour:
     Length: 0.72
     Start: 0
     End: 0
-    Tile: 0.36
+    Tile: 0.19
     Width: 0
     Side: 0
   - Name: LedStrip

@@ -98,6 +98,14 @@ Then import in Unity: open the project (or run `Tools/NeonMarimba/Setup/Run All`
   - **Three texture sets.** `MarimbaWood` (2048² wood atlas, 8 plank columns), `MarimbaHardware` (1024² trim sheet in
     horizontal bands that tile in u) and `MarimbaEmissive` (1024², with an emissive map).
   - **Seamless tiling.** Trim noise is sampled on a circle in u, so the sheet repeats without a seam.
+  - **Brocade (`kit/Marimba/_brocade.py`).** The decoration is Chiapas brocade from W. S. Morris Jr.'s catalogue
+    (the symbols and their meanings are in the PRD, GM-11b, and the README). Patterns are drawn with numpy in
+    named layers, white first, then coloured from a table (`FRIEZE_COLOURS` and the like): change a colour there,
+    never in the drawing. Inlays are antialiased line art in mm (`Drawing`); the mallet grips are woven on a cell
+    grid (`grip_ink`, every row a float of weft). The images reach a texture set through `kit.array_image` and
+    `kit.sample`. To look at a pattern without Blender, run it with Blender's bundled Python and numpy.
+  - **Custom UVs.** `Module.loft(..., uv=...)` sets each corner's UV: the mallet grip maps each half of its
+    circumference to its own half of the woven band, so the weave has twice the texels.
   - **In Unity.** The modules import readable (`ArtModelPostprocessor`). SetupPhase9 bakes them and fills
     `Config/MarimbaKit.asset` from the sidecars. `KitModule` stretches a module along its axis only: its end zones keep
     their shape, and u shifts where the texture tiles.

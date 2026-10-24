@@ -857,3 +857,27 @@ Verified in the emulator:
 #### Deferred until Swan devkit
 - [ ] The marimba's look and brightness in the headset at its real size, and the contact ring's timing against real strikes.
 - Perf gate: none (hardware); Phase 12 measures the marimba against PERF-02.
+
+### Follow-up: Chiapas brocade and sonochromatic colours (2026-10-24)
+At the human's request, reviewed through a preview FBX and Blender renders (`ArtSource/Blender/renders/`, ignored):
+- **Brocade.** The decoration now follows W. S. Morris Jr.'s catalogue of Chiapas brocade and the human's reference
+  band (`kit/Marimba/_brocade.py`, drawn white, then coloured): the frieze (BE CHON zigzags around a chain of PEJEL
+  rhombi, one tile per 0.19 m), the XOCOM BALUMIL emblem, the C'ANALETIC display, SAT-seed status LEDs and rhombus
+  LEDs on the strip. The mandala and the generic display and lamps are gone.
+- **Back board.** Raised 2.5 cm with its lights, so the emblem's bottom clears the accidentals (it was hidden).
+- **Mallets.** Rebuilt denser (24 sides, a rounded knob, a barrelled grip; shaft 860 and head 716 triangles, budgets
+  1000 and 800) with a woven brocade grip (PEPEN, PEJEL, XPOCOC and C'ANALJ'NAL between rings of SAT seeds) on a new
+  WOVEN band of the hardware sheet; the bands below the hazard band shrank to make room (hazard, rubber and glow are
+  where they were, so `MarimbaKitTests.IsHazard` holds).
+- **Note colours (GM-12).** Neil Harbisson's Sonochromatic Music Scale: F red … E rose, the middle octave F4–E5 at full
+  colour, darker below and paler above. `PitchColorMapTests` and the key-hue tests follow it.
+- **Docs.** The PRD (GM-11b, GM-12, revision line), the external PRD copy, the product PRD and the UI mockups (note
+  colours, the marimba's red-and-gold frieze and XOCOM BALUMIL emblem, the kit legend) were updated, and the README
+  now describes the art direction and its inspirations.
+- **In Unity.** Run All re-baked the kit (16 meshes and `MarimbaKit`); a second run changed nothing. Render checks
+  from the Editor (the Standard marimba built by `InstrumentMeshBuilder` with both mallets, two bars mid-flash):
+  sonochromatic inlays, labels and membranes, white-hot struck bars, the emblem clear of the accidentals, the frieze,
+  display, teal status seeds, orange LED rhombi and the woven grips. EditMode tests: 269/269. Measured: Standard
+  35,140 triangles (Compact 26,260, Concert 40,468), draw calls unchanged.
+- **No APK** for this follow-up, as the human chose: the next APK (and the emulator check) carries it.
+- [x] Human: approved the brocade, the grips and the sonochromatic colours (with Harbisson's octave shading).

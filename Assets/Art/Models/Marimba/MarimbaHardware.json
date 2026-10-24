@@ -83,7 +83,7 @@
     {
       "name": "MalletShaft",
       "mesh": "MarimbaHardware_MalletShaft",
-      "triangles": 124,
+      "triangles": 860,
       "axis": "",
       "sign": 1,
       "length": 0.0,
@@ -94,7 +94,7 @@
     {
       "name": "MalletHead",
       "mesh": "MarimbaHardware_MalletHead",
-      "triangles": 304,
+      "triangles": 716,
       "axis": "",
       "sign": 1,
       "length": 0.0,

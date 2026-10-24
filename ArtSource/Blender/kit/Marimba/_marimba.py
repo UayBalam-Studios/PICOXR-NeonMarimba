@@ -17,6 +17,7 @@ import os
 
 import bmesh
 import bpy
+import numpy as np
 from mathutils import Matrix, Vector
 
 import nm_blender as nm
@@ -226,6 +227,30 @@ def bake_sheet(ctx, name, size, build_graph, maps):
         images[suffix] = image
     bpy.data.objects.remove(plane)
     return images
+
+
+def array_image(name, values):
+    """A raw (data) image from a numpy array of shape (height, width, 3) or (height, width), row 0 at the bottom, for
+    a graph to sample (_brocade's patterns)."""
+    rgb = values if values.ndim == 3 else np.repeat(values[..., None], 3, axis=2)
+    height, width = rgb.shape[:2]
+    image = nm.new_image(name, width, height, data=True)
+    image.pixels.foreach_set(np.concatenate([rgb, np.ones((height, width, 1))], axis=2).astype(np.float32).ravel())
+    return image
+
+
+def sample(g, image, coords, extension="REPEAT"):
+    """An image's colour at `coords` (a vector socket in its 0..1 space)."""
+    node = g.add("ShaderNodeTexImage", image=image, interpolation="Linear", extension=extension)
+    g.link(coords, node.inputs["Vector"])
+    return node.outputs["Color"]
+
+
+def red(g, colour_socket):
+    """A colour socket's red channel (coverage images are grey)."""
+    split = g.add("ShaderNodeSeparateColor")
+    g.link(colour_socket, split.inputs["Color"])
+    return split.outputs["Red"]
 
 
 def noise(g, vector, scale, detail, roughness, distortion=0.0):

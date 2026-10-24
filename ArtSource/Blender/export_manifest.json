@@ -2,7 +2,7 @@
   "version": 1,
   "assets": {
     "Marimba/MarimbaEmissive": {
-      "inputs": "8ba914280de01a86b715999c9f7cec13b95475c46e01733c6f6e86d50ca47574",
+      "inputs": "73e79c1c4ea45b0800b43ae40e136fbcc2992244c4aa63dfc0ec456c7298191b",
       "outputs": [
         "Assets/Art/Models/Marimba/MarimbaEmissive.json",
         "Assets/Art/Models/Marimba/MarimbaEmissive_Display.fbx",
@@ -17,7 +17,7 @@
       ]
     },
     "Marimba/MarimbaHardware": {
-      "inputs": "ca7721d75c2896fbb0bdc46ba6be396fd12def48d4b3ed55a4f44f1203509e36",
+      "inputs": "a90b7ea0768d3f51ea8babaec9ea68fb921596658b2a673ca3d3733510c7f73c",
       "outputs": [
         "Assets/Art/Models/Marimba/MarimbaHardware.json",
         "Assets/Art/Models/Marimba/MarimbaHardware_BackBoard.fbx",
@@ -36,7 +36,7 @@
       ]
     },
     "Marimba/MarimbaWood": {
-      "inputs": "5fef3089f0947776545b34a41ef73e3bffde629010b9520d261d97c86e8b9da3",
+      "inputs": "008f4df4ec90d3d6b00fc9d9493ec3ea9eb35c15ca3c2a2140394fd71097b721",
       "outputs": [
         "Assets/Art/Models/Marimba/MarimbaWood.json",
         "Assets/Art/Models/Marimba/MarimbaWood_Bar.fbx",
