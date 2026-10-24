@@ -25,7 +25,7 @@ PRD: docs/PRD.md (v2.0; v1.1 archived in docs/archive/PRD_v1.1.md)
 | 7 — Selva-only build, reactive channels & art pipeline | done in the emulator; play-driven checks deferred until the Swan devkit |
 | 8 — V2 interface | done in the emulator; panel interaction and placement checks deferred until the Swan devkit |
 | 9 — The marimba | done in the emulator; strike, contact-ring and stand checks with the simulated controllers pending (human); headset look deferred until the Swan devkit |
-| 10 — Selva Lacandona | not started |
+| 10 — Selva Lacandona | done in the emulator; play-driven checks with the simulated controllers pending (human); headset look deferred until the Swan devkit |
 | 11 — Looper & metronome | not started |
 | 12 — Performance & comfort | not started |
 | 13 — Platform services & store readiness | not started |
@@ -881,3 +881,54 @@ At the human's request, reviewed through a preview FBX and Blender renders (`Art
   35,140 triangles (Compact 26,260, Concert 40,468), draw calls unchanged.
 - **No APK** for this follow-up, as the human chose: the next APK (and the emulator check) carries it.
 - [x] Human: approved the brocade, the grips and the sonochromatic colours (with Harbisson's octave shading).
+
+## Phase 10 — Selva Lacandona
+
+The human chose (2026-10-24): a **Maya calendar wheel** crowns the temple instead of the demo's mandala; **Chiapas brocade** on the key world pieces (temple tiers, the deck rim, speaker banners, signs); and reviews **only in Unity render checks and the emulator** (no Blender preview stops). Four commits: M1 foundations, M2 ground, sky and lighting, M3–M7 the rest of the world, M8 this close-out.
+
+### Confirmed APIs
+- **bpy and bmesh** (Blender MCP API docs): `BMLayerCollection.get`/`new` for the `Slots` corner colour; `bpy.types.Image.pixels` and `Image.save` for numpy maps (a byte image stores pixels as given, so colour maps are encoded to sRGB before saving: checked by decoding a written PNG); `bpy.ops.uv.smart_project` and `MeshUVLoopLayer.uv[…].vector` for the lightmap UVs (planar for height fields); `bpy.ops.export_scene.fbx` as in Phase 9.
+- **Unity:** `LightingSettings` (`lightmapper`, `lightmapResolution`, `lightmapMaxSize`, `lightmapCompression`, `ao`, `directionalityMode`, sample counts, `autoGenerate`), `Lightmapping.Bake`, `Get`/`SetLightingSettingsForScene` and `lightingDataAsset`; `Light.lightmapBakeType`, `shadowRadius`, `shadowAngle`; `MeshRenderer.receiveGI` and `scaleInLightmap`; `LightProbes.Tetrahedralize(Async)`; `AssetDatabase.GetAssetDependencyHash` and `Hash128.Compute`; `ParticleSystem.SetParticles` with a cached `Particle[]`; `TMP_Text.SetText(format, a, b)` (no allocation); `GC.GetAllocatedBytesForCurrentThread` in tests.
+- **Day signs:** Mark Pitts, *The Maya Days* (FAMSI), read through PDF.js in the browser pane (drawings pp. 4–7, descriptions pp. 8–36).
+
+### Interpretations and deviations
+- **The demo corrects the PRD** (from its decoded `jungle.json`): exponential fog in #35383C (linear 0.035/0.04/0.045), × 0.4 on the megastructure, none on the sky; a hexagonal deck of 0.505 m tiles with six sodium bollards (the baked sodium lights moved to their lenses, 0.93 m); one band per hero ceiba for canopy and sap; three firefly sets (click, brilliance, onset). GM-20 is rewritten to match, and its table now records the as-built budgets.
+- **Merged static scenery instead of instancing (PERF-03).** The SRP Batcher takes precedence over GPU instancing and the player never leaves the deck, so `StaticCombiner` merges placed copies per material and front/back half: each copy keeps its own lightmap cell (`LightmapGrid`) and its channel in TEXCOORD3. LOD is picked once by radius (understory LOD1 past 12 m); no LODGroups.
+- **NM_Lit's emission modes.** One table row per material was not enough for the world: `_NM_EMISSIVE_SLOTS` (up to three rows weighted per vertex) and `_NM_VCHANNEL` (the channel per vertex: the heliconias' pitch classes, the ceibas' bands). A material's rows are recorded in its `NMRows` tag, and the table test checks every slot against its row. `_NM_INLAY` with `_NM_LIGHTMAP` is a compile error (they share TEXCOORD1).
+- **Lighting lives in Scenario_Selva.** The light probes and the reflection probe moved there from Bootstrap; the loader tetrahedralizes after the additive load. The bake is not part of Run All: `SelvaLighting` hashes everything the lightmaps depend on into `SelvaLightingStamp.asset` and bakes only when it changes (in the Editor, or `BakeLightingBatch` in batch mode with a graphics device). A test fails when the lightmaps are stale.
+- **The layout is the single source.** `SelvaLacandonaLayout` (seed 3007) gains the scatter (60 understory with a 9° sightline to the temple, 12 lantern pods, 22 far ceibas, 96 fireflies); `SelvaLayoutExport` writes it to `ArtSource/selva_layout.json`, which the Blender kit reads (`INPUTS` in its hash).
+- **Brocade keeps its colours.** The brocade rows (the deck rim, the temple frieze, banners, signs) emit white, so the picture's red, gold, green and blue survive the tint.
+- **Art fixes after the first render check:** the skyline was too big and close (now 150–230 m out, 30–75 m tall, sparser windows, full fog); the ceiba canopies too large, low and dark (taller trees, smaller and smoother pads, mossier green, brighter rims); the heliconia bracts too small (about 60 % bigger).
+- **Signs** use TextMeshPro on the boards; the CEIBA·NET line shows the marimba's range in whole Hz (the mockup shows one decimal).
+- **The far ceiba cards read safe channels** (they span more than 10° both ways, GM-15).
+- **Phase 7's gray box** is now fully replaced: its `Markers` mesh was split into hardware and ceiba markers so each could be replaced on its own, and once the World replaces every piece Phase 7 deletes its `PH_Lacandona_` assets.
+- **Not done:** a dedicated `FlashSafetyAuditTests` class (the table test checks every Selva material's slots against the large-area rule, and the v1.1 flash tests cover the channels); the PRD's demo comparison at five poses was done by eye against the demo's look, not side by side.
+
+### Results
+- **Blender** (all Selva scripts, numpy textures, no Cycles bakes except the stela): deck 72 + 2,928 triangles; terrain 3,168 + 5,760; sky dome 1,920; heliconia 916; monstera 760 (LOD1 168); fern 672 (224); palm 492 (204); mushrooms 272; lantern pod 12 + 184; speaker 1,126; lamp post 300; sign boards 24; hero ceibas 4,376 + 718 glow each; bromeliad 168; shelf fungus 48; far-ceiba cards 2; temple 570; skyline 888; calendar 384 + 768 × 3. `build_all` now hashes declared `DEPENDS` and `INPUTS`; the Marimba and stela FBX re-exported by the hash change were restored from git (their PNGs were byte-identical).
+- **Budgets** (the whole World with nothing culled): **110,108 triangles in 40 draws** (PERF-02: 300k and 100); **textures 111.6 MB** on Android with the lightmaps (PERF-09: 256 MB).
+- **Lighting:** one 2048 lightmap, 693 light probes, the deck's reflection probe; a bake takes 15 s in the Editor, about 2 minutes in batch mode.
+- **EditMode: 297/297 passed** (269 before the phase). New: SelvaLacandonaLayoutTests 4, SelvaLayoutExportTests 1, ReactiveMaterialTableTests 2, ReactiveEmissionModelTests 3, StaticCombinerTests 2, SelvaWorldTests 6, SelvaBudgetTests 3, ComfortAuditTests 2, FireflyFieldTests 3, SelvaBedTests 1, SelvaSignageTests 1. Updated: the table's 90 rows and the per-slot rule.
+- **Setup.** Run All runs cleanly in the open Editor and in batch mode; a second run changes nothing, and the bake check finds the lighting current.
+- **Render checks** (unity-mcp, `EditorGlobals.PushIdle`): the player view, the temple, left, behind, a ceiba, the heliconias and an aerial view; at rest, during a strike (C, E, G and the bands), in a Surge (the lasers, flooding edges) and in Idle. No pink or black materials.
+- **Docs:** the PRD (GM-20 rewritten as built, the Surge and XR-06 for the wheel, GM-15, AUD-03, TECH-10, PERF-03, 5.2, 5.7, section 6, the Phase 10 tests, the changelog), mirrored to the external copy; the product PRD; the UI mockups (the calendar wheel crowns the temple in the world backdrops; backup "(backup before Phase 10 world)"); ART_PIPELINE (the Selva kit, declared inputs, lightmap UVs, atlases, facing); README (the world's symbols).
+- **Dev APK:** built with 0 errors (95 MB) in 1,500 s, with the emulator stopped.
+- **Swan emulator:** the human's save boots straight into Play in Selva Lacandona. The player view shows the temple with its brocade friezes, lit windows and roof comb under the calendar wheel; the heliconias in their sonochromatic colours; the stelae, the speaker stacks with a woven banner, the sodium bollards and the lamp post; the ceibas' canopies and the skyline in the fog; the deck's brocade rim and the marimba. No pink or black materials. Two frames 6 s apart show Idle: the heliconias sway and the wheel's day-sign ring has turned. No managed exceptions.
+- **Known issue (PICO SDK), diagnosed further.** Phase 6's `libPxrPlatform` SIGSEGV came back, and it is a loop, not a single report: the system sent one `SDKLoglevelChanged` event, which arrives on the Java main thread; `SysActivity_NativeLogLevelChange` calls the SDK's managed `XrEventDataBufferFunction` (`PXR_Loader.cs`) into IL2CPP from that thread and faults; Unity's handler logs the report and forwards the signal, and the same instruction faults again, about once a second. The app keeps rendering, but the Java main thread stays busy (about 87 % of a core). It's inside the PICO SDK 6.1.1, not project code, and it doesn't happen on every launch (Phase 7's run had none).
+
+### Device acceptance (PICO Swan; PICO Emulator until hardware is available)
+Verified in the emulator:
+- [x] The world renders from the save in the player view: lightmaps, fog and emissives; the temple, the calendar wheel, the heliconias, ceibas and skyline; no pink or black materials; the Idle sway and the wheel's turn.
+- [ ] Human, with the emulator's simulated controllers:
+  - a strike lights the heliconia of the struck note's pitch class (C at the left … B at the right), and the notes outside a chosen scale dim to 45 %;
+  - the fireflies answer clicks, brilliance and onsets, and the deck and ground ripple under strikes;
+  - a Surge: the eight lasers fan from the roof comb and sweep slowly, the temple's edges flood magenta, and the calendar wheel turns faster (still slow);
+  - Idle: the foliage sways, the wheel breathes and the fireflies drift wider;
+  - the night bed (crickets, katydids, frogs, a low hum) plays under the marimba without a pitch of its own;
+  - the CEIBA·NET sign shows the marimba's range and follows a size or range change.
+- [ ] Human, editor: approve the world's look from the render checks (the player view, the temple, the ceibas, the heliconias, the aerial view), or list changes.
+
+#### Deferred until Swan devkit
+- [ ] The world in the headset at its real scale: fog density, emissive brightness, the lightmaps' resolution on the deck, and the comfort of the laser sweep and the wheel's spin.
+- [ ] The PICO SDK's `NativeLogLevelChange` fault loop (above): check for it on the Swan devkit and with a newer PICO SDK, and report it to PICO.
+- Perf gate: none (hardware); Phase 12 measures the world against PERF-02 (110,108 triangles and 40 draws in the Editor).
