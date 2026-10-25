@@ -106,10 +106,18 @@ namespace UayBalam.NeonMarimba.Scenarios.Selva
         public const float LampRadius = 7.4f;
         public static readonly float[] LampAzimuths = { -110f, -70f, 0f, 70f, 110f, 180f };
 
-        public const float CeibaRadius = 16f;
-        public static readonly float[] CeibaAzimuths = { -149f, -95f, -37f, 34f, 138f };
-        /// <summary>Each hero ceiba's band, for its canopy and its sap alike (the demo's: presence, mid, low, lowmid, brilliance).</summary>
-        public static readonly int[] CeibaBands = { 3, 2, 0, 1, 4 };
+        /// <summary>
+        /// The seven tower ceibas where the demo stands them: five ringing the clearing at about 16 m, two further out on
+        /// either side of the sightline to the temple.
+        /// </summary>
+        public static readonly Placement[] CeibaPlacements =
+        {
+            new Placement(15.7f, -149f), new Placement(16.1f, -95f), new Placement(15.7f, -37f), new Placement(16.2f, 34f),
+            new Placement(15.6f, 138f), new Placement(31.9f, -41f), new Placement(36.1f, 42f),
+        };
+        public static int CeibaCount => CeibaPlacements.Length;
+        /// <summary>Each tower's band, for its canopy and its sap alike (the demo's: presence, mid, low, lowmid, brilliance, click, low).</summary>
+        public static readonly int[] CeibaBands = { 3, 2, 0, 1, 4, 5, 0 };
 
         public const float SignRadius = 12.2f;
         public static readonly Placement[] Signs = { new Placement(SignRadius, -71f, 3.8f), new Placement(SignRadius, 99f, 4.7f) };
@@ -187,7 +195,7 @@ namespace UayBalam.NeonMarimba.Scenarios.Selva
 
         public static Placement Lamp(int index) => new Placement(LampRadius, LampAzimuths[index]);
 
-        public static Placement Ceiba(int index) => new Placement(CeibaRadius, CeibaAzimuths[index]);
+        public static Placement Ceiba(int index) => CeibaPlacements[index];
 
         /// <summary>Whether a point at this radius and azimuth lies in the sightline corridor to the temple.</summary>
         public static bool InCorridor(float radius, float azimuth) =>
@@ -213,7 +221,7 @@ namespace UayBalam.NeonMarimba.Scenarios.Selva
             for (int i = 0; i < SpeakerAzimuths.Length; i++) Add(Speaker(i).Position, 1.5f);
             for (int i = 0; i < LampAzimuths.Length; i++) Add(Lamp(i).Position, 0.9f);
             for (int i = 0; i < StelaAzimuths.Length; i++) Add(Stela(i).Position, 1.6f);
-            for (int i = 0; i < CeibaAzimuths.Length; i++) Add(Ceiba(i).Position, 4.5f);
+            for (int i = 0; i < CeibaCount; i++) Add(Ceiba(i).Position, 4.5f);
             foreach (Placement sign in Signs) Add(sign.Position, 3f);
             return list.ToArray();
         }
@@ -269,7 +277,7 @@ namespace UayBalam.NeonMarimba.Scenarios.Selva
                 bool spaced = true;
                 foreach (Scatter other in placed)
                     if ((other.Position - position).sqrMagnitude < FarCeibaSpacing * FarCeibaSpacing) { spaced = false; break; }
-                for (int i = 0; spaced && i < CeibaAzimuths.Length; i++)
+                for (int i = 0; spaced && i < CeibaCount; i++)
                     if ((Ceiba(i).Position - position).sqrMagnitude < FarCeibaSpacing * FarCeibaSpacing) spaced = false;
                 if (!spaced) continue;
                 float scale = Mathf.Lerp(0.91f, 1.24f, (float)rng.NextDouble());

@@ -70,20 +70,34 @@
       ]
     },
     "Selva/SelvaCeiba": {
-      "inputs": "59945015160d1fae8fede57f19324f52c00a5305238baced492127fa99b467ea",
+      "inputs": "e7c8fcbaa561850a36f93aa8bfaeab0d24f49168a67341ffaaef757ecc773b5d",
       "outputs": [
         "Assets/Art/Models/Selva/SelvaCeiba.json",
         "Assets/Art/Models/Selva/SelvaCeiba_Bromeliad.fbx",
-        "Assets/Art/Models/Selva/SelvaCeiba_Ceiba0.fbx",
-        "Assets/Art/Models/Selva/SelvaCeiba_Ceiba1.fbx",
-        "Assets/Art/Models/Selva/SelvaCeiba_Ceiba2.fbx",
-        "Assets/Art/Models/Selva/SelvaCeiba_Ceiba3.fbx",
-        "Assets/Art/Models/Selva/SelvaCeiba_Ceiba4.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_Cables.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_CeibaCanopy0.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_CeibaCanopy1.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_CeibaCanopy2.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_CeibaCanopy3.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_CeibaCanopy4.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_CeibaCanopy5.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_CeibaCanopy6.fbx",
         "Assets/Art/Models/Selva/SelvaCeiba_CeibaGlow0.fbx",
         "Assets/Art/Models/Selva/SelvaCeiba_CeibaGlow1.fbx",
         "Assets/Art/Models/Selva/SelvaCeiba_CeibaGlow2.fbx",
         "Assets/Art/Models/Selva/SelvaCeiba_CeibaGlow3.fbx",
         "Assets/Art/Models/Selva/SelvaCeiba_CeibaGlow4.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_CeibaGlow5.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_CeibaGlow6.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_CeibaTower0.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_CeibaTower1.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_Fibres0.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_Fibres1.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_Fibres2.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_Fibres3.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_Fibres4.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_Fibres5.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_GroundCables.fbx",
         "Assets/Art/Models/Selva/SelvaCeiba_ShelfFungus.fbx",
         "Assets/Art/Textures/Selva/SelvaCeiba_Albedo.png",
         "Assets/Art/Textures/Selva/SelvaCeiba_Emissive.png",
@@ -143,7 +157,7 @@
       ]
     },
     "Selva/SelvaImpostor": {
-      "inputs": "3a823899234be8384a770735497c6088751266090ccd11e99fef2d4b20eae834",
+      "inputs": "a2933fbb1a2cf732d4571cf70de324b9129d564c81cec290de4995db61faabf1",
       "outputs": [
         "Assets/Art/Models/Selva/SelvaImpostor.json",
         "Assets/Art/Models/Selva/SelvaImpostor_Card0.fbx",
@@ -176,7 +190,7 @@
       ]
     },
     "Selva/SelvaTerrain": {
-      "inputs": "dfa49480aaf6c35c70847f068940f3b3257234e8775168cafac78063ebdd8ac5",
+      "inputs": "c5d4c070ee4faec8636499e203c7ae56adf6469bfda4510f16991030e3f74e27",
       "outputs": [
         "Assets/Art/Models/Selva/SelvaTerrain.json",
         "Assets/Art/Models/Selva/SelvaTerrain_TerrainFar.fbx",
@@ -188,7 +202,7 @@
       ]
     },
     "Selva/SelvaTrim": {
-      "inputs": "c442a56e0c6b861d0c5d7f2ca07e81d9af80e3109f70c70e6ae329985f6b2be7",
+      "inputs": "9a1124bdc73d81f44223df35f9cfaf3b381e7c13ef1c445ae04425dc10777b20",
       "outputs": [
         "Assets/Art/Textures/Selva/SelvaTrim_Albedo.png",
         "Assets/Art/Textures/Selva/SelvaTrim_Emissive.png",

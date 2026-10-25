@@ -38,16 +38,17 @@ def build(ctx):
         X, Y = np.meshgrid(s * tile, t * span)
         return rows, X.astype(np.float32), Y.astype(np.float32), tile, span, noise[rows], fine[rows], streaks[rows], grain[rows]
 
-    def worn_edges(name, colour, width_px=5):
-        """The band's top and bottom rows: scuffed bright metal, the bevel a box face shows where it meets the next."""
+    def worn_edges(name, colour, width_px=3):
+        """The band's top and bottom rows: scuffed metal showing here and there, the bevel a box face shows where it
+        meets the next (subtle: lathed trunks repeat the band every segment)."""
         v0, v1, _, _ = trim.BANDS[name]
         j0, j1 = int(round(v0 * n)), int(round(v1 * n))
         for rows in (slice(j0, j0 + width_px), slice(j1 - width_px, j1)):
-            chip = fine[rows] > 0.45
-            albedo[rows][chip] = colour
+            chip = fine[rows] > 0.62
+            albedo[rows][chip] = albedo[rows][chip] * 0.5 + np.asarray(colour, np.float32) * 0.5
             metal[rows][chip] = 1.0
-            rough[rows][chip] = 0.3
-            height[rows] += 0.4
+            rough[rows][chip] = 0.35
+            height[rows] += 0.25
 
     def strokes(name, count, length, half_mm, value, rng_angle=None):
         """Coverage of `count` random scratches or cracks on a band, wrapping across its tile."""
@@ -116,8 +117,8 @@ def build(ctx):
     solid = bar | rod
     base = 0.28 + 0.07 * nz - 0.1 * st
     albedo[rows] = np.where(solid[..., None], np.stack([base, base, base * 1.04], axis=2), 0.008)
-    rough[rows] = np.where(solid, 0.45, 0.9)
-    metal[rows] = np.where(solid, 1.0, 0.0)
+    rough[rows] = np.where(solid, 0.68, 0.95)
+    metal[rows] = np.where(solid, 0.6, 0.0)
     height[rows] = np.where(solid, 0.8, -1.5)
 
     # Cast concrete: a form line, tie holes, cracks, stains and moss creeping up from the band's foot.
@@ -147,7 +148,7 @@ def build(ctx):
     # Copper with verdigris.
     rows, X, Y, tile, span, nz, fn, st, gr = band("copper")
     patina = np.clip((nz - 0.55) * 4.0 + (fn - 0.5), 0.0, 1.0)
-    copper = np.stack([0.62 + 0.1 * fn, 0.30 + 0.05 * fn, 0.14 + 0.03 * fn], axis=2)
+    copper = np.stack([0.45 + 0.08 * fn, 0.17 + 0.04 * fn, 0.06 + 0.02 * fn], axis=2)
     verdigris = np.array([0.22, 0.46, 0.38], np.float32)
     albedo[rows] = copper * (1.0 - patina[..., None]) + verdigris * patina[..., None]
     rough[rows] = 0.32 + 0.4 * patina

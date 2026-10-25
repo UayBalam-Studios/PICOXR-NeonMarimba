@@ -38,7 +38,7 @@ namespace UayBalam.NeonMarimba.Editor.Art
             List(json, "speakers", Layout.SpeakerAzimuths.Length, i => At(Layout.Speaker(i)));
             List(json, "lamps", Layout.LampAzimuths.Length, i => At(Layout.Lamp(i)));
             List(json, "stelae", Layout.StelaAzimuths.Length, i => At(Layout.Stela(i)));
-            List(json, "ceibas", Layout.CeibaAzimuths.Length, i => At(Layout.Ceiba(i), kind: Layout.CeibaBands[i]));
+            List(json, "ceibas", Layout.CeibaCount, i => At(Layout.Ceiba(i), kind: Layout.CeibaBands[i]));
             List(json, "signs", Layout.Signs.Length, i => At(Layout.Signs[i]));
             List(json, "understory", Layout.Understory.Length, i => At(Layout.Understory[i]));
             List(json, "farCeibas", Layout.FarCeibas.Length, i => At(Layout.FarCeibas[i]));

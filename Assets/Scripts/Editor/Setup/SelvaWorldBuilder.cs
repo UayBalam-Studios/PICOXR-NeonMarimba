@@ -39,7 +39,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         const string InstrumentConfigPath = "Assets/Config/InstrumentConfig.asset";
         const string MergedFolder = "Assets/Art/Meshes/Selva/Merged";
         const int ImpostorVariants = 4;
-        const int TrunkEpiphytes = 6;   // the last six anchors of a SelvaCeiba tree are on its trunk (kit/Selva/SelvaCeiba.py)
 
         /// <summary>Deck: the hex top (one row, ripples) and the rim with its brocade and the bollards' sodium lenses.</summary>
         public static Vector3[] BuildDeck(GameObject world, SelvaConfig selva, ReactiveMaterialTable table)
@@ -253,14 +252,18 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         }
 
         /// <summary>
-        /// Ceibas (GM-20): the five hero trees, merged by canopy material (bands low, lowmid, mid on AR_CanopyA; presence and
-        /// brilliance on AR_CanopyB; the slots carry each tree's band); their sap lines and lianas in their band (per-vertex
-        /// channel); and the epiphytes at each tree's anchors: bromeliads (click) on the branches and on the trunk with
-        /// shelf fungi (brilliance).
+        /// Ceibas (GM-20): the seven tower ceibas on the industrial trim (two variants, merged, lightmapped); their solar
+        /// canopies merged by material (bands low, lowmid, mid on AR_CanopyA; presence, brilliance, click on AR_CanopyB; the
+        /// slots carry each tree's band, large areas on safe channels); and, probe-lit (thin or hanging): their sap lines and
+        /// lianas in their band (per-vertex channel), the fibres arcing between them in theirs, the black cables with their
+        /// sensor pods, the cables over the ground, and the epiphytes at each tower's anchors (bromeliads click, shelf fungi
+        /// brilliance, alternating).
         /// </summary>
-        public static void BuildCeibas(GameObject world, ReactiveMaterialTable table)
+        public static void BuildCeibas(GameObject world, SelvaConfig selva, ReactiveMaterialTable table)
         {
             Dictionary<string, ArtMeshBaker.BakedModule> kit = ArtMeshBaker.BakeKit(Area, "SelvaCeiba");
+            Material industrial = IndustrialMaterial(table, true);
+            Material industrialProbe = IndustrialMaterial(table, false);
             Material canopyA = SelvaMaterials.Build(new SelvaMaterialSpec
             {
                 Name = "AR_CanopyA", TextureSet = "SelvaCeiba", Mode = EmissionMode.Slots,
@@ -269,44 +272,73 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             Material canopyB = SelvaMaterials.Build(new SelvaMaterialSpec
             {
                 Name = "AR_CanopyB", TextureSet = "SelvaCeiba", Mode = EmissionMode.Slots,
-                Rows = new[] { "AR_Canopy_presence", "AR_Canopy_brilliance" },
+                Rows = new[] { "AR_Canopy_presence", "AR_Canopy_brilliance", "AR_Canopy_click" },
             }, table);
             Material glow = SelvaMaterials.Build(new SelvaMaterialSpec
             {
                 Name = "AR_LianaFiber", TextureSet = "SelvaCeiba", Mode = EmissionMode.VChannel, Rows = new[] { "AR_LianaFiber" },
+                Lightmapped = false,
             }, table);
 
             GameObject group = Group(world, "Ceibas");
-            var groupA = new List<StaticCombiner.Instance>();
-            var groupB = new List<StaticCombiner.Instance>();
+            float far = selva.FarTexelsPerMeter / selva.NearTexelsPerMeter;
+            var towers = new List<StaticCombiner.Instance>();
+            var canopiesA = new List<StaticCombiner.Instance>();
+            var canopiesB = new List<StaticCombiner.Instance>();
             var glows = new List<StaticCombiner.Instance>();
             var epiphytes = new List<StaticCombiner.Instance>();
-            for (int i = 0; i < Layout.CeibaAzimuths.Length; i++)
+            for (int i = 0; i < Layout.CeibaCount; i++)
             {
                 Vector3 position = Layout.Ceiba(i).Position;
                 int band = Layout.CeibaBands[i];
                 Matrix4x4 place = Matrix4x4.Translate(position);
-                ArtMeshBaker.BakedModule tree = kit[$"Ceiba{i}"];
-                (band <= ChannelState.BandMid ? groupA : groupB).Add(new StaticCombiner.Instance(tree.Lod0, place));
+                ArtMeshBaker.BakedModule tower = kit[$"CeibaTower{i % 2}"];
+                towers.Add(new StaticCombiner.Instance(tower.Lod0, place));
+                (band <= ChannelState.BandMid ? canopiesA : canopiesB).Add(new StaticCombiner.Instance(kit[$"CeibaCanopy{i}"].Lod0, place));
                 glows.Add(new StaticCombiner.Instance(kit[$"CeibaGlow{i}"].Lod0, place, band));
 
-                for (int a = 0; a < tree.Anchors.Length; a++)
+                for (int a = 0; a < tower.Anchors.Length; a++)
                 {
-                    Vector3 anchor = position + tree.Anchors[a];
-                    bool onBranch = a < tree.Anchors.Length - TrunkEpiphytes;
-                    bool fungus = !onBranch && a % 2 == 0;
-                    Vector3 outward = new Vector3(tree.Anchors[a].x, 0f, tree.Anchors[a].z).normalized;
-                    Quaternion rotation = onBranch ? Quaternion.Euler(0f, a * 47f, 0f) : Quaternion.LookRotation(outward, Vector3.up);
+                    bool fungus = (a + i) % 2 == 0;
+                    Vector3 outward = new Vector3(tower.Anchors[a].x, 0f, tower.Anchors[a].z).normalized;
                     epiphytes.Add(new StaticCombiner.Instance(kit[fungus ? "ShelfFungus" : "Bromeliad"].Lod0,
-                        Matrix4x4.TRS(anchor, rotation, Vector3.one), fungus ? ChannelState.BandBrilliance : ChannelState.BandClick));
+                        Matrix4x4.TRS(position + tower.Anchors[a], Quaternion.LookRotation(outward, Vector3.up), Vector3.one),
+                        fungus ? ChannelState.BandBrilliance : ChannelState.BandClick));
                 }
             }
 
-            MergedRenderer(group, "CeibasA", groupA, canopyA, 1f);
-            MergedRenderer(group, "CeibasB", groupB, canopyB, 1f);
-            MergedRenderer(group, "CeibaGlow", glows, glow, 1f);
-            MergedRenderer(group, "Epiphytes", epiphytes, glow, 1f);
+            var fibres = new List<StaticCombiner.Instance>();
+            for (int b = 0; b < ChannelState.BandCount; b++)
+                fibres.Add(new StaticCombiner.Instance(kit[$"Fibres{b}"].Lod0, Matrix4x4.identity, b));
+
+            MergedRenderer(group, "Towers", towers, industrial, 1f);
+            MergedRenderer(group, "CanopiesA", canopiesA, canopyA, far);
+            MergedRenderer(group, "CanopiesB", canopiesB, canopyB, far);
+            MergedDynamic(group, "CeibaGlow", glows, glow);
+            MergedDynamic(group, "Epiphytes", epiphytes, glow);
+            MergedDynamic(group, "Fibres", fibres, glow);
+            DynamicRenderer(group, "Cables", kit["Cables"].Lod0, industrialProbe);
+            DynamicRenderer(group, "GroundCables", kit["GroundCables"].Lod0, industrialProbe);
+            ScenarioSetupUtils.RemoveUnexpectedChildren(group, new HashSet<string>
+            {
+                "Towers", "CanopiesA", "CanopiesB", "CeibaGlow", "Epiphytes", "Fibres", "Cables", "GroundCables",
+            });
         }
+
+        /// <summary>
+        /// AR_Industrial: the shared industrial trim (SelvaTrim, kit/Selva/_trim.py), its slots the displays and status LEDs
+        /// (presence), the hazard lamps and beacons (onset) and the sodium lamps (rms); lightmapped for static scenery, or
+        /// probe-lit (AR_IndustrialProbe) for what moves or is too thin to bake.
+        /// </summary>
+        public static Material IndustrialMaterial(ReactiveMaterialTable table, bool lightmapped) => SelvaMaterials.Build(new SelvaMaterialSpec
+        {
+            Name = lightmapped ? "AR_Industrial" : "AR_IndustrialProbe", TextureSet = "SelvaTrim", Mode = EmissionMode.Slots,
+            Rows = new[] { "AR_Displays", "AR_HazardLamps", "AR_SodiumLamps" }, Lightmapped = lightmapped,
+        }, table);
+
+        /// <summary>A merged mesh in world space, drawn by one probe-lit renderer (hanging, thin or moving pieces).</summary>
+        static GameObject MergedDynamic(GameObject parent, string name, IReadOnlyList<StaticCombiner.Instance> instances, Material material) =>
+            DynamicRenderer(parent, name, SaveMerged(name, instances, Vector3.zero), material);
 
         /// <summary>
         /// The 22 far ceibas (GM-20, PERF-03): impostor cards (NM_Impostor, four variants) facing the deck, merged into one

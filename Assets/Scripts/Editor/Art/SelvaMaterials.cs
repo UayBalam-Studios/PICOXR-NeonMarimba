@@ -100,8 +100,12 @@ namespace UayBalam.NeonMarimba.Editor.Art
                 ScenarioSetupUtils.SetFloat(material, "_EmissionPeak" + suffix, row.EmissionPeak);
                 if (slot == 0)
                 {
-                    ScenarioSetupUtils.SetColor(material, "_AlbedoIdle", row.AlbedoIdle.gamma);
-                    ScenarioSetupUtils.SetColor(material, "_AlbedoPeak", row.AlbedoPeak.gamma);
+                    // Slot materials paint their colours in the kit's maps, so their albedo stays as painted (a row's tint is the
+                    // demo's colour for one small part, the speaker rings' near-black, which would darken the whole mesh); the
+                    // others take the row's idle → peak tint, the demo's way.
+                    bool painted = spec.Mode == EmissionMode.Slots;
+                    ScenarioSetupUtils.SetColor(material, "_AlbedoIdle", painted ? Color.white : row.AlbedoIdle.gamma);
+                    ScenarioSetupUtils.SetColor(material, "_AlbedoPeak", painted ? Color.white : row.AlbedoPeak.gamma);
                 }
             }
 

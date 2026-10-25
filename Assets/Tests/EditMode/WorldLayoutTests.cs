@@ -242,7 +242,7 @@ namespace UayBalam.NeonMarimba.Tests
             for (int i = 0; i < Selva.SpeakerAzimuths.Length; i++) AssertOutside(Selva.Speaker(i).Position, $"speaker {i}");
             for (int i = 0; i < Selva.LampAzimuths.Length; i++) AssertOutside(Selva.Lamp(i).Position, $"lamp {i}");
             for (int i = 0; i < Selva.StelaAzimuths.Length; i++) AssertOutside(Selva.Stela(i).Position, $"stela {i}");
-            for (int i = 0; i < Selva.CeibaAzimuths.Length; i++) AssertOutside(Selva.Ceiba(i).Position, $"ceiba {i}");
+            for (int i = 0; i < Selva.CeibaCount; i++) AssertOutside(Selva.Ceiba(i).Position, $"ceiba {i}");
             for (int i = 0; i < Selva.LanternPodCount; i++) AssertOutside(Selva.LanternPod(i).Position, $"lantern pod {i}");
             foreach (Selva.Placement sign in Selva.Signs) AssertOutside(sign.Position, "sign");
             foreach (Selva.Scatter plant in Selva.Understory) AssertOutside(plant.Position, "understory");

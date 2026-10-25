@@ -1,6 +1,7 @@
 """Selva terrain (PRD GM-20, Phase 10): the forest floor from the deck's skirt to about 100 m, so the temple stands on
-ground. Dark wet soil under leaf litter, threaded with glowing mycelium (the demo's veins), on a tiling 4 m texture
-set; the emission is a large area, so it reads the safe rms channel (AR_Terrain_Mycelium). Ripples run over it.
+ground. The demo's floor: cast concrete slabs, cracked and mossy, wet in places, with circuit traces glowing in them, on a
+tiling 4 m texture set; the emission is a large area, so it reads the safe rms channel (AR_Terrain_Mycelium). Ripples
+run over it.
 
 The mesh is polar: rays every 2.5° (the deck's corners fall on rays) from the deck's skirt foot (the hexagon of corner
 radius 3.75 at y -0.16, where the deck meets it) out through rings that widen with distance. Its height undulates
@@ -17,7 +18,7 @@ import _selva as selva
 import nm_blender as nm
 
 SEED = 3102
-MAP = 1024
+MAP = 2048
 TILE = 4.0                     # meters per texture repeat
 RAYS = 144                     # 2.5° apart; 30° + 60°k fall on rays
 NEAR_RINGS = [4.0, 4.4, 4.9, 5.5, 6.2, 7.0, 7.9, 8.9, 10.0, 11.0, 12.0]
@@ -26,7 +27,7 @@ FAR_RINGS = [12.0, 13.4, 15.0, 16.8, 18.8, 21.0, 23.5, 26.3, 29.5, 33.0, 37.0, 4
 EDGE = (104.0, -6.0)           # the drop under the horizon past the last ring
 RISE = 0.7                     # from the skirt's foot up to the level ground
 TEMPLE_MARGIN = 2.0            # level ground around the temple's footprint
-PAD_RADII = {"heliconias": 0.5, "lanternPods": 0.4, "speakers": 1.2, "lamps": 0.5, "stelae": 1.2, "ceibas": 3.0,
+PAD_RADII = {"heliconias": 0.5, "lanternPods": 0.4, "speakers": 1.2, "lamps": 0.5, "stelae": 1.2, "ceibas": 5.0,
              "signs": 0.8, "understory": 0.6, "farCeibas": 2.0}
 PAD_FALLOFF = 2.5
 TRIANGLE_BUDGETS = {"TerrainNear": 4000, "TerrainFar": 7000}
@@ -120,51 +121,78 @@ def build_rings(name, layout, rings, heights, inner_hex, edge):
 
 # ---------------------------------------------------------------- SelvaTerrain: soil, litter, mycelium
 
-STRANDS = 26
-STRAND_STEPS = (40, 70)
-STEP_MM = (22.0, 40.0)
-STRAND_HALF_MM = 3.2
-FORK = 0.09
+TRACES = 12                    # circuit traces per tile
+SLAB = (1.0, 0.8)              # meters: a slab's width and depth (rows staggered by half a slab)
 
 
-def mycelium(rng):
-    """Random-walk strands with forks, as segments (x0, y0, x1, y1, half width, brightness) in mm on the tile."""
+def circuit(rng):
+    """Circuit traces over the slabs, as the demo's ground: runs at 0°, 45° and 90° that turn now and then by 45°,
+    branching, a node (a dot) at each end. Segments (x0, y0, x1, y1, half width, value) in mm on the tile."""
     sheet = TILE * 1000.0
-    segments = []
-    for _ in range(STRANDS):
-        stack = [(rng.uniform(0, sheet), rng.uniform(0, sheet), rng.uniform(0, 2 * math.pi),
-                  int(rng.integers(*STRAND_STEPS)), STRAND_HALF_MM, 1.0)]
+    segments, nodes = [], []
+    for _ in range(TRACES):
+        stack = [(rng.uniform(0, sheet), rng.uniform(0, sheet), int(rng.integers(0, 8)), int(rng.integers(3, 7)), 2.0, 0.85)]
         while stack:
-            x, y, angle, steps, half, value = stack.pop()
-            for _ in range(steps):
-                angle += rng.normal(0.0, 0.32)
-                step = rng.uniform(*STEP_MM)
-                nx, ny = x + step * math.cos(angle), y + step * math.sin(angle)
-                kx, ky = math.floor(x / sheet) * sheet, math.floor(y / sheet) * sheet
-                segments.append((x - kx, y - ky, nx - kx, ny - ky, half, value))
-                if rng.random() < FORK and half > 0.9:
-                    turn = rng.choice((-1.0, 1.0)) * rng.uniform(0.5, 1.1)
-                    stack.append((nx, ny, angle + turn, max(6, int(steps * 0.55)), half * 0.6, value * 0.75))
-                x, y, half = nx, ny, half * 0.99
-    return segments
+            x, y, heading, runs, half, value = stack.pop()
+            for _ in range(runs):
+                length = rng.uniform(150.0, 900.0)
+                angle = heading * math.pi / 4.0
+                nx, ny = x + length * math.cos(angle), y + length * math.sin(angle)
+                segments.append((x, y, nx, ny, half, value))
+                if rng.random() < 0.18 and half > 1.4:
+                    stack.append((nx, ny, (heading + rng.choice((-2, 2))) % 8, max(2, runs // 2), half * 0.6, value * 0.8))
+                heading = (heading + rng.choice((-1, 0, 0, 1))) % 8
+                x, y = nx, ny
+            nodes.append((x, y, half * 2.6, value))
+    # Wrap into the tile: strokes() repeats segments across its edges.
+    wrapped = [(x0 % sheet, y0 % sheet, x0 % sheet + (x1 - x0), y0 % sheet + (y1 - y0), h, v) for x0, y0, x1, y1, h, v in segments]
+    dots = [(x % sheet, y % sheet, x % sheet + 0.01, y % sheet, r, v) for x, y, r, v in nodes]
+    return wrapped, dots
+
 
 def terrain_maps(ctx, rng):
+    """The demo's ground (its ground2 maps): cast concrete slabs, staggered, cracked at their joints, moss filling the
+    joints and taking whole slabs, dark stains with wet patches that shine, a little leaf litter, and circuit traces cut
+    into the slabs and glowing (the safe rms channel tints them)."""
     n = MAP
     texel = TILE * 1000.0 / n                                   # mm per pixel
-    clumps = selva.value_noise((n, n), (6, 6), rng, octaves=6)
-    moisture = selva.value_noise((n, n), (3, 3), rng, octaves=3)
-    grit = selva.value_noise((n, n), (96, 96), rng, octaves=2)
+    s = (np.arange(n) + 0.5) / n * TILE
+    X, Y = np.meshgrid(s, s)
+    stains = selva.spectral_noise((n, n), rng, beta=2.6, low_cut=2.0)
+    moss_noise = selva.spectral_noise((n, n), rng, beta=1.8, low_cut=6.0)
+    grit = selva.spectral_noise((n, n), rng, beta=1.0, low_cut=40.0)
+    wobble = selva.spectral_noise((n, n), rng, beta=2.4, low_cut=8.0)
 
-    soil = np.array([0.020, 0.014, 0.010]) * (0.7 + 0.6 * clumps[..., None])
-    albedo = soil * (1.0 - 0.35 * moisture[..., None])
-    height = 4.0 * (clumps - 0.5) + 0.4 * grit
-    roughness = 0.92 - 0.45 * selva.smoothstep(0.55, 0.8, moisture)
-    occlusion = np.ones((n, n))
+    # Slabs: rows SLAB[1] deep, every other row shifted half a slab; joints wobble a little, as cracks do.
+    row = np.floor((Y + (wobble - 0.5) * 0.03) / SLAB[1])
+    shifted = X + np.mod(row, 2.0) * SLAB[0] * 0.5 + (wobble - 0.5) * 0.03
+    col = np.floor(shifted / SLAB[0])
+    jx = np.abs(np.mod(shifted, SLAB[0]) - SLAB[0] * 0.5) > SLAB[0] * 0.5 - 0.012
+    jy = np.abs(np.mod(Y + (wobble - 0.5) * 0.03, SLAB[1]) - SLAB[1] * 0.5) > SLAB[1] * 0.5 - 0.012
+    joint = jx | jy
+    slab_id = (row * 37.0 + col * 11.0) % 23.0
+    slab_tone = 0.8 + 0.35 * np.mod(slab_id * 0.618, 1.0)
+    grey = (0.15 + 0.08 * grit) * slab_tone * (1.0 - 0.55 * selva.smoothstep(0.55, 0.8, stains))
+    albedo = np.stack([grey, grey * 0.98, grey * 0.95], axis=2)
+    height = 0.6 * grit + 0.8 * np.mod(slab_id * 0.37, 1.0) - 2.0 * joint
 
-    # Leaf litter: fallen leaves, brown, rust and olive, darker along the midrib; wrapping at the tile's edges.
+    # Moss: in every joint, and over some slabs in patches.
+    mossy_slab = np.mod(slab_id * 0.41, 1.0) < 0.38
+    moss = np.clip(selva.smoothstep(0.45, 0.7, moss_noise) * (0.35 + 0.65 * mossy_slab) + joint * 0.9, 0.0, 1.0)
+    moss_colour = np.array([0.025, 0.07, 0.018]) * (0.7 + 0.6 * grit[..., None])
+    albedo = albedo * (1.0 - moss[..., None]) + moss_colour * moss[..., None]
+    height += 0.5 * moss
+    roughness = 0.82 - 0.15 * moss
+
+    # Wet patches in the stains: dark and glossy, catching the reflection probe.
+    wet = selva.smoothstep(0.66, 0.78, stains) * (1.0 - joint)
+    albedo *= (1.0 - 0.3 * wet[..., None])
+    roughness = roughness * (1.0 - wet) + 0.12 * wet
+
+    # A little leaf litter, mostly where moss grows.
     litter = np.zeros((n, n))
-    colours = np.array([[0.035, 0.020, 0.010], [0.055, 0.022, 0.008], [0.030, 0.032, 0.012], [0.020, 0.014, 0.010]])
-    for _ in range(420):
+    colours = np.array([[0.035, 0.020, 0.010], [0.055, 0.022, 0.008], [0.030, 0.032, 0.012]])
+    for _ in range(140):
         length = rng.uniform(60.0, 150.0) / texel
         width = length * rng.uniform(0.28, 0.42)
         angle = rng.uniform(0.0, math.pi)
@@ -177,26 +205,22 @@ def terrain_maps(ctx, rng):
         across = -gx * math.sin(angle) + gy * math.cos(angle)
         shape = (along / (length * 0.5)) ** 2 + (across / (width * 0.5 * (1.0 - 0.6 * (along / length + 0.5) ** 2))) ** 2
         cover = np.clip((1.0 - shape) * 6.0, 0.0, 1.0)
-        midrib = np.exp(-(across / 0.8) ** 2) * (np.abs(along) < length * 0.48)
         idx = np.ix_(ys % n, xs % n)
         colour = colours[rng.integers(len(colours))] * rng.uniform(0.8, 1.2)
-        albedo[idx] = albedo[idx] * (1.0 - cover[..., None]) + cover[..., None] * colour * (1.0 - 0.4 * midrib[..., None])
+        albedo[idx] = albedo[idx] * (1.0 - cover[..., None]) + cover[..., None] * colour
         litter[idx] = np.maximum(litter[idx], cover)
-        height[idx] = np.maximum(height[idx], height[idx] * (1.0 - cover) + cover * (2.0 - 0.4 * midrib))
+        height[idx] = np.maximum(height[idx], height[idx] * (1.0 - cover) + cover * 1.2)
     roughness = roughness * (1.0 - litter) + 0.7 * litter
 
-    # Mycelium: strands wandering over the soil and branching, thinner and dimmer with each fork; patchy, glowing.
-    patch = selva.smoothstep(0.3, 0.7, selva.spectral_noise((n, n), rng, beta=3.0))
-    threads = selva.strokes((n, n), (TILE * 1000.0, TILE * 1000.0), mycelium(rng))
-    veins = threads * (0.3 + 0.7 * patch) * (1.0 - 0.7 * litter)
-    spores = (grit > 0.93) * patch * 0.8
-    albedo = albedo * (1.0 - veins[..., None]) + veins[..., None] * np.array([0.30, 0.32, 0.27])
-    height += 0.6 * veins
-    roughness = roughness * (1.0 - veins) + 0.45 * veins
-    emissive = np.clip(veins + spores, 0.0, 1.0)
+    # Circuit traces: grooves in the slabs, glowing; nodes as dots.
+    traces, dots = circuit(rng)
+    lines = selva.strokes((n, n), (TILE * 1000.0, TILE * 1000.0), traces + dots)
+    lines *= 1.0 - 0.6 * litter
+    albedo = albedo * (1.0 - lines[..., None]) + lines[..., None] * np.array([0.02, 0.03, 0.02])
+    height -= 0.8 * lines
+    emissive = np.clip(lines, 0.0, 1.0)
 
-    low = selva.smoothstep(-2.0, 1.0, height)
-    occlusion = 0.6 + 0.4 * low
+    occlusion = 0.55 + 0.45 * selva.smoothstep(-2.0, 1.0, height)
     selva.save_map(ctx, "SelvaTerrain", "Albedo", albedo)
     selva.save_map(ctx, "SelvaTerrain", "Normal", selva.normal_map(height, (texel, texel)))
     selva.save_map(ctx, "SelvaTerrain", "ORM", np.stack([occlusion, np.clip(roughness, 0.05, 1.0), np.zeros((n, n))], axis=2))

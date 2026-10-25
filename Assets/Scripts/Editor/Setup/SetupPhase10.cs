@@ -209,7 +209,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             SelvaWorldBuilder.BuildSky(world);
             SelvaWorldBuilder.BuildFoliage(world, selva, table);
             SelvaWorldBuilder.BuildHardware(world, selva, table);
-            SelvaWorldBuilder.BuildCeibas(world, table);
+            SelvaWorldBuilder.BuildCeibas(world, selva, table);
             SelvaWorldBuilder.BuildFarCeibas(world);
             SelvaWorldBuilder.BuildTemple(world, selva, table);
             SelvaWorldBuilder.BuildCrown(world, selva, table);

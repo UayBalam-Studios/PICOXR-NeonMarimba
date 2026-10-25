@@ -20,7 +20,7 @@ Material:
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
   stringTagMap:
-    NMRows: AR_Canopy_presence;AR_Canopy_brilliance
+    NMRows: AR_Canopy_presence;AR_Canopy_brilliance;AR_Canopy_click
   disabledShaderPasses: []
   m_LockedProperties: 
   m_SavedProperties:
@@ -47,14 +47,14 @@ Material:
     - _AlphaClip: 0
     - _Channel: 3
     - _Channel2: 4
-    - _Channel3: -1
+    - _Channel3: 5
     - _Cutoff: 0.5
     - _EmissionIdle: 0.25
     - _EmissionIdle2: 0.25
-    - _EmissionIdle3: 0
+    - _EmissionIdle3: 0.25
     - _EmissionPeak: 5
     - _EmissionPeak2: 5
-    - _EmissionPeak3: 0
+    - _EmissionPeak3: 5
     - _FogScale: 1
     - _Inlay: 0
     - _InlayUseMap: 0
@@ -70,7 +70,7 @@ Material:
     - _RoughnessScale: 1
     - _SafeChannel: 3
     - _SafeChannel2: 4
-    - _SafeChannel3: -1
+    - _SafeChannel3: 5
     - _Slots: 1
     - _VChannel: 0
     - _Wind: 0
@@ -78,11 +78,11 @@ Material:
     - _WindHz: 0.1
     m_Colors:
     - _AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
-    - _AlbedoPeak: {r: 0.8117876, g: 0.89410627, b: 1, a: 1}
+    - _AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _EmissionColor: {r: 0.22348627, g: 0.96078485, b: 0.8784291, a: 1}
     - _EmissionColor2: {r: 0.30193353, g: 0.48632342, b: 1, a: 1}
-    - _EmissionColor3: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor3: {r: 0.6902292, g: 0.36074686, b: 1, a: 1}
     - _SurgeFlood: {r: 0, g: 0, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

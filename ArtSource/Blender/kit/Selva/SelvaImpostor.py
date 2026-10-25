@@ -1,5 +1,5 @@
 """Selva far ceibas (PRD GM-20, PERF-03, Phase 10): the 22 ceibas from 30 to 73 m as impostor cards (NM_Impostor):
-silhouettes of the hero trees' shape — buttressed trunk, level branches, flat canopy pads — drawn in four variants side
+silhouettes of the tower ceibas — flared trunk, platforms with railings and bulbs, crown arms, solar panels — drawn in four variants side
 by side on one 2048 × 1024 atlas (SelvaImpostor: _AlbedoA with coverage in alpha, _Emissive with the canopy rims), and
 four card modules, each a quad (pivot at its bottom centre, facing +Y) over its variant. Pre-lit: dark bark and leaves
 under a faint moonlit top edge; Unity tints them toward the horizon and fogs them. Not lightmapped."""
@@ -14,7 +14,7 @@ import nm_blender as nm
 SEED = 3107
 SIZE = (2048, 1024)
 VARIANTS = 4
-CARD = (13.0, 26.0)            # meters: a far ceiba's canopy spread and height
+CARD = (30.0, 36.0)            # meters: a far tower ceiba's canopy spread and height
 BUDGET = 2
 
 
@@ -61,56 +61,55 @@ def impostor_maps(ctx, rng):
 
 
 def silhouette(w, h, rng):
-    """One tree: (rgba, emissive) of shape (h, w), row 0 at the ground. Meters map to pixels by the card's size."""
+    """One tower ceiba: (rgba, emissive) of shape (h, w), row 0 at the ground. Meters map to pixels by the card's size:
+    the flared trunk, a platform or two with their railing and bulbs, the crown arms and the hexagonal solar panels seen
+    from afar, thin slanted slabs whose top edges catch the light (lit faintly in the card's band)."""
     px = w / CARD[0]
     X, Y = np.meshgrid((np.arange(w) + 0.5) / px - CARD[0] * 0.5, (np.arange(h) + 0.5) / (h / CARD[1]) - 0.3)
-    cover = np.zeros((h, w))
-    top_light = np.zeros((h, w))
+    cover = np.zeros((h, w), bool)
+    glow = np.zeros((h, w))
+    tower_height = rng.uniform(27.0, 32.0)
+    r0 = rng.uniform(1.1, 1.4)
+    Yc = np.clip(Y, 0.0, None)
+    radius = r0 * (1.0 - 0.1 * Yc / tower_height) + 3.0 * np.exp(-Yc / 1.6) + 0.35 * np.exp(-Yc / 5.0)
+    cover |= (np.abs(X) < radius) & (Y < tower_height) & (Y > -0.3)
+    collars = (np.mod(Y - 6.0, 4.0) < 0.25) & (Y > 6.0) & (Y < tower_height - 1.5) & (np.abs(X) < radius + 0.1)
+    cover |= collars
 
-    tree_height = rng.uniform(19.0, 23.0)
-    lean = rng.uniform(-0.6, 0.6)
+    def r_at(z):
+        return r0 * (1.0 - 0.1 * z / tower_height) + 3.0 * math.exp(-z / 1.6) + 0.35 * math.exp(-z / 5.0)
 
-    def trunk_x(y):
-        return lean * (np.clip(y, 0.0, None) / tree_height) ** 2
-
-    radius = 0.45 + 0.3 * (1.0 - np.clip(Y, 0.0, tree_height) / tree_height) + 0.8 * np.exp(-np.clip(Y, 0.0, None) / 1.4)
-    trunk = (np.abs(X - trunk_x(Y)) < radius) & (Y < tree_height)
-    cover = np.maximum(cover, trunk * 1.0)
-    # Buttresses: wedges spreading to the ground.
+    for zp in rng.choice([10.0, 14.0, 19.5], size=int(rng.integers(1, 3)), replace=False):
+        edge = r_at(zp) + 2.6
+        cover |= (np.abs(X) < edge) & (np.abs(Y - zp) < 0.18)
+        posts = (np.abs(np.mod(X + edge, edge / 3.0)) < 0.06) & (Y > zp) & (Y < zp + 1.1) & (np.abs(X) < edge)
+        rails = (np.abs(X) < edge) & ((np.abs(Y - zp - 1.1) < 0.05) | (np.abs(Y - zp - 0.55) < 0.04))
+        cover |= posts | rails
+        for k in range(-3, 4):
+            bulb = np.hypot(X - k * edge / 3.0, Y - zp - 1.22) < 0.16
+            cover |= bulb
+            glow = np.maximum(glow, bulb * 1.0)
+    crown = tower_height - 6.0
     for side in (-1.0, 1.0):
-        for reach, top in ((rng.uniform(2.6, 3.6), rng.uniform(3.4, 4.8)), (rng.uniform(1.6, 2.4), rng.uniform(2.0, 3.0))):
-            edge = radius + (reach - radius) * np.clip(1.0 - Y / top, 0.0, 1.0) ** 1.6
-            wedge = (side * (X - trunk_x(Y)) > 0) & (np.abs(X - trunk_x(Y)) < edge) & (Y < top) & (Y > -0.3)
-            cover = np.maximum(cover, wedge * 1.0)
-    # Level branches and flat pads.
-    pads = []
-    for j in range(7):
-        y0 = tree_height * rng.uniform(0.70, 0.95)
-        side = -1.0 if j % 2 else 1.0
-        reach = rng.uniform(2.5, 6.0)
-        x1 = trunk_x(y0) + side * reach
-        rise = rng.uniform(0.6, 2.0)
-        t = np.clip((X - trunk_x(y0)) / (x1 - trunk_x(y0)), 0.0, 1.0)
-        along = (side * (X - trunk_x(y0)) >= 0) & (side * (X - x1) <= 0)
-        line_y = y0 + rise * np.sin(t * 1.4)
-        branch = along & (np.abs(Y - line_y) < 0.35 * (1.0 - 0.7 * t) + 0.06)
-        cover = np.maximum(cover, branch * 1.0)
-        pads.append((x1, y0 + rise + 0.3, rng.uniform(2.2, 3.6)))
-    pads.append((trunk_x(tree_height), tree_height + 0.3, rng.uniform(2.8, 3.8)))
+        for reach in (rng.uniform(6.0, 9.0), rng.uniform(4.0, 6.0)):
+            t = np.clip(side * X / reach, 0.0, 1.0)
+            arm = (side * X >= 0) & (side * X <= reach) & (np.abs(Y - (crown + 4.5 * t)) < 0.22)
+            cover |= arm
+    for _ in range(int(rng.integers(30, 40))):
+        cx, cy = rng.uniform(-13.0, 13.0), tower_height - rng.uniform(0.0, 8.5) + 1.0
+        half = rng.uniform(1.3, 2.2) * rng.uniform(0.6, 1.0)
+        slope = rng.uniform(-0.45, 0.45)
+        thick = rng.uniform(0.12, 0.45)
+        line = cy + slope * (X - cx)
+        slab = (np.abs(X - cx) < half) & (np.abs(Y - line) < thick)
+        cover |= slab
+        top = slab & (Y > line + thick * 0.4)
+        glow = np.maximum(glow, top * 0.7)
     noise = selva.spectral_noise((h, w), rng, beta=2.2, low_cut=6.0)
-    for x, y, r in pads:
-        d = ((X - x) / r) ** 2 + ((Y - y) / (r * 0.32)) ** 2
-        lumpy = d < 1.0 + 0.35 * (noise - 0.5)
-        cover = np.maximum(cover, lumpy * 1.0)
-        rim = lumpy & (Y > y) & (d > 0.55)
-        top_light = np.maximum(top_light, rim * np.clip((d - 0.55) / 0.45, 0.0, 1.0))
-
     rgba = np.zeros((h, w, 4))
-    bark = np.array([0.020, 0.018, 0.016])
-    leaves = np.array([0.010, 0.022, 0.016]) * (0.7 + 0.6 * noise[..., None])
-    canopy = Y > tree_height * 0.62
-    rgba[..., :3] = np.where(canopy[..., None], leaves, bark)
-    rgba[..., :3] += top_light[..., None] * np.array([0.03, 0.04, 0.05])
+    steel = np.array([0.026, 0.028, 0.032]) * (0.7 + 0.6 * noise[..., None])
+    panels = np.array([0.020, 0.014, 0.040]) * (0.7 + 0.6 * noise[..., None])
+    rgba[..., :3] = np.where((Y > tower_height - 9.0)[..., None], panels, steel)
+    rgba[..., :3] += glow[..., None] * np.array([0.03, 0.03, 0.05])
     rgba[..., 3] = cover
-    emissive = top_light * 0.8
-    return rgba, emissive
+    return rgba, glow * 0.8

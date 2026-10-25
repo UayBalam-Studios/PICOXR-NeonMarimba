@@ -174,7 +174,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
             // The hero ceibas as trunks with flat canopies.
             data.Clear();
-            for (int i = 0; i < Layout.CeibaAzimuths.Length; i++)
+            for (int i = 0; i < Layout.CeibaCount; i++)
             {
                 part.Clear();
                 CylinderBandBuilder.Build(part, 1.2f, 18f, 12, 9f, false);

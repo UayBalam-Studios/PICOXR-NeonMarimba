@@ -5,24 +5,26 @@ every hardware module (towers, machines, catwalk, cranes, lamps, drones) maps it
 kit shares one material (AR_Industrial) and one texture set.
 
 A band is (v0, v1, tile, span): its rows on the sheet, the meters of surface one u repeat covers, and the meters its
-height stands for (faces taller or shorter stretch it). The emissive bands light only through NM_Lit's slots: displays
-and LEDs on slot 1, hazard lamps and beacons on slot 2, sodium lamps on slot 3."""
+height stands for (faces taller or shorter stretch it). Thin, far things (cables, rails, posts) sample the sheet's small
+mipmaps, where neighbouring bands blend: so the bands run from dark to light, the dark ones that thin things use side by
+side (hull, rubber, anodized, grille, display). The emissive bands light only through NM_Lit's slots: displays and LEDs
+on slot 1, hazard lamps and beacons on slot 2, sodium lamps on slot 3."""
 
 BANDS = {
     "hull": (0.000, 0.125, 2.0, 0.5),          # gunmetal hull panels: seams, bolts, a vent now and then
-    "galvanized": (0.125, 0.21875, 2.0, 0.4),  # galvanized steel: spangle, scratches, drips
-    "brushed": (0.21875, 0.28125, 1.0, 0.2),   # brushed steel, near chrome
-    "hazard": (0.28125, 0.34375, 1.0, 0.2),    # yellow and black chevrons, worn and chipped
-    "grating": (0.34375, 0.4375, 1.0, 0.4),    # bar grating: dark gaps between galvanized bars
-    "concrete": (0.4375, 0.5625, 4.0, 1.0),    # cast concrete: form lines, cracks, stains, moss at the foot
-    "rust": (0.5625, 0.625, 2.0, 0.4),         # rusted steel
-    "copper": (0.625, 0.6875, 1.0, 0.25),      # copper with verdigris
-    "rubber": (0.6875, 0.71875, 0.5, 0.1),     # cable rubber
-    "plating": (0.71875, 0.84375, 3.0, 1.0),   # riveted tower plating, mossy (the demo's plating)
-    "anodized": (0.84375, 0.875, 1.0, 0.1),    # black anodized
-    "display": (0.875, 0.9375, 2.0, 0.5),      # screens: glyph rows and bars (emissive)
-    "lens": (0.9375, 0.96875, 0.5, 0.1),       # lamp lenses (emissive): u 0–0.5 white, 0.5–0.75 teal, 0.75–1 red
-    "grille": (0.96875, 1.000, 0.5, 0.15),     # fan and vent grilles
+    "rubber": (0.125, 0.1875, 0.5, 0.1),       # cable rubber
+    "anodized": (0.1875, 0.250, 1.0, 0.1),     # black anodized
+    "grille": (0.250, 0.28125, 0.5, 0.15),     # fan and vent grilles
+    "display": (0.28125, 0.34375, 2.0, 0.5),   # screens: glyph rows and bars (emissive)
+    "lens": (0.34375, 0.375, 0.5, 0.1),        # lamp lenses (emissive): u 0–0.5 white, 0.5–0.75 teal, 0.75–1 red
+    "hazard": (0.375, 0.4375, 1.0, 0.2),       # yellow and black chevrons, worn and chipped
+    "rust": (0.4375, 0.500, 2.0, 0.4),         # rusted steel
+    "copper": (0.500, 0.5625, 1.0, 0.25),      # copper with verdigris
+    "grating": (0.5625, 0.625, 1.0, 0.4),      # bar grating: dark gaps between galvanized bars
+    "galvanized": (0.625, 0.71875, 2.0, 0.4),  # galvanized steel: spangle, scratches, drips
+    "brushed": (0.71875, 0.78125, 1.0, 0.2),   # brushed steel, near chrome
+    "plating": (0.78125, 0.90625, 3.0, 1.0),   # riveted tower plating, mossy (the demo's plating)
+    "concrete": (0.90625, 1.000, 4.0, 1.0),    # cast concrete: form lines, cracks, stains, moss at the foot
 }
 
 # Emission slots (NM_Lit _NM_EMISSIVE_SLOTS) on AR_Industrial.

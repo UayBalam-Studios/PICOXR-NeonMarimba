@@ -79,7 +79,7 @@ Material:
     - _WindHz: 0.1
     m_Colors:
     - _AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
-    - _AlbedoPeak: {r: 0.84706676, g: 1, b: 0.94119203, a: 1}
+    - _AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _EmissionColor: {r: 0.22348627, g: 0.96078485, b: 0.8784291, a: 1}
     - _EmissionColor2: {r: 0.65096027, g: 1, b: 0, a: 1}
