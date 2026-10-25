@@ -155,11 +155,12 @@
       ]
     },
     "Selva/SelvaMegastructure": {
-      "inputs": "5a52c93f0b78eb48dcf40d5b8731e311b4a9e1fdb43653187b913e85728900c3",
+      "inputs": "825e990d5f559d6535f242255480ac9e73f5443e7c748ddbb3187bce501bdd8f",
       "outputs": [
         "Assets/Art/Models/Selva/SelvaMegastructure.json",
         "Assets/Art/Models/Selva/SelvaMegastructure_Skyline.fbx",
         "Assets/Art/Models/Selva/SelvaMegastructure_Temple.fbx",
+        "Assets/Art/Models/Selva/SelvaMegastructure_TempleRig.fbx",
         "Assets/Art/Textures/Selva/SelvaMegastructure_Albedo.png",
         "Assets/Art/Textures/Selva/SelvaMegastructure_Emissive.png",
         "Assets/Art/Textures/Selva/SelvaMegastructure_Normal.png",
@@ -184,6 +185,15 @@
         "Assets/Art/Textures/Selva/SelvaTerrain_Emissive.png",
         "Assets/Art/Textures/Selva/SelvaTerrain_Normal.png",
         "Assets/Art/Textures/Selva/SelvaTerrain_ORM.png"
+      ]
+    },
+    "Selva/SelvaTrim": {
+      "inputs": "c442a56e0c6b861d0c5d7f2ca07e81d9af80e3109f70c70e6ae329985f6b2be7",
+      "outputs": [
+        "Assets/Art/Textures/Selva/SelvaTrim_Albedo.png",
+        "Assets/Art/Textures/Selva/SelvaTrim_Emissive.png",
+        "Assets/Art/Textures/Selva/SelvaTrim_Normal.png",
+        "Assets/Art/Textures/Selva/SelvaTrim_ORM.png"
       ]
     },
     "UI/LineIcons": {

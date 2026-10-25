@@ -32,6 +32,10 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         const float SignTextOffset = 0.075f;  // in front of the board's face (its depth 0.12)
         static readonly Color SignTextColor = new Color32(0xDB, 0xF5, 0xF1, 0xFF);   // UITheme Ink
         const string SignFontPath = "Assets/Art/UI/Fonts/UI_ChakraPetch-Bold SDF.asset";
+        const string ScreenTitle = "CEIBA·NET // YAXCHÉ";
+        const float ScreenTextWidth = 8.2f;     // the temple screen's glass is 9 × 3.1 m (kit/Selva/SelvaMegastructure.py)
+        static readonly Color ScreenTitleColor = new Color32(0xD2, 0xF2, 0x40, 0xFF);   // the demo's chartreuse
+        static readonly Color ScreenLineColor = new Color32(0xF2, 0xB8, 0x48, 0xFF);    // its amber
         const string InstrumentConfigPath = "Assets/Config/InstrumentConfig.asset";
         const string MergedFolder = "Assets/Art/Meshes/Selva/Merged";
         const int ImpostorVariants = 4;
@@ -361,20 +365,65 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 Rows = new[] { "AR_Megastructure_Windows", "AR_Megastructure_Edges", "AR_TempleFrieze" },
                 FogScale = selva.MegastructureFogScale, SurgeFlood = new Vector3(0f, 1f, 0f),
             }, table);
+            Material rig = SelvaMaterials.Build(new SelvaMaterialSpec
+            {
+                Name = "AR_TempleRig", TextureSet = "SelvaMegastructure", Mode = EmissionMode.Slots,
+                Rows = new[] { "AR_Megastructure_Windows", "AR_Megastructure_Edges", "AR_TempleFrieze" }, Lightmapped = false,
+                FogScale = selva.MegastructureFogScale, SurgeFlood = new Vector3(0f, 1f, 0f),
+            }, table);
             Material skyline = SelvaMaterials.Build(new SelvaMaterialSpec
             {
                 Name = "AR_Skyline", TextureSet = "SelvaMegastructure", Mode = EmissionMode.Slots,
-                Rows = new[] { "AR_Megastructure_Windows", "AR_Beacons" }, Lightmapped = false,   // full fog: a silhouette
+                Rows = new[] { "AR_Megastructure_Windows", "AR_Beacons", "AR_Megastructure_Edges" }, Lightmapped = false,
+                FogScale = selva.MegastructureFogScale,
             }, table);
 
             GameObject group = Group(world, "Temple");
             Quaternion facing = Quaternion.LookRotation(-new Vector3(Layout.TemplePosition.x, 0f, Layout.TemplePosition.z).normalized);
             GameObject body = WorldRenderer(group, "Megastructure", kit["Temple"].Lod0, temple, selva.FarTexelsPerMeter / selva.NearTexelsPerMeter);
             body.transform.SetLocalPositionAndRotation(Layout.TemplePosition, facing);
+            GameObject cranes = DynamicRenderer(group, "Rig", kit["TempleRig"].Lod0, rig);
+            cranes.transform.SetLocalPositionAndRotation(Layout.TemplePosition, facing);
             DynamicRenderer(group, "Skyline", kit["Skyline"].Lod0, skyline);
 
             Vector3 combTop = Layout.TemplePosition + facing * kit["Temple"].Anchors[0];
             BuildLasers(group, selva, combTop);
+            BuildScreenText(group, Layout.TemplePosition + facing * kit["Temple"].Anchors[1], facing);
+        }
+
+        /// <summary>
+        /// The temple's screen (the demo's CEIBA·NET board): its title and the live resonance line (SelvaSignage), TextMeshPro
+        /// in Chakra Petch, just in front of the screen's glass and facing the deck with the temple.
+        /// </summary>
+        static void BuildScreenText(GameObject group, Vector3 front, Quaternion facing)
+        {
+            var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(SignFontPath);
+            if (font == null) throw new InvalidOperationException($"[Setup] Missing {SignFontPath}.");
+            TMP_Text Line(string name, string content, float y, Vector2 size, float maxSize, Color color)
+            {
+                GameObject go = SetupUtils.EnsureChild(group, name);
+                // TextMeshPro reads from its −Z side: turn it with the temple so it faces the deck.
+                go.transform.SetLocalPositionAndRotation(front + facing * new Vector3(0f, y, 0f), facing * Quaternion.Euler(0f, 180f, 0f));
+                var text = SetupUtils.EnsureComponent<TextMeshPro>(go);
+                text.font = font;
+                text.text = content;
+                text.enableAutoSizing = true;
+                text.fontSizeMin = 1f;
+                text.fontSizeMax = maxSize;
+                text.alignment = TextAlignmentOptions.Left;
+                text.color = color;
+                text.rectTransform.sizeDelta = size;
+                text.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+                EditorUtility.SetDirty(text);
+                return text;
+            }
+
+            Line("ScreenTitle", ScreenTitle, 0.45f, new Vector2(ScreenTextWidth, 1.3f), 14f, ScreenTitleColor);
+            TMP_Text line = Line("ScreenLine", string.Format(SelvaSignage.ResonanceFormat, 110f, 2093f), -0.6f,
+                new Vector2(ScreenTextWidth, 0.5f), 3.5f, ScreenLineColor);
+            SelvaSignage signage = SetupUtils.EnsureComponent<SelvaSignage>(group);
+            SetupUtils.Wire(signage, "_resonance", line);
+            SetupUtils.Wire(signage, "_instrument", AssetDatabase.LoadAssetAtPath<InstrumentConfig>(InstrumentConfigPath));
         }
 
         /// <summary>Surge: beams fanned in the plane facing the deck, each sweeping slowly; shown only while a Surge lasts.</summary>

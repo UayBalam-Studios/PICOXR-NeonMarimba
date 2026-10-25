@@ -19,7 +19,7 @@ Material:
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
   stringTagMap:
-    NMRows: AR_Megastructure_Windows;AR_Beacons
+    NMRows: AR_Megastructure_Windows;AR_Beacons;AR_Megastructure_Edges
   disabledShaderPasses: []
   m_LockedProperties: 
   m_SavedProperties:
@@ -46,15 +46,15 @@ Material:
     - _AlphaClip: 0
     - _Channel: 6
     - _Channel2: 7
-    - _Channel3: -1
+    - _Channel3: 0
     - _Cutoff: 0.5
     - _EmissionIdle: 0.8
     - _EmissionIdle2: 3
-    - _EmissionIdle3: 0
+    - _EmissionIdle3: 1.6
     - _EmissionPeak: 4
     - _EmissionPeak2: 14
-    - _EmissionPeak3: 0
-    - _FogScale: 1
+    - _EmissionPeak3: 10
+    - _FogScale: 0.4
     - _Inlay: 0
     - _InlayUseMap: 0
     - _InlayWhiten: 0.6
@@ -69,7 +69,7 @@ Material:
     - _RoughnessScale: 1
     - _SafeChannel: 6
     - _SafeChannel2: -1
-    - _SafeChannel3: -1
+    - _SafeChannel3: 0
     - _Slots: 1
     - _VChannel: 0
     - _Wind: 0
@@ -81,7 +81,7 @@ Material:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _EmissionColor: {r: 1, g: 1, b: 1, a: 1}
     - _EmissionColor2: {r: 1, g: 0.16489014, b: 0.101771794, a: 1}
-    - _EmissionColor3: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor3: {r: 1, g: 0.1803171, b: 0.5921839, a: 1}
     - _SurgeFlood: {r: 0, g: 0, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

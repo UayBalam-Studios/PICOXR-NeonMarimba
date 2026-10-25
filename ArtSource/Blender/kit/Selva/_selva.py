@@ -21,7 +21,7 @@ import os
 import bmesh
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 import nm_blender as nm
 
@@ -131,6 +131,57 @@ class Builder:
                 break
         return verts
 
+    # A box's faces seen from outside: (corner signs from bottom-left, counter-clockwise; outward normal). Sides read
+    # with +z up, the top and bottom with +y up.
+    BOX_FACES = {
+        "+x": (((1, -1, -1), (1, 1, -1), (1, 1, 1), (1, -1, 1)), (1, 0, 0), (1, 2)),
+        "-x": (((-1, 1, -1), (-1, -1, -1), (-1, -1, 1), (-1, 1, 1)), (-1, 0, 0), (1, 2)),
+        "+y": (((1, 1, -1), (-1, 1, -1), (-1, 1, 1), (1, 1, 1)), (0, 1, 0), (0, 2)),
+        "-y": (((-1, -1, -1), (1, -1, -1), (1, -1, 1), (-1, -1, 1)), (0, -1, 0), (0, 2)),
+        "+z": (((-1, -1, 1), (1, -1, 1), (1, 1, 1), (-1, 1, 1)), (0, 0, 1), (0, 1)),
+        "-z": (((1, -1, -1), (-1, -1, -1), (-1, 1, -1), (1, 1, -1)), (0, 0, -1), (0, 1)),
+    }
+
+    def box(self, center, size, uvs_for, slots=(0.0, 0.0, 0.0), skip=(), matrix=None):
+        """A box of `size` (x, y, z) at `center`, or around the origin transformed by `matrix` (a mathutils Matrix; then
+        `center` is ignored): one quad per face, each with its own corners (hard edges). uvs_for(key, width, height) ->
+        four UVs from the face's bottom-left, counter-clockwise seen from outside; faces named in `skip` ("+x", "-z", …)
+        are left out (a box against a wall or on the ground). Returns the triangles added."""
+        half = [s * 0.5 for s in size]
+        added = 0
+        for key, (corners, normal, (a, b)) in self.BOX_FACES.items():
+            if key in skip:
+                continue
+            local = [Vector((sx * half[0], sy * half[1], sz * half[2])) for sx, sy, sz in corners]
+            if matrix is None:
+                points = [tuple(Vector(center) + p) for p in local]
+                outward = normal
+            else:
+                points = [tuple(matrix @ p) for p in local]
+                outward = tuple(matrix.to_3x3() @ Vector(normal))
+            self.face([self.vert(p) for p in points], uvs_for(key, size[a], size[b]), slots, facing=outward)
+            added += 2
+        return added
+
+    def beam(self, p0, p1, width, depth, uvs_for, slots=(0.0, 0.0, 0.0), caps=False, up=(0.0, 0.0, 1.0)):
+        """A straight member of section width × depth from p0 to p1 (a truss chord, a brace, a pipe run): the box's four
+        long faces (and its ends with `caps`), its width across `up` where it can be. uvs_for as in box, with the
+        length as each long face's height."""
+        start, end = Vector(p0), Vector(p1)
+        axis = end - start
+        length = axis.length
+        if length < 1e-6:
+            return 0
+        z = axis / length
+        x = Vector(up).cross(z)
+        if x.length < 1e-4:
+            x = Vector((1.0, 0.0, 0.0)).cross(z)
+        x.normalize()
+        y = z.cross(x)
+        matrix = Matrix(((x[0], y[0], z[0], 0.0), (x[1], y[1], z[1], 0.0), (x[2], y[2], z[2], 0.0), (0.0, 0.0, 0.0, 1.0)))
+        matrix = Matrix.Translation((start + end) * 0.5) @ matrix
+        return self.box(None, (width, depth, length), uvs_for, slots, skip=() if caps else ("+z", "-z"), matrix=matrix)
+
     def finish(self, sharp_angle=math.radians(40.0)):
         """Removes the duplicate tip verts lathes leave, splits edges sharper than `sharp_angle` and returns the
         triangle count."""
@@ -143,6 +194,19 @@ class Builder:
 
     def to_object(self, ctx):
         return nm.object_from_bmesh(f"{ctx.asset}_{self.name}", self.bm)
+
+
+def stretch(rect):
+    """uvs_for a box or beam: every face covers the whole atlas rect (u0, u1, v0, v1)."""
+    u0, u1, v0, v1 = rect
+    return lambda key, w, h: [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]
+
+
+def along(rect, tile):
+    """uvs_for a beam on a full-width band (u0 = 0, u1 = 1) that tiles in u: u runs along the member (each long face's
+    height), `tile` meters per repeat, and v spans the band across it."""
+    u0, u1, v0, v1 = rect
+    return lambda key, w, h: [(0.0, v0), (0.0, v1), (h / tile, v1), (h / tile, v0)]
 
 
 def lightmap_unwrap(obj, planar=False, margin=0.01):

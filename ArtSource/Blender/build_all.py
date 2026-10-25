@@ -16,6 +16,7 @@ import importlib.util
 import json
 import os
 import sys
+import time
 import traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -138,9 +139,17 @@ def main():
         built.append(key)
 
     manifest["assets"] = dict(sorted(manifest["assets"].items()))
-    with open(MANIFEST, "w", encoding="utf-8", newline="\n") as f:
-        json.dump(manifest, f, indent=2)
-        f.write("\n")
+    text = json.dumps(manifest, indent=2) + "\n"
+    for attempt in range(6):
+        # Another process (a scanner, the Editor's file watcher) can hold the file for a moment on Windows: retry.
+        try:
+            with open(MANIFEST, "w", encoding="utf-8", newline="\n") as f:
+                f.write(text)
+            break
+        except OSError:
+            if attempt == 5:
+                raise
+            time.sleep(0.5 * (attempt + 1))
 
     print(f"[build_all] Built {len(built)}, unchanged {len(skipped)}, failed {len(failed)}: {', '.join(built + failed)}")
     if failed:
