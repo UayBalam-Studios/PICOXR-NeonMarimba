@@ -1,6 +1,6 @@
 # Neon Marimba
 
-A VR marimba for **PICO Swan** by Uay Balam Studios. The player stands on a glowing hex deck in **Selva Lacandona** — an artificial Lacandon jungle of steel ceibas, circuit-leaf plants, speaker stacks and a megastructure temple — and plays a full-size, tuned, Chiapas-style marimba with two tracked mallets. Every note drives the jungle through audio-reactive channels, and a looper lets the player layer phrases over themselves.
+A VR marimba for **PICO Swan** by Uay Balam Studios. The player stands on a glowing hex deck in **Selva Lacandona** — an artificial Lacandon jungle of steel ceiba towers, circuit-leaf plants, speaker stacks, machinery, drones and a megastructure temple — and plays a full-size, tuned, Chiapas-style marimba with two tracked mallets. Every note drives the jungle through audio-reactive channels, and a looper lets the player layer phrases over themselves.
 
 PICO Swan isn't on the market yet: device testing runs in the PICO Emulator's Swan image until hardware is available. Release targets are the PICO China and US stores.
 
@@ -53,14 +53,16 @@ of the temple, which takes the stepped terraces and roof comb of Yaxchilán and 
 cities. The temple is crowned by a **Maya calendar wheel**: the K'in sun at its heart, a ring of the 13 numbers of the
 tzolk'in in bar-and-dot, and a ring of the 20 day signs, Imix to Ajaw, drawn from Mark Pitts's *The Maya Days*
 (FAMSI). The two rings turn against each other the way the 13 numbers and 20 names mesh in the Calendar Round; four
-signs that are heads too fine for line art (Manik', Ok, Eb, Men) hold SAT seeds instead. The hero trees are ceibas,
-the Yaxché, the Maya world tree.
+signs that are heads too fine for line art (Manik', Ok, Eb, Men) hold SAT seeds instead; the same day signs glow in a
+column beside each speaker stack. The hero trees are ceibas, the Yaxché, the Maya world tree, raised as the demo's
+steel towers under solar canopies.
 
 | Where | Symbol | Meaning |
 |---|---|---|
 | Deck rim, signs, temple tiers | **BE CHON** around **PEJEL** (the marimba's frieze) | The serpent's path; the world |
 | Speaker banners | **PEPEN**, **PEJEL**, **XPOCOC**, **C'ANALJ'NAL**, **SAT** (woven) | The butterfly, the world, the toad, the star, the seed |
 | The temple's crown | **K'in**, the 13 numbers, the 20 day signs | The sun and the day; the sacred count of 260 days |
+| Beside the speakers | Eight of the day signs, Imix to Muluk | The first days of the count |
 
 **Neil Harbisson's Sonochromatic Scale.** The colour a bar shows when it's struck comes from the Sonochromatic Music
 Scale of Neil Harbisson, the artist who hears colour: F red, F♯ orange, G yellow, G♯ chartreuse, A green, A♯ spring,

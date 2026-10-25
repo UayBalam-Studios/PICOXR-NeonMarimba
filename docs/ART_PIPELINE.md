@@ -46,8 +46,9 @@ ArtSource/Blender/
   kit/<Area>/<Asset>.py   one deterministic script per asset, exposing build(ctx)
   kit/<Area>/_*.py        an area's shared helpers (kit/Marimba/_marimba.py), hashed into its assets
   kit/Marimba/            MarimbaWood, MarimbaHardware, MarimbaEmissive: the marimba kit's modules and texture sets
-  kit/Selva/              the world (Phase 10): deck, terrain, sky, foliage, hardware, ceibas, impostors, temple,
-                          calendar wheel and the stela, sharing _selva.py
+  kit/Selva/              the world (Phase 10): deck, terrain, sky, foliage, hardware, ceiba towers, impostors,
+                          temple, calendar wheel, the industrial trim, machinery, drones and the stela, sharing
+                          _selva.py and _trim.py
 ArtSource/selva_layout.json  the world's layout, written by Unity (SelvaLayoutExport) for the Selva kit
   kit/UI/LineIcons.py     the UI-11 line icons (self-contained, so the build hash covers it)
   renders/                review renders (git-ignored)
@@ -137,6 +138,16 @@ Then import in Unity: open the project (or run `Tools/NeonMarimba/Setup/Run All`
     bakes them; `SelvaWorldBuilder` places and merges them.
   - **Facing the deck.** A module's front is Blender +Y. Seen from the deck after Unity turns it, its right is Blender
     −X: a picture that must read the right way (the calendar wheel) maps u = 0.5 − x / size.
+  - **The industrial trim (follow-up).** `SelvaTrim.py` paints one 2048² sheet of full-width bands that tile in u
+    (`_trim.py` lists them: hull, rubber, anodized, grille, display, lens, hazard, rust, copper, grating, galvanized,
+    brushed, plating, concrete), ordered dark to light so thin, far parts sample clean mips. Hardware modules map
+    their faces with `_trim.box_uvs` / `beam_uvs` / `lens_uvs`: a band tiles across a face (its `tile` metres per
+    repeat) and stretches over its height. Towers, cables, machines, the pipe rack, catwalk, street lamps, gantries,
+    sluice, props and drones all share it (`AR_Industrial`, `AR_IndustrialProbe`, the drones' `AR_Drone_A/B/C`); its
+    emissive bands light only through slots (displays presence, hazard lamps onset, sodium lamps rms).
+  - **Kits that read each other.** A kit may import another kit's script for shared drawing (the speakers' day-sign
+    columns use `SelvaCalendar`'s cartouches and glyphs); it declares it in `DEPENDS` (`"Selva/SelvaCalendar.py"`), so
+    a change to the glyphs rebuilds both.
   - **Brocade.** The world reuses `_brocade.py` (DEPENDS): the frieze on the deck rim, the sign frames and the temple's
     tiers, the grips' woven figures on the speaker banners. Its table rows emit white, so the picture keeps its colours.
   - **Calendar day signs** follow Mark Pitts, *The Maya Days* (FAMSI): Manik', Ok, Eb and Men, which are heads and a

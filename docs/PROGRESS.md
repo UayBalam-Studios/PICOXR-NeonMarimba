@@ -932,3 +932,92 @@ Verified in the emulator:
 - [ ] The world in the headset at its real scale: fog density, emissive brightness, the lightmaps' resolution on the deck, and the comfort of the laser sweep and the wheel's spin.
 - [ ] The PICO SDK's `NativeLogLevelChange` fault loop (above): check for it on the Swan devkit and with a newer PICO SDK, and report it to PICO.
 - Perf gate: none (hardware); Phase 12 measures the world against PERF-02 (110,108 triangles and 40 draws in the Editor).
+
+### Follow-up: the world to the reference (2026-10-25)
+The human compared the world with the reference demo: the building's textures too plain, many of the demo's elements
+missing; "add more complexity", "add the drones", "make everything feel more realistic". They chose (2026-10-25): the
+**calendar wheel stays on the pyramid** (only its texture follows the demo; the coloured brocade bands stay), **tower
+ceibas** like the demo's, and the demo's **drones** in place of the fireflies. Six commits on this branch: F1 the
+pyramid and skyline, F2 the trim sheet, towers, canopies, cables and ground, F3–F4 plants, note lanterns, machinery,
+river and speakers, F5 drones and props, F6 this close-out.
+
+#### Confirmed APIs
+- **Unity 6** (`UnityEngine.CoreModule.xml` of 6000.0.73f1): `Graphics.RenderMeshInstanced(in RenderParams, Mesh, int,
+  T[], int, int)`, `RenderParams` (`worldBounds`, `layer`, `shadowCastingMode`, `receiveShadows`, `lightProbeUsage`,
+  `reflectionProbeUsage`, `motionVectorMode`, `matProps`), `LightProbeUsage.CustomProvided`,
+  `MaterialPropertyBlock.CopySHCoefficientArraysFrom(SphericalHarmonicsL2[])`,
+  `LightProbes.CalculateInterpolatedLightAndOcclusionProbes(Vector3[], SphericalHarmonicsL2[], Vector4[])`,
+  `LightProbes.tetrahedralizationCompleted`; URP's `UnityInstancing.hlsl` reads per-instance SH when `UNITY_INSTANCED_SH`
+  (so NM_Lit's instanced variant lights each drone from its own probe).
+- **bpy** as in Phase 10 (the `Builder`'s lathes, beams and boxes; numpy maps).
+
+#### Interpretations and deviations
+- **One industrial trim** (`SelvaTrim`, `_trim.py`) for every hardware piece, ordered dark to light so thin, far parts
+  sample clean mips; its emissive bands light only through slots (displays, hazard lamps, sodium lamps).
+- **Note lanterns.** The demo's 25 note beacons replace the 12 lantern pods: NM_Lit's per-vertex channel mode gains a
+  note mode (TEXCOORD3.y = MIDI), so a lantern lights by its bar's own glow and colour, whitening when struck.
+- **Drones, instanced.** `DroneSwarm` draws three `RenderMeshInstanced` calls (one per set, AR_Drone_A/B/C) from cached
+  matrices, with each drone's light probe sampled at its home; a glow card at each nose (one particle system, written in
+  place) stands in for the demo's bloom, so a drone's lamp reads from across the clearing. Homes keep their drift clear
+  of the lamps, gantries and palms (and, under 4.2 m, of the heliconias, lanterns, speakers and machines).
+- **Sightlines.** The street lamps moved off the temple's axis and the signs (−125°, −100°, 72°, 125°); the left sign
+  moved to −76° and the lantern arc narrowed to ±60° so no lantern stands in front of a board (a test checks both).
+- **Selva models import readable.** The first setup after a domain reload read the non-readable kit meshes as empty
+  (every merged mesh came out with 0 vertices, and the scene saved that way until the next run); the Selva kit now
+  imports readable like the marimba kit's. The scenes reference only the merged meshes.
+- **Windows file writes.** `build_all` and `SelvaLayoutExport` write a new file and swap it in: truncating in place
+  failed (EINVAL / error 1224) while another process mapped the file.
+- **PERF-02 as written.** The budget test now counts what a 120° × 100° frustum at eye height touches in the worst of
+  eight headings (whole merged meshes count once any part shows; the drones in full), and the whole scene ≤ 700k.
+- **Speakers.** The demo's stacks carry glyph panels; ours carry the tzolk'in day signs from the calendar wheel
+  (`SelvaHardware` reads `SelvaCalendar`'s drawing, declared in `DEPENDS`), lit amber on the rms slot.
+- **The product PRD's glyph note** ("invented glyphs, not real inscriptions") was wrong since Phase 10's wheel; it now
+  says the symbols follow Pitts and Morris and the architecture is invented after Yaxchilán and Bonampak.
+
+#### Results
+- **Blender** (triangles, budgets in the sidecars): temple 4,566 + rig 3,736, skyline 3,512; ceiba towers 3,862 / 2,822,
+  canopies 1,280 each, sap 886–996, cables 6,008, fibres 210–530 per band, ground cables 2,208; heliconia 1,092, monstera
+  996 (LOD1 232), fern 1,024 (280), palm 1,648 (432), mushrooms 492, lantern stalk 84 + pod 404; speakers 1,798 (both
+  hands); machines 204–522, pipe rack 688, catwalk 556, street lamp 144, gantry 1,040, sluice 846, river 324, props
+  68–200; drone 412; terrain 3,168 + 5,760. A full `build_all` after the build script's own change re-exported every
+  kit: every PNG and sidecar came out byte-identical and the FBX differed only in their timestamps (MayaStela by a few
+  bytes, as in Phase 10), so they were restored from git; a second build exported nothing.
+- **Budgets** (`SelvaBudgetTests`, PERF-02 as written): the worst view from the deck **254,934 triangles in 49 draws**
+  (heading 45°; limits 300k and 100), **257,010 triangles in the whole scene** (700k), **textures 139.5 MB** on Android
+  with the lightmaps (256 MB). Phase 10 had 110,108 triangles in 40 draws.
+- **Setup.** Run All in the open Editor (302 s, then a bake); a second Run All changed nothing and found the lighting
+  current.
+- **EditMode: 304/304 passed** in batch mode (297 before the follow-up). New or changed: NoteBeacons_C3ToC5_LowLeftHighRight
+  (with the signs' sightlines), NoteMode_LightsOnlyItsBar, Drones_ClearOfWhatTheyCouldHit,
+  Props_ClearOfDeckCatwalkAndCorridor, Towers_KeepTheTempleAndWheelInView, DroneFieldTests ×6 (replacing
+  FireflyFieldTests ×3), Environment_WorstVisibleView_300k_100Draws, the lamp azimuths, the table's 91 rows, the kit
+  list (SelvaMachinery, SelvaDrone) and the readable Selva import; the signage's two lines are `[OptionalReference]`.
+- **Render checks** (unity-mcp, `EditorGlobals.PushIdle`, the drones drawn through `DroneSwarm.Draw`): the player view,
+  the temple, the towers from above, the clearing, the catwalk, the river side, the left sign, a speaker, the lanterns
+  struck (C, E, G whiten) and the drones close up and from the deck; at rest and during a strike. No pink or black
+  materials. Shared with the human per milestone.
+- **Docs:** the PRD (GM-20's table and notes, TECH-09, TECH-10's note mode, PERF-02, PERF-03, 5.7's trim and kits and
+  the readable import, the Phase 10 tasks and tests, the revision line) and its external copy (identical); the product
+  PRD (the world table, the intro, the symbols note, a revision line); the UI mockups (the world backdrop's fireflies
+  are drones; the kit legend; backup "(backup before the world follow-up)", checked with headless Edge); ART_PIPELINE
+  (the trim, kits that read each other); README (the world, the speakers' day signs).
+- **Dev APK:** built with 0 errors (110.6 MB) in 881 s, with the emulator stopped. The first attempt failed in Burst's
+  Android AOT step: Windows' application control (Smart App Control) blocked Burst's unsigned `Unity.Burst.Cecil.Rocks.dll`
+  (Code Integrity event 3077) while Unity's cloud hosts didn't resolve; the retry passed. No setting was changed.
+- **Swan emulator:** the human's save boots straight into Play. The player view shows the temple's steel facade, lit
+  window slits and stair under the calendar wheel, the cranes' beacons, the tower ceibas and their platforms, the
+  speakers with their day-sign columns, the note lanterns behind the heliconias, the deck's brocade rim and the
+  marimba, and dozens of drones with their glowing lamps over the clearing; two frames 6 s apart show the drones moving.
+  No pink or black materials, no managed exceptions, and this run had no `NativeLogLevelChange` fault loop.
+
+#### Device acceptance (PICO Swan; PICO Emulator until hardware is available)
+Verified in the emulator:
+- [x] The world renders from the save in the player view, the drones fly, no exceptions.
+- [ ] Human, with the emulator's simulated controllers: a struck note's lantern lights (C3 far left … C5 far right) and
+  whitens; the drones' halos pulse on clicks, brilliance and onsets and their drift widens in Idle; the temple's
+  RESONANCIA ACTIVA screen follows a size or range change.
+- [ ] Human, editor: approve the world's look from the render checks shared per milestone, or list changes.
+
+#### Deferred until Swan devkit
+- [ ] The drones' halos, the lanterns' and glyph columns' brightness, and the denser world's frame time in the headset
+  (PERF-01/02 on hardware: 254,934 triangles and 49 draws in the Editor's worst view).

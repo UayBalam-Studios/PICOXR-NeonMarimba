@@ -17,8 +17,8 @@ namespace UayBalam.NeonMarimba.Scenarios.Selva
         public const string CeibaNetFormat = "CEIBA·NET // YAXCHÉ · RESONANCIA ACTIVA · {0:0}–{1:0} Hz";
         public const string ResonanceFormat = "RESONANCIA ACTIVA · {0:0.0} – {1:0.0} Hz";
 
-        [SerializeField] TMP_Text _ceibaNet;
-        [SerializeField] TMP_Text _resonance;
+        [SerializeField, OptionalReference] TMP_Text _ceibaNet;
+        [SerializeField, OptionalReference] TMP_Text _resonance;
         [SerializeField] InstrumentConfig _instrument;
 
         SettingsModel _settings;
