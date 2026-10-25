@@ -41,6 +41,7 @@ float _NM_ScaleMask;                               // bit pc set when pitch clas
 float _NM_BarGlow[NM_BAR_CAPACITY];      // GM-11 glow per bar index
 float _NM_BarHighlight[NM_BAR_CAPACITY]; // 1 = in scale or no highlight, 0 = out of scale (GM-28)
 float4 _NM_BarColor[NM_BAR_CAPACITY];    // note color per bar index
+float _NM_BarLowMidi;                    // the MIDI note of bar 0 (the current range's lowest)
 
 float4 _NM_Mallet;       // (flashL, flashR, 0, 0)
 float4 _NM_MalletColorL; // last struck note color per hand

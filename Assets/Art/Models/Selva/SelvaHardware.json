@@ -6,17 +6,17 @@
       "name": "Speaker",
       "mesh": "SelvaHardware_Speaker",
       "lod1": "",
-      "triangles": 1126,
+      "triangles": 1798,
       "budget": 4000,
       "isStatic": true,
       "anchors": []
     },
     {
-      "name": "LampPost",
-      "mesh": "SelvaHardware_LampPost",
+      "name": "SpeakerMirror",
+      "mesh": "SelvaHardware_SpeakerMirror",
       "lod1": "",
-      "triangles": 300,
-      "budget": 1500,
+      "triangles": 1798,
+      "budget": 4000,
       "isStatic": true,
       "anchors": []
     },
@@ -35,15 +35,6 @@
       "lod1": "",
       "triangles": 24,
       "budget": 2000,
-      "isStatic": true,
-      "anchors": []
-    },
-    {
-      "name": "SignLeg",
-      "mesh": "SelvaHardware_SignLeg",
-      "lod1": "",
-      "triangles": 16,
-      "budget": 100,
       "isStatic": true,
       "anchors": []
     }

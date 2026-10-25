@@ -51,6 +51,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             Row("AR_LianaFiber", ChannelState.BandLow, 0.9f, 8f),
             Row("AR_Banner", ChannelState.BandMid, 0.35f, 2.5f),
             Row("AR_TempleFrieze", ChannelState.BandPresence, 0.6f, 4f, largeArea: true),
+            Row("AR_NoteBeacon", ChannelState.PitchClassStart, 0.6f, 9f),
         };
 
         static ReactiveMaterialTable.Entry Row(string name, int channel, float idle, float peak, bool largeArea = false) =>
@@ -209,6 +210,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             SelvaWorldBuilder.BuildSky(world);
             SelvaWorldBuilder.BuildFoliage(world, selva, table);
             SelvaWorldBuilder.BuildHardware(world, selva, table);
+            SelvaWorldBuilder.BuildMachinery(world, selva, table);
             SelvaWorldBuilder.BuildCeibas(world, selva, table);
             SelvaWorldBuilder.BuildFarCeibas(world);
             SelvaWorldBuilder.BuildTemple(world, selva, table);

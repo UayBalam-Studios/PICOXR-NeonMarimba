@@ -7,10 +7,13 @@ Modules (Unity merges the placed copies per material, StaticCombiner):
   and an upright inflorescence: boat-shaped bracts alternating up a zigzag rachis, in the plane facing the deck (+Y).
   The bracts glow in their pitch class's sonochromatic colour (Unity writes the channel into each copy).
 - Monstera, Fern, Palm and their LOD1s (…Lod1), Mushroom (AR_Understory, slots): the demo's PCB-vein leaves. Monstera leaves
-  are split like Monstera deliciosa and veined with circuit traces (slot 1, presence); fern pinnae and palm leaflets
-  glow along their midveins (fern slot 2, palm slot 1); the mushrooms' gills glow (slot 3, brilliance).
-- PodPole (1 m, scaled to each pod's height) and PodFruit (AR_BromeliadCore): the lantern pods, a bromeliad rosette
-  around a glowing fruit cone on a pole.
+  (the demo's broadleaf) are large, split like Monstera deliciosa and veined with circuit traces (slot 1, presence), on
+  long petioles with chrome joints; fern pinnae and palm leaflets glow along their midveins (fern slot 2, palm slot 1);
+  the palm is the demo's tall one, 9 m on a ringed trunk; the mushrooms' purple caps and gills glow (slot 3,
+  brilliance).
+- BeaconStalk (1 m, scaled to each lantern's height) and BeaconPod (AR_NoteBeacon, note mode): the note lanterns, a
+  faceted crystal in a chrome cage on a curved cane with chrome bands, a chrome cap with a cross finial; the crystal
+  lights in its note's colour, whitening when that note is struck (Unity writes the note per copy).
 Fronts face Blender +Y (Unity +Z, toward the deck when placed)."""
 
 import math
@@ -28,10 +31,11 @@ MAP = 2048
 LEAF = (0.000, 0.250, 0.500, 1.000)      # heliconia blade, along v
 BRACT = (0.250, 0.375, 0.750, 1.000)
 STEM = (0.375, 0.500, 0.750, 1.000)
-FRUIT = (0.250, 0.500, 0.500, 0.750)
+CRYSTAL = (0.250, 0.500, 0.500, 0.750)   # a lantern's faceted crystal
 MONSTERA = (0.500, 1.000, 0.500, 1.000)
 PINNA = (0.000, 0.250, 0.000, 0.500)     # fern pinna and palm leaflet: a lanceolate leaflet, along v
-ROSETTE = (0.250, 0.500, 0.000, 0.500)   # bromeliad strap leaves
+ROSETTE = (0.250, 0.500, 0.000, 0.250)   # bromeliad strap leaves
+CHROME = (0.250, 0.500, 0.250, 0.500)    # chrome joints, bands, caps
 CAP = (0.500, 0.750, 0.000, 0.500)       # mushroom cap: top (v 0–0.25), gills (v 0.25–0.5)
 BARK = (0.750, 1.000, 0.000, 0.500)      # petioles, palm trunk, pole
 
@@ -40,8 +44,8 @@ SLOT_FERN = (0.0, 1.0, 0.0)              # AR_Fern
 SLOT_FUNGI = (0.0, 0.0, 1.0)             # AR_Fungi
 NONE = (0.0, 0.0, 0.0)
 
-BUDGETS = {"Heliconia": 1000, "Monstera": 900, "MonsteraLod1": 260, "Fern": 720, "FernLod1": 260, "Palm": 900,
-           "PalmLod1": 300, "Mushroom": 400, "PodPole": 80, "PodFruit": 400}
+BUDGETS = {"Heliconia": 1300, "Monstera": 1400, "MonsteraLod1": 400, "Fern": 1300, "FernLod1": 420, "Palm": 2600,
+           "PalmLod1": 800, "Mushroom": 900, "BeaconStalk": 200, "BeaconPod": 600}
 
 
 def region(r, s, t):
@@ -56,11 +60,11 @@ def build(ctx):
 
     builders = {
         "Heliconia": heliconia(),
-        "Monstera": monstera(leaves=5, rows=7, cols=6, seed=1), "MonsteraLod1": monstera(leaves=3, rows=3, cols=4, seed=1),
-        "Fern": fern(fronds=6, pairs=10, seed=2), "FernLod1": fern(fronds=4, pairs=5, seed=2),
-        "Palm": palm(fronds=5, pairs=8, seed=3), "PalmLod1": palm(fronds=4, pairs=4, seed=3),
+        "Monstera": monstera(leaves=6, rows=7, cols=6, seed=1), "MonsteraLod1": monstera(leaves=4, rows=3, cols=4, seed=1),
+        "Fern": fern(fronds=8, pairs=12, seed=2), "FernLod1": fern(fronds=5, pairs=5, seed=2),
+        "Palm": palm(fronds=10, pairs=12, seed=3), "PalmLod1": palm(fronds=6, pairs=5, seed=3),
         "Mushroom": mushrooms(seed=4),
-        "PodPole": pod_pole(), "PodFruit": pod_fruit(),
+        "BeaconStalk": beacon_stalk(), "BeaconPod": beacon_pod(),
     }
     meshes = {}
     triangles = {}
@@ -72,7 +76,7 @@ def build(ctx):
         print(f"[SelvaFoliage] {name}: {triangles[name]} triangles")
 
     entries = []
-    for name in ("Heliconia", "Monstera", "Fern", "Palm", "Mushroom", "PodPole", "PodFruit"):
+    for name in ("Heliconia", "Monstera", "Fern", "Palm", "Mushroom", "BeaconStalk", "BeaconPod"):
         lod1 = meshes.get(f"{name}Lod1", "")
         if lod1 and triangles[f"{name}Lod1"] > BUDGETS[f"{name}Lod1"]:
             raise RuntimeError(f"{lod1}: {triangles[name + 'Lod1']} triangles > budget {BUDGETS[name + 'Lod1']}")
@@ -165,8 +169,8 @@ def stem(b, base, top, radius_base, radius_top, sides, band, wind_base=0.0, wind
 # ---------------------------------------------------------------- heliconia
 
 HELICONIA_STEM = 1.25
-BRACTS = 7
-RACHIS = 0.70
+BRACTS = 9
+RACHIS = 0.95
 
 
 def heliconia():
@@ -201,7 +205,7 @@ def heliconia():
         stem(b, nodes[i], nodes[i + 1], 0.016, 0.013, 4, STEM, w0, w1)
     for i in range(BRACTS):
         side = 1.0 if i % 2 == 0 else -1.0
-        size = 0.28 - 0.018 * i
+        size = 0.34 - 0.02 * i
         bract(b, nodes[i + 1], side, size, 0.6 + 0.4 * (i + 1) / BRACTS)
     return b
 
@@ -235,9 +239,11 @@ def monstera(leaves, rows, cols, seed):
     for k in range(leaves):
         azimuth = math.radians(-150.0 + 300.0 * (k + 0.5) / leaves + rng.uniform(-12.0, 12.0))
         direction = Vector((math.sin(azimuth), math.cos(azimuth), 0.0))
-        size = rng.uniform(0.45, 0.65)
-        petiole_top = direction * rng.uniform(0.25, 0.45) + Vector((0.0, 0.0, rng.uniform(0.55, 0.85)))
-        stem(b, Vector((0.0, 0.0, -0.03)), petiole_top, 0.014, 0.010, 4, BARK, 0.0, 0.5, SLOT_VEINS)
+        size = rng.uniform(0.8, 1.15)
+        petiole_top = direction * rng.uniform(0.4, 0.8) + Vector((0.0, 0.0, rng.uniform(0.9, 1.5)))
+        stem(b, Vector((0.0, 0.0, -0.03)), petiole_top, 0.02, 0.014, 5, BARK, 0.0, 0.5)
+        if rows > 3:                                       # a chrome joint where the blade meets the petiole
+            b.box(tuple(petiole_top), (0.06, 0.06, 0.06), selva.stretch(CHROME), NONE)
         side = Vector((direction.y, -direction.x, 0.0))
         grid = []
         for i in range(rows + 1):
@@ -303,74 +309,91 @@ def fern(fronds, pairs, seed):
     for k in range(fronds):
         azimuth = math.radians(360.0 * k / fronds + rng.uniform(-15.0, 15.0))
         direction = (math.sin(azimuth), math.cos(azimuth))
-        leaflet = (0.12, 0.022) if pairs > 5 else (0.16, 0.03)
-        pinnate(b, Vector((0.0, 0.0, 0.02)), direction, rng.uniform(0.55, 0.75), 0.55, 0.6, pairs, leaflet, SLOT_FERN, rng,
+        leaflet = (0.17, 0.03) if pairs > 5 else (0.22, 0.04)
+        pinnate(b, Vector((0.0, 0.0, 0.02)), direction, rng.uniform(0.85, 1.15), 0.6, 0.75, pairs, leaflet, SLOT_FERN, rng,
                 steps=8 if pairs > 5 else 4)
     return b
 
 
 def palm(fronds, pairs, seed):
-    """An understory palm (Chamaedorea): a slim ringed trunk and arching pinnate fronds from its top."""
+    """The demo's tall palm: a 9 m trunk of stacked rings, leaning a little, a crown of long arching pinnate fronds
+    whose midribs glow (slot 1)."""
     rng = np.random.default_rng(SEED + seed)
-    b = selva.Builder("Palm" if pairs > 4 else "PalmLod1")
-    height = 0.9
-    stem(b, Vector((0.0, 0.0, -0.05)), Vector((0.0, 0.0, height)), 0.03, 0.022, 6, BARK, 0.0, 0.35)
+    b = selva.Builder("Palm" if pairs > 5 else "PalmLod1")
+    height = 9.0
+    lean = Vector((rng.uniform(-0.5, 0.5), rng.uniform(-0.5, 0.5), 0.0))
+    rings = 12 if pairs > 5 else 6
+    points = [Vector((0.0, 0.0, -0.1)) + lean * (t * t) + Vector((0.0, 0.0, height * t)) for t in np.linspace(0.0, 1.0, rings + 1)]
+    for i in range(rings):
+        r0, r1 = 0.2 - 0.07 * i / rings, 0.2 - 0.07 * (i + 1) / rings
+        stem(b, points[i], points[i + 1], r0, r1 * 0.92, 8 if pairs > 5 else 6, BARK, 0.3 * i / rings, 0.3 * (i + 1) / rings)
+        if pairs > 5 and i % 2 == 1:                       # a chrome band at every other joint
+            stem(b, points[i + 1] - Vector((0.0, 0.0, 0.06)), points[i + 1] + Vector((0.0, 0.0, 0.06)), r1 + 0.02, r1 + 0.02, 8,
+                 CHROME, 0.3, 0.3)
+    top = points[-1]
     for k in range(fronds):
-        azimuth = math.radians(360.0 * k / fronds + rng.uniform(-10.0, 10.0))
+        azimuth = math.radians(360.0 * k / fronds + rng.uniform(-12.0, 12.0))
         direction = (math.sin(azimuth), math.cos(azimuth))
-        leaflet = (0.30, 0.025) if pairs > 4 else (0.38, 0.035)
-        pinnate(b, Vector((0.0, 0.0, height)), direction, rng.uniform(0.75, 0.95), 0.45, 0.75, pairs, leaflet, SLOT_VEINS, rng,
-                steps=8 if pairs > 4 else 4)
+        leaflet = (0.48, 0.05) if pairs > 5 else (0.6, 0.07)
+        pinnate(b, top, direction, rng.uniform(2.6, 3.4), 1.1, 2.4, pairs, leaflet, SLOT_VEINS, rng, steps=10 if pairs > 5 else 5)
     return b
 
 
 def mushrooms(seed):
-    """A cluster of glowing mushrooms: slim stems and domed caps whose gills glow (slot 3)."""
+    """A cluster of glowing mushrooms (the demo's purple caps): six slim stems and domed caps, the caps and their gills
+    glowing (slot 3)."""
     rng = np.random.default_rng(SEED + seed)
     b = selva.Builder("Mushroom")
-    for k in range(4):
+    for k in range(6):
         a = rng.uniform(0.0, 2.0 * math.pi)
-        r = 0.0 if k == 0 else rng.uniform(0.06, 0.14)
-        height = rng.uniform(0.10, 0.22) * (1.4 if k == 0 else 1.0)
-        cap = rng.uniform(0.045, 0.075) * (1.3 if k == 0 else 1.0)
+        r = 0.0 if k == 0 else rng.uniform(0.1, 0.3)
+        height = rng.uniform(0.14, 0.32) * (1.4 if k == 0 else 1.0)
+        cap = rng.uniform(0.07, 0.12) * (1.3 if k == 0 else 1.0)
         x, y = r * math.cos(a), r * math.sin(a)
-        b.lathe((x, y, -0.02), [(0.010, 0.0), (0.008, height)], 6, [(BARK[2], BARK[2] + 0.1)],
+        b.lathe((x, y, -0.02), [(0.016, 0.0), (0.012, height)], 6, [(BARK[2], BARK[2] + 0.1)],
                 slots=lambda seg: NONE, u_range=BARK[:2])
-        profile = [(0.008, height - 0.004), (cap, height - 0.006), (cap * 0.92, height + cap * 0.25),
+        profile = [(0.012, height - 0.004), (cap, height - 0.006), (cap * 0.92, height + cap * 0.25),
                    (cap * 0.55, height + cap * 0.55), (0.0, height + cap * 0.65)]
         bands = [(CAP[2] + 0.25, CAP[2] + 0.5), (CAP[2] + 0.0, CAP[2] + 0.08), (CAP[2] + 0.08, CAP[2] + 0.18),
                  (CAP[2] + 0.18, CAP[2] + 0.25)]
-        b.lathe((x, y, -0.02), profile, 8, bands, slots=lambda seg: SLOT_FUNGI, u_range=CAP[:2])
+        b.lathe((x, y, -0.02), profile, 10, bands, slots=lambda seg: SLOT_FUNGI, u_range=CAP[:2])
     return b
 
 
-# ---------------------------------------------------------------- lantern pods
+# ---------------------------------------------------------------- note lanterns
 
-def pod_pole():
-    """A 1 m pole (Unity scales it to the pod's height), a bracket at its top."""
-    b = selva.Builder("PodPole")
-    stem(b, Vector((0.0, 0.0, -0.1)), Vector((0.0, 0.0, 1.0)), 0.022, 0.018, 6, BARK, 0.0, 0.0)
+def beacon_stalk():
+    """A 1 m cane (Unity scales it to the lantern's height), bowing a little toward the deck, two chrome bands on it."""
+    b = selva.Builder("BeaconStalk")
+    points = [Vector((0.0, 0.06 * math.sin(math.pi * t), t)) for t in np.linspace(-0.08, 1.0, 6)]
+    for i in range(len(points) - 1):
+        stem(b, points[i], points[i + 1], 0.024 - 0.006 * i / 5.0, 0.024 - 0.006 * (i + 1) / 5.0, 6, BARK, 0.0, 0.0)
+    for z in (0.3, 0.72):
+        p = Vector((0.0, 0.06 * math.sin(math.pi * z), z))
+        stem(b, p - Vector((0.0, 0.0, 0.025)), p + Vector((0.0, 0.0, 0.025)), 0.03, 0.03, 6, CHROME, 0.0, 0.0)
     return b
 
 
-def pod_fruit():
-    """A bromeliad on the pole's top: strap leaves in a rosette around a glowing fruit cone."""
-    b = selva.Builder("PodFruit")
-    for k in range(8):
-        a = math.radians(45.0 * k + 22.5 * (k % 2))
-        direction = (math.sin(a), math.cos(a))
-        midrib = arch(Vector((0.0, 0.0, 0.02)), direction, 0.32 if k % 2 else 0.26, 0.28, 0.32, 4)
-        side = Vector((direction[1], -direction[0], 0.0))
-        rows = []
-        for i, p in enumerate(midrib):
-            t = i / 4.0
-            half = 0.032 * (1.0 - 0.75 * t)
-            rows.append([p - side * half, p + side * half])
-        two_sided_strip(b, rows, lambda r, c: region(ROSETTE, c, r / 4.0), NONE, lambda r, c: 0.3 + 0.2 * r / 4.0)
-    profile = [(0.030, 0.0), (0.048, 0.06), (0.046, 0.13), (0.030, 0.19), (0.0, 0.23)]
-    bands = [(FRUIT[2], FRUIT[2] + 0.06), (FRUIT[2] + 0.06, FRUIT[2] + 0.15), (FRUIT[2] + 0.15, FRUIT[2] + 0.22),
-             (FRUIT[2] + 0.22, FRUIT[3])]
-    b.lathe((0.0, 0.0, 0.0), profile, 8, bands, slots=lambda seg: NONE, u_range=FRUIT[:2])
+def beacon_pod():
+    """The lantern, 0.47 m from its foot (0.25 m below the origin) to the cross: an eight-sided crystal, faceted (wide at
+    its waist, pointed below and above), caged by four chrome ribs with a band round its waist, in a chrome cap with a
+    cross finial; the crystal glows in its note's colour."""
+    b = selva.Builder("BeaconPod")
+    crystal = [(0.004, -0.25), (0.05, -0.19), (0.09, -0.08), (0.10, 0.01), (0.08, 0.12), (0.04, 0.20), (0.03, 0.215)]
+    bands = [(CRYSTAL[2] + (CRYSTAL[3] - CRYSTAL[2]) * k / 6.0, CRYSTAL[2] + (CRYSTAL[3] - CRYSTAL[2]) * (k + 1) / 6.0)
+             for k in range(6)]
+    b.lathe((0.0, 0.0, 0.0), crystal, 8, bands, u_range=CRYSTAL[:2])
+    for k in range(4):                                    # the cage's ribs, just proud of the crystal
+        a = math.radians(90.0 * k)
+        out = Vector((math.cos(a), math.sin(a), 0.0))
+        ribs = [out * (r + 0.008) + Vector((0.0, 0.0, z)) for r, z in crystal[1:]]
+        for p0, p1 in zip(ribs, ribs[1:]):
+            stem(b, p0, p1, 0.005, 0.005, 4, CHROME, 0.0, 0.0)
+    band = [(0.104, -0.014), (0.111, -0.006), (0.111, 0.006), (0.104, 0.014)]
+    b.lathe((0.0, 0.0, 0.01), band, 8, [(CHROME[2], CHROME[3])] * (len(band) - 1), u_range=CHROME[:2])
+    cap = [(0.04, 0.20), (0.055, 0.22), (0.05, 0.26), (0.022, 0.285), (0.008, 0.29), (0.006, 0.42), (0.0, 0.43)]
+    b.lathe((0.0, 0.0, 0.0), cap, 8, [(CHROME[2], CHROME[3])] * (len(cap) - 1), u_range=CHROME[:2])
+    b.box((0.0, 0.0, 0.375), (0.07, 0.012, 0.012), selva.stretch(CHROME), NONE)      # the cross
     return b
 
 
@@ -385,6 +408,7 @@ def foliage_maps(ctx, rng):
     emissive = np.zeros((n, n))
     height = np.zeros((n, n))
     roughness = np.full((n, n), 0.6)
+    metallic = np.zeros((n, n))
     occlusion = np.ones((n, n))
     mottle = selva.spectral_noise((n, n), rng, beta=2.4, low_cut=4.0)
 
@@ -459,26 +483,38 @@ def foliage_maps(ctx, rng):
     albedo[m & band] = np.array([0.02, 0.04, 0.015])
     roughness[m] = 0.45
 
-    # The pod's fruit cone: berries in a spiral, glowing.
-    m, s, t = local(FRUIT)
-    berries = (np.sin(s * 2.0 * np.pi * 8.0 + t * 30.0) * np.sin(t * 2.0 * np.pi * 10.0)) > 0.2
-    albedo[m] = np.array([0.30, 0.10, 0.18])
-    emissive[m] = np.where(berries[m], 1.0, 0.45)
-    height[m] = 0.5 * berries[m]
-    roughness[m] = 0.3
+    # The lantern's crystal: pale glass lit from within, brightest at its waist and down each facet's middle, the facets
+    # parted by dark seams; the note's colour comes from the emission.
+    m, s, t = local(CRYSTAL)
+    facet = np.abs(np.mod(s * 8.0, 1.0) - 0.5) * 2.0          # 0 at a facet's middle, 1 at its edges
+    seam = (facet > 0.9) | (np.abs(np.mod(t * 6.0, 1.0) - 0.5) > 0.46)
+    waist = np.sin(np.pi * np.clip(t, 0.0, 1.0))
+    albedo[m] = np.array([0.30, 0.31, 0.35])
+    emissive[m] = np.clip((0.35 + 0.65 * waist[m]) * (1.0 - 0.45 * facet[m] ** 2), 0.0, 1.0)
+    albedo[m & seam] = np.array([0.04, 0.04, 0.05])
+    emissive[m & seam] = 0.12
+    roughness[m] = 0.08
+    height[m] = -0.6 * seam[m]
+
+    # Chrome: bright, smooth metal with faint streaks.
+    m, s, t = local(CHROME)
+    albedo[m] = (0.62 + 0.08 * mottle[m])[:, None] * np.array([0.95, 0.97, 1.0])
+    roughness[m] = 0.12
+    metallic[m] = 1.0
 
     # Mushroom caps: violet-grey tops with speckles, glowing gills underneath.
     m, s, t = local(CAP)
     top = m & (t < 0.5)
     gills = m & (t >= 0.5)
-    albedo[top] = np.array([0.08, 0.06, 0.10])[None, :] * (0.7 + 0.6 * mottle[top][:, None])
+    albedo[top] = np.array([0.22, 0.08, 0.38])[None, :] * (0.7 + 0.6 * mottle[top][:, None])
+    emissive[top] = 0.35 + 0.25 * mottle[top]
     gill_lines = np.abs(np.mod(s * 64.0, 1.0) - 0.5) < 0.25
-    albedo[gills] = np.array([0.25, 0.22, 0.30])
+    albedo[gills] = np.array([0.30, 0.22, 0.40])
     emissive[gills] = np.where(gill_lines[gills], 1.0, 0.5)
     roughness[m] = 0.4
 
     texel = (1.0, 1.0)
     selva.save_map(ctx, "SelvaFoliage", "Albedo", albedo)
     selva.save_map(ctx, "SelvaFoliage", "Normal", selva.normal_map(height, texel, wrap=False))
-    selva.save_map(ctx, "SelvaFoliage", "ORM", np.stack([occlusion, np.clip(roughness, 0.05, 1.0), np.zeros((n, n))], axis=2))
+    selva.save_map(ctx, "SelvaFoliage", "ORM", np.stack([occlusion, np.clip(roughness, 0.05, 1.0), metallic], axis=2))
     selva.save_map(ctx, "SelvaFoliage", "Emissive", emissive)

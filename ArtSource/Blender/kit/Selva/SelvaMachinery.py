@@ -1,0 +1,321 @@
+"""Selva machinery (PRD GM-20, Phase 10 follow-up): the reference demo's industrial pieces around the clearing, on the
+shared industrial trim (SelvaTrim, _trim.py; AR_Industrial: slot 1 displays and status LEDs, slot 2 hazard lamps and
+beacons, slot 3 sodium lamps). Fronts face Blender +Y (Unity +Z, toward the deck when placed); long pieces run along
++Y from their origin.
+
+Modules:
+- Machine0 (a generator: hull, fan grille, display, LEDs, exhaust stack), Machine1 (a transformer: tank, radiator fins,
+  insulators), Machine2 (a server cabinet: a display door, LED rows, vents).
+- PipeRack: a 30 m rack of H-frames carrying four pipes, a hazard lamp on every other frame.
+- Catwalk: a 14 m grating walkway on posts, railings both sides, amber lamps along its edges.
+- StreetLamp: a 5.4 m sodium street lamp, its arm reaching 1.6 m forward (+Y).
+- Gantry: the signs' truss frame, two lattice legs and a top truss 6.6 m wide with a spot lamp at each end; the sign
+  board hangs at its middle (Unity places it).
+- Sluice: a concrete weir across the river, three copper spools on their axles, a grating walk with a railing, hazard
+  lamps at its ends; 10.5 m along X.
+- River (world space, AR_River on its own SelvaRiver set): the water strip along the layout's river path."""
+
+import math
+
+import numpy as np
+from mathutils import Matrix, Vector
+
+import _selva as selva
+import _trim as trim
+import nm_blender as nm
+
+SEED = 3114
+RIVER_MAP = 512
+RIVER_TILE = 4.0
+RIVER_LEVEL = -0.45            # the water's height (Unity y): below the banks
+BUDGETS = {"Machine0": 1600, "Machine1": 1800, "Machine2": 1200, "PipeRack": 5000, "Catwalk": 3000, "StreetLamp": 500,
+           "Gantry": 3000, "Sluice": 2600, "River": 2000}
+
+hull, galv, steel, hazard, grate = (trim.box_uvs(n) for n in ("hull", "galvanized", "anodized", "hazard", "grating"))
+
+
+def build(ctx):
+    nm.reset_scene(SEED)
+    rng = np.random.default_rng(SEED)
+    river_maps(ctx, rng)
+    layout = selva.layout()
+    builders = {"Machine0": generator(), "Machine1": transformer(), "Machine2": cabinet(), "PipeRack": pipe_rack(rng),
+                "Catwalk": catwalk(), "StreetLamp": street_lamp(), "Gantry": gantry(), "Sluice": sluice(), "River": river(layout)}
+    entries = []
+    for name, b in builders.items():
+        triangles = b.finish(sharp_angle=math.radians(40.0))
+        obj = b.to_object(ctx)
+        if name != "River":
+            selva.lightmap_unwrap(obj)
+        else:
+            selva.lightmap_unwrap(obj, planar=True)
+        mesh, _ = selva.export_module(ctx, obj, name)
+        entries.append(selva.module_entry(name, mesh, triangles, BUDGETS[name]))
+        print(f"[SelvaMachinery] {name}: {triangles} triangles")
+    selva.write_sidecar(ctx, "SelvaMachinery", entries)
+
+
+def generator():
+    """A diesel generator on a skid: a gunmetal hull with seams, a fan grille on its side, a display and status LEDs on
+    its front, hazard-striped corners, an exhaust stack."""
+    b = selva.Builder("Machine0")
+    w, d, h = 2.6, 1.5, 1.6
+    b.box((0.0, 0.0, 0.12), (w + 0.2, d + 0.2, 0.24), steel, skip=("-z",))                    # the skid
+    b.box((0.0, 0.0, 0.24 + h * 0.5), (w, d, h), hull, skip=("-z",))
+    b.box((0.0, 0.0, 0.24 + h + 0.06), (w + 0.06, d + 0.06, 0.12), galv, skip=("-z",))      # the lid's lip
+    for sx in (-1, 1):                                                                        # hazard corners
+        for sy in (-1, 1):
+            b.box((sx * (w * 0.5 - 0.04), sy * (d * 0.5 - 0.04), 0.24 + h * 0.5), (0.1, 0.1, h), hazard)
+    b.box((w * 0.5 + 0.02, 0.0, 0.24 + h * 0.55), (0.04, d * 0.7, h * 0.6), trim.box_uvs("grille"))  # the fan grille
+    b.box((-0.6, d * 0.5 + 0.02, 0.24 + h * 0.62), (0.7, 0.04, 0.42), trim.box_uvs("display"), trim.DISPLAYS)
+    for k in range(4):
+        b.box((0.1 + 0.16 * k, d * 0.5 + 0.02, 0.24 + h * 0.8), (0.07, 0.04, 0.07), trim.lens_uvs("teal"), trim.DISPLAYS)
+    b.box((0.7, d * 0.5 + 0.03, 0.24 + h * 0.4), (0.6, 0.06, 0.3), trim.box_uvs("grille"))      # an intake
+    stack = [Vector((-w * 0.3, -d * 0.2, 0.24 + h)), Vector((-w * 0.3, -d * 0.2, 0.24 + h + 1.2))]
+    trim_tube(b, stack, 0.13, 10, "rust")
+    b.box((-w * 0.3, -d * 0.2, 0.24 + h + 1.25), (0.36, 0.36, 0.1), steel)
+    b.box((w * 0.3, -d * 0.25, 0.24 + h + 0.25), (0.5, 0.4, 0.5), trim.box_uvs("hull"), skip=("-z",))  # a filter box
+    return b
+
+
+def transformer():
+    """A transformer: a cylindrical tank on a plinth, radiator fins all round, three insulators on its lid, a hazard
+    plate and a status lamp."""
+    b = selva.Builder("Machine1")
+    b.box((0.0, 0.0, 0.15), (2.2, 2.2, 0.3), trim.box_uvs("concrete"), skip=("-z",))
+    v0, v1 = trim.rows("hull")
+    b.lathe((0.0, 0.0, 0.3), [(0.8, 0.0), (0.8, 1.9), (0.7, 2.05), (0.0, 2.1)], 16, [(v0, v1)] * 3, u_range=(0.0, 2.5))
+    for k in range(12):
+        a = 2.0 * math.pi * k / 12.0
+        c = Vector((math.cos(a) * 0.95, math.sin(a) * 0.95, 1.2))
+        m = Matrix.Translation(c) @ Matrix.Rotation(a, 4, "Z")
+        b.box(None, (0.32, 0.05, 1.4), galv, matrix=m)
+    for k in range(3):
+        base = Vector(((k - 1) * 0.4, 0.0, 2.38))
+        c0, c1 = trim.rows("copper")
+        b.lathe(tuple(base), [(0.09, 0.0), (0.12, 0.08), (0.08, 0.16), (0.12, 0.24), (0.08, 0.32), (0.11, 0.4), (0.0, 0.46)],
+                8, [(c0, c1)] * 6, u_range=(0.0, 1.0))
+    b.box((0.0, 0.83, 1.0), (0.5, 0.04, 0.35), hazard)
+    b.box((0.0, 0.83, 1.5), (0.1, 0.06, 0.1), trim.lens_uvs("white"), trim.HAZARD)
+    return b
+
+
+def cabinet():
+    """A server cabinet: a dark anodized box, its door a display, rows of status LEDs, vents on its sides."""
+    b = selva.Builder("Machine2")
+    w, d, h = 1.2, 0.9, 2.2
+    b.box((0.0, 0.0, 0.05), (w + 0.1, d + 0.1, 0.1), trim.box_uvs("concrete"), skip=("-z",))
+    b.box((0.0, 0.0, 0.1 + h * 0.5), (w, d, h), trim.box_uvs("anodized"), skip=("-z",))
+    b.box((0.0, d * 0.5 + 0.01, 0.1 + h * 0.62), (w * 0.8, 0.02, h * 0.5), trim.box_uvs("display"), trim.DISPLAYS)
+    for row in range(5):
+        for k in range(6):
+            b.box((-w * 0.32 + k * w * 0.13, d * 0.5 + 0.015, 0.4 + row * 0.12), (0.05, 0.02, 0.03),
+                  trim.lens_uvs("teal" if (row + k) % 3 else "red"), trim.DISPLAYS)
+    for sx in (-1, 1):
+        b.box((sx * (w * 0.5 + 0.01), 0.0, 0.1 + h * 0.5), (0.02, d * 0.7, h * 0.7), trim.box_uvs("grille"))
+    b.box((0.0, 0.0, 0.1 + h + 0.06), (w * 0.5, d * 0.5, 0.12), trim.box_uvs("galvanized"), skip=("-z",))  # a fan top
+    return b
+
+
+def trim_tube(b, spine, radius, sides, band_name, slots=trim.NONE):
+    """A tube along spine points on a trim band: u along its length, v around."""
+    v0, v1 = trim.rows(band_name)
+    tile = trim.BANDS[band_name][2]
+    rings = []
+    for i, p in enumerate(spine):
+        ahead = (spine[min(i + 1, len(spine) - 1)] - spine[max(i - 1, 0)]).normalized()
+        side = ahead.cross(Vector((0.0, 0.0, 1.0)))
+        side = side.normalized() if side.length > 1e-4 else Vector((1.0, 0.0, 0.0))
+        up = side.cross(ahead).normalized()
+        rings.append([p + (side * math.cos(2 * math.pi * s / sides) + up * math.sin(2 * math.pi * s / sides)) * radius
+                      for s in range(sides + 1)])
+    length = 0.0
+    lengths = [0.0]
+    for i in range(1, len(spine)):
+        length += (spine[i] - spine[i - 1]).length
+        lengths.append(length)
+    verts = [[b.vert(tuple(c)) for c in ring] for ring in rings]
+    for i in range(len(spine) - 1):
+        for s in range(sides):
+            quad = [verts[i][s], verts[i + 1][s], verts[i + 1][s + 1], verts[i][s + 1]]
+            vs, vt = v0 + (v1 - v0) * s / sides, v0 + (v1 - v0) * (s + 1) / sides
+            uvs = [(lengths[i] / tile, vs), (lengths[i + 1] / tile, vs), (lengths[i + 1] / tile, vt), (lengths[i] / tile, vt)]
+            out = (Vector(quad[0].co) + Vector(quad[3].co)) * 0.5 - (spine[i] + spine[i + 1]) * 0.5
+            b.face(quad, uvs, slots, facing=tuple(out))
+
+
+def pipe_rack(rng):
+    """A pipe rack 30 m along +Y: an H-frame every 5 m (two posts, crossbeams at 2.6 and 3.6 m), four pipes riding on
+    them (copper, rust, galvanized), elbows down into the ground at the near end, a hazard lamp on every other frame."""
+    b = selva.Builder("PipeRack")
+    length, half = 30.0, 1.4
+    for k in range(7):
+        y = k * 5.0
+        for sx in (-1, 1):
+            b.box((sx * half, y, 1.9), (0.22, 0.22, 3.8), trim.box_uvs("hazard" if k == 0 else "hull"), skip=("-z",))
+            b.box((sx * half, y, 0.05), (0.5, 0.5, 0.1), trim.box_uvs("concrete"), skip=("-z",))
+        for z in (2.6, 3.6):
+            b.beam((-half, y, z), (half, y, z), 0.16, 0.2, trim.beam_uvs("galvanized"), caps=True)
+        if k % 2 == 0:
+            b.box((half + 0.12, y, 3.2), (0.12, 0.16, 0.16), trim.lens_uvs("white"), trim.HAZARD)
+    pipes = [(-0.8, 2.6 + 0.2, 0.18, "copper"), (-0.25, 2.6 + 0.16, 0.14, "rust"), (0.35, 2.6 + 0.22, 0.2, "galvanized"),
+             (0.0, 3.6 + 0.14, 0.12, "copper")]
+    for x, z, r, band in pipes:
+        spine = [Vector((x, -0.6, 0.0)), Vector((x, -0.6, z - 0.4)), Vector((x, -0.2, z)), Vector((x, length, z))]
+        trim_tube(b, spine, r, 8, band)
+    return b
+
+
+def catwalk():
+    """A grating walkway 14 m along +Y and 1.2 m wide, 0.45 m up on posts, railings and toe boards both sides, an
+    amber lamp every 2 m along its edges (sodium)."""
+    b = selva.Builder("Catwalk")
+    length, half, z = 14.0, 0.5, 0.45
+    v0, v1 = trim.rows("grating")
+    for k in range(int(length)):                       # 1 m quads: the grating's bars run along the walk, u along it
+        y0, y1 = float(k), float(k + 1)
+        quad = [b.vert((-half, y0, z)), b.vert((half, y0, z)), b.vert((half, y1, z)), b.vert((-half, y1, z))]
+        b.face(quad, [(y0, v0), (y0, v1), (y1, v1), (y1, v0)], facing=(0, 0, 1))
+    for side in (-1, 1):
+        x = side * half
+        b.beam((x, 0.0, z - 0.06), (x, length, z - 0.06), 0.08, 0.14, trim.beam_uvs("hazard"), caps=True)    # the stringer
+        b.beam((x, 0.0, z + 0.06), (x, length, z + 0.06), 0.02, 0.12, trim.beam_uvs("galvanized"))           # the toe board
+        for k in range(int(length / 1.75) + 1):
+            y = min(k * 1.75, length)
+            b.beam((x, y, 0.0), (x, y, z), 0.08, 0.08, trim.beam_uvs("galvanized"))                         # a leg
+            b.beam((x, y, z), (x, y, z + 1.1), 0.05, 0.05, trim.beam_uvs("galvanized"))                     # a post
+        for h in (0.55, 1.1):
+            b.beam((x, 0.0, z + h), (x, length, z + h), 0.045, 0.045, trim.beam_uvs("galvanized"))
+        for k in range(int(length / 2.0)):
+            b.box((x + side * 0.05, 1.0 + 2.0 * k, z + 0.04), (0.06, 0.14, 0.06), trim.lens_uvs("white"), trim.SODIUM)
+    return b
+
+
+def street_lamp():
+    """A sodium street lamp 5.4 m tall: a tapered pole on a plinth, an arm curving 1.6 m forward (+Y), the lamp head
+    with its lens beneath, a status LED on the pole."""
+    b = selva.Builder("StreetLamp")
+    b.box((0.0, 0.0, 0.15), (0.45, 0.45, 0.3), trim.box_uvs("concrete"), skip=("-z",))
+    g0, g1 = trim.rows("galvanized")
+    b.lathe((0.0, 0.0, 0.3), [(0.1, 0.0), (0.075, 4.6), (0.06, 5.0), (0.0, 5.05)], 10, [(g0, g1)] * 3, u_range=(0.0, 0.4))
+    arm = [Vector((0.0, 0.0, 5.0)), Vector((0.0, 0.5, 5.35)), Vector((0.0, 1.1, 5.45)), Vector((0.0, 1.6, 5.4))]
+    trim_tube(b, arm, 0.045, 8, "galvanized")
+    b.box((0.0, 1.6, 5.32), (0.32, 0.6, 0.16), trim.box_uvs("anodized"))
+    b.box((0.0, 1.6, 5.23), (0.26, 0.5, 0.03), trim.lens_uvs("white"), trim.SODIUM)
+    b.box((0.0, 0.11, 1.6), (0.06, 0.04, 0.1), trim.lens_uvs("teal"), trim.DISPLAYS)
+    return b
+
+
+def gantry():
+    """The signs' gantry: two square lattice legs 6 m tall 6.6 m apart, a top truss between them, a catwalk plate on
+    top with a railing, and a spot lamp at each end (sodium)."""
+    b = selva.Builder("Gantry")
+    span, height, w = 6.6, 6.0, 0.45
+    beam = trim.beam_uvs("hull")
+    for sx in (-1, 1):
+        cx = sx * span * 0.5
+        corners = [(cx - w * 0.5, -w * 0.5), (cx + w * 0.5, -w * 0.5), (cx + w * 0.5, w * 0.5), (cx - w * 0.5, w * 0.5)]
+        for x, y in corners:
+            b.beam((x, y, -0.3), (x, y, height), 0.07, 0.07, beam)
+        for level in range(9):
+            z0, z1 = level * height / 9.0, (level + 1) * height / 9.0
+            for k in range(4):
+                (ax, ay), (bx, by) = corners[k], corners[(k + 1) % 4]
+                b.beam((ax, ay, z0), (bx, by, z1), 0.04, 0.04, beam)
+        b.box((cx, 0.0, 0.05), (0.8, 0.8, 0.1), trim.box_uvs("concrete"), skip=("-z",))
+    for z in (height - 0.6, height):
+        for y in (-w * 0.5, w * 0.5):
+            b.beam((-span * 0.5, y, z), (span * 0.5, y, z), 0.07, 0.07, beam)
+    for k in range(12):
+        x0, x1 = -span * 0.5 + span * k / 12.0, -span * 0.5 + span * (k + 1) / 12.0
+        b.beam((x0, -w * 0.5, height - 0.6), (x1, -w * 0.5, height), 0.04, 0.04, beam)
+        b.beam((x0, w * 0.5, height), (x1, w * 0.5, height - 0.6), 0.04, 0.04, beam)
+    b.box((0.0, 0.0, height + 0.04), (span + 0.6, 0.9, 0.06), trim.box_uvs("grating"))
+    for y in (-0.45, 0.45):
+        b.beam((-span * 0.5 - 0.3, y, height + 1.1), (span * 0.5 + 0.3, y, height + 1.1), 0.04, 0.04, trim.beam_uvs("galvanized"))
+        for k in range(5):
+            x = -span * 0.5 - 0.3 + (span + 0.6) * k / 4.0
+            b.beam((x, y, height + 0.07), (x, y, height + 1.1), 0.04, 0.04, trim.beam_uvs("galvanized"))
+    for sx in (-1, 1):
+        b.box((sx * span * 0.5, 0.35, height + 0.35), (0.3, 0.3, 0.25), trim.box_uvs("anodized"))
+        b.box((sx * span * 0.5, 0.51, height + 0.35), (0.22, 0.03, 0.18), trim.lens_uvs("white"), trim.SODIUM)
+    return b
+
+
+def sluice():
+    """A weir across the river (10.5 m along X): a concrete wall with buttresses, three copper spools on axles above it,
+    a grating walk with a railing, a hazard lamp at each end."""
+    b = selva.Builder("Sluice")
+    length = 10.5
+    b.box((0.0, 0.0, 0.2), (length, 1.6, 2.2), trim.box_uvs("concrete"), skip=("-z",))
+    for k in range(5):
+        x = -length * 0.5 + 0.6 + k * (length - 1.2) / 4.0
+        b.box((x, -1.1, 0.0), (0.5, 0.7, 1.6), trim.box_uvs("concrete"), skip=("-z",))
+    b.box((0.0, 0.0, 1.38), (length + 0.2, 1.8, 0.12), trim.box_uvs("grating"))
+    for y in (-0.85, 0.85):
+        b.beam((-length * 0.5, y, 2.45), (length * 0.5, y, 2.45), 0.045, 0.045, trim.beam_uvs("galvanized"))
+        for k in range(8):
+            x = -length * 0.5 + length * k / 7.0
+            b.beam((x, y, 1.44), (x, y, 2.45), 0.045, 0.045, trim.beam_uvs("galvanized"))
+    for k in range(3):
+        x = -2.8 + 2.8 * k
+        c0, c1 = trim.rows("copper")
+        matrix = Matrix.Translation((x - 0.55, 0.0, 2.1)) @ Matrix.Rotation(math.radians(90.0), 4, "Y")
+        b.lathe(None, [(0.0, 0.0), (0.62, 0.0), (0.62, 0.08), (0.48, 0.1), (0.48, 1.0), (0.62, 1.02), (0.62, 1.1), (0.0, 1.1)],
+                14, [(c0, c1)] * 7, u_range=(0.0, 2.0), matrix=matrix)
+        b.box((x, 0.0, 1.62), (0.2, 0.4, 0.4), trim.box_uvs("hull"))
+    for sx in (-1, 1):
+        b.box((sx * (length * 0.5 + 0.1), 0.0, 1.6), (0.3, 0.3, 0.4), trim.box_uvs("hazard"))
+        b.box((sx * (length * 0.5 + 0.1), 0.0, 1.9), (0.16, 0.16, 0.16), trim.lens_uvs("white"), trim.HAZARD)
+    return b
+
+
+def river(layout):
+    """The water: a strip along the layout's river path (points with widths, Unity world space), at RIVER_LEVEL, u
+    along it and v across (SelvaRiver tiles RIVER_TILE m)."""
+    b = selva.Builder("River")
+    path = layout.get("river", [])
+    if len(path) < 2:
+        raise RuntimeError("selva_layout.json has no river path")
+    centre = [Vector(selva.to_blender(p)) for p in path]
+    widths = [p["scale"] for p in path]
+    dense, dense_w = [], []
+    for i in range(len(centre) - 1):
+        steps = max(2, int((centre[i + 1] - centre[i]).length / 1.5))
+        for k in range(steps):
+            t = k / steps
+            dense.append(centre[i].lerp(centre[i + 1], t))
+            dense_w.append(widths[i] + (widths[i + 1] - widths[i]) * t)
+    dense.append(centre[-1])
+    dense_w.append(widths[-1])
+    travelled = 0.0
+    rows = []
+    for i, p in enumerate(dense):
+        if i:
+            travelled += (p - dense[i - 1]).length
+        ahead = (dense[min(i + 1, len(dense) - 1)] - dense[max(i - 1, 0)])
+        side = Vector((-ahead.y, ahead.x, 0.0)).normalized()
+        level = Vector((p.x, p.y, RIVER_LEVEL))
+        rows.append(([level - side * dense_w[i] * 0.5, level, level + side * dense_w[i] * 0.5], travelled))
+    verts = [[b.vert(tuple(c)) for c in row] for row, _ in rows]
+    for i in range(len(rows) - 1):
+        for c in range(2):
+            quad = [verts[i][c], verts[i][c + 1], verts[i + 1][c + 1], verts[i + 1][c]]
+            u0, u1 = rows[i][1] / RIVER_TILE, rows[i + 1][1] / RIVER_TILE
+            uvs = [(u0, c * 0.5), (u0, (c + 1) * 0.5), (u1, (c + 1) * 0.5), (u1, c * 0.5)]
+            b.face(quad, uvs, facing=(0, 0, 1))
+    return b
+
+
+def river_maps(ctx, rng):
+    """SelvaRiver: dark teal water, ripples in its normals, glowing caustic veins (AR_River, band mid)."""
+    n = RIVER_MAP
+    ripples = selva.spectral_noise((n, n), rng, beta=2.8, low_cut=3.0, stretch=(2.5, 1.0))
+    fine = selva.spectral_noise((n, n), rng, beta=1.6, low_cut=12.0)
+    veins = np.clip(1.0 - np.abs(selva.spectral_noise((n, n), rng, beta=2.2, low_cut=4.0) - 0.5) * 14.0, 0.0, 1.0) ** 3
+    albedo = np.stack([0.010 + 0.01 * fine, 0.030 + 0.015 * fine, 0.034 + 0.015 * fine], axis=2)
+    height = 3.0 * ripples + 0.6 * fine
+    selva.save_map(ctx, "SelvaRiver", "Albedo", albedo)
+    selva.save_map(ctx, "SelvaRiver", "Normal", selva.normal_map(height, (1.0, 1.0)))
+    selva.save_map(ctx, "SelvaRiver", "ORM", np.stack([np.ones((n, n)), np.full((n, n), 0.06), np.zeros((n, n))], axis=2))
+    selva.save_map(ctx, "SelvaRiver", "Emissive", veins * 0.8)

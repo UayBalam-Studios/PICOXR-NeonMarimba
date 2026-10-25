@@ -34,13 +34,17 @@ namespace UayBalam.NeonMarimba.Editor.Art
 
             List(json, "bollards", Layout.BollardAzimuths.Length, i => At(Layout.Bollard(i)));
             List(json, "heliconias", 24, i => At(Layout.Heliconia(i / 12, i % 12), kind: i % 12));
-            List(json, "lanternPods", Layout.LanternPodCount, i => At(Layout.LanternPod(i), Layout.LanternPodTop(i)));
+            List(json, "noteBeacons", Layout.NoteBeaconCount, i => At(Layout.NoteBeacon(i), Layout.NoteBeaconTop(i)));
             List(json, "speakers", Layout.SpeakerAzimuths.Length, i => At(Layout.Speaker(i)));
             List(json, "lamps", Layout.LampAzimuths.Length, i => At(Layout.Lamp(i)));
             List(json, "stelae", Layout.StelaAzimuths.Length, i => At(Layout.Stela(i)));
             List(json, "ceibas", Layout.CeibaCount, i => At(Layout.Ceiba(i), kind: Layout.CeibaBands[i]));
             List(json, "signs", Layout.Signs.Length, i => At(Layout.Signs[i]));
             List(json, "understory", Layout.Understory.Length, i => At(Layout.Understory[i]));
+            List(json, "machines", Layout.Machines.Length, i => At(Layout.Machines[i]));
+            List(json, "pipeRack", 7, i => Point(Layout.PipeRack.Position + Layout.OnCircle(5f * i, Layout.PipeRackAzimuth), Layout.PipeRackAzimuth, 1f, 0));
+            List(json, "river", Layout.RiverPath.Length, i => Point(new Vector3(Layout.RiverPath[i].x, 0f, Layout.RiverPath[i].y), 0f, Layout.RiverPath[i].z, 0));
+            json.Append("  \"sluice\": ").Append(Point(Layout.SluicePosition, Layout.SluiceYaw, 1f, 0)).Append(",\n");
             List(json, "farCeibas", Layout.FarCeibas.Length, i => At(Layout.FarCeibas[i]));
             List(json, "fireflies", Layout.Fireflies.Length, i => At(Layout.Fireflies[i]), last: true);
             return json.Append("}\n").ToString();
@@ -51,7 +55,10 @@ namespace UayBalam.NeonMarimba.Editor.Art
         {
             string json = Json();
             if (File.Exists(Path) && File.ReadAllText(Path).Replace("\r\n", "\n") == json) return false;
-            File.WriteAllText(Path, json);
+            // Truncating it in place fails on Windows while another process maps it (Blender, an indexer): swap in a new file.
+            File.WriteAllText(Path + ".tmp", json);
+            if (File.Exists(Path)) File.Replace(Path + ".tmp", Path, null);
+            else File.Move(Path + ".tmp", Path);
             Debug.Log($"[Setup] Wrote {Path}.");
             return true;
         }

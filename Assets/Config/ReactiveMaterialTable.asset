@@ -913,3 +913,13 @@ MonoBehaviour:
     EmissionPeak: 4
     AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
     AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_NoteBeacon
+    Channel: 8
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0.6
+    EmissionPeak: 9
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}

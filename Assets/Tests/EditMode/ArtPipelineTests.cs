@@ -265,6 +265,25 @@ namespace UayBalam.NeonMarimba.Tests
         }
 
         [Test]
+        public void NoteMode_LightsOnlyItsBar()
+        {
+            // The Standard range (A2–C7) starts at MIDI 45: C4 (60) is bar 15.
+            var glow = new float[UayBalam.NeonMarimba.Instrument.BarGlowState.Capacity];
+            var highlight = new float[UayBalam.NeonMarimba.Instrument.BarGlowState.Capacity];
+            for (int i = 0; i < highlight.Length; i++) highlight[i] = 1f;
+            glow[15] = 1f;
+            Assert.AreEqual(9f, ReactiveEmissionModel.NoteStrength(60, 45, 52, glow, highlight, 0.6f, 9f, out int bar), 1e-6f);
+            Assert.AreEqual(15, bar);
+            Assert.AreEqual(0.6f, ReactiveEmissionModel.NoteStrength(61, 45, 52, glow, highlight, 0.6f, 9f, out _), 1e-6f,
+                "C♯4's lantern stays at its idle");
+            highlight[15] = 0f;
+            Assert.AreEqual(9f * 0.45f, ReactiveEmissionModel.NoteStrength(60, 45, 52, glow, highlight, 0.6f, 9f, out _), 1e-5f,
+                "out of the highlighted scale: 45 %");
+            Assert.AreEqual(0f, ReactiveEmissionModel.NoteStrength(40, 45, 52, glow, highlight, 0.6f, 9f, out bar), "below the range: dark");
+            Assert.AreEqual(-1, bar);
+        }
+
+        [Test]
         public void PitchClass_DimsOutOfScale_IdleToo()
         {
             const int cMajor = 0b101010110101; // C D E F G A B

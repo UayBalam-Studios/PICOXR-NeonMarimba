@@ -29,6 +29,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         const string GlowShader = "NeonMarimba/NM_Glow";
         const float PlayerEyeHeight = 1.6f;   // the crown faces a standing player's head at the deck centre
         const float FireflySize = 0.06f;
+        const float NoteLanternFoot = 0.25f;     // the lantern's foot below its origin (SelvaFoliage.BeaconPod)
         const float SignTextOffset = 0.075f;  // in front of the board's face (its depth 0.12)
         static readonly Color SignTextColor = new Color32(0xDB, 0xF5, 0xF1, 0xFF);   // UITheme Ink
         const string SignFontPath = "Assets/Art/UI/Fonts/UI_ChakraPetch-Bold SDF.asset";
@@ -105,8 +106,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
         /// <summary>
         /// Foliage (GM-20): the 24 heliconias (each copy carries its pitch class's channel, C on the left, B on the right),
-        /// the 60 understory plants (LOD1 past SelvaConfig.UnderstoryLod1Radius) and the 12 lantern pods, merged per material
-        /// and per front/back half (StaticCombiner), so the foliage costs a handful of draw calls.
+        /// the 124 understory plants and tall palms (LOD1 past SelvaConfig.UnderstoryLod1Radius) and the 25 note lanterns
+        /// (each copy carries its MIDI note and lights when that note is struck), merged per material and per front/back half
+        /// (StaticCombiner), so the foliage costs a handful of draw calls.
         /// </summary>
         public static void BuildFoliage(GameObject world, SelvaConfig selva, ReactiveMaterialTable table)
         {
@@ -121,9 +123,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 Name = "AR_Understory", TextureSet = "SelvaFoliage", Mode = EmissionMode.Slots,
                 Rows = new[] { "AR_Understory", "AR_Fern", "AR_Fungi" }, Wind = true,
             }, table);
-            Material pods = SelvaMaterials.Build(new SelvaMaterialSpec
+            Material lanterns = SelvaMaterials.Build(new SelvaMaterialSpec
             {
-                Name = "AR_BromeliadCore", TextureSet = "SelvaFoliage", Rows = new[] { "AR_BromeliadCore" },
+                Name = "AR_NoteBeacon", TextureSet = "SelvaFoliage", Mode = EmissionMode.VChannel, Rows = new[] { "AR_NoteBeacon" },
             }, table);
 
             GameObject foliage = Group(world, "Foliage");
@@ -162,17 +164,26 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                     MergedRenderer(foliage, key, list, understory, key.Contains("Far") ? far : 1f);
             }
 
-            var podInstances = new List<StaticCombiner.Instance>();
-            for (int i = 0; i < Layout.LanternPodCount; i++)
+            // The note lanterns: each copy's TEXCOORD3 carries its pitch class (the bake's colour) and its MIDI note.
+            var lanternInstances = new List<StaticCombiner.Instance>();
+            for (int i = 0; i < Layout.NoteBeaconCount; i++)
             {
-                Layout.Placement pod = Layout.LanternPod(i);
-                float top = Layout.LanternPodTop(i);
-                podInstances.Add(new StaticCombiner.Instance(kit["PodPole"].Lod0, Matrix4x4.TRS(pod.Position, pod.FacingDeck, new Vector3(1f, top, 1f))));
-                podInstances.Add(new StaticCombiner.Instance(kit["PodFruit"].Lod0,
-                    Matrix4x4.TRS(pod.Position + Vector3.up * top, pod.FacingDeck, Vector3.one)));
+                Layout.Placement beacon = Layout.NoteBeacon(i);
+                float top = Layout.NoteBeaconTop(i);
+                int midi = Layout.NoteBeaconMidi(i);
+                int channel = ChannelState.PitchClassStart + midi % 12;
+                lanternInstances.Add(new StaticCombiner.Instance(kit["BeaconStalk"].Lod0,
+                    Matrix4x4.TRS(beacon.Position, beacon.FacingDeck, new Vector3(1f, top, 1f)), channel, midi));
+                lanternInstances.Add(new StaticCombiner.Instance(kit["BeaconPod"].Lod0,
+                    Matrix4x4.TRS(beacon.Position + Vector3.up * (top + NoteLanternFoot), beacon.FacingDeck, Vector3.one), channel, midi));
             }
 
-            MergedRenderer(foliage, "LanternPods", podInstances, pods, 1f);
+            MergedRenderer(foliage, "NoteLanterns", lanternInstances, lanterns, 1f);
+            ScenarioSetupUtils.RemoveUnexpectedChildren(foliage, new HashSet<string>
+            {
+                "HeliconiasFront", "HeliconiasBack", "UnderstoryNearFront", "UnderstoryNearBack", "UnderstoryFarFront",
+                "UnderstoryFarBack", "NoteLanterns",
+            });
         }
 
         /// <summary>A merged mesh, drawn by one static lightmapped renderer at its instances' centre (rounded to a centimetre).</summary>
@@ -198,8 +209,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         }
 
         /// <summary>
-        /// Hardware (GM-20): the four speaker stacks with their banners, the six lamp posts and the two sign boards on their
-        /// legs, merged per material (speakers and lamps: AR_Hardware; signs: AR_Signs, one slot per sign).
+        /// Hardware (GM-20): the four speaker stacks with their glyph columns and banners, and the two sign boards, merged
+        /// per material (speakers: AR_Hardware; signs: AR_Signs, one slot per sign). Each stack's glyph column stands toward
+        /// the deck's axis (ahead or behind): SpeakerMirror where the axis is on the stack's left as seen from the deck.
         /// </summary>
         public static void BuildHardware(GameObject world, SelvaConfig selva, ReactiveMaterialTable table)
         {
@@ -220,35 +232,71 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             for (int i = 0; i < Layout.SpeakerAzimuths.Length; i++)
             {
                 Layout.Placement speaker = Layout.Speaker(i);
-                speakers.Add(new StaticCombiner.Instance(kit["Speaker"].Lod0, Matrix4x4.TRS(speaker.Position, speaker.FacingDeck, Vector3.one)));
+                float azimuth = Layout.SpeakerAzimuths[i];
+                string module = (azimuth < 0f) == (Mathf.Abs(azimuth) < 90f) ? "Speaker" : "SpeakerMirror";
+                speakers.Add(new StaticCombiner.Instance(kit[module].Lod0, Matrix4x4.TRS(speaker.Position, speaker.FacingDeck, Vector3.one)));
             }
 
-            for (int i = 0; i < Layout.LampAzimuths.Length; i++)
-            {
-                Layout.Placement lamp = Layout.Lamp(i);
-                speakers.Add(new StaticCombiner.Instance(kit["LampPost"].Lod0, Matrix4x4.TRS(lamp.Position, lamp.FacingDeck, Vector3.one)));
-            }
+            MergedRenderer(group, "Speakers", speakers, hardware, 1f);
 
-            MergedRenderer(group, "SpeakersAndLamps", speakers, hardware, 1f);
-
+            // The sign boards hang in their gantries (Machinery).
             var boards = new List<StaticCombiner.Instance>();
             string[] boardModules = { "SignBoardA", "SignBoardB" };
             for (int i = 0; i < Layout.Signs.Length; i++)
             {
                 Layout.Placement sign = Layout.Signs[i];
                 boards.Add(new StaticCombiner.Instance(kit[boardModules[i]].Lod0, Matrix4x4.TRS(sign.Position, sign.FacingDeck, Vector3.one)));
-                float legTop = sign.Position.y - Layout.SignHeight * 0.5f;
-                foreach (float side in new[] { -1f, 1f })
-                {
-                    Vector3 foot = sign.Position + sign.FacingDeck * new Vector3(side * Layout.SignLegOffset, 0f, 0f);
-                    foot.y = -Layout.SignLegSink;
-                    boards.Add(new StaticCombiner.Instance(kit["SignLeg"].Lod0,
-                        Matrix4x4.TRS(foot, sign.FacingDeck, new Vector3(1f, legTop + Layout.SignLegSink, 1f))));
-                }
             }
 
             MergedRenderer(group, "Signs", boards, signs, selva.FarTexelsPerMeter / selva.NearTexelsPerMeter * 2f);
             BuildSignText(group);
+            ScenarioSetupUtils.RemoveUnexpectedChildren(group, new HashSet<string> { "Speakers", "Signs", "SignText0", "SignText1" });
+        }
+
+        /// <summary>
+        /// Machinery (GM-20, follow-up F4), on the industrial trim and merged front/back: the seven machines, the pipe rack, the
+        /// catwalk behind the deck with its street lamps, the deck's street lamps, the signs' gantries and the river's sluice;
+        /// and the river itself (AR_River: its water ripples with the deck's, its veins on band mid).
+        /// </summary>
+        public static void BuildMachinery(GameObject world, SelvaConfig selva, ReactiveMaterialTable table)
+        {
+            Dictionary<string, ArtMeshBaker.BakedModule> kit = ArtMeshBaker.BakeKit(Area, "SelvaMachinery");
+            Material industrial = IndustrialMaterial(table, true);
+            Material water = SelvaMaterials.Build(new SelvaMaterialSpec
+            {
+                Name = "AR_River", TextureSet = "SelvaRiver", Rows = new[] { "AR_River" }, Ripples = true,
+            }, table);
+
+            var pieces = new List<(Mesh mesh, Matrix4x4 place)>();
+            foreach (Layout.Scatter machine in Layout.Machines)
+                pieces.Add((kit[$"Machine{machine.Kind}"].Lod0, Matrix4x4.TRS(machine.Position, Quaternion.Euler(0f, machine.Yaw, 0f), Vector3.one)));
+            Layout.Placement rack = Layout.PipeRack;
+            pieces.Add((kit["PipeRack"].Lod0, Matrix4x4.TRS(rack.Position, Quaternion.Euler(0f, rack.Azimuth, 0f), Vector3.one)));
+            pieces.Add((kit["Catwalk"].Lod0, Matrix4x4.TRS(Layout.CatwalkFoot, Quaternion.Euler(0f, 180f, 0f), Vector3.one)));
+            for (int i = 0; i < Layout.CatwalkLampDistances.Length; i++)
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    Vector3 foot = Layout.CatwalkLamp(i, side, out float yaw);
+                    pieces.Add((kit["StreetLamp"].Lod0, Matrix4x4.TRS(foot, Quaternion.Euler(0f, yaw, 0f), Vector3.one)));
+                }
+            for (int i = 0; i < Layout.LampAzimuths.Length; i++)
+            {
+                Layout.Placement lamp = Layout.Lamp(i);
+                pieces.Add((kit["StreetLamp"].Lod0, Matrix4x4.TRS(lamp.Position, lamp.FacingDeck, Vector3.one)));
+            }
+            foreach (Layout.Placement sign in Layout.Signs)
+                pieces.Add((kit["Gantry"].Lod0, Matrix4x4.TRS(new Vector3(sign.Position.x, 0f, sign.Position.z), sign.FacingDeck, Vector3.one)));
+            pieces.Add((kit["Sluice"].Lod0, Matrix4x4.TRS(Layout.SluicePosition, Quaternion.Euler(0f, Layout.SluiceYaw, 0f), Vector3.one)));
+
+            var front = new List<StaticCombiner.Instance>();
+            var back = new List<StaticCombiner.Instance>();
+            foreach ((Mesh mesh, Matrix4x4 place) in pieces)
+                (place.GetColumn(3).z >= 0f ? front : back).Add(new StaticCombiner.Instance(mesh, place));
+
+            GameObject group = Group(world, "Machinery");
+            MergedRenderer(group, "MachineryFront", front, industrial, 1f);
+            MergedRenderer(group, "MachineryBack", back, industrial, 1f);
+            WorldRenderer(group, "River", kit["River"].Lod0, water, selva.FarTexelsPerMeter / selva.NearTexelsPerMeter);
         }
 
         /// <summary>

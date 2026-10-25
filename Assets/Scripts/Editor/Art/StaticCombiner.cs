@@ -19,12 +19,15 @@ namespace UayBalam.NeonMarimba.Editor.Art
             public readonly Mesh Mesh;
             public readonly Matrix4x4 Transform;
             public readonly int Channel;
+            public readonly int Note;
 
-            public Instance(Mesh mesh, Matrix4x4 transform, int channel = -1)
+            /// <summary>A placed copy; <paramref name="note"/> (a MIDI note, TEXCOORD3.y) lights it by that note's bar.</summary>
+            public Instance(Mesh mesh, Matrix4x4 transform, int channel = -1, int note = 0)
             {
                 Mesh = mesh;
                 Transform = transform;
                 Channel = channel;
+                Note = note;
             }
         }
 
@@ -68,7 +71,7 @@ namespace UayBalam.NeonMarimba.Editor.Art
                     tangents.Add(new Vector4(tangent.x, tangent.y, tangent.z, mirrored ? -t.w : t.w));
                     uv0.Add(v < sourceUv0.Count ? sourceUv0[v] : Vector2.zero);
                     uv1.Add(LightmapGrid.Place(index, side, v < sourceUv1.Count ? sourceUv1[v] : Vector2.zero));
-                    uv3.Add(new Vector2(instance.Channel, 0f));
+                    uv3.Add(new Vector2(instance.Channel, instance.Note));
                     colors.Add(v < sourceColors.Count ? sourceColors[v] : Color.white);
                 }
 

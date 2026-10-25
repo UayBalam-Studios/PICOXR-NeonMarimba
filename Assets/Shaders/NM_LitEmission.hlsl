@@ -32,6 +32,20 @@ half3 NM_SlotsEmission(half3 weights)
     return emission + _NM_KeyColor.rgb * flood;
 }
 
+// _NM_VCHANNEL, note mode (TEXCOORD3.y ≥ 1, a MIDI note: the note lanterns, GM-20): the note's bar lights in the note's
+// colour by the marimba's own glow (_NM_BarGlow), whitening toward its peak like the inlays, at 45 % outside the
+// highlighted scale (GM-28); dark when the note is outside the current range.
+half3 NM_NoteEmission(int midi)
+{
+    int bar = midi - (int)round(_NM_BarLowMidi);
+    bool inRange = bar >= 0 && bar < NM_BAR_CAPACITY;
+    int index = clamp(bar, 0, NM_BAR_CAPACITY - 1);
+    half drive = inRange ? saturate(_NM_BarGlow[index]) : 0.0h;
+    half3 color = inRange ? lerp(_NM_BarColor[index].rgb, half3(1.0h, 1.0h, 1.0h), drive * 0.5h) : half3(0.0h, 0.0h, 0.0h);
+    half dim = lerp(0.45h, 1.0h, _NM_BarHighlight[index]);
+    return color * _EmissionColor.rgb * lerp(_EmissionIdle, _EmissionPeak, drive) * dim;
+}
+
 // _NM_VCHANNEL: the vertex's own channel, lit in that channel's colour (a pitch class's lane colour: sonochromatic).
 half3 NM_VChannelEmission(int channel)
 {

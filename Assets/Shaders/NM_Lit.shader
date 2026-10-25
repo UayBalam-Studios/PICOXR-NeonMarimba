@@ -14,7 +14,9 @@
 //   slot 1 is _Channel/_SafeChannel/_EmissionColor/_EmissionIdle/_EmissionPeak, slots 2 and 3 their "2" and "3"
 //   twins; _SurgeFlood.xyz adds the KeyColor × the Surge envelope per slot. The map keeps its colours (brocade).
 // - _NM_VCHANNEL: the channel per vertex (TEXCOORD3.x), lit in that channel's colour (a pitch class's sonochromatic
-//   lane colour, or a band's) × _EmissionColor. Small areas only (merged heliconias, fibres).
+//   lane colour, or a band's) × _EmissionColor. Small areas only (merged heliconias, fibres). Note mode: a MIDI note in
+//   TEXCOORD3.y (≥ 1) lights by that note's bar instead (_NM_BarGlow, _NM_BarColor, from _NM_BarLowMidi): the note
+//   lanterns; the Meta pass bakes x's colour.
 // - _NM_INLAY (the marimba kit, GM-11b): TEXCOORD1 = (bar index or glow slot, channel), TEXCOORD2 = (idle, peak),
 //   COLOR = (tint, mask). A bar index lights the masked faces in _NM_BarColor[i] with _NM_BarGlow[i] and dims the whole
 //   bar outside the highlighted scale (GM-28); otherwise a channel lights them in the tint. Never with _NM_LIGHTMAP:
@@ -162,7 +164,7 @@ Shader "NeonMarimba/NM_Lit"
                     float2 emissionRange : TEXCOORD2;
                 #endif
                 #if defined(_NM_VCHANNEL)
-                    float2 channelData : TEXCOORD3; // x = channel index
+                    float2 channelData : TEXCOORD3; // x = channel index, y = MIDI note (note mode) or 0
                 #endif
                 #if defined(NM_VERTEX_COLOR)
                     half4 color : COLOR;
@@ -233,7 +235,8 @@ Shader "NeonMarimba/NM_Lit"
                 #elif defined(_NM_EMISSIVE_SLOTS)
                     output.emission = half4(NM_SlotsEmission(input.color.rgb), 1.0h);
                 #elif defined(_NM_VCHANNEL)
-                    output.emission = half4(NM_VChannelEmission((int)round(input.channelData.x)), 1.0h);
+                    output.emission = half4(input.channelData.y > 0.5 ? NM_NoteEmission((int)round(input.channelData.y))
+                        : NM_VChannelEmission((int)round(input.channelData.x)), 1.0h);
                 #endif
                 return output;
             }

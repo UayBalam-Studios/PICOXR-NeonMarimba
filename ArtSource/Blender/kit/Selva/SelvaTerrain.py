@@ -27,8 +27,10 @@ FAR_RINGS = [12.0, 13.4, 15.0, 16.8, 18.8, 21.0, 23.5, 26.3, 29.5, 33.0, 37.0, 4
 EDGE = (104.0, -6.0)           # the drop under the horizon past the last ring
 RISE = 0.7                     # from the skirt's foot up to the level ground
 TEMPLE_MARGIN = 2.0            # level ground around the temple's footprint
-PAD_RADII = {"heliconias": 0.5, "lanternPods": 0.4, "speakers": 1.2, "lamps": 0.5, "stelae": 1.2, "ceibas": 5.0,
-             "signs": 0.8, "understory": 0.6, "farCeibas": 2.0}
+PAD_RADII = {"heliconias": 0.5, "noteBeacons": 0.4, "speakers": 1.2, "lamps": 0.5, "stelae": 1.2, "ceibas": 5.0,
+             "signs": 0.8, "understory": 0.6, "farCeibas": 2.0, "machines": 2.2, "pipeRack": 1.8}
+RIVER_DEPTH = 1.3              # the bed's depth under the banks at the river's middle
+RIVER_BANK = 0.6               # the bank rises above the water just inside its edge (the strip hides under it)
 PAD_FALLOFF = 2.5
 TRIANGLE_BUDGETS = {"TerrainNear": 4000, "TerrainFar": 7000}
 
@@ -62,7 +64,13 @@ class Heights:
             for point in layout[key]:
                 x, y, _ = selva.to_blender(point)
                 pads.append((x, y, radius * point.get("scale", 1.0) if key in ("understory", "farCeibas") else radius))
+        sluice = layout.get("sluice")
+        if sluice:
+            x, y, _ = selva.to_blender(sluice)
+            pads.append((x, y, 6.0))
         self.pads = np.array(pads)
+        river = layout.get("river", [])
+        self.river = [(selva.to_blender(p)[0], selva.to_blender(p)[1], p["scale"] * 0.5) for p in river]
         temple = selva.to_blender(layout["temple"])
         self.temple = (temple[0], temple[1], layout["templeBase"] * 0.5)
         self.skirt = layout["deckSkirtRadius"]
@@ -82,7 +90,17 @@ class Heights:
         outside = np.maximum(np.abs(x - tx) - half - TEMPLE_MARGIN, np.abs(y - ty) - half - TEMPLE_MARGIN)
         level = np.maximum(level, 1.0 - selva.smoothstep(0.0, 8.0, outside))
 
-        height = amplitude * undulation * (1.0 - level)
+        # The river: the distance to its path and the half-width there; a bed sunk under it, its banks sloping up.
+        carve = np.zeros_like(r)
+        for (ax, ay, aw), (bx, by, bw) in zip(self.river, self.river[1:]):
+            dx, dy = bx - ax, by - ay
+            t = np.clip(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0.0, 1.0)
+            d = np.hypot(x - (ax + t * dx), y - (ay + t * dy))
+            w = aw + (bw - aw) * t
+            carve = np.maximum(carve, 1.0 - selva.smoothstep(w * 0.3, w + RIVER_BANK, d))
+        level = np.maximum(level, carve)
+
+        height = amplitude * undulation * (1.0 - level) - RIVER_DEPTH * carve
         height -= self.depth * (1.0 - selva.smoothstep(0.0, RISE, r - foot))
         height -= 2.0 * selva.smoothstep(85.0, 100.0, r)
         return height

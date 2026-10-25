@@ -10,13 +10,32 @@ namespace UayBalam.NeonMarimba.Editor.Art
     /// The GM-18 shader globals in the Editor, where ReactiveGlobals doesn't run: before a lightmap bake (so the Meta
     /// pass bakes the emissives in their idle colours and the reflection probe sees the key light) and before a render
     /// check. Writes what the game starts with (ReactiveGlobalsWriter, the scenario's minor palette, KeyColor at hue 0,
-    /// no ripples, every pitch class in scale), plus an optional Surge envelope and Idle level to preview those states.
+    /// no ripples, every pitch class in scale, the Standard marimba's bars at rest), plus an optional Surge envelope, Idle
+    /// level and struck notes (their bars glowing, for the note lanterns) to preview those states.
     /// </summary>
     public static class EditorGlobals
     {
         public static void PushIdle(ReactiveConfig config, SelvaConfig selva, ScenarioDefinition definition,
-            float surge = 0f, float idle = 0f, float[] channels = null)
+            float surge = 0f, float idle = 0f, float[] channels = null, int[] struckNotes = null)
         {
+            int low = RangePreset.Standard.LowMidi();
+            var barColors = new Vector4[BarGlowState.Capacity];
+            var barGlow = new float[BarGlowState.Capacity];
+            var highlight = new float[BarGlowState.Capacity];
+            for (int i = 0; i < barColors.Length; i++)
+            {
+                barColors[i] = low + i <= RangePreset.Standard.HighMidi() ? (Vector4)PitchColorMap.NoteColor(low + i).linear : Vector4.zero;
+                highlight[i] = 1f;
+            }
+
+            if (struckNotes != null)
+                foreach (int midi in struckNotes)
+                    if (midi - low >= 0 && midi - low < barGlow.Length) barGlow[midi - low] = 1f;
+            Shader.SetGlobalVectorArray(ShaderIds.BarColor, barColors);
+            Shader.SetGlobalFloatArray(ShaderIds.BarGlow, barGlow);
+            Shader.SetGlobalFloatArray(ShaderIds.BarHighlight, highlight);
+            Shader.SetGlobalFloat(ShaderIds.BarLowMidi, low);
+
             var lanes = new Vector4[ReactiveState.LaneCount];
             ReactiveGlobalsWriter.FillPitchLaneColors(lanes);
             Color key = Color.HSVToRGB(0f, config.KeySaturation, 1f);

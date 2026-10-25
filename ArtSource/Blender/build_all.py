@@ -141,10 +141,12 @@ def main():
     manifest["assets"] = dict(sorted(manifest["assets"].items()))
     text = json.dumps(manifest, indent=2) + "\n"
     for attempt in range(6):
-        # Another process (a scanner, the Editor's file watcher) can hold the file for a moment on Windows: retry.
+        # Truncating the manifest in place can fail on Windows (EINVAL) while another process (a scanner, the Editor's
+        # file watcher) holds it: write a new file and swap it in, retrying.
         try:
-            with open(MANIFEST, "w", encoding="utf-8", newline="\n") as f:
+            with open(MANIFEST + ".tmp", "w", encoding="utf-8", newline="\n") as f:
                 f.write(text)
+            os.replace(MANIFEST + ".tmp", MANIFEST)
             break
         except OSError:
             if attempt == 5:

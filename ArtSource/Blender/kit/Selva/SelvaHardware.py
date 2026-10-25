@@ -1,14 +1,16 @@
 """Selva hardware (PRD GM-20, Phase 10): the industrial pieces around the deck, from the reference demo, on one 2048²
 trim atlas (SelvaHardware); every piece's front faces Blender +Y (Unity +Z, toward the deck when placed).
 
-- Speaker (AR_Hardware, slot 1 AR_SpeakerRings, low): two stacked cabinets with three woofers and a horn, their
-  surrounds glowing magenta; beside each stack a pole flies a woven banner, the mallets' grip brocade (PEPEN, PEJEL,
+- Speaker / SpeakerMirror (AR_Hardware, slot 1 AR_SpeakerRings, low): the demo's 3.2 m stack, three cabinets with
+  perforated grille fronts, five woofers and a horn, their surrounds glowing magenta; beside it a column of tzolk'in day
+  signs (the calendar wheel's, SelvaCalendar) in cartouches with amber LED ticks between them (slot 2, AR_SodiumLamps,
+  rms), on the stack's right as seen from the deck (SpeakerMirror: its left, so each column stands toward the deck's
+  axis); beside each stack a pole flies a woven banner, the mallets' grip brocade (PEPEN, PEJEL,
   XPOCOC, the stars and SAT seeds, _brocade.py) in the weavers' threads, its figures faintly lit (slot 3, AR_Banner) and
   swaying in the wind (COLOR.a).
-- LampPost (slot 2, AR_SodiumLamps, rms): a 3 m post with a sodium lantern.
 - SignBoardA / SignBoardB (AR_Signs, slots AR_Sign_Lacandona / AR_Sign_CeibaNet): a 6 × 1.5 m board framed above and
   below by the marimba's frieze (BE CHON around PEJEL) in its own colours; Unity sets the text (TextMeshPro) in front.
-  SignLeg: a 1 m post Unity scales down to the ground."""
+  The boards hang from the machinery's gantries (SelvaMachinery), and its street lamps light the deck."""
 
 import math
 
@@ -18,6 +20,9 @@ from mathutils import Matrix, Vector
 import _brocade as brocade
 import _selva as selva
 import nm_blender as nm
+import SelvaCalendar as calendar
+
+DEPENDS = ["Selva/SelvaCalendar.py"]
 
 SEED = 3105
 MAP = 2048
@@ -28,11 +33,12 @@ WOOFER = (0.500, 0.750, 0.750, 1.000)
 HORN = (0.750, 1.000, 0.750, 1.000)
 BANNER = (0.500, 0.625, 0.000, 0.500)
 METAL = (0.625, 1.000, 0.000, 0.250)
-LANTERN = (0.625, 1.000, 0.250, 0.500)
 SIGN = (0.000, 0.500, 0.375, 0.500)
+GRILLE = (0.500, 1.000, 0.500, 0.750)     # a cabinet's perforated front
+GLYPHS = [(0.000, 0.125, 0.000, 0.375), (0.125, 0.250, 0.000, 0.375)]   # the glyph column: its lower and upper panels
 
 RINGS = (1.0, 0.0, 0.0)       # AR_SpeakerRings
-SODIUM = (0.0, 1.0, 0.0)      # AR_SodiumLamps
+AMBER = (0.0, 1.0, 0.0)       # AR_SodiumLamps: the glyph column
 WOVEN = (0.0, 0.0, 1.0)       # AR_Banner
 NONE = (0.0, 0.0, 0.0)
 
@@ -40,7 +46,9 @@ SIGN_SIZE = (6.0, 0.12, 1.5)
 SIGN_FRIEZE = 0.17            # the frieze bands' height on the board
 SIGN_TILES = 10               # frieze tiles across the board
 BANNER_SIZE = (0.36, 1.30)
-BUDGETS = {"Speaker": 4000, "LampPost": 1500, "SignBoardA": 2000, "SignBoardB": 2000, "SignLeg": 100}
+GLYPH_DAYS = ["Imix", "Ik'", "Ak'bal", "K'an", "Chikchan", "Kimi", "Lamat", "Muluk"]   # bottom to top
+GLYPH_PANEL_MM = (2000.0, 6000.0)   # a panel's drawing, at the wheel's scale (its line widths): the glyphs, 640 mm
+BUDGETS = {"Speaker": 4000, "SpeakerMirror": 4000, "SignBoardA": 2000, "SignBoardB": 2000}
 
 
 def region(r, s, t):
@@ -52,8 +60,8 @@ def build(ctx):
     rng = np.random.default_rng(SEED)
     hardware_maps(ctx, rng)
 
-    builders = {"Speaker": speaker(), "LampPost": lamp_post(), "SignBoardA": sign_board("SignBoardA", (1.0, 0.0, 0.0)),
-                "SignBoardB": sign_board("SignBoardB", (0.0, 1.0, 0.0)), "SignLeg": sign_leg()}
+    builders = {"Speaker": speaker("Speaker", 1.0), "SpeakerMirror": speaker("SpeakerMirror", -1.0), "SignBoardA": sign_board("SignBoardA", (1.0, 0.0, 0.0)),
+                "SignBoardB": sign_board("SignBoardB", (0.0, 1.0, 0.0))}
     entries = []
     for name, b in builders.items():
         triangles = b.finish(sharp_angle=math.radians(40.0))
@@ -124,21 +132,35 @@ def horn(b, center, mouth, throat, depth):
            NONE, facing=(0.0, 1.0, 0.0))
 
 
-def speaker():
-    b = selva.Builder("Speaker")
-    shell = {"*": CABINET}
-    box(b, (-0.50, -0.35, -0.05), (0.50, 0.35, 1.00), shell)
-    box(b, (-0.45, -0.30, 1.00), (0.45, 0.35, 1.75), shell)
-    for x in (-0.24, 0.24):
-        woofer(b, (x, 0.351, 0.50), 0.19)
-    woofer(b, (0.0, 0.351, 1.22), 0.15)
-    horn(b, (0.0, 0.352, 1.56), (0.25, 0.08), (0.05, 0.02), 0.10)
+def speaker(name, hand):
+    """The demo's stack, 3.2 m: a bass cabinet with two 15-inch woofers, a mid cabinet with two 12-inch, a top cabinet
+    with a small woofer and a horn, every surround glowing; the glyph column on its right as seen from the deck (Blender
+    −X; hand −1 mirrors it to the left) and the banner pole on the other side."""
+    b = selva.Builder(name)
+    shell = {"+y": GRILLE, "*": CABINET}
+    box(b, (-0.70, -0.45, -0.05), (0.70, 0.45, 1.30), shell)
+    box(b, (-0.65, -0.42, 1.30), (0.65, 0.45, 2.40), shell)
+    box(b, (-0.55, -0.40, 2.40), (0.55, 0.45, 3.20), shell)
+    for x in (-0.33, 0.33):
+        woofer(b, (x, 0.451, 0.62), 0.28)
+    for x in (-0.30, 0.30):
+        woofer(b, (x, 0.451, 1.85), 0.22)
+    woofer(b, (0.24 * hand, 0.451, 2.80), 0.15)
+    horn(b, (-0.22 * hand, 0.452, 2.80), (0.22, 0.12), (0.05, 0.03), 0.12)
 
-    # The banner pole at the back right, its crossbar out to the side, the banner hanging from it.
-    b.lathe((0.58, -0.30, -0.05), [(0.028, 0.0), (0.024, 2.70), (0.0, 2.73)], 8,
+    # The glyph column: two panels of four day signs, read from the deck (u runs toward the viewer's right, −X), a cap.
+    x0, x1 = sorted((-0.74 * hand, -1.22 * hand))
+    for k, (z0, z1) in enumerate(((-0.05, 1.30), (1.30, 2.65))):
+        u0, u1, v0, v1 = GLYPHS[k]
+        box(b, (x0, -0.36, z0), (x1, 0.36, z1), {"+y": (u1, u0, v0, v1), "*": CABINET}, slots={"+y": AMBER})
+    box(b, (x0 - 0.03, -0.39, 2.65), (x1 + 0.03, 0.39, 2.71), {"*": METAL})
+
+    # The banner pole at the back, on the stack's other side, its crossbar out to the side, the banner hanging from it.
+    pole = 0.80 * hand
+    b.lathe((pole, -0.40, -0.05), [(0.032, 0.0), (0.028, 3.60), (0.0, 3.64)], 8,
             [(METAL[2], METAL[2] + 0.2), (METAL[2] + 0.2, METAL[2] + 0.25)], u_range=METAL[:2])
-    box(b, (0.58, -0.315, 2.60), (1.00, -0.285, 2.63), {"*": METAL})
-    banner(b, x0=0.61, top=2.60, y=-0.30)
+    box(b, (min(pole, 1.22 * hand), -0.415, 3.45), (max(pole, 1.22 * hand), -0.385, 3.48), {"*": METAL})
+    banner(b, x0=0.83 if hand > 0 else -0.83 - BANNER_SIZE[0], top=3.45, y=-0.40)
     return b
 
 
@@ -173,23 +195,6 @@ def banner(b, x0, top, y):
                 face.smooth = True
 
 
-LANTERN_BANDS = [(0.250, 0.270), (0.270, 0.285), (0.285, 0.300), (0.300, 0.420), (0.300, 0.420), (0.420, 0.440),
-                 (0.440, 0.455), (0.455, 0.475), (0.475, 0.500)]
-
-
-def lamp_post():
-    """A dark steel post on a plinth with a sodium lantern on top (the demo's lamp posts, 3 m)."""
-    b = selva.Builder("LampPost")
-    b.lathe((0.0, 0.0, -0.2), [(0.12, 0.0), (0.12, 0.26), (0.07, 0.29), (0.045, 0.32), (0.040, 2.65)], 12,
-            [(METAL[2], METAL[2] + 0.05), (METAL[2] + 0.05, METAL[2] + 0.07), (METAL[2] + 0.07, METAL[2] + 0.08),
-             (METAL[2] + 0.08, METAL[3])], u_range=METAL[:2])
-    profile = [(0.040, 2.45), (0.07, 2.48), (0.11, 2.52), (0.11, 2.55), (0.10, 2.56), (0.10, 2.82), (0.11, 2.83),
-               (0.13, 2.86), (0.07, 2.95), (0.0, 3.0)]
-    b.lathe((0.0, 0.0, 0.0), profile, 12, LANTERN_BANDS, slots=lambda seg: SODIUM if seg in (4, 5) else NONE,
-            u_range=LANTERN[:2])
-    return b
-
-
 def sign_board(name, slots):
     """The board, centred on its origin; its face (+Y) carries the frame and the frieze bands."""
     b = selva.Builder(name)
@@ -197,13 +202,6 @@ def sign_board(name, slots):
     box(b, (-w * 0.5, -d * 0.5, -h * 0.5), (w * 0.5, d * 0.5, h * 0.5), {"+y": SIGN, "*": METAL}, slots={"+y": slots})
     # A shallow hood over the board.
     box(b, (-w * 0.5 - 0.05, -d * 0.5 - 0.02, h * 0.5), (w * 0.5 + 0.05, d * 0.5 + 0.12, h * 0.5 + 0.04), {"*": METAL})
-    return b
-
-
-def sign_leg():
-    """A 1 m post (Unity scales it from the ground up to the board)."""
-    b = selva.Builder("SignLeg")
-    b.lathe((0.0, 0.0, 0.0), [(0.07, 0.0), (0.06, 1.0)], 8, [(METAL[2], METAL[3])], u_range=METAL[:2])
     return b
 
 
@@ -257,6 +255,52 @@ def hardware_maps(ctx, rng):
     height[metal] = 0.6
     height[m & rivets] += 0.5
 
+    # Grille fronts: perforated black steel in a steel frame, a bass port's slot near the foot. The region is twice as
+    # wide (px) as the fronts are (m), so the holes are drawn twice as wide to come out round.
+    m, s, t = local(GRILLE)
+    edge = np.minimum(np.minimum(s, 1.0 - s) * 2.0, np.minimum(t, 1.0 - t))
+    frame = edge < 0.03
+    hx = np.mod(s * 96.0, 1.0) - 0.5
+    hy = np.mod(t * 48.0 + 0.5 * (np.floor(s * 96.0) % 2), 1.0) - 0.5
+    holes = np.hypot(hx, hy) < 0.3
+    port = (np.abs(s - 0.5) < 0.3) & (np.abs(t - 0.1) < 0.035)
+    albedo[m] = (0.035 + 0.015 * mottle[m])[:, None] * np.ones(3)
+    metallic[m] = 0.8
+    roughness[m] = 0.45
+    height[m] = 0.3
+    dark = m & ~frame & (holes | port)
+    albedo[dark] = 0.004
+    metallic[dark] = 0.0
+    roughness[dark] = 0.9
+    height[dark] = 0.0
+    lip = m & frame
+    albedo[lip] = (0.20 + 0.08 * mottle[lip])[:, None] * np.array([1.0, 1.0, 1.05])
+    metallic[lip] = 1.0
+    roughness[lip] = 0.35
+    height[lip] = 0.6
+
+    # The glyph column's panels: four day signs each in their cartouches (the wheel's drawing, SelvaCalendar), LED ticks
+    # between them; white here, amber in AR_SodiumLamps' colour.
+    for k, rect in enumerate(GLYPHS):
+        i0, i1, j0, j1 = (int(round(c * n)) for c in rect)
+        d = brocade.Drawing(*GLYPH_PANEL_MM)
+        for g in range(4):
+            cy = -2250.0 + 1500.0 * g
+            place = calendar.Placed(d, "glyphs", 0.0, cy, 640.0, math.pi * 0.5)
+            calendar.cartouche(place)
+            calendar.day_sign(place, GLYPH_DAYS[4 * k + g])
+            if g:
+                tick = cy - 720.0
+                for x in ((-560.0, -200.0), (200.0, 560.0)):
+                    d.line("leds", [(x[0], tick), (x[1], tick)], 45.0)
+        glow, cover = brocade.paint(d, i1 - i0, j1 - j0, {"glyphs": brocade.WHITE, "leds": brocade.WHITE})
+        panel = (slice(j0, j1), slice(i0, i1))
+        albedo[panel] = 0.018 * (1.0 - cover[..., None]) + cover[..., None] * (0.05 + glow * 0.2)
+        emissive[panel] = glow * 0.5         # lit like a sign, not a lamp
+        height[panel] = 0.3 * cover
+        roughness[panel] = 0.4
+        metallic[panel] = 0.0
+
     # Woofers: frame ring, surround (glowing), cone with ribs, dust cap.
     m, s, t = local(WOOFER)
     v = V
@@ -303,20 +347,6 @@ def hardware_maps(ctx, rng):
     albedo[m] = (0.06 + 0.05 * brushed[m])[:, None] * np.array([1.0, 1.0, 1.04])
     metallic[m] = 1.0
     roughness[m] = 0.32 + 0.15 * mottle[m]
-
-    # The lantern: steel collar and cap, sodium glass glowing between them behind four guard bars.
-    m, s, t = local(LANTERN)
-    glass = m & (V >= 0.300) & (V < 0.420)
-    bars = glass & (np.abs(np.mod(s * 4.0, 1.0) - 0.5) > 0.44)
-    lit = glass & ~bars
-    albedo[m] = 0.07
-    metallic[m] = 1.0
-    roughness[m] = 0.35
-    albedo[lit] = np.array([0.55, 0.40, 0.22])
-    metallic[lit] = 0.0
-    roughness[lit] = 0.2
-    glow = np.sin(np.clip((V - 0.300) / 0.12, 0.0, 1.0) * np.pi)
-    emissive[lit] = (0.5 + 0.5 * glow[lit])[:, None] * np.ones(3)
 
     # The sign's face: dark panel, a faint hex grid, the frieze in bands along its top and bottom.
     m, s, t = local(SIGN)

@@ -37,5 +37,24 @@ namespace UayBalam.NeonMarimba.Reactive
             float dim = safeChannel < 0 ? PitchClassDim(channel, scaleMask) : 1f;
             return Mathf.Lerp(idle, peak * PeakShare, Drive(value)) * dim;
         }
+
+        /// <summary>
+        /// The note mode of _NM_VCHANNEL (the note lanterns, GM-20): MIDI <paramref name="midi"/>'s bar in a range whose bar
+        /// 0 is <paramref name="lowMidi"/> lights by that bar's glow, lerp(idle, peak, glow), at 45 % outside the highlighted
+        /// scale (highlight 0). <paramref name="bar"/> is −1, and the strength 0 (dark), when the note is outside the range.
+        /// </summary>
+        public static float NoteStrength(int midi, int lowMidi, int barCount, float[] barGlow, float[] barHighlight,
+            float idle, float peak, out int bar)
+        {
+            bar = midi - lowMidi;
+            if (bar < 0 || bar >= barCount || bar >= barGlow.Length)
+            {
+                bar = -1;
+                return 0f;
+            }
+
+            float dim = Mathf.Lerp(OutOfScale, 1f, barHighlight[bar]);
+            return Mathf.Lerp(idle, peak, Mathf.Clamp01(barGlow[bar])) * dim;
+        }
     }
 }
