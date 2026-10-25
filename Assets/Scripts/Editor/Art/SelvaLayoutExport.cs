@@ -46,7 +46,8 @@ namespace UayBalam.NeonMarimba.Editor.Art
             List(json, "river", Layout.RiverPath.Length, i => Point(new Vector3(Layout.RiverPath[i].x, 0f, Layout.RiverPath[i].y), 0f, Layout.RiverPath[i].z, 0));
             json.Append("  \"sluice\": ").Append(Point(Layout.SluicePosition, Layout.SluiceYaw, 1f, 0)).Append(",\n");
             List(json, "farCeibas", Layout.FarCeibas.Length, i => At(Layout.FarCeibas[i]));
-            List(json, "fireflies", Layout.Fireflies.Length, i => At(Layout.Fireflies[i]), last: true);
+            List(json, "props", Layout.Props.Length, i => At(Layout.Props[i]));
+            List(json, "drones", Layout.Drones.Length, i => At(Layout.Drones[i]), last: true);
             return json.Append("}\n").ToString();
         }
 

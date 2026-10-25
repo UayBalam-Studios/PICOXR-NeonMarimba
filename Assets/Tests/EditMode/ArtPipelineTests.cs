@@ -94,7 +94,7 @@ namespace UayBalam.NeonMarimba.Tests
 
             var model = (ModelImporter)AssetImporter.GetAtPath(ArtMeshBaker.ModelPath("Selva", "MayaStela"));
             Assert.AreEqual(ModelImporterMaterialImportMode.None, model.materialImportMode);
-            Assert.IsFalse(model.isReadable);
+            Assert.IsTrue(model.isReadable, "the setup reads the Selva kit's meshes to merge them");
             Assert.IsTrue(model.bakeAxisConversion);
         }
 

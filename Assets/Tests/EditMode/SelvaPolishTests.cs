@@ -6,72 +6,129 @@ using Selva = UayBalam.NeonMarimba.Scenarios.Selva.SelvaLacandonaLayout;
 
 namespace UayBalam.NeonMarimba.Tests
 {
-    /// <summary>The fireflies (GM-20): within their shell, their sets' channels, and nothing allocated per frame.</summary>
-    public class FireflyFieldTests
+    /// <summary>The drones (GM-20, follow-up F5): within their reach, nose along their travel, their sets' rows, no allocations.</summary>
+    public class DroneFieldTests
     {
-        static FireflyField Field()
+        const float Drift = 0.25f, IdleDrift = 0.6f;
+
+        static DroneField Field()
         {
-            Selva.Scatter[] flies = Selva.Fireflies;
-            var homes = new Vector3[flies.Length];
-            var sets = new int[flies.Length];
-            var phases = new float[flies.Length];
-            for (int i = 0; i < flies.Length; i++)
+            Selva.Scatter[] drones = Selva.Drones;
+            var homes = new Vector3[drones.Length];
+            var sets = new int[drones.Length];
+            var phases = new float[drones.Length];
+            for (int i = 0; i < drones.Length; i++)
             {
-                homes[i] = flies[i].Position;
-                sets[i] = flies[i].Kind;
-                phases[i] = flies[i].Scale;
+                homes[i] = drones[i].Position;
+                sets[i] = drones[i].Kind;
+                phases[i] = drones[i].Scale;
             }
 
-            return new FireflyField(homes, sets, phases, 0.25f, 0.6f, 0.05f);
+            return new DroneField(homes, sets, phases, Drift, IdleDrift, 0.08f, 90f, 30f);
         }
 
         [Test]
-        public void Drift_StaysNearHome_WiderInIdle()
+        public void Drift_StaysWithinReach_WiderInIdle()
         {
-            FireflyField field = Field();
-            Selva.Scatter[] flies = Selva.Fireflies;
-            float calm = 0f, idle = 0f;
+            DroneField field = Field();
+            Selva.Scatter[] drones = Selva.Drones;
+            float calm = 0f, idle = 0f, sideways = 0f;
             for (int i = 0; i < field.Count; i++)
             {
                 for (float t = 0f; t < 40f; t += 0.7f)
                 {
-                    calm = Mathf.Max(calm, Vector3.Distance(field.Position(i, t, 0f), flies[i].Position));
-                    idle = Mathf.Max(idle, Vector3.Distance(field.Position(i, t, 1f), flies[i].Position));
+                    calm = Mathf.Max(calm, Vector3.Distance(field.Position(i, t, 0f), drones[i].Position));
+                    Vector3 wide = field.Position(i, t, 1f) - drones[i].Position;
+                    idle = Mathf.Max(idle, wide.magnitude);
+                    sideways = Mathf.Max(sideways, new Vector2(wide.x, wide.z).magnitude);
                 }
             }
 
-            Assert.LessOrEqual(calm, 0.25f * Mathf.Sqrt(2.25f) + 1e-4f);
+            Assert.LessOrEqual(calm, Drift * 1.5f + 0.03f);
             Assert.Greater(idle, calm * 2f, "Idle widens the drift");
+            Assert.LessOrEqual(sideways, Selva.DroneReach, "the layout keeps DroneReach clear round every home");
         }
 
         [Test]
-        public void Brightness_FollowsItsSetsChannel()
+        public void Attitude_NoseAlongItsTravel_BankAndPitchLimited()
         {
-            FireflyField field = Field();
+            DroneField field = Field();
+            for (int i = 0; i < field.Count; i += 7)
+            {
+                for (float t = 0f; t < 30f; t += 1.3f)
+                {
+                    Quaternion attitude = field.Attitude(i, t, 1f);
+                    Vector3 velocity = field.Velocity(i, t, 1f);
+                    var travel = new Vector2(velocity.x, velocity.z);
+                    if (travel.magnitude < 0.05f) continue;
+                    Vector3 nose = attitude * Vector3.forward;
+                    Assert.Greater(Vector2.Dot(new Vector2(nose.x, nose.z).normalized, travel.normalized), 0.97f, $"drone {i} at {t}");
+                    Vector3 euler = attitude.eulerAngles;
+                    Assert.LessOrEqual(Mathf.Abs(Mathf.DeltaAngle(0f, euler.z)), 25.01f, "bank");
+                    Assert.That(Mathf.DeltaAngle(0f, euler.x), Is.InRange(-0.01f, 12.01f), "pitch: nose down with speed");
+                }
+            }
+        }
+
+        [Test]
+        public void Velocity_IsThePathsDerivative()
+        {
+            DroneField field = Field();
+            const float dt = 1e-3f;
+            for (int i = 0; i < field.Count; i += 11)
+            {
+                // The hover's bob is vertical and left out of the velocity: compare across the ground.
+                Vector3 numeric = (field.Position(i, 10f + dt, 0.5f) - field.Position(i, 10f - dt, 0.5f)) / (2f * dt);
+                Vector3 analytic = field.Velocity(i, 10f, 0.5f);
+                Assert.AreEqual(analytic.x, numeric.x, 2e-3f);
+                Assert.AreEqual(analytic.z, numeric.z, 2e-3f);
+            }
+        }
+
+        [Test]
+        public void HaloBrightness_FollowsItsSetsChannel()
+        {
+            DroneField field = Field();
             var channels = new float[24];
             for (int set = 0; set < 3; set++)
             {
-                int i = System.Array.FindIndex(Selva.Fireflies, f => f.Kind == set);
+                int i = System.Array.FindIndex(Selva.Drones, d => d.Kind == set);
                 float rest = field.Brightness(i, channels, 2f, 12f, 0f);
-                channels[FireflyField.SetChannels[set]] = 1f;
+                channels[DroneField.SetChannels[set]] = 1f;
                 float lit = field.Brightness(i, channels, 2f, 12f, 0f);
-                channels[FireflyField.SetChannels[set]] = 0f;
+                channels[DroneField.SetChannels[set]] = 0f;
                 Assert.Greater(lit, rest * 2f, $"set {set}");
+            }
+        }
+
+        [Test]
+        public void SetMaterials_FollowTheFireflyRows()
+        {
+            var table = UnityEditor.AssetDatabase.LoadAssetAtPath<UayBalam.NeonMarimba.Config.ReactiveMaterialTable>(
+                "Assets/Config/ReactiveMaterialTable.asset");
+            string[] rows = { "AR_Firefly_A", "AR_Firefly_B", "AR_Firefly_C" };
+            for (int s = 0; s < rows.Length; s++)
+            {
+                Assert.IsTrue(table.TryGet(rows[s], out var row), rows[s]);
+                Assert.AreEqual(DroneField.SetChannels[s], row.Channel, rows[s]);
+                Assert.AreEqual(s, Selva.Drones[s].Kind, "the sets cycle A, B, C");
             }
         }
 
         [Test]
         public void Evaluating_AllocatesNothing()
         {
-            FireflyField field = Field();
+            DroneField field = Field();
             var channels = new float[24];
-            float sink = 0f;
-            sink += field.Position(0, 0f, 0f).x + field.Brightness(0, channels, 2f, 12f, 0f);   // warm up
+            float sink = field.Position(0, 0f, 0f).x + field.Attitude(0, 0f, 0f).y + field.Brightness(0, channels, 2f, 12f, 0f);
             long before = System.GC.GetAllocatedBytesForCurrentThread();
             for (int frame = 0; frame < 120; frame++)
             {
                 for (int i = 0; i < field.Count; i++)
-                    sink += field.Position(i, frame / 72f, 0.5f).y + field.Brightness(i, channels, 2f, 12f, frame / 72f);
+                {
+                    float t = frame / 72f;
+                    sink += field.Position(i, t, 0.5f).y + field.Attitude(i, t, 0.5f).w + field.Brightness(i, channels, 2f, 12f, t);
+                }
             }
 
             Assert.AreEqual(before, System.GC.GetAllocatedBytesForCurrentThread(), $"allocated (sink {sink})");

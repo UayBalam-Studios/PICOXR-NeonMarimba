@@ -27,8 +27,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         const string SkyShader = "NeonMarimba/NM_Sky";
         const string ImpostorShader = "NeonMarimba/NM_Impostor";
         const string GlowShader = "NeonMarimba/NM_Glow";
+        const float DroneHaloSize = 0.22f;
+        const float DroneHaloBrightness = 0.2f;   // × the AR_Firefly rows' emission
         const float PlayerEyeHeight = 1.6f;   // the crown faces a standing player's head at the deck centre
-        const float FireflySize = 0.06f;
         const float NoteLanternFoot = 0.25f;     // the lantern's foot below its origin (SelvaFoliage.BeaconPod)
         const float SignTextOffset = 0.075f;  // in front of the board's face (its depth 0.12)
         static readonly Color SignTextColor = new Color32(0xDB, 0xF5, 0xF1, 0xFF);   // UITheme Ink
@@ -255,8 +256,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
         /// <summary>
         /// Machinery (GM-20, follow-up F4), on the industrial trim and merged front/back: the seven machines, the pipe rack, the
-        /// catwalk behind the deck with its street lamps, the deck's street lamps, the signs' gantries and the river's sluice;
-        /// and the river itself (AR_River: its water ripples with the deck's, its veins on band mid).
+        /// catwalk behind the deck with its street lamps, the deck's street lamps, the signs' gantries, the river's sluice and the
+        /// scattered props (F5); and the river itself (AR_River: its water ripples with the deck's, its veins on band mid).
         /// </summary>
         public static void BuildMachinery(GameObject world, SelvaConfig selva, ReactiveMaterialTable table)
         {
@@ -287,6 +288,11 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             foreach (Layout.Placement sign in Layout.Signs)
                 pieces.Add((kit["Gantry"].Lod0, Matrix4x4.TRS(new Vector3(sign.Position.x, 0f, sign.Position.z), sign.FacingDeck, Vector3.one)));
             pieces.Add((kit["Sluice"].Lod0, Matrix4x4.TRS(Layout.SluicePosition, Quaternion.Euler(0f, Layout.SluiceYaw, 0f), Vector3.one)));
+            foreach (Layout.Scatter prop in Layout.Props)
+            {
+                string module = ((Layout.PropKind)prop.Kind).ToString();
+                pieces.Add((kit[module].Lod0, Matrix4x4.TRS(prop.Position, Quaternion.Euler(0f, prop.Yaw, 0f), Vector3.one * prop.Scale)));
+            }
 
             var front = new List<StaticCombiner.Instance>();
             var back = new List<StaticCombiner.Instance>();
@@ -604,29 +610,86 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         }
 
         /// <summary>
-        /// The 96 fireflies (GM-20): one ParticleSystem that never simulates (FireflySwarm writes every particle each
-        /// frame), round NM_Glow sprites in the fog, the three sets coloured and driven by the AR_Firefly rows.
+        /// The 96 drones (GM-20, follow-up F5: the demo's quadcopters, replacing the fireflies): one SelvaDrone mesh drawn
+        /// instanced by DroneSwarm, with a probe-lit trim material per set whose slot 1 follows that set's AR_Firefly row
+        /// (A click, B brilliance, C onset), so each drone's lamps glow in its set's colour; and a halo at each nose, the
+        /// fireflies' round NM_Glow cards in the fog (one ParticleSystem that never simulates: DroneSwarm writes it).
         /// </summary>
-        public static void BuildFireflies(GameObject world, ReactiveMaterialTable table)
+        public static void BuildDrones(GameObject world, ReactiveMaterialTable table)
+        {
+            Dictionary<string, ArtMeshBaker.BakedModule> kit = ArtMeshBaker.BakeKit(Area, "SelvaDrone");
+            string[] setNames = { "A", "B", "C" };
+            var materials = new Material[setNames.Length];
+            for (int s = 0; s < setNames.Length; s++)
+            {
+                materials[s] = SelvaMaterials.Build(new SelvaMaterialSpec
+                {
+                    Name = "AR_Drone_" + setNames[s], TextureSet = "SelvaTrim", Mode = EmissionMode.Slots,
+                    Rows = new[] { "AR_Firefly_" + setNames[s] }, Lightmapped = false,
+                }, table);
+            }
+
+            Transform fireflies = world.transform.Find("Fireflies");
+            if (fireflies != null) UnityEngine.Object.DestroyImmediate(fireflies.gameObject);
+
+            GameObject go = Group(world, "Drones");
+            Layout.Scatter[] drones = Layout.Drones;
+            ParticleSystem halos = BuildHalos(go, drones.Length);
+            var colors = new Color[setNames.Length];
+            ReactiveMaterialTable.Entry first = default;
+            for (int s = 0; s < setNames.Length; s++)
+            {
+                if (!table.TryGet("AR_Firefly_" + setNames[s], out ReactiveMaterialTable.Entry row))
+                    throw new InvalidOperationException($"[Setup] No 'AR_Firefly_{setNames[s]}' row in the reactive table.");
+                colors[s] = row.EmissionColor;
+                if (s == 0) first = row;
+            }
+
+            var homes = new Vector3[drones.Length];
+            var sets = new int[drones.Length];
+            var phases = new float[drones.Length];
+            for (int i = 0; i < drones.Length; i++)
+            {
+                homes[i] = drones[i].Position;
+                sets[i] = drones[i].Kind;
+                phases[i] = drones[i].Scale;
+            }
+
+            DroneSwarm swarm = SetupUtils.EnsureComponent<DroneSwarm>(go);
+            var serialized = new SerializedObject(swarm);
+            serialized.FindProperty("_mesh").objectReferenceValue = kit["Drone"].Lod0;
+            SetArray(serialized.FindProperty("_materials"), materials.Length, (p, i) => p.objectReferenceValue = materials[i]);
+            SetArray(serialized.FindProperty("_homes"), homes.Length, (p, i) => p.vector3Value = homes[i]);
+            SetArray(serialized.FindProperty("_sets"), sets.Length, (p, i) => p.intValue = sets[i]);
+            SetArray(serialized.FindProperty("_phases"), phases.Length, (p, i) => p.floatValue = phases[i]);
+            serialized.FindProperty("_halos").objectReferenceValue = halos;
+            SetArray(serialized.FindProperty("_colors"), colors.Length, (p, i) => p.colorValue = colors[i]);
+            serialized.FindProperty("_idleLevel").floatValue = first.EmissionIdle;
+            serialized.FindProperty("_peak").floatValue = first.EmissionPeak;
+            serialized.FindProperty("_haloSize").floatValue = DroneHaloSize;
+            serialized.FindProperty("_brightnessScale").floatValue = DroneHaloBrightness;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>The drones' halos: a ParticleSystem that never simulates, round NM_Glow cards in the fog.</summary>
+        static ParticleSystem BuildHalos(GameObject go, int count)
         {
             SetupUtils.EnsureFolder(SelvaMaterials.Folder);
-            Material material = SetupUtils.EnsureMaterial(SelvaMaterials.MaterialPath("Selva_Firefly"), GlowShader);
+            Material material = SetupUtils.EnsureMaterial(SelvaMaterials.MaterialPath("Selva_DroneHalo"), GlowShader);
             ScenarioSetupUtils.SetFloat(material, "_ColorSource", 0f);
             ScenarioSetupUtils.SetFloat(material, "_Shape", 1f);
             ScenarioSetupUtils.SetFloat(material, "_Intensity", 3f);
             ScenarioSetupUtils.SetFloat(material, "_Fog", 1f);
 
-            GameObject go = Group(world, "Fireflies");
             var system = SetupUtils.EnsureComponent<ParticleSystem>(go);
             ParticleSystem.MainModule main = system.main;
-            Layout.Scatter[] fireflies = Layout.Fireflies;
             main.loop = false;
             main.playOnAwake = true;
-            main.maxParticles = fireflies.Length;
+            main.maxParticles = count;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.startLifetime = 1e6f;
             main.startSpeed = 0f;
-            main.startSize = FireflySize;
+            main.startSize = DroneHaloSize;
             main.gravityModifier = 0f;
             ParticleSystem.EmissionModule emission = system.emission;
             emission.enabled = false;
@@ -635,38 +698,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             var renderer = go.GetComponent<ParticleSystemRenderer>();
             renderer.renderMode = ParticleSystemRenderMode.Billboard;
             SetupUtils.ConfigureUnlitRenderer(renderer, material);
-
-            var homes = new Vector3[fireflies.Length];
-            var sets = new int[fireflies.Length];
-            var phases = new float[fireflies.Length];
-            for (int i = 0; i < fireflies.Length; i++)
-            {
-                homes[i] = fireflies[i].Position;
-                sets[i] = fireflies[i].Kind;
-                phases[i] = fireflies[i].Scale;
-            }
-
-            var colors = new Color[3];
-            string[] rows = { "AR_Firefly_A", "AR_Firefly_B", "AR_Firefly_C" };
-            ReactiveMaterialTable.Entry first = default;
-            for (int s = 0; s < rows.Length; s++)
-            {
-                if (!table.TryGet(rows[s], out ReactiveMaterialTable.Entry row))
-                    throw new InvalidOperationException($"[Setup] No '{rows[s]}' row in the reactive table.");
-                colors[s] = row.EmissionColor;
-                if (s == 0) first = row;
-            }
-
-            FireflySwarm swarm = SetupUtils.EnsureComponent<FireflySwarm>(go);
-            var serialized = new SerializedObject(swarm);
-            SetArray(serialized.FindProperty("_homes"), homes.Length, (p, i) => p.vector3Value = homes[i]);
-            SetArray(serialized.FindProperty("_sets"), sets.Length, (p, i) => p.intValue = sets[i]);
-            SetArray(serialized.FindProperty("_phases"), phases.Length, (p, i) => p.floatValue = phases[i]);
-            SetArray(serialized.FindProperty("_colors"), colors.Length, (p, i) => p.colorValue = colors[i]);
-            serialized.FindProperty("_idleLevel").floatValue = first.EmissionIdle;
-            serialized.FindProperty("_peak").floatValue = first.EmissionPeak;
-            serialized.FindProperty("_size").floatValue = FireflySize;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return system;
         }
 
         static void SetArray(SerializedProperty array, int count, Action<SerializedProperty, int> set)

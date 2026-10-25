@@ -175,17 +175,23 @@
       ]
     },
     "Selva/SelvaMachinery": {
-      "inputs": "2c5c1a48fe90c9c341971532987fd9bbc5f31513973ae6bf54c2cf854985d291",
+      "inputs": "6c439b4fd9964d88b07911fa23713106ea879881dcc2754a9efdeb5d46f41e53",
       "outputs": [
         "Assets/Art/Models/Selva/SelvaMachinery.json",
+        "Assets/Art/Models/Selva/SelvaMachinery_Barrel.fbx",
         "Assets/Art/Models/Selva/SelvaMachinery_Catwalk.fbx",
+        "Assets/Art/Models/Selva/SelvaMachinery_Crate.fbx",
         "Assets/Art/Models/Selva/SelvaMachinery_Gantry.fbx",
+        "Assets/Art/Models/Selva/SelvaMachinery_JunctionBox.fbx",
         "Assets/Art/Models/Selva/SelvaMachinery_Machine0.fbx",
         "Assets/Art/Models/Selva/SelvaMachinery_Machine1.fbx",
         "Assets/Art/Models/Selva/SelvaMachinery_Machine2.fbx",
         "Assets/Art/Models/Selva/SelvaMachinery_PipeRack.fbx",
         "Assets/Art/Models/Selva/SelvaMachinery_River.fbx",
+        "Assets/Art/Models/Selva/SelvaMachinery_Rubble0.fbx",
+        "Assets/Art/Models/Selva/SelvaMachinery_Rubble1.fbx",
         "Assets/Art/Models/Selva/SelvaMachinery_Sluice.fbx",
+        "Assets/Art/Models/Selva/SelvaMachinery_Spool.fbx",
         "Assets/Art/Models/Selva/SelvaMachinery_StreetLamp.fbx",
         "Assets/Art/Textures/Selva/SelvaRiver_Albedo.png",
         "Assets/Art/Textures/Selva/SelvaRiver_Emissive.png",
@@ -215,7 +221,7 @@
       ]
     },
     "Selva/SelvaTerrain": {
-      "inputs": "77e3351be355520f3ce77c230178fa7348bab62f997fd1abf067267514a19ecb",
+      "inputs": "916c5a6babf96674bfaea9bc329709bedccbc6f144c86d4b485c82d84780375f",
       "outputs": [
         "Assets/Art/Models/Selva/SelvaTerrain.json",
         "Assets/Art/Models/Selva/SelvaTerrain_TerrainFar.fbx",

@@ -257,7 +257,8 @@ namespace UayBalam.NeonMarimba.Tests
             foreach (Selva.Placement sign in Selva.Signs) AssertOutside(sign.Position, "sign");
             foreach (Selva.Scatter plant in Selva.Understory) AssertOutside(plant.Position, "understory");
             foreach (Selva.Scatter tree in Selva.FarCeibas) AssertOutside(tree.Position, "far ceiba");
-            foreach (Selva.Scatter firefly in Selva.Fireflies) AssertOutside(firefly.Position, "firefly");
+            foreach (Selva.Scatter drone in Selva.Drones) AssertOutside(drone.Position, "drone");
+            foreach (Selva.Scatter prop in Selva.Props) AssertOutside(prop.Position, "prop");
             // The deck's bollards stand on the deck's own skirt.
             for (int i = 0; i < 6; i++) Assert.LessOrEqual(Radius(Selva.Bollard(i).Position), Selva.DeckSkirtRadius);
         }
@@ -317,7 +318,7 @@ namespace UayBalam.NeonMarimba.Tests
         }
 
         [Test]
-        public void FarCeibasAndFireflies_InTheirShells()
+        public void FarCeibasAndDrones_InTheirShells()
         {
             Assert.AreEqual(22, Selva.FarCeibas.Length);
             foreach (Selva.Scatter tree in Selva.FarCeibas)
@@ -326,13 +327,46 @@ namespace UayBalam.NeonMarimba.Tests
                 Assert.GreaterOrEqual(Mathf.Abs(tree.Azimuth), Selva.FarCeibaCorridor, "clear of the temple");
             }
 
-            Assert.AreEqual(96, Selva.Fireflies.Length);
-            foreach (Selva.Scatter firefly in Selva.Fireflies)
+            Assert.AreEqual(96, Selva.Drones.Length);
+            foreach (Selva.Scatter drone in Selva.Drones)
             {
-                Assert.That(firefly.Radius, Is.InRange(3.7f, 14.7f));
-                Assert.That(firefly.Position.y, Is.InRange(0.6f, 6.5f));
+                Assert.That(drone.Radius, Is.InRange(4.6f, 12.5f));
+                Assert.That(drone.Position.y, Is.InRange(1.8f, 7f));
             }
         }
+
+        [Test]
+        public void Drones_ClearOfWhatTheyCouldHit()
+        {
+            // Every drone keeps its reach clear of the lamps and the signs' gantries; the low ones also of the speakers,
+            // lanterns and machines (the props and low plants stand under the drones' floor).
+            var tall = new System.Collections.Generic.List<Vector3>();
+            for (int i = 0; i < Selva.LampAzimuths.Length; i++) tall.Add(Flat(Selva.Lamp(i).Position, 0.9f));
+            foreach (Selva.Placement sign in Selva.Signs) tall.Add(Flat(sign.Position, 3.6f));
+            var low = new System.Collections.Generic.List<Vector3>(tall);
+            for (int i = 0; i < Selva.SpeakerAzimuths.Length; i++) low.Add(Flat(Selva.Speaker(i).Position, 1.5f));
+            for (int i = 0; i < Selva.NoteBeaconCount; i++) low.Add(Flat(Selva.NoteBeacon(i).Position, 0.5f));
+            foreach (Selva.Scatter machine in Selva.Machines) low.Add(Flat(machine.Position, 2.2f));
+            foreach (Selva.Scatter drone in Selva.Drones)
+            {
+                Vector3[] around = drone.Position.y < Selva.DroneLowCeiling ? low.ToArray() : tall.ToArray();
+                Assert.IsTrue(Selva.IsClear(drone.Position, around, Selva.DroneReach), $"drone at {drone.Position}");
+            }
+        }
+
+        [Test]
+        public void Props_ClearOfDeckCatwalkAndCorridor()
+        {
+            Assert.GreaterOrEqual(Selva.Props.Length, Selva.PropClusterCount * 2);
+            foreach (Selva.Scatter prop in Selva.Props)
+            {
+                Assert.IsTrue(Selva.IsClear(prop.Position, Selva.FixedClearances(), 0.5f), $"prop at {prop.Position}");
+                Assert.IsFalse(Selva.InCorridor(prop.Radius, prop.Azimuth), $"prop at {prop.Position} in the temple's corridor");
+                Assert.That(prop.Kind, Is.InRange(0, System.Enum.GetValues(typeof(Selva.PropKind)).Length - 1));
+            }
+        }
+
+        static Vector3 Flat(Vector3 p, float radius) => new Vector3(p.x, p.z, radius);
     }
 
     public class CelestialLayoutTests

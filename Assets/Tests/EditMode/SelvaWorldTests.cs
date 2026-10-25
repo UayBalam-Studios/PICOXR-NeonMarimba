@@ -19,7 +19,7 @@ namespace UayBalam.NeonMarimba.Tests
         static readonly string[] Kits =
         {
             "SelvaDeck", "SelvaTerrain", "SelvaSky", "SelvaFoliage", "SelvaHardware", "SelvaCeiba", "SelvaImpostor", "SelvaMegastructure",
-            "SelvaCalendar",
+            "SelvaCalendar", "SelvaMachinery", "SelvaDrone",
         };
 
         static Transform OpenWorld(out Scene scene)
@@ -55,7 +55,7 @@ namespace UayBalam.NeonMarimba.Tests
             try
             {
                 Assert.IsNotNull(world);
-                foreach (string group in new[] { "Deck", "Terrain", "Sky", "Foliage", "Hardware", "Ceibas", "FarCeibas", "Temple", "Crown", "Lighting" })
+                foreach (string group in new[] { "Deck", "Terrain", "Sky", "Foliage", "Hardware", "Machinery", "Ceibas", "FarCeibas", "Temple", "Crown", "Drones", "Lighting" })
                     Assert.IsNotNull(world.Find(group), group);
                 Transform generated = world.parent.Find("Generated");
                 foreach (string piece in new[] { "Deck", "Ground", "Sky", "Heliconias", "HardwareMarkers", "CeibaMarkers", "Temple", "TempleEdges", "Mandala" })
@@ -67,6 +67,40 @@ namespace UayBalam.NeonMarimba.Tests
                 Assert.AreEqual(Selva.DeckHexRadius, top.max.x, 0.01f, "corners at ±90°");
                 Bounds near = world.Find("Terrain/TerrainNear").GetComponent<MeshFilter>().sharedMesh.bounds;
                 Assert.AreEqual(-Selva.DeckSkirtDepth, near.min.y, 0.02f);
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        [Test]
+        public void Towers_KeepTheTempleAndWheelInView()
+        {
+            // No tower trunk in the sightline corridor to the temple, and no canopy panel between the player's eyes and the
+            // calendar wheel (its disc and a degree round it).
+            for (int i = 0; i < Selva.CeibaCount; i++)
+                Assert.GreaterOrEqual(Mathf.Abs(Selva.Ceiba(i).Azimuth), Selva.CorridorHalfAngle + 10f, $"tower {i}");
+            Transform world = OpenWorld(out Scene scene);
+            try
+            {
+                var eye = new Vector3(0f, 1.65f, 0f);
+                Vector3 toWheel = Selva.CrownPosition - eye;
+                float wheelHalfAngle = Mathf.Atan2(9f, toWheel.magnitude) * Mathf.Rad2Deg + 1f;
+                foreach (string canopy in new[] { "Ceibas/CanopiesA", "Ceibas/CanopiesB" })
+                {
+                    Transform piece = world.Find(canopy);
+                    Assert.IsNotNull(piece, canopy);
+                    Mesh mesh = piece.GetComponent<MeshFilter>().sharedMesh;
+                    var vertices = new List<Vector3>();
+                    mesh.GetVertices(vertices);
+                    Assert.IsNotEmpty(vertices, canopy);
+                    foreach (Vector3 v in vertices)
+                    {
+                        Vector3 toPanel = piece.TransformPoint(v) - eye;
+                        Assert.Greater(Vector3.Angle(toPanel, toWheel), wheelHalfAngle, $"{canopy} hides the wheel at {piece.TransformPoint(v)}");
+                    }
+                }
             }
             finally
             {

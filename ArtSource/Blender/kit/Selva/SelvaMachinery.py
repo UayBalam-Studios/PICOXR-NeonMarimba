@@ -13,7 +13,11 @@ Modules:
   board hangs at its middle (Unity places it).
 - Sluice: a concrete weir across the river, three copper spools on their axles, a grating walk with a railing, hazard
   lamps at its ends; 10.5 m along X.
-- River (world space, AR_River on its own SelvaRiver set): the water strip along the layout's river path."""
+- River (world space, AR_River on its own SelvaRiver set): the water strip along the layout's river path.
+- The props the layout scatters in clusters (follow-up F5; SelvaLacandonaLayout.PropKind): Crate (a steel-framed case
+  with hazard straps), Barrel (a ribbed rusty drum with a hazard band), Spool (a cable drum on its side), JunctionBox (a
+  grey box on a post, its conduit into the ground and a status LED), Rubble0 / Rubble1 (broken concrete slabs with
+  rebar)."""
 
 import math
 
@@ -29,7 +33,8 @@ RIVER_MAP = 512
 RIVER_TILE = 4.0
 RIVER_LEVEL = -0.45            # the water's height (Unity y): below the banks
 BUDGETS = {"Machine0": 1600, "Machine1": 1800, "Machine2": 1200, "PipeRack": 5000, "Catwalk": 3000, "StreetLamp": 500,
-           "Gantry": 3000, "Sluice": 2600, "River": 2000}
+           "Gantry": 3000, "Sluice": 2600, "River": 2000, "Crate": 300, "Barrel": 300, "Spool": 300, "JunctionBox": 200,
+           "Rubble0": 200, "Rubble1": 200}
 
 hull, galv, steel, hazard, grate = (trim.box_uvs(n) for n in ("hull", "galvanized", "anodized", "hazard", "grating"))
 
@@ -40,7 +45,9 @@ def build(ctx):
     river_maps(ctx, rng)
     layout = selva.layout()
     builders = {"Machine0": generator(), "Machine1": transformer(), "Machine2": cabinet(), "PipeRack": pipe_rack(rng),
-                "Catwalk": catwalk(), "StreetLamp": street_lamp(), "Gantry": gantry(), "Sluice": sluice(), "River": river(layout)}
+                "Catwalk": catwalk(), "StreetLamp": street_lamp(), "Gantry": gantry(), "Sluice": sluice(), "River": river(layout),
+                "Crate": crate(), "Barrel": barrel(), "Spool": spool(), "JunctionBox": junction_box(),
+                "Rubble0": rubble(0, rng), "Rubble1": rubble(1, rng)}
     entries = []
     for name, b in builders.items():
         triangles = b.finish(sharp_angle=math.radians(40.0))
@@ -267,6 +274,80 @@ def sluice():
     for sx in (-1, 1):
         b.box((sx * (length * 0.5 + 0.1), 0.0, 1.6), (0.3, 0.3, 0.4), trim.box_uvs("hazard"))
         b.box((sx * (length * 0.5 + 0.1), 0.0, 1.9), (0.16, 0.16, 0.16), trim.lens_uvs("white"), trim.HAZARD)
+    return b
+
+
+def crate():
+    """A 1.0 × 0.8 × 0.7 m steel case: a gunmetal shell, galvanized edge rails, two hazard straps over it."""
+    b = selva.Builder("Crate")
+    w, d, h = 1.0, 0.8, 0.7
+    b.box((0.0, 0.0, h * 0.5), (w, d, h), hull, skip=("-z",))
+    rail = trim.beam_uvs("galvanized")
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            b.beam((sx * w * 0.5, sy * d * 0.5, 0.0), (sx * w * 0.5, sy * d * 0.5, h), 0.05, 0.05, rail)
+        b.beam((sx * w * 0.5, -d * 0.5, h), (sx * w * 0.5, d * 0.5, h), 0.05, 0.05, rail)
+    for sy in (-1, 1):
+        b.beam((-w * 0.5, sy * d * 0.5, h), (w * 0.5, sy * d * 0.5, h), 0.05, 0.05, rail)
+    for x in (-0.25, 0.25):
+        b.box((x, 0.0, h + 0.004), (0.08, d + 0.01, 0.01), hazard)
+        for sy in (-1, 1):
+            b.box((x, sy * (d * 0.5 + 0.004), h * 0.5), (0.08, 0.01, h), hazard)
+    return b
+
+
+def barrel():
+    """A 0.9 m drum: rusty, ribbed twice, a hazard band round its middle, its lid with a bung."""
+    b = selva.Builder("Barrel")
+    r0, r1 = trim.rows("rust")
+    h0, h1 = trim.rows("hazard")
+    profile = [(0.29, 0.0), (0.3, 0.02), (0.3, 0.27), (0.312, 0.3), (0.3, 0.33), (0.3, 0.57), (0.312, 0.6), (0.3, 0.63),
+               (0.3, 0.88), (0.285, 0.9), (0.0, 0.9)]
+    bands = [(r0, r1)] * 4 + [(h0, h1)] + [(r0, r1)] * 5
+    b.lathe((0.0, 0.0, 0.0), profile, 10, bands, u_range=(0.0, 1.0))
+    b.box((0.12, 0.0, 0.915), (0.06, 0.06, 0.03), trim.box_uvs("galvanized"), skip=("-z",))
+    return b
+
+
+def spool():
+    """A cable drum on its side (axis along X): two plywood-dark steel flanges, the black cable wound between them."""
+    b = selva.Builder("Spool")
+    turn = Matrix.Translation((-0.3, 0.0, 0.55)) @ Matrix.Rotation(math.radians(90.0), 4, "Y")
+    g0, g1 = trim.rows("galvanized")
+    c0, c1 = trim.rows("rubber")
+    profile = [(0.004, 0.0), (0.55, 0.0), (0.55, 0.05), (0.42, 0.05), (0.42, 0.55), (0.55, 0.55), (0.55, 0.6), (0.0, 0.6)]
+    bands = [(g0, g1), (g0, g1), (g0, g1), (c0, c1), (g0, g1), (g0, g1), (g0, g1)]
+    b.lathe(None, profile, 12, bands, u_range=(0.0, 2.0), matrix=turn)
+    return b
+
+
+def junction_box():
+    """A 1.3 m galvanized post with a grey box on it, a conduit down into the ground and a status LED."""
+    b = selva.Builder("JunctionBox")
+    b.beam((0.0, 0.0, 0.0), (0.0, 0.0, 1.3), 0.08, 0.08, trim.beam_uvs("galvanized"))
+    b.box((0.0, 0.06, 0.95), (0.4, 0.2, 0.5), trim.box_uvs("galvanized"))
+    b.box((0.0, 0.165, 1.12), (0.05, 0.02, 0.05), trim.lens_uvs("teal"), trim.DISPLAYS)
+    b.box((0.0, 0.165, 0.85), (0.22, 0.01, 0.12), hazard)
+    trim_tube(b, [Vector((0.12, 0.06, 0.7)), Vector((0.12, 0.06, 0.15)), Vector((0.12, 0.25, -0.05))], 0.025, 6, "rubber")
+    return b
+
+
+def rubble(variant, rng):
+    """Broken concrete: three slabs tipped against each other, rebar sticking out of their broken edges."""
+    b = selva.Builder(f"Rubble{variant}")
+    concrete = trim.box_uvs("concrete")
+    rebar = trim.beam_uvs("rust")
+    for k in range(3):
+        size = (rng.uniform(0.7, 1.2), rng.uniform(0.5, 0.9), rng.uniform(0.1, 0.18))
+        yaw = math.radians(rng.uniform(0.0, 360.0))
+        tilt = math.radians(rng.uniform(5.0, 35.0) * (1 if k % 2 else -1))
+        at = Vector((rng.uniform(-0.4, 0.4), rng.uniform(-0.4, 0.4), size[2] * 0.5 + abs(math.sin(tilt)) * size[1] * 0.4))
+        m = Matrix.Translation(at) @ Matrix.Rotation(yaw, 4, "Z") @ Matrix.Rotation(tilt, 4, "X")
+        b.box(None, size, concrete, matrix=m)
+        for j in range(2):
+            start = m @ Vector((size[0] * (0.2 * j - 0.1), size[1] * 0.5, 0.0))
+            end = m @ Vector((size[0] * (0.2 * j - 0.1) + rng.uniform(-0.05, 0.05), size[1] * 0.5 + rng.uniform(0.15, 0.3), 0.03))
+            b.beam(tuple(start), tuple(end), 0.014, 0.014, rebar)
     return b
 
 

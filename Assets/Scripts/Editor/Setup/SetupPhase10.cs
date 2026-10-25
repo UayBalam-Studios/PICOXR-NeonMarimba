@@ -215,7 +215,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             SelvaWorldBuilder.BuildFarCeibas(world);
             SelvaWorldBuilder.BuildTemple(world, selva, table);
             SelvaWorldBuilder.BuildCrown(world, selva, table);
-            SelvaWorldBuilder.BuildFireflies(world, table);
+            SelvaWorldBuilder.BuildDrones(world, table);
             SelvaWorldBuilder.BuildLights(world, selva, lenses);
             SelvaLighting.ApplySettings(scene, selva);
             RemoveReplacedGrayBox(root);

@@ -28,7 +28,8 @@ EDGE = (104.0, -6.0)           # the drop under the horizon past the last ring
 RISE = 0.7                     # from the skirt's foot up to the level ground
 TEMPLE_MARGIN = 2.0            # level ground around the temple's footprint
 PAD_RADII = {"heliconias": 0.5, "noteBeacons": 0.4, "speakers": 1.2, "lamps": 0.5, "stelae": 1.2, "ceibas": 5.0,
-             "signs": 0.8, "understory": 0.6, "farCeibas": 2.0, "machines": 2.2, "pipeRack": 1.8}
+             "signs": 0.8, "understory": 0.6, "farCeibas": 2.0, "machines": 2.2, "pipeRack": 1.8,
+             "props": 0.8}
 RIVER_DEPTH = 1.3              # the bed's depth under the banks at the river's middle
 RIVER_BANK = 0.6               # the bank rises above the water just inside its edge (the strip hides under it)
 PAD_FALLOFF = 2.5

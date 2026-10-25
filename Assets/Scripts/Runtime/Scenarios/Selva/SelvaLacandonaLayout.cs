@@ -7,9 +7,9 @@ namespace UayBalam.NeonMarimba.Scenarios.Selva
     /// <summary>
     /// Selva Lacandona layout (GM-20): where the reference demo puts each element, in world space around the deck
     /// center at the origin. Azimuths are degrees clockwise from +Z (the temple), positive to the player's right
-    /// (Section 4). Elements that face the deck turn their +Z toward the origin. The scattered elements (understory,
-    /// far ceibas, fireflies) come from the scenario seed, rejection-sampled away from everything placed by hand and
-    /// from a sightline corridor to the temple. Plain C#; the setup and the Blender kit place everything from here.
+    /// (Section 4). Elements that face the deck turn their +Z toward the origin. The scattered elements (machines,
+    /// understory, props, far ceibas, drones) come from the scenario seed, rejection-sampled away from everything placed
+    /// by hand and from a sightline corridor to the temple. Plain C#; the setup and the Blender kit place everything from here.
     /// </summary>
     public static class SelvaLacandonaLayout
     {
@@ -30,6 +30,9 @@ namespace UayBalam.NeonMarimba.Scenarios.Selva
 
         /// <summary>The scattered understory's kinds (the demo's PCB-vein monstera, ferns, palms and mushrooms).</summary>
         public enum UnderstoryKind { Monstera, Fern, Palm, Mushroom }
+
+        /// <summary>The scattered props' kinds (SelvaMachinery's modules of the same names).</summary>
+        public enum PropKind { Crate, Barrel, Spool, JunctionBox, Rubble0, Rubble1 }
 
         /// <summary>One scattered element: where, its yaw (degrees), scale and kind or band.</summary>
         public readonly struct Scatter
@@ -157,11 +160,33 @@ namespace UayBalam.NeonMarimba.Scenarios.Selva
         public const float FarCeibaMax = 73f;
         public const float FarCeibaSpacing = 7f;
         public const float FarCeibaCorridor = 22f;
-        public const int FireflyCount = 96;
-        public const float FireflyMinRadius = 3.7f;
-        public const float FireflyMaxRadius = 14.7f;
-        public const float FireflyMinHeight = 0.6f;
-        public const float FireflyMaxHeight = 6.5f;
+        // The demo's 96 drones (follow-up F5, replacing the fireflies): homes in a shell round the clearing above the
+        // low plants and the props, each kept clear of everything tall by the farthest it strays (DroneReach: DroneSwarm's
+        // widest drift × √2); the low ones, under DroneLowCeiling, also clear of the heliconias, lanterns, speakers,
+        // stelae, machines and palm trunks.
+        public const int DroneCount = 96;
+        public const float DroneMinRadius = 4.6f;
+        public const float DroneMaxRadius = 12.5f;
+        public const float DroneMinHeight = 1.8f;
+        public const float DroneMaxHeight = 7f;
+        public const float DroneLowCeiling = 4.2f;
+        public const float DroneReach = 1.25f;
+        public const float DroneSpacing = 1f;
+
+        // Props (follow-up F5): clusters of crates, barrels, cable spools, junction boxes and concrete rubble, after the
+        // demo's clutter; each cluster one of a few themes, its members round its centre.
+        public const int PropClusterCount = 14;
+        public static readonly PropKind[][] PropThemes =
+        {
+            new[] { PropKind.Crate, PropKind.Crate, PropKind.Barrel },
+            new[] { PropKind.Barrel, PropKind.Barrel, PropKind.Barrel, PropKind.Crate },
+            new[] { PropKind.Spool, PropKind.JunctionBox },
+            new[] { PropKind.Rubble0, PropKind.Rubble1, PropKind.Rubble0 },
+            new[] { PropKind.Crate, PropKind.Spool, PropKind.Barrel },
+        };
+        public const float PropMinRadius = 6f;
+        public const float PropMaxRadius = 22f;
+        public const float PropSpacing = 1.1f;
 
         // The demo's machinery (follow-up F4): a catwalk from the deck's back edge into the jungle with street lamps along
         // it, a pipe rack running out through the widest gap between the towers, the river (bent around the temple) with
@@ -194,7 +219,8 @@ namespace UayBalam.NeonMarimba.Scenarios.Selva
         static Scatter[] _understory;
         static Scatter[] _machines;
         static Scatter[] _farCeibas;
-        static Scatter[] _fireflies;
+        static Scatter[] _props;
+        static Scatter[] _drones;
 
         /// <summary>A point <paramref name="radius"/> from the origin at <paramref name="azimuth"/> (degrees, clockwise from +Z).</summary>
         public static Vector3 OnCircle(float radius, float azimuth, float height = 0f)
@@ -266,8 +292,11 @@ namespace UayBalam.NeonMarimba.Scenarios.Selva
         /// <summary>The 22 far ceibas (impostors): kind = their band (0–5, cycling low → click).</summary>
         public static Scatter[] FarCeibas => _farCeibas ??= BuildFarCeibas();
 
-        /// <summary>The 96 fireflies' homes: kind = their set (0 A click, 1 B brilliance, 2 C onset); scale = phase 0..1.</summary>
-        public static Scatter[] Fireflies => _fireflies ??= BuildFireflies();
+        /// <summary>The props: kind = (int)PropKind; yaw at random.</summary>
+        public static Scatter[] Props => _props ??= BuildProps();
+
+        /// <summary>The 96 drones' homes: kind = their set (0 A click, 1 B brilliance, 2 C onset); scale = phase 0..1.</summary>
+        public static Scatter[] Drones => _drones ??= BuildDrones();
 
         /// <summary>Hand-placed elements the scatter keeps clear of: (x, z, radius).</summary>
         public static Vector3[] FixedClearances()
@@ -388,20 +417,88 @@ namespace UayBalam.NeonMarimba.Scenarios.Selva
             return placed.ToArray();
         }
 
-        static Scatter[] BuildFireflies()
+        static Scatter[] BuildProps()
         {
-            var rng = new System.Random(Seed ^ 0xF1F1);
-            var homes = new Scatter[FireflyCount];
-            for (int i = 0; i < FireflyCount; i++)
+            var rng = new System.Random(Seed ^ 0x9A0C);
+            var clearances = new System.Collections.Generic.List<Vector3>(FixedClearances());
+            foreach (Scatter machine in Machines) clearances.Add(new Vector3(machine.Position.x, machine.Position.z, 2.2f));
+            foreach (Scatter plant in Understory) clearances.Add(new Vector3(plant.Position.x, plant.Position.z, 0.5f));
+            Vector3[] fixedClear = clearances.ToArray();
+            var placed = new System.Collections.Generic.List<Scatter>();
+            int clusters = 0;
+            for (int attempt = 0; attempt < 20000 && clusters < PropClusterCount; attempt++)
             {
-                float radius = Mathf.Lerp(FireflyMinRadius, FireflyMaxRadius, (float)rng.NextDouble());
+                float radius = Mathf.Sqrt(Mathf.Lerp(PropMinRadius * PropMinRadius, PropMaxRadius * PropMaxRadius, (float)rng.NextDouble()));
                 float azimuth = (float)rng.NextDouble() * 360f - 180f;
-                float height = Mathf.Lerp(FireflyMinHeight, FireflyMaxHeight, (float)rng.NextDouble());
-                homes[i] = new Scatter(OnCircle(radius, azimuth, height), 0f, (float)rng.NextDouble(), i % 3);
+                if (Mathf.Abs(Mathf.DeltaAngle(0f, azimuth)) < TallPlantHalfAngle) continue;
+                Vector3 centre = OnCircle(radius, azimuth);
+                PropKind[] theme = PropThemes[clusters % PropThemes.Length];
+                var members = new System.Collections.Generic.List<Scatter>();
+                float turn = (float)rng.NextDouble() * 360f;
+                for (int m = 0; m < theme.Length; m++)
+                {
+                    // The first at the centre, the rest round it, 1.1–1.4 m out.
+                    Vector3 at = m == 0 ? centre : centre + OnCircle(Mathf.Lerp(1.1f, 1.4f, (float)rng.NextDouble()), turn + m * 360f / theme.Length);
+                    members.Add(new Scatter(at, (float)rng.NextDouble() * 360f, Mathf.Lerp(0.9f, 1.1f, (float)rng.NextDouble()), (int)theme[m]));
+                }
+
+                bool fits = true;
+                foreach (Scatter member in members)
+                {
+                    if (!Clear(member.Position, fixedClear, 0.6f)) fits = false;
+                    foreach (Scatter other in placed)
+                        if ((other.Position - member.Position).sqrMagnitude < PropSpacing * PropSpacing * 4f) fits = false;
+                }
+
+                if (!fits) continue;
+                placed.AddRange(members);
+                clusters++;
             }
 
-            return homes;
+            if (clusters < PropClusterCount) throw new InvalidOperationException($"Only {clusters} prop clusters fit.");
+            return placed.ToArray();
         }
+
+        static Scatter[] BuildDrones()
+        {
+            var rng = new System.Random(Seed ^ 0xF1F1);
+            // Everything above the low drones' ceiling: the street lamps, the gantries and signs, the palms.
+            var tall = new System.Collections.Generic.List<Vector3>();
+            void Tall(Vector3 p, float r) => tall.Add(new Vector3(p.x, p.z, r));
+            for (int i = 0; i < LampAzimuths.Length; i++) Tall(Lamp(i).Position, 0.9f);
+            foreach (float d in CatwalkLampDistances)
+                for (int side = -1; side <= 1; side += 2) Tall(new Vector3(side * CatwalkLampOffset, 0f, -d), 0.6f);
+            foreach (Placement sign in Signs) Tall(sign.Position, 3.6f);
+            foreach (Scatter plant in Understory)
+                if (plant.Kind == (int)UnderstoryKind.Palm) Tall(plant.Position, 1.6f);
+            Vector3[] tallClear = tall.ToArray();
+            var low = new System.Collections.Generic.List<Vector3>(FixedClearances());
+            low.AddRange(tallClear);
+            foreach (Scatter machine in Machines) low.Add(new Vector3(machine.Position.x, machine.Position.z, 2.2f));
+            Vector3[] lowClear = low.ToArray();
+
+            var homes = new System.Collections.Generic.List<Scatter>();
+            for (int attempt = 0; attempt < 50000 && homes.Count < DroneCount; attempt++)
+            {
+                float radius = Mathf.Sqrt(Mathf.Lerp(DroneMinRadius * DroneMinRadius, DroneMaxRadius * DroneMaxRadius, (float)rng.NextDouble()));
+                float azimuth = (float)rng.NextDouble() * 360f - 180f;
+                float height = Mathf.Lerp(DroneMinHeight, DroneMaxHeight, (float)rng.NextDouble());
+                Vector3 home = OnCircle(radius, azimuth, height);
+                if (!Clear(home, tallClear, DroneReach)) continue;
+                if (height < DroneLowCeiling && !Clear(home, lowClear, DroneReach)) continue;
+                bool spaced = true;
+                foreach (Scatter other in homes)
+                    if ((other.Position - home).sqrMagnitude < DroneSpacing * DroneSpacing) { spaced = false; break; }
+                if (!spaced) continue;
+                homes.Add(new Scatter(home, 0f, (float)rng.NextDouble(), homes.Count % 3));
+            }
+
+            if (homes.Count < DroneCount) throw new InvalidOperationException($"Only {homes.Count} drones fit.");
+            return homes.ToArray();
+        }
+
+        /// <summary>Whether <paramref name="position"/> (x, z) keeps clear of every (x, z, radius) by <paramref name="margin"/>.</summary>
+        public static bool IsClear(Vector3 position, Vector3[] clearances, float margin) => Clear(position, clearances, margin);
 
         static bool Clear(Vector3 position, Vector3[] clearances, float margin)
         {

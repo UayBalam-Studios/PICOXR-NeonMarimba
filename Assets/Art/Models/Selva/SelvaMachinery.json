@@ -82,6 +82,60 @@
       "budget": 2000,
       "isStatic": true,
       "anchors": []
+    },
+    {
+      "name": "Crate",
+      "mesh": "SelvaMachinery_Crate",
+      "lod1": "",
+      "triangles": 146,
+      "budget": 300,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Barrel",
+      "mesh": "SelvaMachinery_Barrel",
+      "lod1": "",
+      "triangles": 200,
+      "budget": 300,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Spool",
+      "mesh": "SelvaMachinery_Spool",
+      "lod1": "",
+      "triangles": 156,
+      "budget": 300,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "JunctionBox",
+      "mesh": "SelvaMachinery_JunctionBox",
+      "lod1": "",
+      "triangles": 68,
+      "budget": 200,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Rubble0",
+      "mesh": "SelvaMachinery_Rubble0",
+      "lod1": "",
+      "triangles": 84,
+      "budget": 200,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Rubble1",
+      "mesh": "SelvaMachinery_Rubble1",
+      "lod1": "",
+      "triangles": 84,
+      "budget": 200,
+      "isStatic": true,
+      "anchors": []
     }
   ]
 }

@@ -1,0 +1,15 @@
+{
+  "asset": "SelvaDrone",
+  "set": "SelvaTrim",
+  "modules": [
+    {
+      "name": "Drone",
+      "mesh": "SelvaDrone_Drone",
+      "lod1": "",
+      "triangles": 412,
+      "budget": 450,
+      "isStatic": false,
+      "anchors": []
+    }
+  ]
+}
