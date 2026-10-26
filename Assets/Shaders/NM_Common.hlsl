@@ -31,6 +31,7 @@ float4 _NM_RippleColors[NM_RIPPLE_COUNT]; // rgb color, a strength
 float4 _NM_RippleShape;                   // (speed, width, lifetime, maxAlpha)
 float4 _NM_RippleNotes[NM_RIPPLE_COUNT];  // per ripple's strike: (MIDI note or -1, the fundamental's band, strength, 1 = loop)
 float4 _NM_PulseShape;                    // travelling pulses: (speed m/s, length m, lifetime s, Intensity lift)
+float4 _NM_NoteTint;                      // the note tint: rgb the recent notes' hue (largest component 1), a the swell
 float4 _NM_Time;                          // (reactive time: freezes on pause, ambient time: never freezes, 0, 0)
 
 // GM-13b channels: 0–5 bands (low, lowmid, mid, presence, brilliance, click), 6 rms, 7 onset, 8–19 pitch classes,
@@ -90,6 +91,15 @@ float NM_Energy(int channel)
 half NM_IdleLift()
 {
     return 1.0h + _NM_PulseShape.w * _NM_State.y;
+}
+
+// The note tint (GM-18, follow-up 3): a colour leans toward the hue of the notes just played by amount × the swell,
+// keeping its own brightness (the hue at the colour's largest component). Hue and swell move slowly (NoteTint), so a
+// large area may use it (GM-15).
+half3 NM_Tinted(half3 color, half amount)
+{
+    half peak = max(color.r, max(color.g, color.b));
+    return lerp(color, _NM_NoteTint.rgb * peak, saturate(amount * _NM_NoteTint.a));
 }
 
 // A flash-limited channel × SafeMaxBoost (0–5 bands, 6 rms, 7 onset): the channel input large surfaces may use.
@@ -246,7 +256,7 @@ float NM_StrikeBounce(int kind, float value, float hz, float tau, float lag, flo
 }
 
 // Travelling light (GM-18): the sum over the last strikes that match of a band _NM_PulseShape.y long running at .x m/s
-// along `coord` (metres from where pulses start), in the struck note's colour with a whitened core, fading over .z
+// along `coord` (metres from where pulses start), in the struck note's colour (a little whitened), fading over .z
 // seconds. Overlapping pulses (a chord, a fast run) share one pulse's brightness, their colours mixed. A thin moving
 // line: flash-safe on large areas, like the ripples.
 half3 NM_Pulse(float coord, int kind, float value)
@@ -263,7 +273,7 @@ half3 NM_Pulse(float coord, int kind, float value)
         if (age < 0.0 || age > life) continue;
         float x = (coord - speed * age) / len;
         float weight = exp(-x * x) * (1.0 - age / life) * _NM_RippleNotes[i].z * NM_StrikeMatches(i, kind, value);
-        sum += lerp(_NM_RippleColors[i].rgb, half3(1.0h, 1.0h, 1.0h), 0.35h) * weight;
+        sum += lerp(_NM_RippleColors[i].rgb, half3(1.0h, 1.0h, 1.0h), 0.15h) * weight;
         total += weight;
     }
     return sum / max(total, 1.0);

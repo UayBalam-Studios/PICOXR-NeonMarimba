@@ -68,13 +68,17 @@ MonoBehaviour:
   HarmonyTau: 1.5
   HarmonyEvalInterval: 0.1
   HarmonyMinEnergy: 0.5
-  EnergyGain: 0.35
+  EnergyGain: 0.5
   EnergyDecay: 1.5
   OnsetEnergyDecay: 0.5
   PulseSpeed: 7
-  PulseLength: 1.4
+  PulseLength: 2
   PulseLifetime: 5
-  IntensityLift: 0.8
+  IntensityLift: 1
+  TintMemory: 0.4
+  TintTau: 0.3
+  SwellTau: 0.3
+  SwellGain: 2.5
   SafeMaxRisePerSecond: 1
   RippleSpeed: 3
   RippleWidth: 0.25

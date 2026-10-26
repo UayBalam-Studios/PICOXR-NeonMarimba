@@ -94,17 +94,26 @@ namespace UayBalam.NeonMarimba.Config
 
         [Header("Energy, motion and pulses (GM-13b, GM-18)")]
         [Tooltip("Each strike adds this × its band weight × velocity to its bands' energy (_NM_Energy), which saturates at 1: it builds while you keep playing.")]
-        public float EnergyGain = 0.35f;
+        public float EnergyGain = 0.5f;
         [Tooltip("Band and overall energy fall with this time constant (s).")]
         public float EnergyDecay = 1.5f;
         [Tooltip("Onset energy falls with this time constant (s).")]
         public float OnsetEnergyDecay = 0.5f;
         [Tooltip("Travelling pulses (_NM_PulseShape.xyz): speed (m/s), length (m), lifetime (s).")]
         public float PulseSpeed = 7f;
-        public float PulseLength = 1.4f;
+        public float PulseLength = 2f;
         public float PulseLifetime = 5f;
         [Tooltip("_NM_PulseShape.w: the world's idle glow × (1 + this × Intensity) while you play (slow, so flash-safe).")]
-        public float IntensityLift = 0.8f;
+        public float IntensityLift = 1f;
+
+        [Header("Note tint (GM-18, follow-up 3)")]
+        [Tooltip("The tint remembers the notes of about this many seconds (s), the latest weighted most: a melody shows each note's colour, fast playing blends them.")]
+        public float TintMemory = 0.4f;
+        [Tooltip("The shown tint eases toward the notes' hue with this time constant (s).")]
+        public float TintTau = 0.3f;
+        [Tooltip("The swell (how strongly large areas lean toward the tint and lift) follows the overall energy × SwellGain with this time constant (s).")]
+        public float SwellTau = 0.3f;
+        public float SwellGain = 2.5f;
 
         [Header("Flash safety (GM-15)")]
         public float SafeMaxRisePerSecond = 1.0f;

@@ -54,7 +54,7 @@ MonoBehaviour:
     AlbedoIdle: {r: 0.0103, g: 0.003, b: 0.0012, a: 1}
     AlbedoPeak: {r: 0.0103, g: 0.003, b: 0.0012, a: 1}
   - Name: AR_SpeakerRings
-    Channel: 0
+    Channel: 6
     Note: -1
     LargeArea: 0
     SafeChannel: -1

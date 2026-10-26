@@ -22,6 +22,7 @@ namespace UayBalam.NeonMarimba.Reactive
         public static readonly int RippleNotes = Shader.PropertyToID("_NM_RippleNotes");
         public static readonly int Energy = Shader.PropertyToID("_NM_Energy");
         public static readonly int PulseShape = Shader.PropertyToID("_NM_PulseShape");
+        public static readonly int NoteTint = Shader.PropertyToID("_NM_NoteTint");
         public static readonly int Time = Shader.PropertyToID("_NM_Time");
         public static readonly int Channels = Shader.PropertyToID("_NM_Channels");
         public static readonly int ChannelsSafe = Shader.PropertyToID("_NM_ChannelsSafe");

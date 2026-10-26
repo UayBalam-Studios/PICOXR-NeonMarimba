@@ -42,6 +42,7 @@ namespace UayBalam.NeonMarimba.Reactive
         public SurgeMeter Surge { get; private set; }
         public IdleTracker Idle { get; private set; }
         public PaletteBlender Palette { get; private set; }
+        public NoteTint Tint { get; private set; }
 
         /// <summary>Seconds of unpaused play: drives ripples and reactors; freezes on pause.</summary>
         public float ReactiveTime { get; private set; }
@@ -64,6 +65,7 @@ namespace UayBalam.NeonMarimba.Reactive
             Surge = new SurgeMeter(_config);
             Idle = new IdleTracker(_config);
             Palette = new PaletteBlender();
+            Tint = new NoteTint(_config);
             ReactivityLevel level = _config.ReactivityDefault;
             if (GameServices.Registry.TryGet(out _settings))
             {
@@ -151,6 +153,7 @@ namespace UayBalam.NeonMarimba.Reactive
                 Flash.Tick(dt, State.Raw);
                 Channels.SetMeters(Surge.Envelope, Idle.Idle, State.Mood, Density.Intensity);
                 Flash.TickChannels(dt, Channels.Channels);
+                Tint.Tick(dt, Channels.Energy[ChannelState.EnergyOverall]);
                 Palette.Update(State.Mood, State.KeyColor);
             }
 
@@ -164,6 +167,7 @@ namespace UayBalam.NeonMarimba.Reactive
             Color noteColor = PitchColorMap.NoteColor(strike.Midi).linear;
             Ripples.Push(strike.WorldPos, noteColor, strike.Velocity01, ReactiveTime, strike.FromLoop, strike.Midi,
                 Channels.FundamentalBand(strike.Midi));
+            Tint.Strike(noteColor, strike.FromLoop ? strike.Velocity01 * _looper.LoopReactiveScale : strike.Velocity01);
             Density.AddStrike(ReactiveTime);
             Surge.AddStrike(strike.Velocity01, strike.FromLoop);
             Idle.OnStrike();
@@ -191,6 +195,7 @@ namespace UayBalam.NeonMarimba.Reactive
             Shader.SetGlobalFloatArray(ShaderIds.ChannelsSafe, Flash.ChannelsSafe);
             Shader.SetGlobalFloatArray(ShaderIds.Energy, Channels.Energy);
             Shader.SetGlobalVector(ShaderIds.PulseShape, ReactiveGlobalsWriter.PulseShape(_config));
+            Shader.SetGlobalVector(ShaderIds.NoteTint, Tint.Value);
             Shader.SetGlobalVectorArray(ShaderIds.ChannelColor, _channelColors);
             Shader.SetGlobalVector(ShaderIds.Fog, ReactiveGlobalsWriter.Fog(_selva, Palette.SkyHorizon));
             Shader.SetGlobalVector(ShaderIds.KeyLight, _keyLight);

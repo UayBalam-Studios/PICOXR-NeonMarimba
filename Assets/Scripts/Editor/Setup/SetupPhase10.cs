@@ -34,6 +34,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         const string ConfigFolder = "Assets/Config";
         const string SelvaConfigPath = ConfigFolder + "/SelvaConfig.asset";
         const string TablePath = ConfigFolder + "/ReactiveMaterialTable.asset";
+        const string ReactiveConfigPath = ConfigFolder + "/ReactiveConfig.asset";
         const string DefinitionPath = ConfigFolder + "/Scenarios/Selva.asset";
         const string LegacyBootstrapProbes = "MarimbaProbes";
 
@@ -85,6 +86,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             AddNewRows(table);
             SyncPitchColors(table);
             WhiteBrocadeRows(table);
+            SpeakerRingsOnEveryNote(table);
+            MigrateReactiveConfig();
             AssetDatabase.SaveAssets();
             SelvaLayoutExport.Write();
 
@@ -178,6 +181,39 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             table.Entries = rows.ToArray();
             EditorUtility.SetDirty(table);
             Debug.Log($"[Setup] ReactiveMaterialTable: {rows.Count} rows.");
+        }
+
+        /// <summary>
+        /// Follow-up 3: the speaker rings answer every note (rms, held up by the overall energy) instead of only the low band
+        /// (the demo's table); moved once, from the seed's low band, so later tuning in the asset stays.
+        /// </summary>
+        static void SpeakerRingsOnEveryNote(ReactiveMaterialTable table)
+        {
+            for (int i = 0; i < table.Entries.Length; i++)
+            {
+                ReactiveMaterialTable.Entry entry = table.Entries[i];
+                if (entry.Name != "AR_SpeakerRings" || entry.Channel != ChannelState.BandLow) continue;
+                entry.Channel = ChannelState.Rms;
+                table.Entries[i] = entry;
+                EditorUtility.SetDirty(table);
+            }
+        }
+
+        /// <summary>
+        /// Follow-up 3's stronger reactions: ReactiveConfig values still at follow-up 2's defaults take the new ones (a value
+        /// tuned to anything else stays).
+        /// </summary>
+        static void MigrateReactiveConfig()
+        {
+            var config = AssetDatabase.LoadAssetAtPath<ReactiveConfig>(ReactiveConfigPath);
+            if (config == null) throw new InvalidOperationException($"[Setup] Missing {ReactiveConfigPath}. Run Phase 3 first.");
+            var defaults = ScriptableObject.CreateInstance<ReactiveConfig>();
+            bool changed = false;
+            if (Mathf.Approximately(config.EnergyGain, 0.35f)) { config.EnergyGain = defaults.EnergyGain; changed = true; }
+            if (Mathf.Approximately(config.PulseLength, 1.4f)) { config.PulseLength = defaults.PulseLength; changed = true; }
+            if (Mathf.Approximately(config.IntensityLift, 0.8f)) { config.IntensityLift = defaults.IntensityLift; changed = true; }
+            UnityEngine.Object.DestroyImmediate(defaults);
+            if (changed) EditorUtility.SetDirty(config);
         }
 
         static void WhiteBrocadeRows(ReactiveMaterialTable table)

@@ -1122,3 +1122,76 @@ Verified in the emulator:
 #### Deferred until Swan devkit
 - [ ] The motion's comfort and the pulses' brightness in the headset; frame time with the vertex motion and the
   heavier speakers (PERF-01/02 on hardware: 278,314 triangles and 50 draws in the Editor's worst view).
+
+### Follow-up 3: the notes' colour, a stronger temple and speakers (2026-10-26)
+After follow-up 2 the human asked for the pyramid to react more strongly and take the colour of the note being played,
+for the whole environment to react more heavily and show more colour, and for the speakers to react more strongly
+**without** changing colour.
+
+#### What changed
+- **The note tint (GM-18).** `NoteTint` (plain C#, allocation-free) keeps the hue of the notes just played (each at full
+  brightness, a 0.4 s memory, the latest weighted most) eased over 0.3 s, and the swell: the overall energy × 2.5
+  eased over 0.3 s. `_NM_NoteTint` = (hue, swell). A melody paints each note's colour; fast playing blends them.
+- **NM_Lit.** Per material, `_TintAmount` and `_TintSlots` lean the slots toward the hue at their own brightness, and
+  `_SwellLift` lifts them with the swell. No keyword: zero turns it off. The fill (`_FillHeight` > 0, the temple)
+  lifts the emission below a soft line that rises with Intensity × 1.5 + the swell × 0.3. Pulses keep more of their
+  note's colour (15 % whitened, was 35 %). Mirrors: `ReactiveEmissionModel.Tinted`, `SwellLift`, `FillLevel`.
+- **The world.**
+  - The temple takes the notes' colour most: 0.85, lifting 0.5, its fill 0.8 to its ~43 m.
+  - The cranes 0.6 and the skyline's windows and edges 0.5 follow.
+  - So do the canopies, the ground's traces, the river and the calendar wheel (0.6), and the deck's seams (0.4).
+  - Pulses in the note's colour run up the whole temple (windows, edges, friezes; gain 5, was edges only at 2.5), and
+    brighter elsewhere (sap and fibres 4.5, ground 3.5, cables 2); pulses are 2 m long (was 1.4).
+  - Energy builds faster (0.5 a strike, was 0.35); the Intensity lift is 1.0 (was 0.8).
+- **The speakers keep their magenta.**
+  - Their rings answer every note: the row moved from the low band to rms, held up by the overall energy. Only the low
+    band's notes (110–200 Hz) used to light them.
+  - Their cones pump on every strike (3 cm, was 1.8 cm on the low bands only).
+- **Setup migrations, so later tuning stays:** ReactiveConfig values still at follow-up 2's defaults take the new ones,
+  and the ring row moves off the low band once (Phase 9's pattern).
+
+#### Interpretations and deviations
+- **GM-15 holds.** The temple is a large area, so its colour glides rather than jumps: a test runs alternating red and
+  blue strikes at 5 and 10 Hz at every reactivity level, and the hue and swell each swing ≤ 0.10. Renormalising the
+  blended hue (to keep a fast run saturated) doubled that swing, so a fast run stays a pastel blend.
+- **The first temple render washed out** under a fast run (the swell lift and fill boost multiplied up to 5×); they
+  were lowered to 0.5 and 0.8.
+- **`line` is reserved in HLSL** (a geometry-shader primitive): the fill's variable is `fillLine`.
+
+#### Results
+- **Render checks** (unity-mcp, `EditorGlobals.PushStrikes` now plays the tint too). Frames: at rest, after an F4, after
+  a B4 and during a fast run, from the player view, the temple, a speaker, the towers from below and the catwalk side.
+  - After F4 the tint is (1.00, 0.01, 0.01) and the swell 0.73: the temple turns red, roof comb and calendar included.
+  - After B4 it is (0.24, 0.77, 0.77) at 0.92: teal, the lower tiers brightest as the fill rises.
+  - A fast run blends to a pastel and lights the temple to its summit.
+  - The speakers stay magenta, their rings lit on every note. No pink or black materials.
+  - Shared with the human: the temple at rest, after F4, after B4 and during the run.
+- **Setup and bake.** Run All, then the bake; a second Run All changed nothing and found the lighting current.
+- **EditMode: 324/324 passed** in batch mode (319 before). New `NoteTintTests` ×5: a note's own hue at full brightness,
+  swelling within 0.3 s and fading; a melody's colours; the alternating red/blue trains at 5 and 10 Hz at every level;
+  the mirror (brightness kept, amount and swell, fill level, swell lift); no allocations. `ReactiveWorldTests` now lists
+  the tinted materials (not the speakers) and only the temple filling; the energy tests read the config's gain.
+- **Budgets** unchanged: the worst view 278,314 triangles in 50 draws; the tint and fill are a few ALU per vertex and
+  per pixel, no draws.
+- **Docs.**
+  - The PRD (GM-13b, GM-15, GM-18, GM-20's speakers and "Playing", XR-06, TECH-10, the tests, the revision line) and
+    its external copy (identical).
+  - The product PRD (the speakers and temple rows, "the world takes your notes' colour", a revision line).
+  - The UI mockups' band legend (the rings left the low line; backup "(backup before the note tint)"); README.
+- **Dev APK:** built with 0 errors (117.0 MB) in 806 s on the second try. The first failed in Burst's Android step:
+  Windows' application control blocked `Unity.Burst.Cecil.dll` again (the 2026-10-25 block). No setting was changed.
+- **Swan emulator:** the new build installs and boots from the save into play: the temple, the speakers, lanterns,
+  heliconias and the marimba. No managed exceptions. The emulator stays open for the human's controller checks.
+
+#### Device acceptance (PICO Swan; PICO Emulator until hardware is available)
+Verified in the emulator:
+- [x] The world renders from the save, no exceptions.
+- [ ] Human, with the simulated controllers:
+  - play single notes: the temple takes each note's colour within half a second and the lower tiers light up;
+  - play fast: the temple lights to its summit and the colours blend;
+  - the canopies, the ground's circuits, the river and the calendar follow the colour;
+  - the speakers keep their magenta, their rings flaring and cones punching on every note.
+- [ ] Human: whether the colour and the reactions are strong enough now, or what to change.
+
+#### Deferred until Swan devkit
+- [ ] The tint's and the temple's brightness in the headset, and the motion's comfort.

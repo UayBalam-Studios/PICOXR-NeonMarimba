@@ -100,6 +100,7 @@ namespace UayBalam.NeonMarimba.Editor.Art
             Shader.SetGlobalFloatArray(ShaderIds.ChannelsSafe, safe);
             Shader.SetGlobalFloatArray(ShaderIds.Energy, new float[ChannelState.EnergyCount]);
             Shader.SetGlobalVector(ShaderIds.PulseShape, ReactiveGlobalsWriter.PulseShape(config));
+            Shader.SetGlobalVector(ShaderIds.NoteTint, new Vector4(1f, 1f, 1f, 0f));
             Shader.SetGlobalVectorArray(ShaderIds.ChannelColor, channelColors);
             Shader.SetGlobalVector(ShaderIds.Fog, ReactiveGlobalsWriter.Fog(selva, palette.SkyHorizon));
             Shader.SetGlobalVector(ShaderIds.KeyLight, ReactiveGlobalsWriter.KeyLight(selva));
@@ -110,7 +111,7 @@ namespace UayBalam.NeonMarimba.Editor.Art
         /// Plays <paramref name="strikes"/> (in time order, none from the looper) through ReactiveState, ChannelState,
         /// FlashLimiter, RippleBuffer and the meters as ReactiveGlobals does, at 72 Hz from 0 to <paramref name="time"/>,
         /// then writes the play-dependent globals over <see cref="PushIdle"/>'s (call it first): the lanes, the channels,
-        /// their safe values and energy, the ripples and their notes, the meters and the clock. Returns the channels and the
+        /// their safe values and energy, the ripples and their notes, the note tint, the meters and the clock. Returns the channels and the
         /// ripples (for what the scripts draw: the drones).
         /// </summary>
         public static (ChannelState channels, RippleBuffer ripples) PushStrikes(ReactiveConfig config, float a4Hz, float loopReactiveScale, IReadOnlyList<PreviewStrike> strikes,
@@ -123,6 +124,7 @@ namespace UayBalam.NeonMarimba.Editor.Art
             var density = new DensityMeter(config);
             var surge = new SurgeMeter(config);
             var idle = new IdleTracker(config);
+            var tint = new NoteTint(config);
             ReactivityLevel level = config.ReactivityDefault;
             state.SetLevel(level);
             channels.SetLevel(level);
@@ -142,6 +144,7 @@ namespace UayBalam.NeonMarimba.Editor.Art
                     density.AddStrike(now);
                     surge.AddStrike(strike.Velocity, false);
                     idle.OnStrike();
+                    tint.Strike(PitchColorMap.NoteColor(strike.Midi).linear, strike.Velocity);
                 }
 
                 if (now >= time) break;
@@ -155,6 +158,7 @@ namespace UayBalam.NeonMarimba.Editor.Art
                 flash.Tick(dt, state.Raw);
                 channels.SetMeters(surge.Envelope, idle.Idle, state.Mood, density.Intensity);
                 flash.TickChannels(dt, channels.Channels);
+                tint.Tick(dt, channels.Energy[ChannelState.EnergyOverall]);
             }
 
             Shader.SetGlobalFloatArray(ShaderIds.LaneEnergy, state.Visible);
@@ -167,6 +171,7 @@ namespace UayBalam.NeonMarimba.Editor.Art
             Shader.SetGlobalFloatArray(ShaderIds.Channels, channels.Channels);
             Shader.SetGlobalFloatArray(ShaderIds.ChannelsSafe, flash.ChannelsSafe);
             Shader.SetGlobalFloatArray(ShaderIds.Energy, channels.Energy);
+            Shader.SetGlobalVector(ShaderIds.NoteTint, tint.Value);
             return (channels, ripples);
         }
     }

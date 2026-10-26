@@ -15,20 +15,22 @@ half NM_SlotDrive(float channel, float safeChannel)
 }
 
 // One slot's emission colour × strength: lerp(idle × the Intensity lift, peak × 0.45, x); a raw pitch-class channel
-// lights at 45 % outside the highlighted scale, idle included (GM-28).
-half3 NM_SlotEmission(half3 color, half idle, half peak, float channel, float safeChannel)
+// lights at 45 % outside the highlighted scale, idle included (GM-28). A slot the material tints (`tint` its weight in
+// _TintSlots) leans toward the note tint by _TintAmount and lifts by 1 + _SwellLift × the swell while you play.
+half3 NM_SlotEmission(half3 color, half idle, half peak, float channel, float safeChannel, half tint)
 {
     half x = NM_SlotDrive(channel, safeChannel);
     half dim = safeChannel < 0.0 ? NM_PitchClassDim((int)round(channel)) : 1.0h;
-    return color * lerp(idle * NM_IdleLift(), peak * 0.45h, x) * dim;
+    half swell = 1.0h + _SwellLift * tint * _NM_NoteTint.a;
+    return NM_Tinted(color, _TintAmount * tint) * lerp(idle * NM_IdleLift(), peak * 0.45h, x) * dim * swell;
 }
 
 // _NM_EMISSIVE_SLOTS: three slots weighted by the vertex's COLOR.rgb, plus each slot's Surge flood in the KeyColor.
 half3 NM_SlotsEmission(half3 weights)
 {
-    half3 emission = weights.r * NM_SlotEmission(_EmissionColor.rgb, _EmissionIdle, _EmissionPeak, _Channel, _SafeChannel)
-        + weights.g * NM_SlotEmission(_EmissionColor2.rgb, _EmissionIdle2, _EmissionPeak2, _Channel2, _SafeChannel2)
-        + weights.b * NM_SlotEmission(_EmissionColor3.rgb, _EmissionIdle3, _EmissionPeak3, _Channel3, _SafeChannel3);
+    half3 emission = weights.r * NM_SlotEmission(_EmissionColor.rgb, _EmissionIdle, _EmissionPeak, _Channel, _SafeChannel, _TintSlots.x)
+        + weights.g * NM_SlotEmission(_EmissionColor2.rgb, _EmissionIdle2, _EmissionPeak2, _Channel2, _SafeChannel2, _TintSlots.y)
+        + weights.b * NM_SlotEmission(_EmissionColor3.rgb, _EmissionIdle3, _EmissionPeak3, _Channel3, _SafeChannel3, _TintSlots.z);
     half flood = dot(weights, _SurgeFlood.xyz) * NM_Channel(20);
     return emission + _NM_KeyColor.rgb * flood;
 }

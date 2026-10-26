@@ -37,40 +37,48 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         /// <summary>A note lantern bobs and nods when its note is struck.</summary>
         static readonly ReactSpec LanternReact = new ReactSpec
             { Mode = ReactMode.Bounce, Match = StrikeMatch.PerVertex, Amplitude = 0.06f, Hz = 2.4f, Tau = 0.55f };
-        /// <summary>The woofer cones punch toward the deck on the low and low-mid strikes.</summary>
+        /// <summary>The woofer cones punch toward the deck on every strike, the strongest the hardest.</summary>
         static readonly ReactSpec SpeakerReact = new ReactSpec
-        {
-            Mode = ReactMode.Pump, Match = StrikeMatch.BandsUpTo, Value = ChannelState.BandLowMid, Amplitude = 0.018f, Hz = 7f,
-            Tau = 0.18f,
-        };
+            { Mode = ReactMode.Pump, Match = StrikeMatch.Any, Amplitude = 0.03f, Hz = 6f, Tau = 0.22f };
         /// <summary>The solar panels flutter with their tree's band's energy (Blender's Motion: signed across each panel).</summary>
         static readonly ReactSpec CanopyReact = new ReactSpec
             { Mode = ReactMode.Flutter, Match = StrikeMatch.PerVertex, Amplitude = 0.08f, Hz = 1.1f };
         /// <summary>Light runs up the sap lines from the ground in their band.</summary>
-        static readonly PulseSpec SapPulse = new PulseSpec { Axis = PulseSpec.PulseAxis.Height, Match = StrikeMatch.PerVertex, Gain = 3f };
+        static readonly PulseSpec SapPulse = new PulseSpec { Axis = PulseSpec.PulseAxis.Height, Match = StrikeMatch.PerVertex, Gain = 4.5f };
         /// <summary>And out along the fibres between the trees, from the deck.</summary>
         static readonly PulseSpec FibrePulse = new PulseSpec
-            { Axis = PulseSpec.PulseAxis.DistanceFromDeck, Match = StrikeMatch.PerVertex, Gain = 3f };
+            { Axis = PulseSpec.PulseAxis.DistanceFromDeck, Match = StrikeMatch.PerVertex, Gain = 4.5f };
         /// <summary>
         /// The low notes run along the black cables (their UVs run 0.5 m per repeat; the rubber isn't lit, so unmasked): only
         /// the low band, so each pulse reads on its own instead of the cables glowing whole during a run.
         /// </summary>
         static readonly PulseSpec CablePulse = new PulseSpec
         {
-            Axis = PulseSpec.PulseAxis.U, Match = StrikeMatch.Band, Value = ChannelState.BandLow, Scale = 0.5f, Gain = 1.2f,
+            Axis = PulseSpec.PulseAxis.U, Match = StrikeMatch.Band, Value = ChannelState.BandLow, Scale = 0.5f, Gain = 2f,
             UseMap = false,
         };
-        /// <summary>Up the temple's tier edges (slot 2).</summary>
-        static readonly PulseSpec TemplePulse = new PulseSpec
-            { Axis = PulseSpec.PulseAxis.Height, Match = StrikeMatch.Any, Gain = 2.5f, Slots = new Vector3(0f, 1f, 0f) };
+        /// <summary>Up the temple in the note's colour: its windows, tier edges and friezes.</summary>
+        static readonly PulseSpec TemplePulse = new PulseSpec { Axis = PulseSpec.PulseAxis.Height, Match = StrikeMatch.Any, Gain = 5f };
         /// <summary>Out over the ground's traces with each strike's ripple (scaled to its 3 m/s).</summary>
         static readonly PulseSpec TerrainPulse = new PulseSpec
-            { Axis = PulseSpec.PulseAxis.DistanceFromDeck, Match = StrikeMatch.Any, Scale = 7f / 3f, Gain = 2f };
+            { Axis = PulseSpec.PulseAxis.DistanceFromDeck, Match = StrikeMatch.Any, Scale = 7f / 3f, Gain = 3.5f };
         /// <summary>The trim's displays (the display band, tiling 2 m per repeat) show the spectrum.</summary>
         static readonly EqualizerSpec DisplayEqualizer = new EqualizerSpec { Rect = new Vector4(0f, 1f, 0.28125f, 0.34375f) };
         /// <summary>A strip of it under the temple screen's text (the screen's glass: u 0.875–0.9375, v 0–0.25 of 3.1 m).</summary>
         static readonly EqualizerSpec ScreenEqualizer = new EqualizerSpec
             { Rect = new Vector4(0.8778f, 0.9347f, 0.008f, 0.052f), Gain = 3f };
+
+        // ---- The note tint (follow-up 3): large areas lean toward the hue of the notes just played and lift with the swell.
+
+        /// <summary>The temple takes the notes' colour most, and lights up from its base as you play (to its ~43 m).</summary>
+        static readonly TintSpec TempleTint = new TintSpec
+            { Amount = 0.85f, SwellLift = 0.5f, FillHeight = 43f, FillSoft = 2.5f, FillBoost = 0.8f };
+        /// <summary>The cranes and the skyline's windows and edges (not the beacons, slot 2) more gently.</summary>
+        static readonly TintSpec RigTint = new TintSpec { Amount = 0.6f, SwellLift = 0.6f };
+        static readonly TintSpec SkylineTint = new TintSpec { Amount = 0.5f, Slots = new Vector3(1f, 0f, 1f), SwellLift = 0.5f };
+        /// <summary>The canopies, the ground's traces, the river, the calendar wheel and the deck's seams.</summary>
+        static readonly TintSpec WorldTint = new TintSpec { Amount = 0.6f, SwellLift = 0.6f };
+        static readonly TintSpec DeckTint = new TintSpec { Amount = 0.4f, SwellLift = 0.5f };
 
         /// <summary>A copy's motion phase, spread evenly (golden ratio) so neighbours move out of step.</summary>
         static float Phase(int index) => index * 0.618034f % 1f;
@@ -98,7 +106,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             Dictionary<string, ArtMeshBaker.BakedModule> kit = ArtMeshBaker.BakeKit(Area, "SelvaDeck");
             Material top = SelvaMaterials.Build(new SelvaMaterialSpec
             {
-                Name = "AR_Deck", TextureSet = "SelvaDeck_Top", Rows = new[] { "AR_Deck" }, Ripples = true,
+                Name = "AR_Deck", TextureSet = "SelvaDeck_Top", Rows = new[] { "AR_Deck" }, Ripples = true, Tint = DeckTint,
             }, table);
             Material rim = SelvaMaterials.Build(new SelvaMaterialSpec
             {
@@ -129,7 +137,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             Material ground = SelvaMaterials.Build(new SelvaMaterialSpec
             {
                 Name = "AR_Terrain_Mycelium", TextureSet = "SelvaTerrain", Rows = new[] { "AR_Terrain_Mycelium" }, Ripples = true,
-                Pulse = TerrainPulse,
+                Pulse = TerrainPulse, Tint = WorldTint,
             }, table);
 
             GameObject terrain = Group(world, "Terrain");
@@ -328,7 +336,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             Material industrial = IndustrialMaterial(table, true);
             Material water = SelvaMaterials.Build(new SelvaMaterialSpec
             {
-                Name = "AR_River", TextureSet = "SelvaRiver", Rows = new[] { "AR_River" }, Ripples = true,
+                Name = "AR_River", TextureSet = "SelvaRiver", Rows = new[] { "AR_River" }, Ripples = true, Tint = WorldTint,
             }, table);
             Material ruinStone = SelvaMaterials.Build(new SelvaMaterialSpec
             {
@@ -393,12 +401,12 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             Material canopyA = SelvaMaterials.Build(new SelvaMaterialSpec
             {
                 Name = "AR_CanopyA", TextureSet = "SelvaCeiba", Mode = EmissionMode.Slots,
-                Rows = new[] { "AR_Canopy_low", "AR_Canopy_lowmid", "AR_Canopy_mid" }, React = CanopyReact,
+                Rows = new[] { "AR_Canopy_low", "AR_Canopy_lowmid", "AR_Canopy_mid" }, React = CanopyReact, Tint = WorldTint,
             }, table);
             Material canopyB = SelvaMaterials.Build(new SelvaMaterialSpec
             {
                 Name = "AR_CanopyB", TextureSet = "SelvaCeiba", Mode = EmissionMode.Slots,
-                Rows = new[] { "AR_Canopy_presence", "AR_Canopy_brilliance", "AR_Canopy_click" }, React = CanopyReact,
+                Rows = new[] { "AR_Canopy_presence", "AR_Canopy_brilliance", "AR_Canopy_click" }, React = CanopyReact, Tint = WorldTint,
             }, table);
             Material glow = SelvaMaterials.Build(new SelvaMaterialSpec
             {
@@ -531,19 +539,19 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 Name = "AR_Megastructure", TextureSet = "SelvaMegastructure", Mode = EmissionMode.Slots,
                 Rows = new[] { "AR_Megastructure_Windows", "AR_Megastructure_Edges", "AR_TempleFrieze" },
                 FogScale = selva.MegastructureFogScale, SurgeFlood = new Vector3(0f, 1f, 0f), Pulse = TemplePulse,
-                Equalizer = ScreenEqualizer,
+                Equalizer = ScreenEqualizer, Tint = TempleTint,
             }, table);
             Material rig = SelvaMaterials.Build(new SelvaMaterialSpec
             {
                 Name = "AR_TempleRig", TextureSet = "SelvaMegastructure", Mode = EmissionMode.Slots,
                 Rows = new[] { "AR_Megastructure_Windows", "AR_Megastructure_Edges", "AR_TempleFrieze" }, Lightmapped = false,
-                FogScale = selva.MegastructureFogScale, SurgeFlood = new Vector3(0f, 1f, 0f),
+                FogScale = selva.MegastructureFogScale, SurgeFlood = new Vector3(0f, 1f, 0f), Tint = RigTint,
             }, table);
             Material skyline = SelvaMaterials.Build(new SelvaMaterialSpec
             {
                 Name = "AR_Skyline", TextureSet = "SelvaMegastructure", Mode = EmissionMode.Slots,
                 Rows = new[] { "AR_Megastructure_Windows", "AR_Beacons", "AR_Megastructure_Edges" }, Lightmapped = false,
-                FogScale = selva.MegastructureFogScale,
+                FogScale = selva.MegastructureFogScale, Tint = SkylineTint,
             }, table);
 
             GameObject group = Group(world, "Temple");
@@ -651,7 +659,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             {
                 Name = "AR_Calendar", TextureSet = "SelvaCalendar", Mode = EmissionMode.Slots,
                 Rows = new[] { "AR_Mandala_Core", "AR_Mandala_Spikes", "AR_Mandala_Halo" }, Lightmapped = false,
-                FogScale = selva.MegastructureFogScale,
+                FogScale = selva.MegastructureFogScale, Tint = WorldTint,
             }, table);
 
             GameObject crown = Group(world, "Crown");

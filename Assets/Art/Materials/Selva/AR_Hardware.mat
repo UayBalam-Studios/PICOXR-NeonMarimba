@@ -47,7 +47,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _AlphaClip: 0
-    - _Channel: 0
+    - _Channel: 6
     - _Channel2: 6
     - _Channel3: 2
     - _Cutoff: 0.5
@@ -59,6 +59,12 @@ Material:
     - _EmissionPeak3: 2.5
     - _EqGain: 4
     - _Equalizer: 0
+    - _FillBase: 0
+    - _FillBoost: 0
+    - _FillHeight: 0
+    - _FillIntensity: 1.5
+    - _FillSoft: 2
+    - _FillSwell: 0.3
     - _FogScale: 1
     - _Inlay: 0
     - _InlayUseMap: 0
@@ -78,13 +84,13 @@ Material:
     - _PulseUseMap: 1
     - _PulseValue: 0
     - _React: 1
-    - _ReactAmplitude: 0.018
-    - _ReactHz: 7
+    - _ReactAmplitude: 0.03
+    - _ReactHz: 6
     - _ReactLag: 0.1
-    - _ReactMatch: 5
+    - _ReactMatch: 0
     - _ReactMode: 1
-    - _ReactTau: 0.18
-    - _ReactValue: 1
+    - _ReactTau: 0.22
+    - _ReactValue: 0
     - _ReactWave: 0
     - _RippleGain: 1
     - _Ripples: 0
@@ -93,6 +99,8 @@ Material:
     - _SafeChannel2: -1
     - _SafeChannel3: -1
     - _Slots: 1
+    - _SwellLift: 0
+    - _TintAmount: 0
     - _VChannel: 0
     - _Wind: 1
     - _WindAmplitude: 0.05
@@ -108,5 +116,6 @@ Material:
     - _EqSlots: {r: 1, g: 0, b: 0, a: 0}
     - _PulseSlots: {r: 1, g: 1, b: 1, a: 0}
     - _SurgeFlood: {r: 0, g: 0, b: 0, a: 0}
+    - _TintSlots: {r: 1, g: 1, b: 1, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -56,6 +56,12 @@ Material:
     - _EmissionPeak3: 10
     - _EqGain: 4
     - _Equalizer: 0
+    - _FillBase: 0
+    - _FillBoost: 0
+    - _FillHeight: 0
+    - _FillIntensity: 1.5
+    - _FillSoft: 2
+    - _FillSwell: 0.3
     - _FogScale: 0.4
     - _Inlay: 0
     - _InlayUseMap: 0
@@ -90,6 +96,8 @@ Material:
     - _SafeChannel2: -1
     - _SafeChannel3: 0
     - _Slots: 1
+    - _SwellLift: 0.5
+    - _TintAmount: 0.5
     - _VChannel: 0
     - _Wind: 0
     - _WindAmplitude: 0.05
@@ -105,5 +113,6 @@ Material:
     - _EqSlots: {r: 1, g: 0, b: 0, a: 0}
     - _PulseSlots: {r: 1, g: 1, b: 1, a: 0}
     - _SurgeFlood: {r: 0, g: 0, b: 0, a: 0}
+    - _TintSlots: {r: 1, g: 0, b: 1, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

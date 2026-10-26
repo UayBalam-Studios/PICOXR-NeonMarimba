@@ -38,6 +38,24 @@ namespace UayBalam.NeonMarimba.Reactive
         /// <summary>The idle glow's lift while playing (NM_IdleLift): 1 + lift × Intensity.</summary>
         public static float IdleLift(float lift, float intensity) => 1f + lift * intensity;
 
+        /// <summary>
+        /// A colour leaning toward the note tint (NM_Tinted): toward the tint's hue at the colour's largest component, by
+        /// <paramref name="amount"/> × the swell (<paramref name="tint"/>.w).
+        /// </summary>
+        public static Color Tinted(Color color, Vector4 tint, float amount)
+        {
+            float peak = Mathf.Max(color.r, Mathf.Max(color.g, color.b));
+            var toward = new Color(tint.x * peak, tint.y * peak, tint.z * peak, color.a);
+            return Color.Lerp(color, toward, Mathf.Clamp01(amount * tint.w));
+        }
+
+        /// <summary>A tinted slot's lift with the swell (NM_SlotEmission): 1 + lift × its tint weight × the swell.</summary>
+        public static float SwellLift(float lift, float weight, float swell) => 1f + lift * weight * swell;
+
+        /// <summary>The temple's fill level (NM_Lit's fill): saturate(perIntensity × Intensity + perSwell × swell).</summary>
+        public static float FillLevel(float intensity, float swell, float perIntensity, float perSwell) =>
+            Mathf.Clamp01(perIntensity * intensity + perSwell * swell);
+
         /// <summary>GM-28: a raw pitch-class channel (8–19) lights at 45 % outside the highlighted scale.</summary>
         public static float PitchClassDim(int channel, int scaleMask)
         {

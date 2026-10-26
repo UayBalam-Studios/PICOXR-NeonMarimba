@@ -33,14 +33,15 @@ namespace UayBalam.NeonMarimba.Tests
             var state = new ChannelState(_config, 0.6f, 440f);
             state.Strike(60, 1f, false); // C4: the fundamental in low-mid
             float[] e = state.Energy;
-            Assert.AreEqual(0.35f, e[ChannelState.BandLowMid], 1e-5f, "gain 0.35 × weight 1 × v 1");
-            Assert.AreEqual(0.35f, e[ChannelState.EnergyOverall], 1e-5f);
-            Assert.AreEqual(0.35f, e[ChannelState.EnergyOnset], 1e-5f);
+            float gain = _config.EnergyGain;
+            Assert.AreEqual(gain, e[ChannelState.BandLowMid], 1e-5f, "gain × weight 1 × v 1");
+            Assert.AreEqual(gain, e[ChannelState.EnergyOverall], 1e-5f);
+            Assert.AreEqual(gain, e[ChannelState.EnergyOnset], 1e-5f);
             Assert.AreEqual(0f, e[ChannelState.BandLow]);
 
             state.Strike(60, 1f, false);
             state.Strike(60, 1f, false);
-            Assert.AreEqual(1f, e[ChannelState.BandLowMid], 1e-5f, "three strikes saturate at 1");
+            Assert.AreEqual(1f, e[ChannelState.BandLowMid], 1e-5f, "three strikes saturate at 1 (gain ≥ 1/3)");
 
             Tick(state, 1.5f);
             Assert.AreEqual(Mathf.Exp(-1f), e[ChannelState.BandLowMid], 2e-3f, "bands fall with τ 1.5 s");
@@ -61,7 +62,7 @@ namespace UayBalam.NeonMarimba.Tests
             }
 
             Assert.AreEqual(0.4f, state.Channels[ChannelState.BandLowMid], 1e-5f, "a channel holds each strike's max");
-            Assert.Greater(state.Energy[ChannelState.BandLowMid], 0.5f, "energy keeps building: 5 × 0.14, less the fall between");
+            Assert.Greater(state.Energy[ChannelState.BandLowMid], 0.5f, "energy keeps building: 5 × gain × 0.4, less the fall between");
         }
 
         [Test]
@@ -69,8 +70,8 @@ namespace UayBalam.NeonMarimba.Tests
         {
             var state = new ChannelState(_config, 0.6f, 440f);
             state.Strike(60, 1f, true);
-            Assert.AreEqual(0.35f * 0.6f, state.Energy[ChannelState.BandLowMid], 1e-5f);
-            Assert.AreEqual(0.35f * 0.6f, state.Energy[ChannelState.EnergyOnset], 1e-5f);
+            Assert.AreEqual(_config.EnergyGain * 0.6f, state.Energy[ChannelState.BandLowMid], 1e-5f);
+            Assert.AreEqual(_config.EnergyGain * 0.6f, state.Energy[ChannelState.EnergyOnset], 1e-5f);
         }
 
         [Test]
@@ -261,18 +262,145 @@ namespace UayBalam.NeonMarimba.Tests
         }
     }
 
+    /// <summary>
+    /// The note tint (GM-18, follow-up 3): large areas lean toward the hue of the notes just played and lift with the swell;
+    /// a melody shows each note's colour, fast playing blends them, so the trains stay within GM-15.
+    /// </summary>
+    public class NoteTintTests
+    {
+        ReactiveConfig _config;
+
+        [SetUp]
+        public void SetUp() => _config = ScriptableObject.CreateInstance<ReactiveConfig>();
+
+        [TearDown]
+        public void TearDown() => Object.DestroyImmediate(_config);
+
+        static float Distance(Vector4 a, Vector3 b) => Vector3.Distance(new Vector3(a.x, a.y, a.z), b);
+
+        [Test]
+        public void OneNote_TakesItsHue_SwellsThenFades()
+        {
+            var channels = new ChannelState(_config, 0.6f, 440f);
+            var tint = new NoteTint(_config);
+            Color f4 = PitchColorMap.NoteColor(65).linear;
+            channels.Strike(65, 1f, false);
+            tint.Strike(f4, 1f);
+            void Run(float seconds) => ReactiveTestUtil.Run(dt =>
+            {
+                channels.Tick(dt);
+                tint.Tick(dt, channels.Energy[ChannelState.EnergyOverall]);
+            }, seconds);
+
+            Run(0.3f);
+            Assert.Less(Distance(tint.Value, NoteTint.Hue(f4)), 1e-3f, "the note's own hue");
+            Assert.AreEqual(1f, Mathf.Max(tint.Value.x, Mathf.Max(tint.Value.y, tint.Value.z)), 1e-4f, "at full brightness");
+            Assert.Greater(tint.Swell, 0.5f, "swelling within 0.3 s");
+            Run(6f);
+            Assert.Less(tint.Swell, 0.05f, "and fading in silence");
+        }
+
+        [Test]
+        public void Melody_ShowsEachNotesColour()
+        {
+            var tint = new NoteTint(_config);
+            for (int i = 0; i < 6; i++)
+            {
+                tint.Strike(i % 2 == 0 ? Color.red : Color.blue, 1f);
+                ReactiveTestUtil.Run(dt => tint.Tick(dt, 0.6f), 0.7f);
+            }
+
+            Assert.Less(Distance(tint.Value, new Vector3(0f, 0f, 1f)), 0.45f, "0.7 s after the last (blue) note, mostly blue");
+        }
+
+        /// <summary>
+        /// GM-15 for the tint on large areas: alternating red and blue strikes (hues far apart) at 5 and 10 Hz, v = 1, every
+        /// reactivity level: the hue's channels and the swell each swing by at most 0.10 over the last second of 6 s.
+        /// </summary>
+        [Test]
+        public void AlternatingTrains5Hz10Hz_SwingLe0_10()
+        {
+            foreach (float rateHz in new[] { 5f, 10f })
+            foreach (ReactivityLevel level in new[] { ReactivityLevel.Calm, ReactivityLevel.Standard, ReactivityLevel.Vivid })
+            {
+                var channels = new ChannelState(_config, 0.6f, 440f);
+                channels.SetLevel(level);
+                var tint = new NoteTint(_config);
+                var min = new Vector4(float.MaxValue, float.MaxValue, float.MaxValue, float.MaxValue);
+                var max = new Vector4(float.MinValue, float.MinValue, float.MinValue, float.MinValue);
+                float nextStrike = 0f;
+                int k = 0;
+                for (int frame = 0; frame < 540; frame++)
+                {
+                    float t = frame * ReactiveTestUtil.Dt;
+                    if (t >= nextStrike - 1e-4f)
+                    {
+                        channels.Strike(k % 2 == 0 ? 65 : 71, 1f, false);
+                        tint.Strike(k % 2 == 0 ? Color.red : Color.blue, 1f);
+                        k++;
+                        nextStrike += 1f / rateHz;
+                    }
+
+                    channels.Tick(ReactiveTestUtil.Dt);
+                    tint.Tick(ReactiveTestUtil.Dt, channels.Energy[ChannelState.EnergyOverall]);
+                    if (t < 5f) continue;
+                    min = Vector4.Min(min, tint.Value);
+                    max = Vector4.Max(max, tint.Value);
+                }
+
+                Vector4 swing = max - min;
+                for (int c = 0; c < 4; c++)
+                    Assert.LessOrEqual(swing[c], 0.10f, $"{level} at {rateHz} Hz, component {c}: {swing[c]:F4}");
+            }
+        }
+
+        [Test]
+        public void Tinted_KeepsBrightness_FollowsAmountAndSwell()
+        {
+            var magenta = new Color(1f, 0.03f, 0.31f);
+            var blue = new Vector4(0.2f, 0.4f, 1f, 1f);
+            Assert.AreEqual(magenta, ReactiveEmissionModel.Tinted(magenta, blue, 0f), "no amount: its own colour");
+            Color full = ReactiveEmissionModel.Tinted(magenta, blue, 1f);
+            Assert.AreEqual(0.2f, full.r, 1e-5f);
+            Assert.AreEqual(1f, full.b, 1e-5f, "the tint's hue at the colour's peak");
+            Assert.AreEqual(magenta, ReactiveEmissionModel.Tinted(magenta, new Vector4(0.2f, 0.4f, 1f, 0f), 1f), "no swell: untinted");
+            Assert.AreEqual(1f, ReactiveEmissionModel.FillLevel(0.8f, 1f, 1.5f, 0.3f), "full at a brisk pace");
+            Assert.AreEqual(0.3f, ReactiveEmissionModel.FillLevel(0f, 1f, 1.5f, 0.3f), 1e-6f, "a note alone lights the base");
+            Assert.AreEqual(1.6f, ReactiveEmissionModel.SwellLift(1f, 0.6f, 1f), 1e-6f);
+        }
+
+        [Test]
+        public void NoAllocations()
+        {
+            var tint = new NoteTint(_config);
+            tint.Strike(Color.red, 1f);
+            tint.Tick(ReactiveTestUtil.Dt, 0.5f);
+            float sink = 0f;
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 1000; i++)
+            {
+                tint.Strike(i % 2 == 0 ? Color.red : Color.cyan, 0.8f);
+                tint.Tick(ReactiveTestUtil.Dt, 0.5f);
+                sink += tint.Value.w;
+            }
+
+            Assert.AreEqual(0, GC.GetAllocatedBytesForCurrentThread() - before, $"allocated (sink {sink})");
+        }
+    }
+
     /// <summary>The world's reactive materials and meshes as Setup builds them (GM-18, GM-15, XR-06).</summary>
     public class ReactiveWorldTests
     {
         const string TablePath = "Assets/Config/ReactiveMaterialTable.asset";
 
         [Test]
-        public void Materials_MotionWithinXr06_LargeAreaPulsesOnTheirLines()
+        public void Materials_MotionWithinXr06_LargeAreaPulsesOnTheirLines_TintedLargeAreas()
         {
             var table = AssetDatabase.LoadAssetAtPath<ReactiveMaterialTable>(TablePath);
             var moving = new List<string>();
             var pulsing = new List<string>();
             var spectra = new List<string>();
+            var tinted = new List<string>();
             foreach (string guid in AssetDatabase.FindAssets("t:Material", new[] { SelvaMaterials.Folder }))
             {
                 var material = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid));
@@ -285,6 +413,9 @@ namespace UayBalam.NeonMarimba.Tests
                 }
 
                 if (material.IsKeywordEnabled("_NM_EQ")) spectra.Add(material.name);
+                if (material.GetFloat("_TintAmount") > 0f) tinted.Add(material.name);
+                if (material.GetFloat("_FillHeight") > 0f)
+                    Assert.AreEqual("AR_Megastructure", material.name, "only the temple fills from its base");
                 if (!material.IsKeywordEnabled("_NM_PULSE")) continue;
                 pulsing.Add(material.name);
 
@@ -308,6 +439,12 @@ namespace UayBalam.NeonMarimba.Tests
             CollectionAssert.AreEqual(new[] { "AR_Fibres", "AR_IndustrialProbe", "AR_LianaFiber", "AR_Megastructure", "AR_Terrain_Mycelium" },
                 pulsing);
             CollectionAssert.AreEqual(new[] { "AR_Industrial", "AR_IndustrialProbe", "AR_Megastructure" }, spectra);
+            tinted.Sort();
+            CollectionAssert.AreEqual(new[]
+            {
+                "AR_Calendar", "AR_CanopyA", "AR_CanopyB", "AR_Deck", "AR_Megastructure", "AR_River", "AR_Skyline", "AR_TempleRig",
+                "AR_Terrain_Mycelium",
+            }, tinted, "the large areas take the notes' colour; the speakers (AR_Hardware) keep theirs");
         }
 
         /// <summary>The merged meshes that move carry UV2 motion weights: some parts fully, some still (TECH-10).</summary>

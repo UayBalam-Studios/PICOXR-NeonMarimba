@@ -32,6 +32,9 @@
 //   strike (NM_Pulse), on the emissive map's lit parts weighted by _PulseSlots on slot materials, or everywhere with
 //   _PulseUseMap 0 (thin geometry: cables). A thin moving line: flash-safe on large areas.
 // - _NM_EQ: a live spectrum (six bars of band energy, in LED cells) inside _EqRect on the faces _EqSlots weights.
+// - The note tint (no keyword; off at _TintAmount 0, _SwellLift 0): the slots _TintSlots weights lean toward the hue
+//   of the notes just played and lift with the swell (_NM_NoteTint, slow: GM-15); with _FillHeight > 0 the emission
+//   rises from _FillBase as you play (the temple: Intensity and the swell lift a soft line up its tiers).
 Shader "NeonMarimba/NM_Lit"
 {
     Properties
@@ -98,6 +101,15 @@ Shader "NeonMarimba/NM_Lit"
         _EqRect ("Equalizer Rect (u0, u1, v0, v1)", Vector) = (0, 1, 0, 1)
         _EqSlots ("Equalizer Slot Weights (rgb)", Vector) = (1, 0, 0, 0)
         _EqGain ("Equalizer Gain", Float) = 4
+        _TintAmount ("Note Tint: Amount", Range(0, 1)) = 0
+        _TintSlots ("Note Tint: Slot Weights (rgb)", Vector) = (1, 1, 1, 0)
+        _SwellLift ("Note Tint: Lift With The Swell", Float) = 0
+        _FillBase ("Fill: Base Height (m, world)", Float) = 0
+        _FillHeight ("Fill: Height (m, 0 = off)", Float) = 0
+        _FillSoft ("Fill: Edge Softness (m)", Float) = 2
+        _FillBoost ("Fill: Boost Below The Line", Float) = 0
+        _FillIntensity ("Fill: Level per Intensity", Float) = 1.5
+        _FillSwell ("Fill: Level per Swell", Float) = 0.3
         [Toggle] _InlayUseMap ("Inlay: Multiply By Emissive Map", Float) = 0
         _OutOfScaleScale ("Inlay: Out-Of-Scale Bar Scale", Range(0, 1)) = 0.45
         _InlayWhiten ("Inlay: Whiten At Full Glow", Range(0, 1)) = 0.6
@@ -163,6 +175,15 @@ Shader "NeonMarimba/NM_Lit"
             float4 _EqRect;
             half4 _EqSlots;
             half _EqGain;
+            half _TintAmount;
+            half4 _TintSlots;
+            half _SwellLift;
+            float _FillBase;
+            float _FillHeight;
+            float _FillSoft;
+            half _FillBoost;
+            half _FillIntensity;
+            half _FillSwell;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap);
@@ -433,12 +454,20 @@ Shader "NeonMarimba/NM_Lit"
                 #elif defined(NM_VERTEX_EMISSION)
                     half3 emission = emissionMap * input.emission.rgb;
                 #else
-                    half3 emission = emissionMap * NM_SlotEmission(_EmissionColor.rgb, _EmissionIdle, _EmissionPeak, _Channel, _SafeChannel);
+                    half3 emission = emissionMap * NM_SlotEmission(_EmissionColor.rgb, _EmissionIdle, _EmissionPeak, _Channel, _SafeChannel, 1.0h);
                 #endif
                 #if defined(_NM_EQ) && defined(_NM_EMISSIVE_SLOTS)
                     half4 spectrum = Equalizer(input.uv);
                     emission = lerp(emission, spectrum.rgb, spectrum.a * saturate(input.react.w));
                 #endif
+                // The fill (the temple): below a soft line that rises with Intensity and the swell, the emission lifts.
+                if (_FillHeight > 0.0)
+                {
+                    half level = saturate(_FillIntensity * _NM_State.y + _FillSwell * _NM_NoteTint.a);
+                    float fillLine = _FillBase + _FillHeight * level;
+                    half below = 1.0h - smoothstep(fillLine - _FillSoft, fillLine + _FillSoft, input.positionWS.y);
+                    emission *= 1.0h + _FillBoost * below * level;
+                }
                 #if defined(_NM_RIPPLES)
                     emission += NM_Ripples(input.positionWS, 0.0).rgb * _RippleGain;
                 #endif

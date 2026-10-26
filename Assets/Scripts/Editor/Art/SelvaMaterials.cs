@@ -79,6 +79,24 @@ namespace UayBalam.NeonMarimba.Editor.Art
         public float Gain = 4f;
     }
 
+    /// <summary>
+    /// The note tint (GM-18, follow-up 3): the slots Slots weights lean toward the hue of the notes just played by Amount
+    /// and lift by SwellLift × the swell; with FillHeight > 0 the emission also rises from FillBase as you play (the
+    /// temple). Slow (NoteTint), so large areas may use it (GM-15).
+    /// </summary>
+    public sealed class TintSpec
+    {
+        public float Amount = 0.6f;
+        public Vector3 Slots = Vector3.one;
+        public float SwellLift = 0.6f;
+        public float FillBase;
+        public float FillHeight;
+        public float FillSoft = 2f;
+        public float FillBoost;
+        public float FillIntensity = 1.5f;
+        public float FillSwell = 0.3f;
+    }
+
     /// <summary>One Selva NM_Lit material (Phase 10): its texture set, emission mode, table rows and options.</summary>
     public sealed class SelvaMaterialSpec
     {
@@ -96,6 +114,7 @@ namespace UayBalam.NeonMarimba.Editor.Art
         public ReactSpec React;
         public PulseSpec Pulse;
         public EqualizerSpec Equalizer;
+        public TintSpec Tint;
     }
 
     /// <summary>
@@ -200,7 +219,7 @@ namespace UayBalam.NeonMarimba.Editor.Art
             return material;
         }
 
-        /// <summary>The audio-reactive options (GM-18): motion, pulses and the equalizer, each off unless its spec is given.</summary>
+        /// <summary>The audio-reactive options (GM-18): motion, pulses, the equalizer and the note tint, each off unless its spec is given.</summary>
         static void ApplyReactive(Material material, SelvaMaterialSpec spec)
         {
             ReactSpec react = spec.React;
@@ -231,6 +250,21 @@ namespace UayBalam.NeonMarimba.Editor.Art
                 ScenarioSetupUtils.SetFloat(material, "_PulseGain", pulse.Gain);
                 ScenarioSetupUtils.SetFloat(material, "_PulseUseMap", pulse.UseMap ? 1f : 0f);
                 SetVector(material, "_PulseSlots", pulse.Slots);
+            }
+
+            // The note tint has no keyword: zero amount, lift and fill height turn it off.
+            TintSpec tint = spec.Tint;
+            ScenarioSetupUtils.SetFloat(material, "_TintAmount", tint?.Amount ?? 0f);
+            SetVector(material, "_TintSlots", tint?.Slots ?? Vector3.one);
+            ScenarioSetupUtils.SetFloat(material, "_SwellLift", tint?.SwellLift ?? 0f);
+            ScenarioSetupUtils.SetFloat(material, "_FillHeight", tint?.FillHeight ?? 0f);
+            if (tint != null)
+            {
+                ScenarioSetupUtils.SetFloat(material, "_FillBase", tint.FillBase);
+                ScenarioSetupUtils.SetFloat(material, "_FillSoft", tint.FillSoft);
+                ScenarioSetupUtils.SetFloat(material, "_FillBoost", tint.FillBoost);
+                ScenarioSetupUtils.SetFloat(material, "_FillIntensity", tint.FillIntensity);
+                ScenarioSetupUtils.SetFloat(material, "_FillSwell", tint.FillSwell);
             }
 
             EqualizerSpec equalizer = spec.Equalizer;
