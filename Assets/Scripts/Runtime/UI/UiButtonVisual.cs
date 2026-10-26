@@ -29,6 +29,12 @@ namespace UayBalam.NeonMarimba.UI
 
         /// <summary>A world card (UI-04): a dark panel face; Presence outline and glow on the current world or on hover.</summary>
         Tile,
+
+        /// <summary>
+        /// The looper's round REC (UI-08): its face, line, glow and content follow the looper's state
+        /// (LooperConsoleView); the visual only lifts, drops, fades and rings it.
+        /// </summary>
+        Round,
     }
 
     /// <summary>
@@ -90,6 +96,15 @@ namespace UayBalam.NeonMarimba.UI
 
             UITheme t = _theme;
             bool focus = state.Focused;
+            if (_style == UiButtonStyle.Round)
+            {
+                if (_ring == null) return;
+
+                _ring.color = UITheme.Fade(t.Presence, t.HoverRingAlpha);
+                _ring.enabled = focus;
+                return;
+            }
+
             Color clear = UITheme.Fade(t.Presence, 0f);
             Color focusLine = t.Presence;
             Color fill, line, text;

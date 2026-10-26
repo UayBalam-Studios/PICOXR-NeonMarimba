@@ -329,11 +329,12 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         }
 
         /// <summary>A toggle (UI-11): ToggleSize, its knob a circle sliding to the on side.</summary>
-        public UiToggle Toggle(RectTransform parent, string name, float x, float y)
+        public UiToggle Toggle(RectTransform parent, string name, float x, float y) => Toggle(parent, name, x, y, _config.ToggleSize, _config.ToggleKnob);
+
+        /// <summary>A toggle of another size (the looper console's), its knob a circle of <paramref name="knob"/> units.</summary>
+        public UiToggle Toggle(RectTransform parent, string name, float x, float y, Vector2 size, float knob)
         {
-            Vector2 size = _config.ToggleSize;
             ButtonParts parts = Button(parent, name, UiButtonStyle.Toggle, x, y, size);
-            float knob = _config.ToggleKnob;
             Image knobImage = Rect(parts.Body, "Knob", 0f, 0f, new Vector2(knob, knob), Color.white, knob * 0.5f);
             RectTransform knobRect = knobImage.rectTransform;
             knobRect.anchorMin = knobRect.anchorMax = knobRect.pivot = new Vector2(0.5f, 0.5f); // UiToggle slides it from the center
@@ -346,6 +347,86 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             SetupUtils.Wire(toggle, "_knob", knobImage.rectTransform);
             toggle.SetValue(false, false);
             return toggle;
+        }
+
+        /// <summary>The parts of a round button whose colours its view sets (the looper's REC).</summary>
+        public readonly struct RoundParts
+        {
+            public readonly UiButton Button;
+            public readonly RectTransform Body;
+            public readonly CanvasGroup Dim;
+            public readonly Image Glow;
+            public readonly Image Fill;
+            public readonly Image Line;
+
+            public RoundParts(UiButton button, RectTransform body, CanvasGroup dim, Image glow, Image fill, Image line)
+            {
+                Button = button;
+                Body = body;
+                Dim = dim;
+                Glow = glow;
+                Fill = fill;
+                Line = line;
+            }
+        }
+
+        /// <summary>
+        /// A round button (UI-08 REC, <see cref="UiButtonStyle.Round"/>), <paramref name="diameter"/> units: Glow, a hover
+        /// Ring, Fill (the raycast target) and Line under a Body with its own canvas group (the view dims it); content goes
+        /// under the Body. Its colours belong to its view; the visual lifts, drops and rings it.
+        /// </summary>
+        public RoundParts RoundButton(RectTransform parent, string name, float x, float y, float diameter)
+        {
+            RectTransform root = Node(parent, name, x, y, new Vector2(diameter, diameter));
+            SetupUtils.EnsureComponent<CanvasGroup>(root.gameObject);
+            RectTransform body = Stretch(root, "Body", 0f);
+            CanvasGroup dim = SetupUtils.EnsureComponent<CanvasGroup>(body.gameObject);
+
+            Image glow = Circle(body, "Glow", -_theme.GlowSize, _theme.GlowRound, false);
+            Image ring = Circle(body, "Ring", -_theme.HoverRing, _theme.RoundLine, false);
+            ring.enabled = false;
+            Image fill = Circle(body, "Fill", 0f, _theme.Rounded, true);
+            fill.type = Image.Type.Sliced;
+            fill.pixelsPerUnitMultiplier = UITheme.RadiusMultiplier(diameter * 0.5f);
+            Image line = Circle(body, "Line", 0f, _theme.RoundLine, false);
+            glow.transform.SetSiblingIndex(0);
+            ring.transform.SetSiblingIndex(1);
+            fill.transform.SetSiblingIndex(2);
+            line.transform.SetSiblingIndex(3);
+
+            UiButton button = SetupUtils.EnsureComponent<UiButton>(root.gameObject);
+            button.transition = Selectable.Transition.None;
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
+            button.targetGraphic = fill;
+
+            UiButtonVisual visual = SetupUtils.EnsureComponent<UiButtonVisual>(root.gameObject);
+            SetupUtils.Wire(visual, "_theme", _theme);
+            SetupUtils.WireEnum(visual, "_style", (int)UiButtonStyle.Round);
+            SetupUtils.Wire(visual, "_body", body);
+            SetupUtils.Wire(visual, "_group", root.GetComponent<CanvasGroup>());
+            SetupUtils.Wire(visual, "_fill", fill);
+            SetupUtils.Wire(visual, "_line", line);
+            SetupUtils.Wire(visual, "_ring", ring);
+            SetupUtils.Wire(visual, "_glow", glow);
+            SetupUtils.Wire(button, "_visual", visual);
+            ScenarioSetupUtils.WireArray(visual, "_texts", Array.Empty<Object>());
+            ScenarioSetupUtils.WireArray(visual, "_icons", Array.Empty<Object>());
+            EditorUtility.SetDirty(button);
+            return new RoundParts(button, body, dim, glow, fill, line);
+        }
+
+        /// <summary>
+        /// An invisible raycast target (UI-01) centered on <paramref name="control"/>, <paramref name="size"/> units: widens
+        /// a small control's poke and ray target. Placed first, under the control's root, so it doesn't lift with the body.
+        /// </summary>
+        public UiHitArea HitArea(RectTransform control, Vector2 size)
+        {
+            Vector2 own = control.sizeDelta;
+            RectTransform rect = Node(control, "HitArea", (own.x - size.x) * 0.5f, (own.y - size.y) * 0.5f, size);
+            rect.SetSiblingIndex(0);
+            UiHitArea area = SetupUtils.EnsureComponent<UiHitArea>(rect.gameObject);
+            area.raycastTarget = true;
+            return area;
         }
 
         /// <summary>
@@ -439,6 +520,18 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             rect.localRotation = Quaternion.identity;
             rect.localScale = Vector3.one;
             return rect;
+        }
+
+        static Image Circle(RectTransform parent, string name, float inset, Sprite sprite, bool raycast)
+        {
+            RectTransform rect = Stretch(parent, name, inset);
+            Image image = SetupUtils.EnsureComponent<Image>(rect.gameObject);
+            image.sprite = sprite;
+            image.type = Image.Type.Simple;
+            image.preserveAspect = false;
+            image.color = Color.clear;
+            image.raycastTarget = raycast;
+            return image;
         }
 
         Image Shape(RectTransform parent, string name, Sprite sprite, float chamfer, Color color, bool raycast)

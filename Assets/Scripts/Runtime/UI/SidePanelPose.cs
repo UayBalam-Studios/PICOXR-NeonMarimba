@@ -30,5 +30,19 @@ namespace UayBalam.NeonMarimba.UI
             float yaw = Mathf.Atan2(x, depth + distance) * Mathf.Rad2Deg;
             return new Pose(new Vector3(x, height, depth), Quaternion.Euler(tilt, yaw, 0f));
         }
+
+        /// <summary>
+        /// A stand under a panel (UI-08, the looper console's): on the floor <paramref name="behind"/> behind the panel's
+        /// center along its facing, turned with it (yaw only).
+        /// </summary>
+        public static Pose StandUnder(Pose panel, float floorY, float behind)
+        {
+            Vector3 back = panel.rotation * Vector3.forward; // the canvas faces −z
+            back.y = 0f;
+            back = back.sqrMagnitude > 1e-8f ? back.normalized : Vector3.forward;
+            Vector3 position = panel.position + back * behind;
+            position.y = floorY;
+            return new Pose(position, Quaternion.LookRotation(back, Vector3.up));
+        }
     }
 }

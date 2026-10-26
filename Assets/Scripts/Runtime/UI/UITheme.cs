@@ -172,6 +172,39 @@ namespace UayBalam.NeonMarimba.UI
         public Sprite Ring;
         [Tooltip("A plain white square (filled meters).")]
         public Sprite White;
+        [Tooltip("A thin circle outline: 3 units wide on the 96-unit REC (UI-08), also its hover ring.")]
+        public Sprite RoundLine;
+        [Tooltip("A hollow round glow for the 96-unit REC at GlowSize 20: clear inside the circle, fading out.")]
+        public Sprite GlowRound;
+
+        [Header("Looper console (UI-08, mockup \"Looper console\")")]
+        [Tooltip("The label of an empty lane.")]
+        public Color LaneEmptyLabel = new Color32(0x6F, 0x64, 0x94, 0xFF);
+        [Tooltip("The label of the lane being recorded.")]
+        public Color LaneRecLabel = new Color32(0xFF, 0x7A, 0xB8, 0xFF);
+        [Tooltip("The Ready / Stopped chip's face (alpha included) and dot.")]
+        public Color ChipIdle = new Color(120f / 255f, 200f / 255f, 190f / 255f, 0.12f);
+        public Color ChipIdleDot = new Color32(0x9C, 0xC4, 0xBF, 0xFF);
+        [Range(0f, 1f)] public float LaneFillAlpha = 0.10f;
+        [Range(0f, 1f)] public float LaneLineAlpha = 0.38f;
+        [Range(0f, 1f)] public float LaneEmptyLineAlpha = 0.22f;
+        [Range(0f, 1f)] public float LaneRecLineAlpha = 0.70f;
+        [Range(0f, 1f)] public float LaneRecFillAlpha = 0.28f;
+        [Range(0f, 1f)] public float LanesLineAlpha = 0.12f;
+        [Range(0f, 1f)] public float ChipArmedAlpha = 0.14f;
+        [Range(0f, 1f)] public float ChipRecAlpha = 0.20f;
+        [Range(0f, 1f)] public float ChipPlayAlpha = 0.14f;
+        [Range(0f, 1f)] public float RecLineAlpha = 0.70f;
+        [Range(0f, 1f)] public float RecFillAlpha = 0.08f;
+        [Range(0f, 1f)] public float RecArmedFillAlpha = 0.18f;
+        [Range(0f, 1f)] public float RecArmedGlowAlpha = 0.45f;
+        [Range(0f, 1f)] public float RecHotGlowAlpha = 0.75f;
+        [Tooltip("REC at the layer limit.")]
+        [Range(0f, 1f)] public float RecFullOpacity = 0.45f;
+        [Range(0f, 1f)] public float BeatOnAlpha = 0.30f;
+        [Range(0f, 1f)] public float BeatOffAlpha = 0.15f;
+        [Range(0f, 1f)] public float DividerAlpha = 0.16f;
+        [Range(0f, 1f)] public float HoldFillAlpha = 0.30f;
 
         [Header("Icons (96 px, white)")]
         public IconSprite[] Icons = Array.Empty<IconSprite>();

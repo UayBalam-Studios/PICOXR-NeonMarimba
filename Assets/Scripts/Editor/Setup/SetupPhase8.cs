@@ -52,7 +52,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             ScenarioSetupUtils.PlaceholderFolder + "/PH_UI_CalibrationGhostMat.mat",
         };
 
-        static string PrefabPath(string name) => $"{PrefabFolder}/{name}.prefab";
+        internal static string PrefabPath(string name) => $"{PrefabFolder}/{name}.prefab";
 
         [MenuItem("Tools/NeonMarimba/Setup/Phase 8 - V2 Interface")]
         public static void Run()
@@ -102,6 +102,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             theme.Rounded = AssetDatabase.LoadAssetAtPath<Sprite>(UiSpriteGenerator.RoundedPath);
             theme.Ring = AssetDatabase.LoadAssetAtPath<Sprite>(UiSpriteGenerator.RingPath);
             theme.White = AssetDatabase.LoadAssetAtPath<Sprite>(UiSpriteGenerator.WhitePath);
+            theme.RoundLine = AssetDatabase.LoadAssetAtPath<Sprite>(UiSpriteGenerator.RoundLinePath);
+            theme.GlowRound = AssetDatabase.LoadAssetAtPath<Sprite>(UiSpriteGenerator.GlowRoundPath);
 
             var icons = new System.Collections.Generic.List<UITheme.IconSprite>();
             foreach (UiIcon icon in Enum.GetValues(typeof(UiIcon)))
@@ -208,7 +210,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         /// Loads the prefab's contents (or starts a new root), clears a V1 canvas once, builds into it by name, and saves it
         /// in place (the root and its components keep their ids, so scene references stay).
         /// </summary>
-        static void BuildPrefab(string name, Action<GameObject> build)
+        internal static void BuildPrefab(string name, Action<GameObject> build)
         {
             string path = PrefabPath(name);
             bool exists = File.Exists(path);
@@ -1059,7 +1061,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         }
 
         /// <summary>The prefab's instance under <paramref name="parent"/>, created once and kept; returns its component.</summary>
-        static T Instance<T>(GameObject parent, string prefabName) where T : Component
+        internal static T Instance<T>(GameObject parent, string prefabName) where T : Component
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath(prefabName));
             Transform existing = parent.transform.Find(prefabName);
@@ -1079,7 +1081,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             return instance.GetComponent<T>();
         }
 
-        static InputActionReference ActionReference(string actionName)
+        internal static InputActionReference ActionReference(string actionName)
         {
             InputActionReference reference = AssetDatabase.LoadAllAssetsAtPath(InputActionsPath)
                 .OfType<InputActionReference>()

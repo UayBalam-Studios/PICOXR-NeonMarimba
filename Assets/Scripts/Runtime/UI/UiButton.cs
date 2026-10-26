@@ -18,6 +18,9 @@ namespace UayBalam.NeonMarimba.UI
 
         public UiButtonVisual Visual => _visual;
 
+        /// <summary>Pressed and still held by a pointer (poke or ray): the looper console's hold-to-CLEAR.</summary>
+        public bool IsHeld => IsInteractable() && IsPressed();
+
         protected override void Start()
         {
             base.Start();

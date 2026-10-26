@@ -17,6 +17,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
     ///   glow size. Their borders reach past the corner cuts, so the glow hugs the chamfers.
     /// - UI_Rounded: a 256 px rounded rectangle with a 128 px radius (knobs, tracks); UI_Ring: a ring; UI_White: a
     ///   plain 4 px square for filled images (meters).
+    /// - UI_RoundLine: a 256 px circle outline 8 px wide (3 units on the looper's 96-unit REC, UI-08); UI_GlowRound: the
+    ///   REC's hollow glow, drawn at 96 + 2 × GlowSize units: clear inside the circle, fading out over the band.
     /// The Phase 6 PH_UI_Rounded and PH_UI_Ring are renamed in place (same GUIDs).
     /// </summary>
     public static class UiSpriteGenerator
@@ -31,6 +33,11 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         public const string RoundedPath = Folder + "/UI_Rounded.png";
         public const string RingPath = Folder + "/UI_Ring.png";
         public const string WhitePath = Folder + "/UI_White.png";
+        public const string RoundLinePath = Folder + "/UI_RoundLine.png";
+        public const string GlowRoundPath = Folder + "/UI_GlowRound.png";
+
+        /// <summary>The REC diameter UI_GlowRound and UI_RoundLine are drawn for (canvas units, UI-08).</summary>
+        public const float RoundButtonUnits = 96f;
 
         const string LegacyRoundedPath = Folder + "/PH_UI_Rounded.png";
         const string LegacyRingPath = Folder + "/PH_UI_Ring.png";
@@ -41,8 +48,13 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         const int GlowBorder2 = 80;
         const int RoundSize = 256;
         const float RingThickness = 22f;
+        const float RoundLineThickness = 8f;
 
-        static readonly string[] AllPaths = { Chamfer4Path, Chamfer4LinePath, Chamfer2Path, Chamfer2LinePath, GlowPath, Glow2Path, RoundedPath, RingPath, WhitePath };
+        static readonly string[] AllPaths =
+        {
+            Chamfer4Path, Chamfer4LinePath, Chamfer2Path, Chamfer2LinePath, GlowPath, Glow2Path, RoundedPath, RingPath, WhitePath, RoundLinePath,
+            GlowRoundPath,
+        };
 
         [MenuItem("Tools/NeonMarimba/Setup/Phase 8 - Generate UI Sprites")]
         public static void Run()
@@ -77,10 +89,29 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             Import(RingPath, Vector4.zero);
             Write(WhitePath, 4, (x, y) => 1f);
             Import(WhitePath, Vector4.zero);
+
+            Write(RoundLinePath, RoundSize, (x, y) =>
+            {
+                float d = Vector2.Distance(new Vector2(x, y), new Vector2(center, center));
+                return Mathf.Clamp01(Mathf.Min(radius - d, d - (radius - RoundLineThickness)) + 0.5f);
+            });
+            Import(RoundLinePath, Vector4.zero);
+
+            // The circle fills RoundButtonUnits of the sprite's RoundButtonUnits + 2 × 20 (the theme's glow) units.
+            float inner = radius * RoundButtonUnits / (RoundButtonUnits + 40f);
+            Write(GlowRoundPath, RoundSize, (x, y) =>
+            {
+                float d = Vector2.Distance(new Vector2(x, y), new Vector2(center, center)) - inner;
+                if (d <= 0f) return 0f;
+
+                float t = Mathf.Clamp01(d / (radius - inner));
+                return Mathf.Clamp01(d + 0.5f) * (1f - t) * (1f - t) * Mathf.Exp(-2f * t * t);
+            });
+            Import(GlowRoundPath, Vector4.zero);
             Debug.Log($"[Setup] Generated the UI sprites in {Folder}.");
         }
 
-        /// <summary>Renames the Phase 6 sprites (keeping their GUIDs), then generates any sprite that's missing.</summary>
+        /// <summary>Renames the Phase 6 sprites (keeping their GUIDs); if any sprite is missing, generates them all (the output is deterministic).</summary>
         public static void GenerateIfMissing()
         {
             Rename(LegacyRoundedPath, RoundedPath);

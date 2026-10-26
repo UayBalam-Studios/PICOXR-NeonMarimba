@@ -19,6 +19,12 @@ namespace UayBalam.NeonMarimba.Audio
 
         /// <summary>Fading out (dead stroke or StopAll), then freed.</summary>
         Fading,
+
+        /// <summary>
+        /// Reserved for a note that starts at its StartTime (a loop note scheduled on the DSP clock, GM-26): it counts
+        /// toward its note's limit from now, and a dead stroke or StopAll doesn't fade it.
+        /// </summary>
+        Scheduled,
     }
 
     public struct VoiceRecord
@@ -32,7 +38,9 @@ namespace UayBalam.NeonMarimba.Audio
     /// <summary>
     /// Voice allocation and stealing (GM-09) over a fixed pool: at most MaxVoicesPerNote per note (the oldest of that
     /// note is stolen first); otherwise a free voice; otherwise the voice with the lowest estimated level,
-    /// gain × exp(−6.908 × elapsed / T60Fundamental(midi)). Allocates nothing after construction.
+    /// gain × exp(−6.908 × elapsed / T60Fundamental(midi)). A scheduled voice counts from the moment it's reserved and
+    /// isn't stolen first (it starts later than its note's sounding voices, at full level). Allocates nothing after
+    /// construction.
     /// </summary>
     public sealed class VoiceAllocator
     {
@@ -58,6 +66,23 @@ namespace UayBalam.NeonMarimba.Audio
             int voice = PickVoice(midi, time);
             _voices[voice] = new VoiceRecord { Midi = midi, StartTime = time, Gain = gain, State = VoiceState.Playing };
             return voice;
+        }
+
+        /// <summary>
+        /// Reserves a voice for a note that starts at <paramref name="startTime"/> (in the same clock as Allocate's time) and
+        /// records it as Scheduled until <see cref="MarkStarted"/>. Returns the voice index.
+        /// </summary>
+        public int AllocateScheduled(int midi, float gain, float startTime)
+        {
+            int voice = PickVoice(midi, startTime);
+            _voices[voice] = new VoiceRecord { Midi = midi, StartTime = startTime, Gain = gain, State = VoiceState.Scheduled };
+            return voice;
+        }
+
+        /// <summary>A scheduled voice has started: it's Playing from now on.</summary>
+        public void MarkStarted(int voice)
+        {
+            if (_voices[voice].State == VoiceState.Scheduled) _voices[voice].State = VoiceState.Playing;
         }
 
         /// <summary>Marks every sounding voice of <paramref name="midi"/> as fading. Returns how many changed.</summary>

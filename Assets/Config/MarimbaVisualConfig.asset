@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   InlayIdle: 0.3
   InlayPeak: 8
+  InlayWhiten: 0.6
   WoodVariants: 8
   MembraneIdle: 0.15
   MembranePeak: 3
@@ -63,7 +64,6 @@ MonoBehaviour:
   ContactRingSize: 0.05
   ContactRingLift: 0.0008
   ContactRingIntensity: 2.5
-  StandEndGap: 0.1
-  StandDepth: 0.3
-  StandHeight: 0.05
+  StandBehind: 0.05
+  StandHeight: 0.085
   StandRadius: 0.16

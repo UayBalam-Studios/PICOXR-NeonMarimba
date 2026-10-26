@@ -20,7 +20,7 @@ namespace UayBalam.NeonMarimba.Config
         [Tooltip("World-space canvas scale (m per canvas unit): 1 unit = 1 mockup px = 1.25 mm.")]
         public float CanvasScale = 0.00125f;
         public float MinButtonSizeMm = 80f;
-        [Tooltip("Looper console buttons (UI-08, Phase 11).")]
+        [Tooltip("The XRPokeInteractors' poke depth (UI-08, XR-13): how far past a button the mallet tip still presses it.")]
         public float PokeDepthMm = 10f;
 
         [Header("Safety notice (UI-02)")]
@@ -105,5 +105,22 @@ namespace UayBalam.NeonMarimba.Config
         [Tooltip("Tilted back (degrees).")]
         public float ResonadorTilt = 20f;
         public float ResonadorRefreshHz = 30f;
+
+        [Header("Looper console (UI-08)")]
+        public Vector2 LooperSize = new Vector2(560f, 360f);
+        [Tooltip("m per canvas unit: 560 units = 520 mm, so a 54-unit target is 50 mm.")]
+        public float LooperScale = 0.000929f;
+        [Tooltip("The RESONADOR's mirror on the dominant side (SidePanelPose): from the frame's end to the console's nearest possible edge (m).")]
+        public float LooperEndGap = 0.06f;
+        [Tooltip("Center height above the naturals' top (m).")]
+        public float LooperHeight = 0.10f;
+        [Tooltip("Center along the bars, from the naturals' front edge (m).")]
+        public float LooperDepth = 0.40f;
+        [Tooltip("Tilted back (degrees).")]
+        public float LooperTilt = 20f;
+        [Tooltip("A note's dash on a lane (canvas units).")]
+        public float LooperDashWidth = 8f;
+        [Tooltip("The smallest poke and ray target on the console (canvas units; 54 × LooperScale = 50 mm, UI-01).")]
+        public float ConsoleMinButtonUnits = 54f;
     }
 }

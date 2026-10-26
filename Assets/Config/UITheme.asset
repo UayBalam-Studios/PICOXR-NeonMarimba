@@ -79,6 +79,31 @@ MonoBehaviour:
   Rounded: {fileID: 21300000, guid: 07e93d4274a4f4042bc7a5f2eb614cd1, type: 3}
   Ring: {fileID: 21300000, guid: 9389b9cbc10e2494ba8f973be4764f9c, type: 3}
   White: {fileID: 21300000, guid: b207fd0601f68904c90c1499c924d92b, type: 3}
+  RoundLine: {fileID: 21300000, guid: c427f1a1e8b8d2c438579e0b60382e51, type: 3}
+  GlowRound: {fileID: 21300000, guid: 6d7a016f757419c46b22b9b6ea2ee2b7, type: 3}
+  LaneEmptyLabel: {r: 0.43529412, g: 0.39215687, b: 0.5803922, a: 1}
+  LaneRecLabel: {r: 1, g: 0.47843137, b: 0.72156864, a: 1}
+  ChipIdle: {r: 0.47058824, g: 0.78431374, b: 0.74509805, a: 0.12}
+  ChipIdleDot: {r: 0.6117647, g: 0.76862746, b: 0.7490196, a: 1}
+  LaneFillAlpha: 0.1
+  LaneLineAlpha: 0.38
+  LaneEmptyLineAlpha: 0.22
+  LaneRecLineAlpha: 0.7
+  LaneRecFillAlpha: 0.28
+  LanesLineAlpha: 0.12
+  ChipArmedAlpha: 0.14
+  ChipRecAlpha: 0.2
+  ChipPlayAlpha: 0.14
+  RecLineAlpha: 0.7
+  RecFillAlpha: 0.08
+  RecArmedFillAlpha: 0.18
+  RecArmedGlowAlpha: 0.45
+  RecHotGlowAlpha: 0.75
+  RecFullOpacity: 0.45
+  BeatOnAlpha: 0.3
+  BeatOffAlpha: 0.15
+  DividerAlpha: 0.16
+  HoldFillAlpha: 0.3
   Icons:
   - Icon: 0
     Sprite: {fileID: 21300000, guid: f547cd9fb4145794cb3a00bc045b46c9, type: 3}
