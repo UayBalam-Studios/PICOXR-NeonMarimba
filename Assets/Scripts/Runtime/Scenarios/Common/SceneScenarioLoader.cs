@@ -5,7 +5,11 @@ using UnityEngine.SceneManagement;
 
 namespace UayBalam.NeonMarimba.Scenarios.Common
 {
-    /// <summary>Loads scenario scenes additively and makes them active; unloads them asynchronously (GM-25, TECH-03).</summary>
+    /// <summary>
+    /// Loads scenario scenes additively and makes them active; unloads them asynchronously (GM-25, TECH-03). A world
+    /// scene carries its own light probes (5.2): after a load or an unload the probes are retetrahedralized so dynamic
+    /// objects in Bootstrap (the marimba, the mallets) light from the world's.
+    /// </summary>
     public sealed class SceneScenarioLoader : IScenarioLoader
     {
         public void Load(string sceneName, Action done)
@@ -22,6 +26,7 @@ namespace UayBalam.NeonMarimba.Scenarios.Common
             {
                 Scene scene = SceneManager.GetSceneByName(sceneName);
                 if (scene.IsValid()) SceneManager.SetActiveScene(scene);
+                LightProbes.TetrahedralizeAsync();
                 Log.Info($"Scenario '{sceneName}' loaded and active.");
                 done();
             };
@@ -37,7 +42,11 @@ namespace UayBalam.NeonMarimba.Scenarios.Common
                 return;
             }
 
-            unload.completed += _ => done();
+            unload.completed += _ =>
+            {
+                LightProbes.TetrahedralizeAsync();
+                done();
+            };
         }
     }
 }

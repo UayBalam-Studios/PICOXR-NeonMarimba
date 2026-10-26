@@ -1,0 +1,118 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: AR_Drone_B
+  m_Shader: {fileID: 4800000, guid: 3bedcb6e99095c240a2ebd3888bf66a5, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _NM_EMISSIVE_SLOTS
+  m_InvalidKeywords: []
+  m_LightmapFlags: 2
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap:
+    NMRows: AR_Firefly_B
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: adaf4f5623854ba43bc5d6c0f70f8c8c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 2800000, guid: d8e8e3ab110abc041abea69160013843, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NormalMap:
+        m_Texture: {fileID: 2800000, guid: fd5db68964ce7d74cb4672ddcd034332, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ORMMap:
+        m_Texture: {fileID: 2800000, guid: 10adb98e2b83dda40a31064b8c2fc973, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AlphaClip: 0
+    - _Channel: 4
+    - _Channel2: -1
+    - _Channel3: -1
+    - _Cutoff: 0.5
+    - _EmissionIdle: 2
+    - _EmissionIdle2: 0
+    - _EmissionIdle3: 0
+    - _EmissionPeak: 12
+    - _EmissionPeak2: 0
+    - _EmissionPeak3: 0
+    - _EqGain: 4
+    - _Equalizer: 0
+    - _FillBase: 0
+    - _FillBoost: 0
+    - _FillHeight: 0
+    - _FillIntensity: 1.5
+    - _FillSoft: 2
+    - _FillSwell: 0.3
+    - _FogScale: 1
+    - _Inlay: 0
+    - _InlayUseMap: 0
+    - _InlayWhiten: 0.6
+    - _KeyLightSpecular: 1
+    - _Lightmapped: 0
+    - _MetaEmissionScale: 1
+    - _MetallicScale: 1
+    - _NormalScale: 1
+    - _OutOfScaleScale: 0.45
+    - _Pulse: 0
+    - _PulseAxis: 0
+    - _PulseGain: 3
+    - _PulseMatch: 0
+    - _PulseOffset: 0
+    - _PulseScale: 1
+    - _PulseUseMap: 1
+    - _PulseValue: 0
+    - _React: 0
+    - _ReactAmplitude: 0.05
+    - _ReactHz: 2.5
+    - _ReactLag: 0.1
+    - _ReactMatch: 0
+    - _ReactMode: 0
+    - _ReactTau: 0.5
+    - _ReactValue: 0
+    - _ReactWave: 0
+    - _RippleGain: 1
+    - _Ripples: 0
+    - _RoughnessScale: 1
+    - _SafeChannel: -1
+    - _SafeChannel2: -1
+    - _SafeChannel3: -1
+    - _Slots: 1
+    - _SwellLift: 0
+    - _TintAmount: 0
+    - _VChannel: 0
+    - _Wind: 0
+    - _WindAmplitude: 0.05
+    - _WindHz: 0.1
+    m_Colors:
+    - _AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    - _AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 0.22348627, g: 0.96078485, b: 0.8784291, a: 1}
+    - _EmissionColor2: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor3: {r: 1, g: 1, b: 1, a: 1}
+    - _EqRect: {r: 0, g: 1, b: 0, a: 1}
+    - _EqSlots: {r: 1, g: 0, b: 0, a: 0}
+    - _PulseSlots: {r: 1, g: 1, b: 1, a: 0}
+    - _SurgeFlood: {r: 0, g: 0, b: 0, a: 0}
+    - _TintSlots: {r: 1, g: 1, b: 1, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

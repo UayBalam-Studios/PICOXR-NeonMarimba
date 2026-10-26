@@ -1,0 +1,69 @@
+{
+  "asset": "SelvaFoliage",
+  "set": "SelvaFoliage",
+  "modules": [
+    {
+      "name": "Heliconia",
+      "mesh": "SelvaFoliage_Heliconia",
+      "lod1": "",
+      "triangles": 1092,
+      "budget": 1300,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Monstera",
+      "mesh": "SelvaFoliage_Monstera",
+      "lod1": "SelvaFoliage_MonsteraLod1",
+      "triangles": 996,
+      "budget": 1400,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Fern",
+      "mesh": "SelvaFoliage_Fern",
+      "lod1": "SelvaFoliage_FernLod1",
+      "triangles": 1024,
+      "budget": 1300,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Palm",
+      "mesh": "SelvaFoliage_Palm",
+      "lod1": "SelvaFoliage_PalmLod1",
+      "triangles": 1648,
+      "budget": 2600,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Mushroom",
+      "mesh": "SelvaFoliage_Mushroom",
+      "lod1": "",
+      "triangles": 492,
+      "budget": 900,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "BeaconStalk",
+      "mesh": "SelvaFoliage_BeaconStalk",
+      "lod1": "",
+      "triangles": 84,
+      "budget": 200,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "BeaconPod",
+      "mesh": "SelvaFoliage_BeaconPod",
+      "lod1": "",
+      "triangles": 404,
+      "budget": 600,
+      "isStatic": true,
+      "anchors": []
+    }
+  ]
+}

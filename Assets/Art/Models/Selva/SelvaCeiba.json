@@ -1,0 +1,266 @@
+{
+  "asset": "SelvaCeiba",
+  "set": "SelvaCeiba",
+  "modules": [
+    {
+      "name": "CeibaTower0",
+      "mesh": "SelvaCeiba_CeibaTower0",
+      "lod1": "",
+      "triangles": 3862,
+      "budget": 9000,
+      "isStatic": true,
+      "anchors": [
+        1.2567,
+        15.5073,
+        -0.2581,
+        -0.377,
+        11.6669,
+        1.2636,
+        -1.183,
+        11.551,
+        -0.5855,
+        0.136,
+        18.5243,
+        -1.256
+      ]
+    },
+    {
+      "name": "CeibaTower1",
+      "mesh": "SelvaCeiba_CeibaTower1",
+      "lod1": "",
+      "triangles": 2822,
+      "budget": 9000,
+      "isStatic": true,
+      "anchors": [
+        1.1847,
+        9.8784,
+        -0.1562,
+        -0.221,
+        9.4734,
+        1.182,
+        -1.1171,
+        17.6455,
+        0.0675,
+        -0.1801,
+        8.0743,
+        -1.2231
+      ]
+    },
+    {
+      "name": "CeibaCanopy0",
+      "mesh": "SelvaCeiba_CeibaCanopy0",
+      "lod1": "",
+      "triangles": 1280,
+      "budget": 2600,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "CeibaGlow0",
+      "mesh": "SelvaCeiba_CeibaGlow0",
+      "lod1": "",
+      "triangles": 996,
+      "budget": 2400,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "CeibaCanopy1",
+      "mesh": "SelvaCeiba_CeibaCanopy1",
+      "lod1": "",
+      "triangles": 1280,
+      "budget": 2600,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "CeibaGlow1",
+      "mesh": "SelvaCeiba_CeibaGlow1",
+      "lod1": "",
+      "triangles": 886,
+      "budget": 2400,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "CeibaCanopy2",
+      "mesh": "SelvaCeiba_CeibaCanopy2",
+      "lod1": "",
+      "triangles": 1280,
+      "budget": 2600,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "CeibaGlow2",
+      "mesh": "SelvaCeiba_CeibaGlow2",
+      "lod1": "",
+      "triangles": 996,
+      "budget": 2400,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "CeibaCanopy3",
+      "mesh": "SelvaCeiba_CeibaCanopy3",
+      "lod1": "",
+      "triangles": 1280,
+      "budget": 2600,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "CeibaGlow3",
+      "mesh": "SelvaCeiba_CeibaGlow3",
+      "lod1": "",
+      "triangles": 886,
+      "budget": 2400,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "CeibaCanopy4",
+      "mesh": "SelvaCeiba_CeibaCanopy4",
+      "lod1": "",
+      "triangles": 1280,
+      "budget": 2600,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "CeibaGlow4",
+      "mesh": "SelvaCeiba_CeibaGlow4",
+      "lod1": "",
+      "triangles": 996,
+      "budget": 2400,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "CeibaCanopy5",
+      "mesh": "SelvaCeiba_CeibaCanopy5",
+      "lod1": "",
+      "triangles": 1280,
+      "budget": 2600,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "CeibaGlow5",
+      "mesh": "SelvaCeiba_CeibaGlow5",
+      "lod1": "",
+      "triangles": 886,
+      "budget": 2400,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "CeibaCanopy6",
+      "mesh": "SelvaCeiba_CeibaCanopy6",
+      "lod1": "",
+      "triangles": 1280,
+      "budget": 2600,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "CeibaGlow6",
+      "mesh": "SelvaCeiba_CeibaGlow6",
+      "lod1": "",
+      "triangles": 996,
+      "budget": 2400,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "Cables",
+      "mesh": "SelvaCeiba_Cables",
+      "lod1": "",
+      "triangles": 6008,
+      "budget": 9000,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "Fibres0",
+      "mesh": "SelvaCeiba_Fibres0",
+      "lod1": "",
+      "triangles": 470,
+      "budget": 1600,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "Fibres1",
+      "mesh": "SelvaCeiba_Fibres1",
+      "lod1": "",
+      "triangles": 400,
+      "budget": 1600,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "Fibres2",
+      "mesh": "SelvaCeiba_Fibres2",
+      "lod1": "",
+      "triangles": 520,
+      "budget": 1600,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "Fibres3",
+      "mesh": "SelvaCeiba_Fibres3",
+      "lod1": "",
+      "triangles": 210,
+      "budget": 1600,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "Fibres4",
+      "mesh": "SelvaCeiba_Fibres4",
+      "lod1": "",
+      "triangles": 500,
+      "budget": 1600,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "Fibres5",
+      "mesh": "SelvaCeiba_Fibres5",
+      "lod1": "",
+      "triangles": 530,
+      "budget": 1600,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "GroundCables",
+      "mesh": "SelvaCeiba_GroundCables",
+      "lod1": "",
+      "triangles": 2208,
+      "budget": 6000,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "Bromeliad",
+      "mesh": "SelvaCeiba_Bromeliad",
+      "lod1": "",
+      "triangles": 168,
+      "budget": 300,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "ShelfFungus",
+      "mesh": "SelvaCeiba_ShelfFungus",
+      "lod1": "",
+      "triangles": 48,
+      "budget": 200,
+      "isStatic": true,
+      "anchors": []
+    }
+  ]
+}

@@ -1,0 +1,141 @@
+{
+  "asset": "SelvaMachinery",
+  "set": "SelvaMachinery",
+  "modules": [
+    {
+      "name": "Machine0",
+      "mesh": "SelvaMachinery_Machine0",
+      "lod1": "",
+      "triangles": 204,
+      "budget": 1600,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Machine1",
+      "mesh": "SelvaMachinery_Machine1",
+      "lod1": "",
+      "triangles": 522,
+      "budget": 1800,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Machine2",
+      "mesh": "SelvaMachinery_Machine2",
+      "lod1": "",
+      "triangles": 426,
+      "budget": 1200,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "PipeRack",
+      "mesh": "SelvaMachinery_PipeRack",
+      "lod1": "",
+      "triangles": 688,
+      "budget": 5000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Catwalk",
+      "mesh": "SelvaMachinery_Catwalk",
+      "lod1": "",
+      "triangles": 556,
+      "budget": 3000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "StreetLamp",
+      "mesh": "SelvaMachinery_StreetLamp",
+      "lod1": "",
+      "triangles": 144,
+      "budget": 500,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Gantry",
+      "mesh": "SelvaMachinery_Gantry",
+      "lod1": "",
+      "triangles": 1040,
+      "budget": 3000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Sluice",
+      "mesh": "SelvaMachinery_Sluice",
+      "lod1": "",
+      "triangles": 846,
+      "budget": 2600,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "River",
+      "mesh": "SelvaMachinery_River",
+      "lod1": "",
+      "triangles": 324,
+      "budget": 2000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Crate",
+      "mesh": "SelvaMachinery_Crate",
+      "lod1": "",
+      "triangles": 146,
+      "budget": 300,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Barrel",
+      "mesh": "SelvaMachinery_Barrel",
+      "lod1": "",
+      "triangles": 200,
+      "budget": 300,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Spool",
+      "mesh": "SelvaMachinery_Spool",
+      "lod1": "",
+      "triangles": 156,
+      "budget": 300,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "JunctionBox",
+      "mesh": "SelvaMachinery_JunctionBox",
+      "lod1": "",
+      "triangles": 68,
+      "budget": 200,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Ruin0",
+      "mesh": "SelvaMachinery_Ruin0",
+      "lod1": "",
+      "triangles": 308,
+      "budget": 600,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Ruin1",
+      "mesh": "SelvaMachinery_Ruin1",
+      "lod1": "",
+      "triangles": 352,
+      "budget": 700,
+      "isStatic": true,
+      "anchors": []
+    }
+  ]
+}

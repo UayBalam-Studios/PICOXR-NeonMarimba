@@ -1,0 +1,42 @@
+{
+  "asset": "SelvaHardware",
+  "set": "SelvaHardware",
+  "modules": [
+    {
+      "name": "Speaker",
+      "mesh": "SelvaHardware_Speaker",
+      "lod1": "",
+      "triangles": 7106,
+      "budget": 8000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "SpeakerMirror",
+      "mesh": "SelvaHardware_SpeakerMirror",
+      "lod1": "",
+      "triangles": 7106,
+      "budget": 8000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "SignBoardA",
+      "mesh": "SelvaHardware_SignBoardA",
+      "lod1": "",
+      "triangles": 24,
+      "budget": 2000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "SignBoardB",
+      "mesh": "SelvaHardware_SignBoardB",
+      "lod1": "",
+      "triangles": 24,
+      "budget": 2000,
+      "isStatic": true,
+      "anchors": []
+    }
+  ]
+}

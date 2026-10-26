@@ -5,8 +5,10 @@
 // and mallet globals). Array globals are set once at full length before anything draws. Colors are linear.
 //
 // Flash safety (GM-15): large-area elements (anything that can subtend > 10° in both axes) may read only
-// NM_SafeBoost, the palette colors (_NM_SkyTop/_NM_SkyHorizon/_NM_GroundColor/_NM_LineColor) and ripples, never the
-// visible lanes (_NM_LaneEnergy) or the raw channels (_NM_Channels); NM_SafeChannelBoost is their channel input.
+// NM_SafeBoost, the palette colors (_NM_SkyTop/_NM_SkyHorizon/_NM_GroundColor/_NM_LineColor), ripples, travelling
+// pulses (NM_Pulse: a thin moving line) and the slow Intensity lift (NM_IdleLift), never the visible lanes
+// (_NM_LaneEnergy), the raw channels (_NM_Channels) or the energy (_NM_Energy); NM_SafeChannelBoost is their channel
+// input. Motion (NM_StrikeBounce, NM_Energy-driven flutter) isn't flashing: it may drive anything, within XR-06's caps.
 
 #define NM_LANE_COUNT 16
 #define NM_RIPPLE_COUNT 8
@@ -27,6 +29,9 @@ float4 _NM_LineColor;
 float4 _NM_Ripples[NM_RIPPLE_COUNT];      // xyz origin (world), w start time (reactive time)
 float4 _NM_RippleColors[NM_RIPPLE_COUNT]; // rgb color, a strength
 float4 _NM_RippleShape;                   // (speed, width, lifetime, maxAlpha)
+float4 _NM_RippleNotes[NM_RIPPLE_COUNT];  // per ripple's strike: (MIDI note or -1, the fundamental's band, strength, 1 = loop)
+float4 _NM_PulseShape;                    // travelling pulses: (speed m/s, length m, lifetime s, Intensity lift)
+float4 _NM_NoteTint;                      // the note tint: rgb the recent notes' hue (largest component 1), a the swell
 float4 _NM_Time;                          // (reactive time: freezes on pause, ambient time: never freezes, 0, 0)
 
 // GM-13b channels: 0–5 bands (low, lowmid, mid, presence, brilliance, click), 6 rms, 7 onset, 8–19 pitch classes,
@@ -34,13 +39,15 @@ float4 _NM_Time;                          // (reactive time: freezes on pause, a
 float _NM_Channels[NM_CHANNEL_COUNT];
 float _NM_ChannelsSafe[NM_SAFE_CHANNEL_COUNT];     // flash-limited bands 0–5, rms 6, onset 7 (GM-15)
 float4 _NM_ChannelColor[NM_SAFE_CHANNEL_COUNT];    // band colours, rms Ink, onset Amber
-float4 _NM_Fog;                                    // rgb color, a = exponential-squared density
+float _NM_Energy[NM_SAFE_CHANNEL_COUNT];           // energy: bands 0–5, 6 overall, 7 onsets; builds while playing, ~1.5 s fall
+float4 _NM_Fog;                                    // rgb color, a = exponential density (per meter)
 float4 _NM_KeyLight;                               // xyz unit direction toward the key light (world), w intensity
 float _NM_ScaleMask;                               // bit pc set when pitch class pc is in the highlighted scale
 
 float _NM_BarGlow[NM_BAR_CAPACITY];      // GM-11 glow per bar index
 float _NM_BarHighlight[NM_BAR_CAPACITY]; // 1 = in scale or no highlight, 0 = out of scale (GM-28)
 float4 _NM_BarColor[NM_BAR_CAPACITY];    // note color per bar index
+float _NM_BarLowMidi;                    // the MIDI note of bar 0 (the current range's lowest)
 
 float4 _NM_Mallet;       // (flashL, flashR, 0, 0)
 float4 _NM_MalletColorL; // last struck note color per hand
@@ -74,6 +81,27 @@ float NM_Channel(int channel)
     return (channel >= 0 && channel < NM_CHANNEL_COUNT) ? _NM_Channels[channel] : 0.0;
 }
 
+// The musical envelope of the strikes (0–5 bands, 6 overall, 7 onsets): small areas and motion only.
+float NM_Energy(int channel)
+{
+    return (channel >= 0 && channel < NM_SAFE_CHANNEL_COUNT) ? _NM_Energy[channel] : 0.0;
+}
+
+// The idle glow's lift while playing: 1 + lift × Intensity (_NM_State.y, a meter with a 1 s time constant: flash-safe).
+half NM_IdleLift()
+{
+    return 1.0h + _NM_PulseShape.w * _NM_State.y;
+}
+
+// The note tint (GM-18, follow-up 3): a colour leans toward the hue of the notes just played by amount × the swell,
+// keeping its own brightness (the hue at the colour's largest component). Hue and swell move slowly (NoteTint), so a
+// large area may use it (GM-15).
+half3 NM_Tinted(half3 color, half amount)
+{
+    half peak = max(color.r, max(color.g, color.b));
+    return lerp(color, _NM_NoteTint.rgb * peak, saturate(amount * _NM_NoteTint.a));
+}
+
 // A flash-limited channel × SafeMaxBoost (0–5 bands, 6 rms, 7 onset): the channel input large surfaces may use.
 float NM_SafeChannelBoost(int channel)
 {
@@ -91,11 +119,47 @@ half NM_InScale(int pitchClass)
     return fmod(floor(_NM_ScaleMask / exp2((float)pitchClass)), 2.0);
 }
 
-// Exponential-squared fog toward _NM_Fog.rgb by the distance from the camera (GM-20).
+// The colour a channel lights in: a pitch class's lane colour (8–19, sonochromatic, GM-12), a band's (0–5) or the
+// rms/onset meter colour (6–7), else the KeyColor.
+half3 NM_ChannelColorFor(int channel)
+{
+    bool pitchClass = channel >= 8 && channel < 20;
+    bool meter = channel >= 0 && channel < NM_SAFE_CHANNEL_COUNT;
+    half3 lane = _NM_LaneColor[clamp(channel - 8, 0, 11)].rgb;
+    half3 band = _NM_ChannelColor[clamp(channel, 0, NM_SAFE_CHANNEL_COUNT - 1)].rgb;
+    return pitchClass ? lane : (meter ? band : _NM_KeyColor.rgb);
+}
+
+// GM-28: a pitch-class channel outside the highlighted scale lights at 45 %; every other channel at 100 %.
+half NM_PitchClassDim(int channel)
+{
+    return (channel >= 8 && channel < 20) ? lerp(0.45h, 1.0h, NM_InScale(channel - 8)) : 1.0h;
+}
+
+// The share of a surface's light that reaches the eye through the fog (GM-20, the demo's exponential fog): 1 at the
+// eye, exp(−density × scale × distance) beyond. `scale` thins it for the megastructure (0.4) and removes it (0) for the
+// sky.
+half NM_FogFactor(float3 positionWS, float scale)
+{
+    float d = distance(positionWS, _WorldSpaceCameraPos);
+    return saturate(exp(-_NM_Fog.a * scale * d));
+}
+
+// Fog toward _NM_Fog.rgb by the distance from the camera.
 half3 NM_ApplyFog(half3 color, float3 positionWS)
 {
-    float d = distance(positionWS, _WorldSpaceCameraPos) * _NM_Fog.a;
-    return lerp(_NM_Fog.rgb, color, saturate(exp(-d * d)));
+    return lerp(_NM_Fog.rgb, color, NM_FogFactor(positionWS, 1.0));
+}
+
+// The Idle sway (GM-20): ≤ amplitude meters × weight, horizontal, at ~0.1 Hz on ambient time, a travelling wave so
+// merged meshes sway smoothly; none while playing.
+float3 NM_Wind(float3 positionWS, half weight, float amplitude, float hz)
+{
+    float idle = NM_Channel(21);
+    float phase = dot(positionWS.xz, float2(0.37, 0.23));
+    float t = 6.2831853 * hz * _NM_Time.y;
+    float2 sway = float2(0.8 * sin(t + phase), 0.6 * sin(1.3 * t + 1.7 * phase));
+    return float3(sway.x, 0.0, sway.y) * (amplitude * weight * idle);
 }
 
 float NM_Hash(float2 p)
@@ -143,6 +207,76 @@ half4 NM_Ripples(float3 positionWS, float use3D)
 float NM_RippleIntensity(float3 positionWS, float use3D)
 {
     return NM_Ripples(positionWS, use3D).a;
+}
+
+// Match kinds for the strikes a reaction answers (GM-18): 0 any strike, 1 its fundamental's band = value, 2 its pitch
+// class = value, 3 its MIDI note = value, 5 its fundamental's band <= value; 6 none. (4, per vertex, is resolved by
+// NM_ResolveMatch before these.)
+float NM_StrikeMatches(int i, int kind, float value)
+{
+    float4 note = _NM_RippleNotes[i];
+    if (note.x < 0.0 || kind == 6) return 0.0;
+    if (kind == 1) return abs(note.y - value) < 0.5 ? 1.0 : 0.0;
+    if (kind == 2) return abs(fmod(note.x, 12.0) - value) < 0.5 ? 1.0 : 0.0;
+    if (kind == 3) return abs(note.x - value) < 0.5 ? 1.0 : 0.0;
+    if (kind == 5) return note.y <= value + 0.5 ? 1.0 : 0.0;
+    return 1.0;
+}
+
+// Kind 4 reads the vertex's own TEXCOORD3: a MIDI note (y >= 1) answers its note, a pitch-class channel (8–19) its pitch
+// class, a band channel (0–5) its band; anything else answers nothing (kind 6).
+void NM_ResolveMatch(float match, float value, float2 channelData, out int kind, out float resolved)
+{
+    kind = (int)round(match);
+    resolved = value;
+    if (kind != 4) return;
+    if (channelData.y > 0.5) { kind = 3; resolved = channelData.y; }
+    else if (channelData.x > 7.5 && channelData.x < 19.5) { kind = 2; resolved = channelData.x - 8.0; }
+    else if (channelData.x > -0.5 && channelData.x < 5.5) { kind = 1; resolved = channelData.x; }
+    else { kind = 6; resolved = -1.0; }
+}
+
+// A struck thing's response (GM-18): the sum over the last strikes that match of strength × e^(−age/τ) × sin(2π f age),
+// a damped bounce that starts from rest, so motion never snaps. `lag` delays it (s); with `wave` = 1 it waits for the
+// strike's ripple to arrive (distance from the strike / ripple speed), so plants answer as the ring passes them.
+// Clamped to ±1, so a material's _ReactAmplitude is the furthest it ever moves (XR-06).
+float NM_StrikeBounce(int kind, float value, float hz, float tau, float lag, float wave, float3 positionWS)
+{
+    float sum = 0.0;
+    float speed = max(_NM_RippleShape.x, 0.01);
+    [unroll]
+    for (int i = 0; i < NM_RIPPLE_COUNT; i++)
+    {
+        float arrival = lag + wave * distance(positionWS.xz, _NM_Ripples[i].xz) / speed;
+        float age = _NM_Time.x - _NM_Ripples[i].w - arrival;
+        if (age < 0.0 || age > 6.0 * tau) continue;
+        sum += NM_StrikeMatches(i, kind, value) * _NM_RippleNotes[i].z * exp(-age / tau) * sin(6.2831853 * hz * age);
+    }
+    return clamp(sum, -1.0, 1.0);
+}
+
+// Travelling light (GM-18): the sum over the last strikes that match of a band _NM_PulseShape.y long running at .x m/s
+// along `coord` (metres from where pulses start), in the struck note's colour (a little whitened), fading over .z
+// seconds. Overlapping pulses (a chord, a fast run) share one pulse's brightness, their colours mixed. A thin moving
+// line: flash-safe on large areas, like the ripples.
+half3 NM_Pulse(float coord, int kind, float value)
+{
+    half3 sum = 0;
+    float total = 0.0;
+    float speed = _NM_PulseShape.x;
+    float len = max(_NM_PulseShape.y, 0.01);
+    float life = max(_NM_PulseShape.z, 0.01);
+    [unroll]
+    for (int i = 0; i < NM_RIPPLE_COUNT; i++)
+    {
+        float age = _NM_Time.x - _NM_Ripples[i].w;
+        if (age < 0.0 || age > life) continue;
+        float x = (coord - speed * age) / len;
+        float weight = exp(-x * x) * (1.0 - age / life) * _NM_RippleNotes[i].z * NM_StrikeMatches(i, kind, value);
+        sum += lerp(_NM_RippleColors[i].rgb, half3(1.0h, 1.0h, 1.0h), 0.15h) * weight;
+        total += weight;
+    }
+    return sum / max(total, 1.0);
 }
 
 // Slow idle breathing (GM-17): 1 when playing; in Idle, oscillates between 1 − depth and 1 every period seconds.

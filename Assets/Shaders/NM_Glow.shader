@@ -4,12 +4,16 @@
 // optionally scaled by a lane's energy (_LaneBase + energy), a flash-limited register (_SafeBase + _SafeGain × safe ×
 // boost, for large elements, GM-15) and/or the Surge envelope. Optional camera-facing billboard, or a vertical vertex
 // wave traveling along the strip on ambient time.
+// GM-18 (Selva, Phase 10): _Channel scales by a channel (_ChannelBase + _ChannelGain × x, x = the demo's drive) from
+// _NM_Channels, or from the flash-limited _NM_ChannelsSafe × SafeMaxBoost with _ChannelSafe; _VertexChannel takes the
+// channel per vertex from TEXCOORD1.x instead (merged glow cards); colour source Channel lights in that channel's
+// colour. _Fog multiplies by the demo's fog factor (additive glows fade, they don't turn grey).
 Shader "NeonMarimba/NM_Glow"
 {
     Properties
     {
         [HDR] _Tint ("Tint", Color) = (1, 1, 1, 1)
-        [Enum(Tint, 0, KeyColor, 1, Line, 2)] _ColorSource ("Color Source", Float) = 0
+        [Enum(Tint, 0, KeyColor, 1, Line, 2, Channel, 3)] _ColorSource ("Color Source", Float) = 0
         [Enum(Strip, 0, Round, 1, Star, 2, Flat, 3, Ring, 4)] _Shape ("Shape", Float) = 0
         _Intensity ("Intensity", Float) = 1
         [Toggle] _UseLaneEnergy ("Scale By Lane Energy", Float) = 0
@@ -19,6 +23,13 @@ Shader "NeonMarimba/NM_Glow"
         [Enum(Low, 0, Mid, 1, High, 2, Global, 3)] _SafeChannel ("Safe Channel", Float) = 3
         _SafeBase ("Safe Base", Float) = 1
         _SafeGain ("Safe Gain", Float) = 1
+        _Channel ("Channel (_NM_Channels index, -1 = none)", Float) = -1
+        [Toggle] _ChannelSafe ("Channel Is Flash-Limited (_NM_ChannelsSafe)", Float) = 0
+        [Toggle] _VertexChannel ("Channel Per Vertex (TEXCOORD1.x)", Float) = 0
+        _ChannelBase ("Channel Base", Float) = 0.2
+        _ChannelGain ("Channel Gain", Float) = 1
+        [Toggle] _Fog ("Fog", Float) = 0
+        _FogScale ("Fog Scale", Float) = 1
         [Toggle] _SurgeDrive ("Scale By Surge Envelope", Float) = 0
         _SurgeAlpha ("Surge Alpha", Float) = 0.8
         [Enum(U, 0, V, 1)] _AcrossAxis ("Across Axis", Float) = 0
@@ -65,6 +76,13 @@ Shader "NeonMarimba/NM_Glow"
                 float _SafeChannel;
                 float _SafeBase;
                 float _SafeGain;
+                float _Channel;
+                float _ChannelSafe;
+                float _VertexChannel;
+                float _ChannelBase;
+                float _ChannelGain;
+                float _Fog;
+                float _FogScale;
                 float _SurgeDrive;
                 float _SurgeAlpha;
                 float _AcrossAxis;
@@ -83,6 +101,7 @@ Shader "NeonMarimba/NM_Glow"
                 float4 positionOS : POSITION;
                 half4 color : COLOR;
                 float2 uv : TEXCOORD0;
+                float2 channelData : TEXCOORD1; // _VertexChannel: x = channel
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -91,6 +110,7 @@ Shader "NeonMarimba/NM_Glow"
                 float4 positionCS : SV_POSITION;
                 half4 color : COLOR;
                 float2 uv : TEXCOORD0;
+                float3 positionWS : TEXCOORD1;
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -107,6 +127,7 @@ Shader "NeonMarimba/NM_Glow"
                     float3 scale = float3(length(UNITY_MATRIX_M._m00_m10_m20), length(UNITY_MATRIX_M._m01_m11_m21), 1.0);
                     float3 positionVS = centerVS + float3(input.positionOS.xy * scale.xy, 0.0);
                     output.positionCS = TransformWViewToHClip(positionVS);
+                    output.positionWS = TransformObjectToWorld(float3(0, 0, 0));
                 }
                 else
                 {
@@ -118,13 +139,21 @@ Shader "NeonMarimba/NM_Glow"
                     }
 
                     output.positionCS = TransformWorldToHClip(positionWS);
+                    output.positionWS = positionWS;
                 }
 
+                int channel = (int)round(_VertexChannel > 0.5 ? input.channelData.x : _Channel);
                 int colorSource = (int)round(_ColorSource);
                 half3 source = colorSource == 1 ? _NM_KeyColor.rgb * _Tint.rgb
                     : colorSource == 2 ? _NM_LineColor.rgb * _Tint.rgb
+                    : colorSource == 3 ? NM_ChannelColorFor(channel) * _Tint.rgb
                     : _Tint.rgb;
                 half scale = _Intensity;
+                if (channel >= 0)
+                {
+                    half value = _ChannelSafe > 0.5 ? NM_SafeChannelBoost(channel) : NM_Channel(channel);
+                    scale *= _ChannelBase + _ChannelGain * pow(saturate(value), 1.4h);
+                }
                 if (_UseLaneEnergy > 0.5) scale *= _LaneBase + NM_LaneEnergy((int)round(_Lane));
                 if (_UseSafeRegister > 0.5) scale *= _SafeBase + _SafeGain * NM_SafeBoost((int)round(_SafeChannel));
                 if (_SurgeDrive > 0.5) scale *= _NM_State.z * _SurgeAlpha;
@@ -172,6 +201,7 @@ Shader "NeonMarimba/NM_Glow"
 
                 profile *= lerp(1.0, 1.0 - saturate(along), _AlongFade);
                 if (_EndSoftness > 0.0) profile *= smoothstep(0.0, _EndSoftness, along) * smoothstep(0.0, _EndSoftness, 1.0 - along);
+                if (_Fog > 0.5) profile *= NM_FogFactor(input.positionWS, _FogScale);
                 return half4(input.color.rgb * profile, 1.0);
             }
             ENDHLSL

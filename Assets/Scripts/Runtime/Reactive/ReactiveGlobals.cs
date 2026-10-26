@@ -42,6 +42,7 @@ namespace UayBalam.NeonMarimba.Reactive
         public SurgeMeter Surge { get; private set; }
         public IdleTracker Idle { get; private set; }
         public PaletteBlender Palette { get; private set; }
+        public NoteTint Tint { get; private set; }
 
         /// <summary>Seconds of unpaused play: drives ripples and reactors; freezes on pause.</summary>
         public float ReactiveTime { get; private set; }
@@ -50,6 +51,9 @@ namespace UayBalam.NeonMarimba.Reactive
         public float AmbientTime { get; private set; }
 
         public ReactivityLevel Level => _level.Level;
+
+        /// <summary>How fast the ripples spread (m/s): things that answer a strike as its ripple reaches them use it.</summary>
+        public float RippleSpeed => _config.RippleSpeed;
 
         void Awake()
         {
@@ -61,6 +65,7 @@ namespace UayBalam.NeonMarimba.Reactive
             Surge = new SurgeMeter(_config);
             Idle = new IdleTracker(_config);
             Palette = new PaletteBlender();
+            Tint = new NoteTint(_config);
             ReactivityLevel level = _config.ReactivityDefault;
             if (GameServices.Registry.TryGet(out _settings))
             {
@@ -72,10 +77,9 @@ namespace UayBalam.NeonMarimba.Reactive
             UpdateScaleMask();
             ApplyScenario(_startScenario);
 
-            for (int pc = 0; pc < 12; pc++) _laneColors[pc] = PitchColorMap.LaneColor(pc).linear;
-            for (int c = 0; c < ChannelState.SafeCount; c++) _channelColors[c] = _config.ChannelColors[c].linear;
-            Vector3 key = _selva.KeyLightPosition.normalized;
-            _keyLight = new Vector4(key.x, key.y, key.z, _selva.KeyLightIntensity);
+            ReactiveGlobalsWriter.FillPitchLaneColors(_laneColors);
+            ReactiveGlobalsWriter.FillChannelColors(_config, _channelColors);
+            _keyLight = ReactiveGlobalsWriter.KeyLight(_selva);
             Palette.Update(State.Mood, State.KeyColor);
             PushGlobals();
 
@@ -149,6 +153,7 @@ namespace UayBalam.NeonMarimba.Reactive
                 Flash.Tick(dt, State.Raw);
                 Channels.SetMeters(Surge.Envelope, Idle.Idle, State.Mood, Density.Intensity);
                 Flash.TickChannels(dt, Channels.Channels);
+                Tint.Tick(dt, Channels.Energy[ChannelState.EnergyOverall]);
                 Palette.Update(State.Mood, State.KeyColor);
             }
 
@@ -160,7 +165,9 @@ namespace UayBalam.NeonMarimba.Reactive
             State.Strike(strike.Midi, strike.Velocity01, strike.FromLoop);
             Channels.Strike(strike.Midi, strike.Velocity01, strike.FromLoop);
             Color noteColor = PitchColorMap.NoteColor(strike.Midi).linear;
-            Ripples.Push(strike.WorldPos, noteColor, strike.Velocity01, ReactiveTime, strike.FromLoop);
+            Ripples.Push(strike.WorldPos, noteColor, strike.Velocity01, ReactiveTime, strike.FromLoop, strike.Midi,
+                Channels.FundamentalBand(strike.Midi));
+            Tint.Strike(noteColor, strike.FromLoop ? strike.Velocity01 * _looper.LoopReactiveScale : strike.Velocity01);
             Density.AddStrike(ReactiveTime);
             Surge.AddStrike(strike.Velocity01, strike.FromLoop);
             Idle.OnStrike();
@@ -177,20 +184,20 @@ namespace UayBalam.NeonMarimba.Reactive
             Shader.SetGlobalFloat(ShaderIds.SafeMaxBoost, _level.SafeMaxBoost);
             Shader.SetGlobalColor(ShaderIds.KeyColor, key);
             Shader.SetGlobalVector(ShaderIds.State, new Vector4(State.Mood, Density.Intensity, Surge.Envelope, Idle.Idle));
-            Shader.SetGlobalColor(ShaderIds.SkyTop, Palette.SkyTop.linear);
-            Shader.SetGlobalColor(ShaderIds.SkyHorizon, Palette.SkyHorizon.linear);
-            Shader.SetGlobalColor(ShaderIds.GroundColor, Palette.Ground.linear);
-            Shader.SetGlobalColor(ShaderIds.LineColor, Palette.Line.linear);
+            ReactiveGlobalsWriter.WritePalette(Palette.SkyTop, Palette.SkyHorizon, Palette.Ground, Palette.Line);
             Shader.SetGlobalVectorArray(ShaderIds.Ripples, Ripples.Origins);
             Shader.SetGlobalVectorArray(ShaderIds.RippleColors, Ripples.Colors);
+            Shader.SetGlobalVectorArray(ShaderIds.RippleNotes, Ripples.Notes);
             Shader.SetGlobalVector(ShaderIds.RippleShape,
                 new Vector4(_config.RippleSpeed, _config.RippleWidth, _level.RippleLifetime, _level.RippleMaxAlpha));
             Shader.SetGlobalVector(ShaderIds.Time, new Vector4(ReactiveTime, AmbientTime, 0f, 0f));
             Shader.SetGlobalFloatArray(ShaderIds.Channels, Channels.Channels);
             Shader.SetGlobalFloatArray(ShaderIds.ChannelsSafe, Flash.ChannelsSafe);
+            Shader.SetGlobalFloatArray(ShaderIds.Energy, Channels.Energy);
+            Shader.SetGlobalVector(ShaderIds.PulseShape, ReactiveGlobalsWriter.PulseShape(_config));
+            Shader.SetGlobalVector(ShaderIds.NoteTint, Tint.Value);
             Shader.SetGlobalVectorArray(ShaderIds.ChannelColor, _channelColors);
-            Color fog = Color.Lerp(_selva.FogColor, Palette.SkyHorizon, _selva.FogHorizonBlend).linear;
-            Shader.SetGlobalVector(ShaderIds.Fog, new Vector4(fog.r, fog.g, fog.b, _selva.FogDensity));
+            Shader.SetGlobalVector(ShaderIds.Fog, ReactiveGlobalsWriter.Fog(_selva, Palette.SkyHorizon));
             Shader.SetGlobalVector(ShaderIds.KeyLight, _keyLight);
             Shader.SetGlobalFloat(ShaderIds.ScaleMask, _scaleMask);
         }

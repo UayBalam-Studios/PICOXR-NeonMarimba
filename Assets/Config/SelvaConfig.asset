@@ -12,8 +12,59 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 11a2f52e6e3443146a28271391edc23c, type: 3}
   m_Name: SelvaConfig
   m_EditorClassIdentifier: 
-  FogColor: {r: 0.03529412, g: 0.043137256, b: 0.043137256, a: 1}
+  FogColor: {r: 0.20784314, g: 0.21960784, b: 0.23529412, a: 1}
   FogDensity: 0.012
   FogHorizonBlend: 0.25
+  MegastructureFogScale: 0.4
   KeyLightPosition: {x: 0, y: 5.5, z: -0.5}
   KeyLightIntensity: 1
+  PointLights:
+  - Name: Sodium
+    Position: {x: 0, y: 0, z: 0}
+    Color: {r: 1, g: 0.77254903, b: 0.4862745, a: 1}
+    Intensity: 2.5
+    Range: 9
+    AtBollards: 1
+  - Name: CyanOverhead
+    Position: {x: 0, y: 5.5, z: -0.5}
+    Color: {r: 0.6313726, g: 0.96862745, b: 1, a: 1}
+    Intensity: 6
+    Range: 16
+    AtBollards: 0
+  - Name: MagentaBack
+    Position: {x: 0, y: 3, z: 9}
+    Color: {r: 1, g: 0.5921569, b: 0.8509804, a: 1}
+    Intensity: 6
+    Range: 22
+    AtBollards: 0
+  - Name: FrontFill
+    Position: {x: 0, y: 2.2, z: -2.6}
+    Color: {r: 0.89411765, g: 0.92156863, b: 1, a: 1}
+    Intensity: 1.5
+    Range: 8
+    AtBollards: 0
+  MoonDirection: {x: 0.318, y: 0.848, z: -0.424}
+  MoonColor: {r: 0.76862746, g: 0.85490197, b: 0.9764706, a: 1}
+  MoonIntensity: 0.25
+  AmbientSky: {r: 0.43529412, g: 0.4745098, b: 0.54509807, a: 1}
+  AmbientGround: {r: 0.29411766, g: 0.28235295, b: 0.24705882, a: 1}
+  AmbientIntensity: 0.35
+  NearTexelsPerMeter: 8
+  FarTexelsPerMeter: 2
+  DeckTexelsPerMeter: 24
+  NearRadius: 12
+  MaxLightmapSize: 2048
+  CalendarIdleSpeed: 0.6
+  CalendarSurgeSpeed: 2
+  MaxSpinSpeed: 2
+  CalendarBreathScale: 1.03
+  CalendarBreathPeriod: 8
+  LaserCount: 8
+  LaserFanDegrees: 35
+  LaserSweepDegrees: 6
+  LaserSweepHz: 0.05
+  LaserLength: 160
+  LaserWidth: 0.6
+  LaserSurgeAlpha: 0.8
+  UnderstoryLod1Radius: 12
+  CeibaLod1Radius: 20

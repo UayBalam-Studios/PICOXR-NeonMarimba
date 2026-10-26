@@ -1,16 +1,25 @@
-// Neon Marimba Selva sky dome (PRD GM-20, TECH-10), drawn on an inside-out sphere around the origin. Phase 7
-// placeholder: the palette night gradient (horizon to top) with a haze band at the horizon and the palette ground
-// color below it; Phase 10 adds the demo's sky texture and stars. A large-area element: it reads only the palette and
-// the flash-limited Global boost (GM-15). Static: nothing scrolls or rotates (XR-06). Drawn after the opaque scenery.
+// Neon Marimba Selva sky dome (PRD GM-20, TECH-10), drawn on an inside-out sphere around the origin: the palette
+// night gradient (horizon to top), the demo's sky over it (_SkyMap, an equirectangular colour map from
+// kit/Selva/SelvaSky.py: the warm horizon haze, faint tints; u = 0.5 straight ahead (+Z), v = 0.5 at the horizon),
+// a haze band in the fog colour, hashed stars, and the palette ground colour below the horizon. No fog. A large-area
+// element: it reads only the palette and one flash-limited channel × SafeMaxBoost (GM-15). Static: nothing scrolls
+// or rotates (XR-06). Drawn after the opaque scenery.
 Shader "NeonMarimba/NM_Sky"
 {
     Properties
     {
+        _SkyMap ("Sky Map (equirectangular, sRGB)", 2D) = "black" {}
+        _SkyMapWeight ("Sky Map Weight", Range(0, 1)) = 0.85
         _GradientPower ("Gradient Power", Float) = 0.5
         _HazeHeight ("Haze Height (sin elevation)", Range(0.01, 1)) = 0.12
         _HazeBoost ("Haze Brightness", Float) = 1.6
         _BelowFade ("Below-Horizon Fade (sin elevation)", Range(0.01, 1)) = 0.05
-        _SafeGain ("Safe Global Gain", Float) = 0.5
+        _StarDensity ("Star Density", Range(0, 1)) = 0.25
+        _StarGrid ("Star Grid Cells", Float) = 220
+        _StarSize ("Star Size (cell fraction)", Range(0.01, 0.5)) = 0.05
+        _StarBrightness ("Star Brightness", Float) = 0.7
+        _SafeChannel ("Safe Channel (_NM_ChannelsSafe index, -1 = none)", Float) = 6
+        _SafeGain ("Safe Gain", Float) = 0.15
     }
 
     SubShader
@@ -33,12 +42,21 @@ Shader "NeonMarimba/NM_Sky"
             #include "NM_Common.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
+                float _SkyMapWeight;
                 float _GradientPower;
                 float _HazeHeight;
                 float _HazeBoost;
                 float _BelowFade;
+                float _StarDensity;
+                float _StarGrid;
+                float _StarSize;
+                float _StarBrightness;
+                float _SafeChannel;
                 float _SafeGain;
             CBUFFER_END
+
+            TEXTURE2D(_SkyMap);
+            SAMPLER(sampler_SkyMap);
 
             struct Attributes
             {
@@ -63,23 +81,51 @@ Shader "NeonMarimba/NM_Sky"
                 return output;
             }
 
+            // Hashed stars on an azimuth × elevation grid, thinned and measured in true angle toward the poles so they
+            // stay round and evenly spread; antialiased with the grid's own derivative (from NM_NeonSky, v1.1).
+            half Stars(float3 direction, float height)
+            {
+                float azimuth = atan2(direction.x, direction.z) / 6.2831853 + 0.5;
+                float elevation = asin(clamp(direction.y, -1.0, 1.0)) / 3.1415927 + 0.5;
+                float2 grid = float2(azimuth * _StarGrid, elevation * _StarGrid * 0.5);
+                float2 cell = floor(grid);
+                float squash = max(sqrt(saturate(1.0 - direction.y * direction.y)), 0.02);
+                float present = step(NM_Hash(cell), _StarDensity * 0.12 * squash);
+                float2 center = float2(NM_Hash(cell + 7.1), NM_Hash(cell + 3.7)) * 0.6 + 0.2;
+                float d = length((frac(grid) - center) * float2(squash, 1.0));
+                float2 gridWidth = fwidth(grid);
+                float aa = clamp(max(gridWidth.x * squash, gridWidth.y), 1e-4, 0.25);
+                half star = 1.0 - smoothstep(_StarSize - aa, _StarSize + aa, d);
+                half brightness = 0.4 + 0.6 * NM_Hash(cell + 11.3);
+                // The demo's stars sit mostly 15–60° up.
+                return present * star * brightness * smoothstep(0.15, 0.3, height) * (1.0 - smoothstep(0.85, 0.97, height));
+            }
+
             half4 Frag(Varyings input) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
-                float height = normalize(input.direction).y;
+                float3 direction = normalize(input.direction);
+                float height = direction.y;
                 float t = pow(saturate(height), _GradientPower);
                 half3 color = lerp(_NM_SkyHorizon.rgb, _NM_SkyTop.rgb, t);
 
-                // The haze: the fog color (_NM_Fog, which follows the horizon) brightened, strongest at the horizon and
-                // gone by _HazeHeight.
+                // The demo's sky: its map is sampled at mip 0 (no seam where the azimuth wraps behind the player).
+                float2 uv = float2(atan2(direction.x, direction.z) / 6.2831853 + 0.5,
+                                   asin(clamp(height, -1.0, 1.0)) / 3.1415927 + 0.5);
+                half3 map = SAMPLE_TEXTURE2D_LOD(_SkyMap, sampler_SkyMap, uv, 0).rgb;
+                color = lerp(color, map, _SkyMapWeight * step(0.0001, dot(map, 1.0)));
+
+                // The haze: the fog colour (which follows the horizon) brightened, strongest at the horizon.
                 half haze = 1.0 - smoothstep(0.0, _HazeHeight, abs(height));
-                color = lerp(color, _NM_Fog.rgb * _HazeBoost, haze);
+                color = lerp(color, _NM_Fog.rgb * _HazeBoost, haze * 0.5);
+
+                color += Stars(direction, height) * _StarBrightness;
 
                 // Below the horizon the dome fades into the ground color, under the terrain's far edge.
                 color = lerp(color, _NM_GroundColor.rgb, smoothstep(0.0, _BelowFade, -height));
 
-                color *= 1.0 + _SafeGain * NM_SafeBoost(3);
+                color *= 1.0 + _SafeGain * NM_SafeChannelBoost((int)round(_SafeChannel));
                 return half4(color, 1.0);
             }
             ENDHLSL

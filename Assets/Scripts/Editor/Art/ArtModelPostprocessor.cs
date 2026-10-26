@@ -8,12 +8,18 @@ namespace UayBalam.NeonMarimba.Editor.Art
     /// conversion baked, the mesh only (no materials, cameras, lights or animation), Blender's normals, Mikk tangents for
     /// the normal maps, not readable at runtime, and Blender's own lightmap UVs (UV1) instead of generated ones. The
     /// marimba kit's modules (GM-11b) are readable: InstrumentMeshBuilder assembles them per size at runtime, and their
-    /// vertex colour carries the emission mask.
+    /// vertex colour carries the emission mask. So are the Selva kit's: the setup reads every placed copy to merge them
+    /// (StaticCombiner), and an unreadable mesh came back empty on the first setup after a domain reload. The scenes
+    /// reference only the merged meshes, so the player gains nothing from this.
     /// </summary>
     public sealed class ArtModelPostprocessor : AssetPostprocessor
     {
         public const string ModelsFolder = "Assets/Art/Models/";
         public const string MarimbaFolder = ModelsFolder + "Marimba/";
+        public const string SelvaFolder = ModelsFolder + "Selva/";
+
+        /// <summary>Bumped when these settings change, so Unity reimports every model with them (1: the Selva kit readable).</summary>
+        public override uint GetVersion() => 1;
 
         void OnPreprocessModel()
         {
@@ -33,7 +39,8 @@ namespace UayBalam.NeonMarimba.Editor.Art
             importer.importNormals = ModelImporterNormals.Import;
             importer.importTangents = ModelImporterTangents.CalculateMikk;
             importer.meshCompression = ModelImporterMeshCompression.Off;
-            importer.isReadable = assetPath.StartsWith(MarimbaFolder, StringComparison.Ordinal);
+            importer.isReadable = assetPath.StartsWith(MarimbaFolder, StringComparison.Ordinal) ||
+                                  assetPath.StartsWith(SelvaFolder, StringComparison.Ordinal);
             importer.generateSecondaryUV = false;
         }
     }

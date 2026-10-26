@@ -25,7 +25,7 @@ PRD: docs/PRD.md (v2.0; v1.1 archived in docs/archive/PRD_v1.1.md)
 | 7 — Selva-only build, reactive channels & art pipeline | done in the emulator; play-driven checks deferred until the Swan devkit |
 | 8 — V2 interface | done in the emulator; panel interaction and placement checks deferred until the Swan devkit |
 | 9 — The marimba | done in the emulator; strike, contact-ring and stand checks with the simulated controllers pending (human); headset look deferred until the Swan devkit |
-| 10 — Selva Lacandona | not started |
+| 10 — Selva Lacandona | done in the emulator; play-driven checks with the simulated controllers pending (human); headset look deferred until the Swan devkit |
 | 11 — Looper & metronome | not started |
 | 12 — Performance & comfort | not started |
 | 13 — Platform services & store readiness | not started |
@@ -881,3 +881,317 @@ At the human's request, reviewed through a preview FBX and Blender renders (`Art
   35,140 triangles (Compact 26,260, Concert 40,468), draw calls unchanged.
 - **No APK** for this follow-up, as the human chose: the next APK (and the emulator check) carries it.
 - [x] Human: approved the brocade, the grips and the sonochromatic colours (with Harbisson's octave shading).
+
+## Phase 10 — Selva Lacandona
+
+The human chose (2026-10-24): a **Maya calendar wheel** crowns the temple instead of the demo's mandala; **Chiapas brocade** on the key world pieces (temple tiers, the deck rim, speaker banners, signs); and reviews **only in Unity render checks and the emulator** (no Blender preview stops). Four commits: M1 foundations, M2 ground, sky and lighting, M3–M7 the rest of the world, M8 this close-out.
+
+### Confirmed APIs
+- **bpy and bmesh** (Blender MCP API docs): `BMLayerCollection.get`/`new` for the `Slots` corner colour; `bpy.types.Image.pixels` and `Image.save` for numpy maps (a byte image stores pixels as given, so colour maps are encoded to sRGB before saving: checked by decoding a written PNG); `bpy.ops.uv.smart_project` and `MeshUVLoopLayer.uv[…].vector` for the lightmap UVs (planar for height fields); `bpy.ops.export_scene.fbx` as in Phase 9.
+- **Unity:** `LightingSettings` (`lightmapper`, `lightmapResolution`, `lightmapMaxSize`, `lightmapCompression`, `ao`, `directionalityMode`, sample counts, `autoGenerate`), `Lightmapping.Bake`, `Get`/`SetLightingSettingsForScene` and `lightingDataAsset`; `Light.lightmapBakeType`, `shadowRadius`, `shadowAngle`; `MeshRenderer.receiveGI` and `scaleInLightmap`; `LightProbes.Tetrahedralize(Async)`; `AssetDatabase.GetAssetDependencyHash` and `Hash128.Compute`; `ParticleSystem.SetParticles` with a cached `Particle[]`; `TMP_Text.SetText(format, a, b)` (no allocation); `GC.GetAllocatedBytesForCurrentThread` in tests.
+- **Day signs:** Mark Pitts, *The Maya Days* (FAMSI), read through PDF.js in the browser pane (drawings pp. 4–7, descriptions pp. 8–36).
+
+### Interpretations and deviations
+- **The demo corrects the PRD** (from its decoded `jungle.json`): exponential fog in #35383C (linear 0.035/0.04/0.045), × 0.4 on the megastructure, none on the sky; a hexagonal deck of 0.505 m tiles with six sodium bollards (the baked sodium lights moved to their lenses, 0.93 m); one band per hero ceiba for canopy and sap; three firefly sets (click, brilliance, onset). GM-20 is rewritten to match, and its table now records the as-built budgets.
+- **Merged static scenery instead of instancing (PERF-03).** The SRP Batcher takes precedence over GPU instancing and the player never leaves the deck, so `StaticCombiner` merges placed copies per material and front/back half: each copy keeps its own lightmap cell (`LightmapGrid`) and its channel in TEXCOORD3. LOD is picked once by radius (understory LOD1 past 12 m); no LODGroups.
+- **NM_Lit's emission modes.** One table row per material was not enough for the world: `_NM_EMISSIVE_SLOTS` (up to three rows weighted per vertex) and `_NM_VCHANNEL` (the channel per vertex: the heliconias' pitch classes, the ceibas' bands). A material's rows are recorded in its `NMRows` tag, and the table test checks every slot against its row. `_NM_INLAY` with `_NM_LIGHTMAP` is a compile error (they share TEXCOORD1).
+- **Lighting lives in Scenario_Selva.** The light probes and the reflection probe moved there from Bootstrap; the loader tetrahedralizes after the additive load. The bake is not part of Run All: `SelvaLighting` hashes everything the lightmaps depend on into `SelvaLightingStamp.asset` and bakes only when it changes (in the Editor, or `BakeLightingBatch` in batch mode with a graphics device). A test fails when the lightmaps are stale.
+- **The layout is the single source.** `SelvaLacandonaLayout` (seed 3007) gains the scatter (60 understory with a 9° sightline to the temple, 12 lantern pods, 22 far ceibas, 96 fireflies); `SelvaLayoutExport` writes it to `ArtSource/selva_layout.json`, which the Blender kit reads (`INPUTS` in its hash).
+- **Brocade keeps its colours.** The brocade rows (the deck rim, the temple frieze, banners, signs) emit white, so the picture's red, gold, green and blue survive the tint.
+- **Art fixes after the first render check:** the skyline was too big and close (now 150–230 m out, 30–75 m tall, sparser windows, full fog); the ceiba canopies too large, low and dark (taller trees, smaller and smoother pads, mossier green, brighter rims); the heliconia bracts too small (about 60 % bigger).
+- **Signs** use TextMeshPro on the boards; the CEIBA·NET line shows the marimba's range in whole Hz (the mockup shows one decimal).
+- **The far ceiba cards read safe channels** (they span more than 10° both ways, GM-15).
+- **Phase 7's gray box** is now fully replaced: its `Markers` mesh was split into hardware and ceiba markers so each could be replaced on its own, and once the World replaces every piece Phase 7 deletes its `PH_Lacandona_` assets.
+- **Not done:** a dedicated `FlashSafetyAuditTests` class (the table test checks every Selva material's slots against the large-area rule, and the v1.1 flash tests cover the channels); the PRD's demo comparison at five poses was done by eye against the demo's look, not side by side.
+
+### Results
+- **Blender** (all Selva scripts, numpy textures, no Cycles bakes except the stela): deck 72 + 2,928 triangles; terrain 3,168 + 5,760; sky dome 1,920; heliconia 916; monstera 760 (LOD1 168); fern 672 (224); palm 492 (204); mushrooms 272; lantern pod 12 + 184; speaker 1,126; lamp post 300; sign boards 24; hero ceibas 4,376 + 718 glow each; bromeliad 168; shelf fungus 48; far-ceiba cards 2; temple 570; skyline 888; calendar 384 + 768 × 3. `build_all` now hashes declared `DEPENDS` and `INPUTS`; the Marimba and stela FBX re-exported by the hash change were restored from git (their PNGs were byte-identical).
+- **Budgets** (the whole World with nothing culled): **110,108 triangles in 40 draws** (PERF-02: 300k and 100); **textures 111.6 MB** on Android with the lightmaps (PERF-09: 256 MB).
+- **Lighting:** one 2048 lightmap, 693 light probes, the deck's reflection probe; a bake takes 15 s in the Editor, about 2 minutes in batch mode.
+- **EditMode: 297/297 passed** (269 before the phase). New: SelvaLacandonaLayoutTests 4, SelvaLayoutExportTests 1, ReactiveMaterialTableTests 2, ReactiveEmissionModelTests 3, StaticCombinerTests 2, SelvaWorldTests 6, SelvaBudgetTests 3, ComfortAuditTests 2, FireflyFieldTests 3, SelvaBedTests 1, SelvaSignageTests 1. Updated: the table's 90 rows and the per-slot rule.
+- **Setup.** Run All runs cleanly in the open Editor and in batch mode; a second run changes nothing, and the bake check finds the lighting current.
+- **Render checks** (unity-mcp, `EditorGlobals.PushIdle`): the player view, the temple, left, behind, a ceiba, the heliconias and an aerial view; at rest, during a strike (C, E, G and the bands), in a Surge (the lasers, flooding edges) and in Idle. No pink or black materials.
+- **Docs:** the PRD (GM-20 rewritten as built, the Surge and XR-06 for the wheel, GM-15, AUD-03, TECH-10, PERF-03, 5.2, 5.7, section 6, the Phase 10 tests, the changelog), mirrored to the external copy; the product PRD; the UI mockups (the calendar wheel crowns the temple in the world backdrops; backup "(backup before Phase 10 world)"); ART_PIPELINE (the Selva kit, declared inputs, lightmap UVs, atlases, facing); README (the world's symbols).
+- **Dev APK:** built with 0 errors (95 MB) in 1,500 s, with the emulator stopped.
+- **Swan emulator:** the human's save boots straight into Play in Selva Lacandona. The player view shows the temple with its brocade friezes, lit windows and roof comb under the calendar wheel; the heliconias in their sonochromatic colours; the stelae, the speaker stacks with a woven banner, the sodium bollards and the lamp post; the ceibas' canopies and the skyline in the fog; the deck's brocade rim and the marimba. No pink or black materials. Two frames 6 s apart show Idle: the heliconias sway and the wheel's day-sign ring has turned. No managed exceptions.
+- **Known issue (PICO SDK), diagnosed further.** Phase 6's `libPxrPlatform` SIGSEGV came back, and it is a loop, not a single report: the system sent one `SDKLoglevelChanged` event, which arrives on the Java main thread; `SysActivity_NativeLogLevelChange` calls the SDK's managed `XrEventDataBufferFunction` (`PXR_Loader.cs`) into IL2CPP from that thread and faults; Unity's handler logs the report and forwards the signal, and the same instruction faults again, about once a second. The app keeps rendering, but the Java main thread stays busy (about 87 % of a core). It's inside the PICO SDK 6.1.1, not project code, and it doesn't happen on every launch (Phase 7's run had none).
+
+### Device acceptance (PICO Swan; PICO Emulator until hardware is available)
+Verified in the emulator:
+- [x] The world renders from the save in the player view: lightmaps, fog and emissives; the temple, the calendar wheel, the heliconias, ceibas and skyline; no pink or black materials; the Idle sway and the wheel's turn.
+- [ ] Human, with the emulator's simulated controllers:
+  - a strike lights the heliconia of the struck note's pitch class (C at the left … B at the right), and the notes outside a chosen scale dim to 45 %;
+  - the fireflies answer clicks, brilliance and onsets, and the deck and ground ripple under strikes;
+  - a Surge: the eight lasers fan from the roof comb and sweep slowly, the temple's edges flood magenta, and the calendar wheel turns faster (still slow);
+  - Idle: the foliage sways, the wheel breathes and the fireflies drift wider;
+  - the night bed (crickets, katydids, frogs, a low hum) plays under the marimba without a pitch of its own;
+  - the CEIBA·NET sign shows the marimba's range and follows a size or range change.
+- [ ] Human, editor: approve the world's look from the render checks (the player view, the temple, the ceibas, the heliconias, the aerial view), or list changes.
+
+#### Deferred until Swan devkit
+- [ ] The world in the headset at its real scale: fog density, emissive brightness, the lightmaps' resolution on the deck, and the comfort of the laser sweep and the wheel's spin.
+- [ ] The PICO SDK's `NativeLogLevelChange` fault loop (above): check for it on the Swan devkit and with a newer PICO SDK, and report it to PICO.
+- Perf gate: none (hardware); Phase 12 measures the world against PERF-02 (110,108 triangles and 40 draws in the Editor).
+
+### Follow-up: the world to the reference (2026-10-25)
+The human compared the world with the reference demo: the building's textures too plain, many of the demo's elements
+missing; "add more complexity", "add the drones", "make everything feel more realistic". They chose (2026-10-25): the
+**calendar wheel stays on the pyramid** (only its texture follows the demo; the coloured brocade bands stay), **tower
+ceibas** like the demo's, and the demo's **drones** in place of the fireflies. Six commits on this branch: F1 the
+pyramid and skyline, F2 the trim sheet, towers, canopies, cables and ground, F3–F4 plants, note lanterns, machinery,
+river and speakers, F5 drones and props, F6 this close-out.
+
+#### Confirmed APIs
+- **Unity 6** (`UnityEngine.CoreModule.xml` of 6000.0.73f1): `Graphics.RenderMeshInstanced(in RenderParams, Mesh, int,
+  T[], int, int)`, `RenderParams` (`worldBounds`, `layer`, `shadowCastingMode`, `receiveShadows`, `lightProbeUsage`,
+  `reflectionProbeUsage`, `motionVectorMode`, `matProps`), `LightProbeUsage.CustomProvided`,
+  `MaterialPropertyBlock.CopySHCoefficientArraysFrom(SphericalHarmonicsL2[])`,
+  `LightProbes.CalculateInterpolatedLightAndOcclusionProbes(Vector3[], SphericalHarmonicsL2[], Vector4[])`,
+  `LightProbes.tetrahedralizationCompleted`; URP's `UnityInstancing.hlsl` reads per-instance SH when `UNITY_INSTANCED_SH`
+  (so NM_Lit's instanced variant lights each drone from its own probe).
+- **bpy** as in Phase 10 (the `Builder`'s lathes, beams and boxes; numpy maps).
+
+#### Interpretations and deviations
+- **One industrial trim** (`SelvaTrim`, `_trim.py`) for every hardware piece, ordered dark to light so thin, far parts
+  sample clean mips; its emissive bands light only through slots (displays, hazard lamps, sodium lamps).
+- **Note lanterns.** The demo's 25 note beacons replace the 12 lantern pods: NM_Lit's per-vertex channel mode gains a
+  note mode (TEXCOORD3.y = MIDI), so a lantern lights by its bar's own glow and colour, whitening when struck.
+- **Drones, instanced.** `DroneSwarm` draws three `RenderMeshInstanced` calls (one per set, AR_Drone_A/B/C) from cached
+  matrices, with each drone's light probe sampled at its home; a glow card at each nose (one particle system, written in
+  place) stands in for the demo's bloom, so a drone's lamp reads from across the clearing. Homes keep their drift clear
+  of the lamps, gantries and palms (and, under 4.2 m, of the heliconias, lanterns, speakers and machines).
+- **Sightlines.** The street lamps moved off the temple's axis and the signs (−125°, −100°, 72°, 125°); the left sign
+  moved to −76° and the lantern arc narrowed to ±60° so no lantern stands in front of a board (a test checks both).
+- **Selva models import readable.** The first setup after a domain reload read the non-readable kit meshes as empty
+  (every merged mesh came out with 0 vertices, and the scene saved that way until the next run); the Selva kit now
+  imports readable like the marimba kit's. The scenes reference only the merged meshes.
+- **Windows file writes.** `build_all` and `SelvaLayoutExport` write a new file and swap it in: truncating in place
+  failed (EINVAL / error 1224) while another process mapped the file.
+- **PERF-02 as written.** The budget test now counts what a 120° × 100° frustum at eye height touches in the worst of
+  eight headings (whole merged meshes count once any part shows; the drones in full), and the whole scene ≤ 700k.
+- **Speakers.** The demo's stacks carry glyph panels; ours carry the tzolk'in day signs from the calendar wheel
+  (`SelvaHardware` reads `SelvaCalendar`'s drawing, declared in `DEPENDS`), lit amber on the rms slot.
+- **The product PRD's glyph note** ("invented glyphs, not real inscriptions") was wrong since Phase 10's wheel; it now
+  says the symbols follow Pitts and Morris and the architecture is invented after Yaxchilán and Bonampak.
+
+#### Results
+- **Blender** (triangles, budgets in the sidecars): temple 4,566 + rig 3,736, skyline 3,512; ceiba towers 3,862 / 2,822,
+  canopies 1,280 each, sap 886–996, cables 6,008, fibres 210–530 per band, ground cables 2,208; heliconia 1,092, monstera
+  996 (LOD1 232), fern 1,024 (280), palm 1,648 (432), mushrooms 492, lantern stalk 84 + pod 404; speakers 1,798 (both
+  hands); machines 204–522, pipe rack 688, catwalk 556, street lamp 144, gantry 1,040, sluice 846, river 324, props
+  68–200; drone 412; terrain 3,168 + 5,760. A full `build_all` after the build script's own change re-exported every
+  kit: every PNG and sidecar came out byte-identical and the FBX differed only in their timestamps (MayaStela by a few
+  bytes, as in Phase 10), so they were restored from git; a second build exported nothing.
+- **Budgets** (`SelvaBudgetTests`, PERF-02 as written): the worst view from the deck **254,934 triangles in 49 draws**
+  (heading 45°; limits 300k and 100), **257,010 triangles in the whole scene** (700k), **textures 139.5 MB** on Android
+  with the lightmaps (256 MB). Phase 10 had 110,108 triangles in 40 draws.
+- **Setup.** Run All in the open Editor (302 s, then a bake); a second Run All changed nothing and found the lighting
+  current.
+- **EditMode: 304/304 passed** in batch mode (297 before the follow-up). New or changed: NoteBeacons_C3ToC5_LowLeftHighRight
+  (with the signs' sightlines), NoteMode_LightsOnlyItsBar, Drones_ClearOfWhatTheyCouldHit,
+  Props_ClearOfDeckCatwalkAndCorridor, Towers_KeepTheTempleAndWheelInView, DroneFieldTests ×6 (replacing
+  FireflyFieldTests ×3), Environment_WorstVisibleView_300k_100Draws, the lamp azimuths, the table's 91 rows, the kit
+  list (SelvaMachinery, SelvaDrone) and the readable Selva import; the signage's two lines are `[OptionalReference]`.
+- **Render checks** (unity-mcp, `EditorGlobals.PushIdle`, the drones drawn through `DroneSwarm.Draw`): the player view,
+  the temple, the towers from above, the clearing, the catwalk, the river side, the left sign, a speaker, the lanterns
+  struck (C, E, G whiten) and the drones close up and from the deck; at rest and during a strike. No pink or black
+  materials. Shared with the human per milestone.
+- **Docs:** the PRD (GM-20's table and notes, TECH-09, TECH-10's note mode, PERF-02, PERF-03, 5.7's trim and kits and
+  the readable import, the Phase 10 tasks and tests, the revision line) and its external copy (identical); the product
+  PRD (the world table, the intro, the symbols note, a revision line); the UI mockups (the world backdrop's fireflies
+  are drones; the kit legend; backup "(backup before the world follow-up)", checked with headless Edge); ART_PIPELINE
+  (the trim, kits that read each other); README (the world, the speakers' day signs).
+- **Dev APK:** built with 0 errors (110.6 MB) in 881 s, with the emulator stopped. The first attempt failed in Burst's
+  Android AOT step: Windows' application control (Smart App Control) blocked Burst's unsigned `Unity.Burst.Cecil.Rocks.dll`
+  (Code Integrity event 3077) while Unity's cloud hosts didn't resolve; the retry passed. No setting was changed.
+- **Swan emulator:** the human's save boots straight into Play. The player view shows the temple's steel facade, lit
+  window slits and stair under the calendar wheel, the cranes' beacons, the tower ceibas and their platforms, the
+  speakers with their day-sign columns, the note lanterns behind the heliconias, the deck's brocade rim and the
+  marimba, and dozens of drones with their glowing lamps over the clearing; two frames 6 s apart show the drones moving.
+  No pink or black materials, no managed exceptions, and this run had no `NativeLogLevelChange` fault loop.
+
+#### Device acceptance (PICO Swan; PICO Emulator until hardware is available)
+Verified in the emulator:
+- [x] The world renders from the save in the player view, the drones fly, no exceptions.
+- [ ] Human, with the emulator's simulated controllers: a struck note's lantern lights (C3 far left … C5 far right) and
+  whitens; the drones' halos pulse on clicks, brilliance and onsets and their drift widens in Idle; the temple's
+  RESONANCIA ACTIVA screen follows a size or range change.
+- [ ] Human, editor: approve the world's look from the render checks shared per milestone, or list changes.
+
+#### Deferred until Swan devkit
+- [ ] The drones' halos, the lanterns' and glyph columns' brightness, and the denser world's frame time in the headset
+  (PERF-01/02 on hardware: 254,934 triangles and 49 draws in the Editor's worst view).
+
+### Follow-up 2: a more audio-reactive world, the speakers, the ruins (2026-10-26)
+The human played in the emulator and saw only the deck's ripple answer the mallets: "I want more assets in the
+environment to be audio reactive too." They chose **light + motion, keeping flash safety (GM-15)**. Along the way they
+asked for the rubble's rebar to go and the rubble to read as **old ruins like Palenque's**, and for the **speakers** to
+stop looking low-poly ("they are close to the player").
+
+#### What changed
+- **Energy (GM-13b).** `ChannelState` keeps a slow energy per band, overall and for onsets: each strike adds to it
+  (saturating at 1), so it builds while you keep playing, then falls over 1.5 s (onsets 0.5 s). Small lit parts read
+  max(channel, energy), so they glow on after a strike's flash; large areas never read it.
+- **Strike notes (GM-18).** `RippleBuffer` records each strike's MIDI note, its fundamental's band, strength and loop
+  flag beside its ripple (`_NM_RippleNotes`); with `_NM_Energy` and `_NM_PulseShape` (speed, length, lifetime, the
+  Intensity lift) these are the new globals.
+- **NM_Lit (TECH-10).** `_NM_REACT`: motion weighted per vertex by TEXCOORD2 (weight, phase): a damped bounce from rest
+  per matching strike (up with a nod toward the deck), a pump toward the deck, or a flutter on a band's energy, each
+  optionally waiting for the strike's ripple. `_NM_PULSE`: light travelling along world height, UV0.x or the distance
+  from the deck, on the emissive map (or everywhere, for thin cables). `_NM_EQ`: six bars of band energy in LED cells
+  inside a UV rect. A material picks its strikes: any, band, pitch class, note, its vertex's own channel or note, or
+  bands up to one. The idle glow lifts with Intensity. `ReactiveEmissionModel` mirrors the bounce and pulses.
+- **The world (GM-20).** Heliconias bounce on their pitch class (7 cm, the tips most); the understory lifts as each
+  ripple passes (5 cm); a note lantern bobs on its note (6 cm, the stalk from its foot, the pod on top); the woofer
+  cones punch toward the deck on low and low-mid strikes (1.8 cm); the solar panels flutter with their tree's band's
+  energy (8 cm at the corners); the drones hop as a strike's ripple reaches them (12 cm), their halos flaring. Pulses
+  run up the sap lines in their band, up the temple's tier edges, out along the fibres and over the ground's traces with
+  the ripples, and the low notes along the black cables. The machines' displays and a strip under the temple screen's
+  text show the live spectrum. All of it is in the shaders and `StaticCombiner`'s UV2 except the drones (`DroneField.Hop`).
+- **Blender's Motion UV set.** `_selva.Builder.moving(weight, phase)` writes it for the faces built inside;
+  `export_module` moves it behind the lightmap UVs so Unity reads it as UV2. The woofer cones (by radius) and the solar
+  panels (signed across each panel, so it tilts) use it; plants and lanterns get theirs from `StaticCombiner` (height,
+  or the whole copy).
+- **The speakers rebuilt** (1,798 → 7,106 triangles a stack): tolex cabinets with rounded edges (`bmesh.ops.bevel`, the
+  flat faces kept flat), perforated grille baffles cut for their drivers (`tessellate_polygon`, so cones and the horn show
+  their depth: the old flat front hid them), steel grille frames, corner protectors and handles; woofers with a bolted
+  cast flange, a rolled surround glowing magenta, a curved paper cone and a domed cap (28–40 sides); an exponential horn
+  with a glowing lip; two bass ports; tolex and grille mapped at true scale (no stretched faces) on a re-laid atlas.
+- **The ruins.** The concrete rubble (with rebar) became weathered limestone after Palenque: bevelled, moss-crusted
+  blocks (`Builder.bevel_box`) in a wall stub and a platform's corner, on their own tiling limestone (`AR_Ruins`, its
+  lichen glowing with brilliance).
+
+#### Interpretations and deviations
+- **The pump pushes toward the deck, not along the normal.** Hard edges split vertices with different normals, so a
+  normal-driven pump cracked the cone open; an offset from the position alone keeps split vertices together, and the
+  speakers face the deck.
+- **The bounce is clamped to ±1** (it was ±1.5), so a material's `_ReactAmplitude` is the furthest it moves (XR-06's
+  8 cm cap means what it says).
+- **Overlapping pulses share one pulse's brightness.** In the first renders a chord's three pulses summed to a white
+  blowout on the ground cables; `NM_Pulse` now divides by the total weight past 1 (colours mixed). The cables pulse only
+  on the low band, so a fast run doesn't light them whole.
+- **GM-15.** A pulse on a large area lights only its emissive map's lines (an audit checks every Selva material); the
+  Intensity lift is slow (τ 1 s) and passes the trains. Motion isn't flashing.
+- **ReactiveConfig's new fields** reached the asset on the first save after the setup, which changed the lighting hash
+  once; the bake after it holds.
+
+#### Confirmed APIs
+- bpy (Blender Lab MCP docs): `bpy.types.UVLoopLayers.new` / `remove`, `MeshUVLoopLayer.uv[i].vector`,
+  `bmesh.ops.bevel` (geom, offset, offset_type, segments, profile, affect, clamp_overlap → faces),
+  `bmesh.ops.delete(context="FACES_ONLY")`, `mathutils.geometry.tessellate_polygon` (nested outlines are holes).
+
+#### Results
+- **Blender:** speakers 7,106 triangles a stack (budget 8,000; was 1,798); canopies 1,280 each (unchanged, now with
+  Motion UVs); ruins 308 and 352. Only the speakers, the canopies and the ruins changed: the other re-exported FBX
+  differed only in their timestamps (MayaStela by Blender's version, as before) and were restored from git.
+- **Budgets** (`SelvaBudgetTests`): the worst view from the deck **278,314 triangles in 50 draws** (heading 45°; limits
+  300k and 100; was 254,934 in 49: the speakers and the ruins' draw), **280,390 in the whole scene** (700k),
+  **textures 143.3 MB** on Android (256 MB).
+- **Setup and bake.** Run All, then the bake (72–124 s each time here); a second Run All changed nothing and found the
+  lighting current.
+- **EditMode: 319/319 passed** in batch mode (304 before). New: `ReactiveMotionTests` ×12 (energy builds, saturates,
+  falls and scales for loops; the fundamental's band; strike notes without allocations; every match kind; the bounce
+  from rest, its lag and ripple wait, within ±1; pulses travel and fade, a chord as bright as one; the Intensity lift
+  under the 5 and 10 Hz trains; small slots held up by energy, safe slots never), `ReactiveWorldTests` ×2 (every
+  moving material within XR-06's cap, large-area pulses on their map, the moving merged meshes carry their weights),
+  `DroneFieldTests.Hop_WavesOutFromTheStrike_AndSettles`; the table's 92 rows (the ruins). One expectation of mine was
+  wrong on the first run (the energy after four soft strikes) and was corrected to what it means.
+- **Render checks** (unity-mcp; `EditorGlobals.PushStrikes` plays a C–E–G chord and a six-note run through the game's
+  own reactive state; frames at rest, 0.1, 0.3 and 0.8 s after the chord, during the run and after; amplified frame
+  differences show what moved and lit): the player view, the towers from below, the catwalk side, a speaker close up,
+  a woofer, the temple screen (its spectrum strip), the ruins. Fixed from them: the chord's white blowout on the cables;
+  the dark first frame after opening a scene was the render's warm-up, not the world. No pink or black materials.
+  Shared with the human: the speakers before and after.
+- **Docs:** the PRD (GM-13b, GM-15, GM-18, GM-20's speakers, props and "Playing", XR-06, TECH-10, 5.7's Motion UV set,
+  the Phase 10 tests, the revision line) and its external copy (identical); the product PRD (the world table, how the
+  world reacts, a revision line); the UI mockups' band legend (the cones, the calendar instead of the mandala, no
+  fireflies; backup "(backup before the reactive world)"); ART_PIPELINE (audio motion, rounded shapes); README.
+- **Dev APK:** built with 0 errors (116.8 MB) in 1,140 s, the emulator stopped.
+- **Swan emulator:** the human's save boots into Play: the temple with its screen's spectrum strip, the new speaker
+  stacks either side (rounded cabinets, horns, glowing woofers), the lanterns, heliconias, drones and the marimba. No
+  managed exceptions; only the emulator's usual OpenXR extension probes and PICO OS telemetry without a network.
+
+#### Device acceptance (PICO Swan; PICO Emulator until hardware is available)
+Verified in the emulator:
+- [x] The world renders from the save in the player view, the new speakers and the spectrum strip show, no exceptions.
+- [ ] Human, with the emulator's simulated controllers: strike notes and chords and watch the heliconias of that note
+  bounce, its lantern bob, the speaker cones punch on low notes, light climb the temple's tiers and the trees, the
+  drones hop, the machines' and temple screen's spectrum move; play a fast run and see the glow build and fall.
+- [ ] Human, editor: approve the speakers and the ruins from the renders, and the reactions' strength, or list changes.
+
+#### Deferred until Swan devkit
+- [ ] The motion's comfort and the pulses' brightness in the headset; frame time with the vertex motion and the
+  heavier speakers (PERF-01/02 on hardware: 278,314 triangles and 50 draws in the Editor's worst view).
+
+### Follow-up 3: the notes' colour, a stronger temple and speakers (2026-10-26)
+After follow-up 2 the human asked for the pyramid to react more strongly and take the colour of the note being played,
+for the whole environment to react more heavily and show more colour, and for the speakers to react more strongly
+**without** changing colour.
+
+#### What changed
+- **The note tint (GM-18).** `NoteTint` (plain C#, allocation-free) keeps the hue of the notes just played (each at full
+  brightness, a 0.4 s memory, the latest weighted most) eased over 0.3 s, and the swell: the overall energy × 2.5
+  eased over 0.3 s. `_NM_NoteTint` = (hue, swell). A melody paints each note's colour; fast playing blends them.
+- **NM_Lit.** Per material, `_TintAmount` and `_TintSlots` lean the slots toward the hue at their own brightness, and
+  `_SwellLift` lifts them with the swell. No keyword: zero turns it off. The fill (`_FillHeight` > 0, the temple)
+  lifts the emission below a soft line that rises with Intensity × 1.5 + the swell × 0.3. Pulses keep more of their
+  note's colour (15 % whitened, was 35 %). Mirrors: `ReactiveEmissionModel.Tinted`, `SwellLift`, `FillLevel`.
+- **The world.**
+  - The temple takes the notes' colour most: 0.85, lifting 0.5, its fill 0.8 to its ~43 m.
+  - The cranes 0.6 and the skyline's windows and edges 0.5 follow.
+  - So do the canopies, the ground's traces, the river and the calendar wheel (0.6), and the deck's seams (0.4).
+  - Pulses in the note's colour run up the whole temple (windows, edges, friezes; gain 5, was edges only at 2.5), and
+    brighter elsewhere (sap and fibres 4.5, ground 3.5, cables 2); pulses are 2 m long (was 1.4).
+  - Energy builds faster (0.5 a strike, was 0.35); the Intensity lift is 1.0 (was 0.8).
+- **The speakers keep their magenta.**
+  - Their rings answer every note: the row moved from the low band to rms, held up by the overall energy. Only the low
+    band's notes (110–200 Hz) used to light them.
+  - Their cones pump on every strike (3 cm, was 1.8 cm on the low bands only).
+- **Setup migrations, so later tuning stays:** ReactiveConfig values still at follow-up 2's defaults take the new ones,
+  and the ring row moves off the low band once (Phase 9's pattern).
+
+#### Interpretations and deviations
+- **GM-15 holds.** The temple is a large area, so its colour glides rather than jumps: a test runs alternating red and
+  blue strikes at 5 and 10 Hz at every reactivity level, and the hue and swell each swing ≤ 0.10. Renormalising the
+  blended hue (to keep a fast run saturated) doubled that swing, so a fast run stays a pastel blend.
+- **The first temple render washed out** under a fast run (the swell lift and fill boost multiplied up to 5×); they
+  were lowered to 0.5 and 0.8.
+- **`line` is reserved in HLSL** (a geometry-shader primitive): the fill's variable is `fillLine`.
+
+#### Results
+- **Render checks** (unity-mcp, `EditorGlobals.PushStrikes` now plays the tint too). Frames: at rest, after an F4, after
+  a B4 and during a fast run, from the player view, the temple, a speaker, the towers from below and the catwalk side.
+  - After F4 the tint is (1.00, 0.01, 0.01) and the swell 0.73: the temple turns red, roof comb and calendar included.
+  - After B4 it is (0.24, 0.77, 0.77) at 0.92: teal, the lower tiers brightest as the fill rises.
+  - A fast run blends to a pastel and lights the temple to its summit.
+  - The speakers stay magenta, their rings lit on every note. No pink or black materials.
+  - Shared with the human: the temple at rest, after F4, after B4 and during the run.
+- **Setup and bake.** Run All, then the bake; a second Run All changed nothing and found the lighting current.
+- **EditMode: 324/324 passed** in batch mode (319 before). New `NoteTintTests` ×5: a note's own hue at full brightness,
+  swelling within 0.3 s and fading; a melody's colours; the alternating red/blue trains at 5 and 10 Hz at every level;
+  the mirror (brightness kept, amount and swell, fill level, swell lift); no allocations. `ReactiveWorldTests` now lists
+  the tinted materials (not the speakers) and only the temple filling; the energy tests read the config's gain.
+- **Budgets** unchanged: the worst view 278,314 triangles in 50 draws; the tint and fill are a few ALU per vertex and
+  per pixel, no draws.
+- **Docs.**
+  - The PRD (GM-13b, GM-15, GM-18, GM-20's speakers and "Playing", XR-06, TECH-10, the tests, the revision line) and
+    its external copy (identical).
+  - The product PRD (the speakers and temple rows, "the world takes your notes' colour", a revision line).
+  - The UI mockups' band legend (the rings left the low line; backup "(backup before the note tint)"); README.
+- **Dev APK:** built with 0 errors (117.0 MB) in 806 s on the second try. The first failed in Burst's Android step:
+  Windows' application control blocked `Unity.Burst.Cecil.dll` again (the 2026-10-25 block). No setting was changed.
+- **Swan emulator:** the new build installs and boots from the save into play: the temple, the speakers, lanterns,
+  heliconias and the marimba. No managed exceptions. The emulator stays open for the human's controller checks.
+
+#### Device acceptance (PICO Swan; PICO Emulator until hardware is available)
+Verified in the emulator:
+- [x] The world renders from the save, no exceptions.
+- [ ] Human, with the simulated controllers:
+  - play single notes: the temple takes each note's colour within half a second and the lower tiers light up;
+  - play fast: the temple lights to its summit and the colours blend;
+  - the canopies, the ground's circuits, the river and the calendar follow the colour;
+  - the speakers keep their magenta, their rings flaring and cones punching on every note.
+- [ ] Human: whether the colour and the reactions are strong enough now, or what to change.
+
+#### Deferred until Swan devkit
+- [ ] The tint's and the temple's brightness in the headset, and the motion's comfort.

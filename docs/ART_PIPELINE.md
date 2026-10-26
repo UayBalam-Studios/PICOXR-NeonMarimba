@@ -46,6 +46,10 @@ ArtSource/Blender/
   kit/<Area>/<Asset>.py   one deterministic script per asset, exposing build(ctx)
   kit/<Area>/_*.py        an area's shared helpers (kit/Marimba/_marimba.py), hashed into its assets
   kit/Marimba/            MarimbaWood, MarimbaHardware, MarimbaEmissive: the marimba kit's modules and texture sets
+  kit/Selva/              the world (Phase 10): deck, terrain, sky, foliage, hardware, ceiba towers, impostors,
+                          temple, calendar wheel, the industrial trim, machinery, drones and the stela, sharing
+                          _selva.py and _trim.py
+ArtSource/selva_layout.json  the world's layout, written by Unity (SelvaLayoutExport) for the Selva kit
   kit/UI/LineIcons.py     the UI-11 line icons (self-contained, so the build hash covers it)
   renders/                review renders (git-ignored)
 Assets/Art/
@@ -76,8 +80,10 @@ Then import in Unity: open the project (or run `Tools/NeonMarimba/Setup/Run All`
   the scene turns each instance's +Z toward the deck.
   Textures as PNG at their budget size: `_Albedo` (sRGB), `_Normal` (OpenGL, linear), `_ORM` (occlusion, roughness,
   metallic; linear), `_Emissive` (a linear mask that NM_Lit tints with the reactive table's colour).
-- **Mesh contract:** Blender owns shape, pivots, UV0, UV1 (non-overlapping lightmap UVs for static meshes) and
-  vertex colour (wind weight for foliage). Unity owns every reactive channel (`ArtMeshBaker`).
+- **Mesh contract:** Blender owns shape, pivots, UV0, UV1 (non-overlapping lightmap UVs for static meshes), UV2
+  "Motion" for the parts that move with the music (weight, phase: NM_Lit `_NM_REACT`) and vertex colour (wind weight
+  for foliage). Unity owns every reactive channel (`ArtMeshBaker`; `StaticCombiner` writes UV2 for whole copies, from
+  height or the copy itself).
 - **High-poly → low-poly:** a script builds its bake source next to the game mesh and never exports it.
   `nm_blender.high_poly` voxel-remeshes the closed game mesh (softened edges) and erodes it with noise. Relief that is
   too fine for geometry (carving, glyphs, grain) is bump in the source's material. Every map is baked from the source,
@@ -111,6 +117,52 @@ Then import in Unity: open the project (or run `Tools/NeonMarimba/Setup/Run All`
     their shape, and u shifts where the texture tiles.
   - **Determinism.** A forced rebuild exports byte-identical PNGs, but not byte-identical FBX (the header and the last
     bits of a few floats differ). Restore an FBX from git when a rebuild was forced only by a shared-file change.
+- **Declared inputs:** a script or an area helper can list other areas' helpers it imports in `DEPENDS` (relative to
+  `kit/`, e.g. `"Marimba/_brocade.py"`) and data files it reads in `INPUTS` (relative to the repo, e.g.
+  `"ArtSource/selva_layout.json"`). `build_all` reads both from the syntax tree without running the script, puts the
+  helpers' folders on the import path and hashes everything into the asset's inputs.
+- **The Selva kit (Phase 10):**
+  - **One layout.** Positions come from `SelvaLacandonaLayout` in Unity, exported to `ArtSource/selva_layout.json`
+    (`SelvaLayoutExport`; the `LayoutJson_UpToDate` test fails when it's stale: run the Phase 10 setup). Its points are
+    Unity world space; `_selva.to_blender` swaps y and z (Blender x = Unity x).
+  - **Helpers (`_selva.py`).** `Builder` makes faces, grids and lathes (each face's outside from its profile's normal)
+    with UV0 and the `Slots` corner colour: rgb = NM_Lit's emission-slot weights, a = the wind weight. Textures are
+    numpy arrays saved by `save_map` (colour maps are linear in code and encoded to sRGB on save; a byte image stores
+    pixels as given). `spectral_noise` is tileable FFT noise without a lattice's square artifacts; `strokes` draws
+    antialiased segments (the mycelium); `normal_map` turns a height field in mm into an OpenGL normal map.
+  - **Audio motion (follow-up 2).** Faces built inside `with b.moving(weight, phase):` write the Motion UV set: weight
+    1 moves fully, 0 stays (a constant or `weight(co)`: the woofer cones by radius, so split verts move together; the
+    solar panels signed across each panel, so they tilt); `export_module` moves it behind the lightmap UVs (adding an
+    empty lightmap set to a dynamic module) so Unity reads it as UV2.
+  - **Rounded shapes.** `Builder.bevel_box` makes weathered, smooth-shaded stone blocks (the ruins: chamfered, shared
+    corners, a tiling texture). For hard-surface parts seen close (the speakers), `SelvaHardware.shell` rounds a box's
+    edges with `bmesh.ops.bevel` and marks the edges between its flat faces and the rounds sharp, so the faces stay flat
+    and the rounds read smooth; `baffle` cuts a front for drivers with `mathutils.geometry.tessellate_polygon`, so cones
+    and horns show their depth. Map hard-surface faces at true scale (`projected`: metres over a region), not stretched.
+  - **Lightmap UVs.** Height fields (the deck's top, the terrain) project straight down (`lightmap_unwrap(planar=True)`):
+    one island, no seams. Everything else uses Smart UV Project islands. Lightmap Pack would put every face in its own
+    island.
+  - **Atlases.** Anything that tiles along u (walls, bark, the frieze, facades) gets a band across the full width, so
+    u can run past 1. LOD meshes are `<Module>Lod1`: Unity's FBX importer treats an `_LOD1` suffix as LOD-group naming.
+  - **Sidecar.** `<Asset>.json` lists each module's mesh, LOD1, triangles, budget, whether it's lightmapped, and anchor
+    points in Unity axes (the bollards' lenses, the epiphytes' places, the roof comb's top). `ArtMeshBaker.BakeKit`
+    bakes them; `SelvaWorldBuilder` places and merges them.
+  - **Facing the deck.** A module's front is Blender +Y. Seen from the deck after Unity turns it, its right is Blender
+    −X: a picture that must read the right way (the calendar wheel) maps u = 0.5 − x / size.
+  - **The industrial trim (follow-up).** `SelvaTrim.py` paints one 2048² sheet of full-width bands that tile in u
+    (`_trim.py` lists them: hull, rubber, anodized, grille, display, lens, hazard, rust, copper, grating, galvanized,
+    brushed, plating, concrete), ordered dark to light so thin, far parts sample clean mips. Hardware modules map
+    their faces with `_trim.box_uvs` / `beam_uvs` / `lens_uvs`: a band tiles across a face (its `tile` metres per
+    repeat) and stretches over its height. Towers, cables, machines, the pipe rack, catwalk, street lamps, gantries,
+    sluice, props and drones all share it (`AR_Industrial`, `AR_IndustrialProbe`, the drones' `AR_Drone_A/B/C`); its
+    emissive bands light only through slots (displays presence, hazard lamps onset, sodium lamps rms).
+  - **Kits that read each other.** A kit may import another kit's script for shared drawing (the speakers' day-sign
+    columns use `SelvaCalendar`'s cartouches and glyphs); it declares it in `DEPENDS` (`"Selva/SelvaCalendar.py"`), so
+    a change to the glyphs rebuilds both.
+  - **Brocade.** The world reuses `_brocade.py` (DEPENDS): the frieze on the deck rim, the sign frames and the temple's
+    tiers, the grips' woven figures on the speaker banners. Its table rows emit white, so the picture keeps its colours.
+  - **Calendar day signs** follow Mark Pitts, *The Maya Days* (FAMSI): Manik', Ok, Eb and Men, which are heads and a
+    hand, hold SAT seeds.
 - **UI icons:** `kit/UI/LineIcons.py` holds each icon as the mockups' 24 × 24 SVG path data (stroke 2, round caps and
   joins), flattens it with a small SVG path reader (M L H V C S A Z) and rasterizes the stroke's coverage at 96 px with
   `bpy.data.images` (white, alpha = coverage). Add an icon there and to `UiIcon`; the theme picks it up by name.
@@ -118,4 +170,5 @@ Then import in Unity: open the project (or run `Tools/NeonMarimba/Setup/Run All`
 - **Licensing:** everything is made by our scripts; no downloaded models, textures or HDRIs. The reference demo is
   reference only.
 - **Review:** each asset gets a Blender render and a Unity render check; the human approves the look before it
-  replaces its placeholder.
+  replaces its placeholder. For the Selva world (Phase 10), at the human's request, the review happens in Unity render
+  checks and the emulator only.

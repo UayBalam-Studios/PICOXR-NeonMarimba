@@ -23,8 +23,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
     /// - Materials: Marimba_Wood, Marimba_Hardware and Marimba_Emissive (NM_Lit _NM_INLAY), the contact ring (NM_Glow).
     /// - The label atlas re-baked in Chakra Petch with underlines.
     /// - Bootstrap: the instrument's wood, hardware and lights renderers (lit by probes), the contact rings, the looper
-    ///   console stand, the kit's mallets, and a light probe group and a reflection probe (a placeholder environment
-    ///   cubemap until Phase 10 bakes the world's).
+    ///   console stand and the kit's mallets. The light probes and the reflection probe live in the world's scene
+    ///   (SetupPhase10); the placeholder environment cubemap made here serves its reflection probe until the bake.
     /// </summary>
     public static class SetupPhase9
     {
@@ -373,7 +373,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             var lights = AssetDatabase.LoadAssetAtPath<Material>(EmissiveMaterialPath);
             var ringMaterial = AssetDatabase.LoadAssetAtPath<Material>(RingMaterialPath);
             var ringMesh = AssetDatabase.LoadAssetAtPath<Mesh>(RingMeshPath);
-            var cubemap = AssetDatabase.LoadAssetAtPath<Cubemap>(EnvCubemapPath);
 
             XROrigin origin = FindOrigin(scene);
             Transform anchorTransform = origin.CameraFloorOffsetObject.transform.Find("InstrumentAnchor");
@@ -415,8 +414,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             var shaftMesh = AssetDatabase.LoadAssetAtPath<Mesh>(ArtMeshBaker.MeshPath(Area, MalletShaft + "_Drawn"));
             Mallet(controller.LeftMallet, shaftMesh, AssetDatabase.LoadAssetAtPath<Mesh>(ArtMeshBaker.MeshPath(Area, MalletHead + "_Left")), hardware);
             Mallet(controller.RightMallet, shaftMesh, AssetDatabase.LoadAssetAtPath<Mesh>(ArtMeshBaker.MeshPath(Area, MalletHead + "_Right")), hardware);
-
-            BuildProbes(scene, cubemap);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -467,32 +464,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         /// A light probe group on a 0.5 m grid around the play area (unbaked until Phase 10: the ambient probe lights the
         /// marimba meanwhile) and a box reflection probe on the placeholder environment.
         /// </summary>
-        static void BuildProbes(Scene scene, Cubemap cubemap)
-        {
-            GameObject root = SetupUtils.EnsureRootObject(scene, "MarimbaProbes");
-            var group = SetupUtils.EnsureComponent<LightProbeGroup>(root);
-            var positions = new List<Vector3>();
-            for (float x = -1.5f; x <= 1.501f; x += 0.5f)
-            {
-                for (float y = 0.5f; y <= 2.001f; y += 0.5f)
-                {
-                    for (float z = -1.0f; z <= 1.501f; z += 0.5f) positions.Add(new Vector3(x, y, z));
-                }
-            }
-
-            group.probePositions = positions.ToArray();
-
-            GameObject probeObject = SetupUtils.EnsureChild(root, "ReflectionProbe");
-            probeObject.transform.localPosition = new Vector3(0f, 1.2f, 0.3f);
-            var probe = SetupUtils.EnsureComponent<ReflectionProbe>(probeObject);
-            probe.mode = ReflectionProbeMode.Custom;
-            probe.customBakedTexture = cubemap;
-            probe.size = new Vector3(6f, 3f, 6f);
-            probe.center = Vector3.zero;
-            probe.boxProjection = false;
-            probe.importance = 1;
-        }
-
         static XROrigin FindOrigin(Scene scene)
         {
             foreach (GameObject root in scene.GetRootGameObjects())

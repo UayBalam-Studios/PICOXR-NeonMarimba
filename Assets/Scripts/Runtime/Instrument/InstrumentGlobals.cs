@@ -123,6 +123,7 @@ namespace UayBalam.NeonMarimba.Instrument
             }
 
             Shader.SetGlobalVectorArray(ShaderIds.BarColor, _barColors);
+            Shader.SetGlobalFloat(ShaderIds.BarLowMidi, layout.LowMidi);   // the note lanterns find their bar by it
             UpdateHighlight();
         }
 

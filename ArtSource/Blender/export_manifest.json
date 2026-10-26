@@ -2,7 +2,7 @@
   "version": 1,
   "assets": {
     "Marimba/MarimbaEmissive": {
-      "inputs": "73e79c1c4ea45b0800b43ae40e136fbcc2992244c4aa63dfc0ec456c7298191b",
+      "inputs": "0f94019faedb60ab33af130a5ed2ded2d0151a6e1a1be945a69162b4ebdd7d09",
       "outputs": [
         "Assets/Art/Models/Marimba/MarimbaEmissive.json",
         "Assets/Art/Models/Marimba/MarimbaEmissive_Display.fbx",
@@ -17,7 +17,7 @@
       ]
     },
     "Marimba/MarimbaHardware": {
-      "inputs": "a90b7ea0768d3f51ea8babaec9ea68fb921596658b2a673ca3d3733510c7f73c",
+      "inputs": "59aed809d1dcca1b9a0f831af20bfeb48d93606cd1dbb386e90b818fa6ba174b",
       "outputs": [
         "Assets/Art/Models/Marimba/MarimbaHardware.json",
         "Assets/Art/Models/Marimba/MarimbaHardware_BackBoard.fbx",
@@ -36,7 +36,7 @@
       ]
     },
     "Marimba/MarimbaWood": {
-      "inputs": "008f4df4ec90d3d6b00fc9d9493ec3ea9eb35c15ca3c2a2140394fd71097b721",
+      "inputs": "ff08cf892b95ebbfd24b5e30f78508077e551caa24219de82cb9c051a9f205d0",
       "outputs": [
         "Assets/Art/Models/Marimba/MarimbaWood.json",
         "Assets/Art/Models/Marimba/MarimbaWood_Bar.fbx",
@@ -46,7 +46,7 @@
       ]
     },
     "Selva/MayaStela": {
-      "inputs": "938cef1cac12e0285b4ef88481c449a668071c30ff0439be3466d788a79bdd1b",
+      "inputs": "bcb7c623f031374c001120bad46b23054eb1bb1f737d4c535381e296f61d2a72",
       "outputs": [
         "Assets/Art/Models/Selva/MayaStela.fbx",
         "Assets/Art/Textures/Selva/MayaStela_Albedo.png",
@@ -55,8 +55,198 @@
         "Assets/Art/Textures/Selva/MayaStela_ORM.png"
       ]
     },
+    "Selva/SelvaCalendar": {
+      "inputs": "72334ed11b4a2214e0e6dbf1bb6d1e1039d06e1a84c6377fdfdf7c7e0ee2b052",
+      "outputs": [
+        "Assets/Art/Models/Selva/SelvaCalendar.json",
+        "Assets/Art/Models/Selva/SelvaCalendar_CalendarCore.fbx",
+        "Assets/Art/Models/Selva/SelvaCalendar_CalendarDays.fbx",
+        "Assets/Art/Models/Selva/SelvaCalendar_CalendarHalo.fbx",
+        "Assets/Art/Models/Selva/SelvaCalendar_CalendarNumbers.fbx",
+        "Assets/Art/Textures/Selva/SelvaCalendar_Albedo.png",
+        "Assets/Art/Textures/Selva/SelvaCalendar_Emissive.png",
+        "Assets/Art/Textures/Selva/SelvaCalendar_Normal.png",
+        "Assets/Art/Textures/Selva/SelvaCalendar_ORM.png"
+      ]
+    },
+    "Selva/SelvaCeiba": {
+      "inputs": "acac9e0e7eaa0c67abd3ea2ef41d098655f0d90615b495f9c9e972e3346ae962",
+      "outputs": [
+        "Assets/Art/Models/Selva/SelvaCeiba.json",
+        "Assets/Art/Models/Selva/SelvaCeiba_Bromeliad.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_Cables.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_CeibaCanopy0.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_CeibaCanopy1.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_CeibaCanopy2.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_CeibaCanopy3.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_CeibaCanopy4.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_CeibaCanopy5.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_CeibaCanopy6.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_CeibaGlow0.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_CeibaGlow1.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_CeibaGlow2.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_CeibaGlow3.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_CeibaGlow4.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_CeibaGlow5.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_CeibaGlow6.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_CeibaTower0.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_CeibaTower1.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_Fibres0.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_Fibres1.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_Fibres2.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_Fibres3.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_Fibres4.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_Fibres5.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_GroundCables.fbx",
+        "Assets/Art/Models/Selva/SelvaCeiba_ShelfFungus.fbx",
+        "Assets/Art/Textures/Selva/SelvaCeiba_Albedo.png",
+        "Assets/Art/Textures/Selva/SelvaCeiba_Emissive.png",
+        "Assets/Art/Textures/Selva/SelvaCeiba_Normal.png",
+        "Assets/Art/Textures/Selva/SelvaCeiba_ORM.png"
+      ]
+    },
+    "Selva/SelvaDeck": {
+      "inputs": "423a46b453fea724360006ff553f409e5f31d105da37ca379a7c262753d42ac4",
+      "outputs": [
+        "Assets/Art/Models/Selva/SelvaDeck.json",
+        "Assets/Art/Models/Selva/SelvaDeck_DeckRim.fbx",
+        "Assets/Art/Models/Selva/SelvaDeck_DeckTop.fbx",
+        "Assets/Art/Textures/Selva/SelvaDeck_Top_Albedo.png",
+        "Assets/Art/Textures/Selva/SelvaDeck_Top_Emissive.png",
+        "Assets/Art/Textures/Selva/SelvaDeck_Top_Normal.png",
+        "Assets/Art/Textures/Selva/SelvaDeck_Top_ORM.png",
+        "Assets/Art/Textures/Selva/SelvaDeck_Trim_Albedo.png",
+        "Assets/Art/Textures/Selva/SelvaDeck_Trim_Emissive.png",
+        "Assets/Art/Textures/Selva/SelvaDeck_Trim_Normal.png",
+        "Assets/Art/Textures/Selva/SelvaDeck_Trim_ORM.png"
+      ]
+    },
+    "Selva/SelvaDrone": {
+      "inputs": "bedc59d08b398b8122d83d6f93544036add90545022a646b1021cc87b79761d6",
+      "outputs": [
+        "Assets/Art/Models/Selva/SelvaDrone.json",
+        "Assets/Art/Models/Selva/SelvaDrone_Drone.fbx"
+      ]
+    },
+    "Selva/SelvaFoliage": {
+      "inputs": "806048646ca073fba0d2d53ff4794cc5e320af06f4792f40fa165e4a9ea87962",
+      "outputs": [
+        "Assets/Art/Models/Selva/SelvaFoliage.json",
+        "Assets/Art/Models/Selva/SelvaFoliage_BeaconPod.fbx",
+        "Assets/Art/Models/Selva/SelvaFoliage_BeaconStalk.fbx",
+        "Assets/Art/Models/Selva/SelvaFoliage_Fern.fbx",
+        "Assets/Art/Models/Selva/SelvaFoliage_FernLod1.fbx",
+        "Assets/Art/Models/Selva/SelvaFoliage_Heliconia.fbx",
+        "Assets/Art/Models/Selva/SelvaFoliage_Monstera.fbx",
+        "Assets/Art/Models/Selva/SelvaFoliage_MonsteraLod1.fbx",
+        "Assets/Art/Models/Selva/SelvaFoliage_Mushroom.fbx",
+        "Assets/Art/Models/Selva/SelvaFoliage_Palm.fbx",
+        "Assets/Art/Models/Selva/SelvaFoliage_PalmLod1.fbx",
+        "Assets/Art/Textures/Selva/SelvaFoliage_Albedo.png",
+        "Assets/Art/Textures/Selva/SelvaFoliage_Emissive.png",
+        "Assets/Art/Textures/Selva/SelvaFoliage_Normal.png",
+        "Assets/Art/Textures/Selva/SelvaFoliage_ORM.png"
+      ]
+    },
+    "Selva/SelvaHardware": {
+      "inputs": "5638503d628968358a82ae1b88cea25cdf229475dcb5b3312d71df23d0514b52",
+      "outputs": [
+        "Assets/Art/Models/Selva/SelvaHardware.json",
+        "Assets/Art/Models/Selva/SelvaHardware_SignBoardA.fbx",
+        "Assets/Art/Models/Selva/SelvaHardware_SignBoardB.fbx",
+        "Assets/Art/Models/Selva/SelvaHardware_Speaker.fbx",
+        "Assets/Art/Models/Selva/SelvaHardware_SpeakerMirror.fbx",
+        "Assets/Art/Textures/Selva/SelvaHardware_Albedo.png",
+        "Assets/Art/Textures/Selva/SelvaHardware_Emissive.png",
+        "Assets/Art/Textures/Selva/SelvaHardware_Normal.png",
+        "Assets/Art/Textures/Selva/SelvaHardware_ORM.png"
+      ]
+    },
+    "Selva/SelvaImpostor": {
+      "inputs": "fd72e102e68518c7f5a8745fe908f99f0682d652051d269b6b5514ac5e5b9942",
+      "outputs": [
+        "Assets/Art/Models/Selva/SelvaImpostor.json",
+        "Assets/Art/Models/Selva/SelvaImpostor_Card0.fbx",
+        "Assets/Art/Models/Selva/SelvaImpostor_Card1.fbx",
+        "Assets/Art/Models/Selva/SelvaImpostor_Card2.fbx",
+        "Assets/Art/Models/Selva/SelvaImpostor_Card3.fbx",
+        "Assets/Art/Textures/Selva/SelvaImpostor_AlbedoA.png",
+        "Assets/Art/Textures/Selva/SelvaImpostor_Emissive.png"
+      ]
+    },
+    "Selva/SelvaMachinery": {
+      "inputs": "d3b1fdee05fb644d3343a951937b7a4480ae99cae3d06ff0af15d52dd4e3b6cf",
+      "outputs": [
+        "Assets/Art/Models/Selva/SelvaMachinery.json",
+        "Assets/Art/Models/Selva/SelvaMachinery_Barrel.fbx",
+        "Assets/Art/Models/Selva/SelvaMachinery_Catwalk.fbx",
+        "Assets/Art/Models/Selva/SelvaMachinery_Crate.fbx",
+        "Assets/Art/Models/Selva/SelvaMachinery_Gantry.fbx",
+        "Assets/Art/Models/Selva/SelvaMachinery_JunctionBox.fbx",
+        "Assets/Art/Models/Selva/SelvaMachinery_Machine0.fbx",
+        "Assets/Art/Models/Selva/SelvaMachinery_Machine1.fbx",
+        "Assets/Art/Models/Selva/SelvaMachinery_Machine2.fbx",
+        "Assets/Art/Models/Selva/SelvaMachinery_PipeRack.fbx",
+        "Assets/Art/Models/Selva/SelvaMachinery_River.fbx",
+        "Assets/Art/Models/Selva/SelvaMachinery_Ruin0.fbx",
+        "Assets/Art/Models/Selva/SelvaMachinery_Ruin1.fbx",
+        "Assets/Art/Models/Selva/SelvaMachinery_Sluice.fbx",
+        "Assets/Art/Models/Selva/SelvaMachinery_Spool.fbx",
+        "Assets/Art/Models/Selva/SelvaMachinery_StreetLamp.fbx",
+        "Assets/Art/Textures/Selva/SelvaRiver_Albedo.png",
+        "Assets/Art/Textures/Selva/SelvaRiver_Emissive.png",
+        "Assets/Art/Textures/Selva/SelvaRiver_Normal.png",
+        "Assets/Art/Textures/Selva/SelvaRiver_ORM.png",
+        "Assets/Art/Textures/Selva/SelvaRuins_Albedo.png",
+        "Assets/Art/Textures/Selva/SelvaRuins_Emissive.png",
+        "Assets/Art/Textures/Selva/SelvaRuins_Normal.png",
+        "Assets/Art/Textures/Selva/SelvaRuins_ORM.png"
+      ]
+    },
+    "Selva/SelvaMegastructure": {
+      "inputs": "bf28bb661231b41d960f2f7c1fea588406638dc06d460e5a9b046245a250d88f",
+      "outputs": [
+        "Assets/Art/Models/Selva/SelvaMegastructure.json",
+        "Assets/Art/Models/Selva/SelvaMegastructure_Skyline.fbx",
+        "Assets/Art/Models/Selva/SelvaMegastructure_Temple.fbx",
+        "Assets/Art/Models/Selva/SelvaMegastructure_TempleRig.fbx",
+        "Assets/Art/Textures/Selva/SelvaMegastructure_Albedo.png",
+        "Assets/Art/Textures/Selva/SelvaMegastructure_Emissive.png",
+        "Assets/Art/Textures/Selva/SelvaMegastructure_Normal.png",
+        "Assets/Art/Textures/Selva/SelvaMegastructure_ORM.png"
+      ]
+    },
+    "Selva/SelvaSky": {
+      "inputs": "57dfdf344096ad5f967b5e14a145aac545d6564eebd208c0ed22106e51047af6",
+      "outputs": [
+        "Assets/Art/Models/Selva/SelvaSky.json",
+        "Assets/Art/Models/Selva/SelvaSky_Dome.fbx",
+        "Assets/Art/Textures/Selva/SelvaSky_Sky.png"
+      ]
+    },
+    "Selva/SelvaTerrain": {
+      "inputs": "c4c6236c129e155fcef7f26927dc78eec7e8c50602b17406f0e3d52e6af4112f",
+      "outputs": [
+        "Assets/Art/Models/Selva/SelvaTerrain.json",
+        "Assets/Art/Models/Selva/SelvaTerrain_TerrainFar.fbx",
+        "Assets/Art/Models/Selva/SelvaTerrain_TerrainNear.fbx",
+        "Assets/Art/Textures/Selva/SelvaTerrain_Albedo.png",
+        "Assets/Art/Textures/Selva/SelvaTerrain_Emissive.png",
+        "Assets/Art/Textures/Selva/SelvaTerrain_Normal.png",
+        "Assets/Art/Textures/Selva/SelvaTerrain_ORM.png"
+      ]
+    },
+    "Selva/SelvaTrim": {
+      "inputs": "20e077497d54ae075d80033a104701dfd1c2c5d1ec6f0954347389ff34f5ed7f",
+      "outputs": [
+        "Assets/Art/Textures/Selva/SelvaTrim_Albedo.png",
+        "Assets/Art/Textures/Selva/SelvaTrim_Emissive.png",
+        "Assets/Art/Textures/Selva/SelvaTrim_Normal.png",
+        "Assets/Art/Textures/Selva/SelvaTrim_ORM.png"
+      ]
+    },
     "UI/LineIcons": {
-      "inputs": "21f41dd909f3ef0763b9b15f4b20c5b2c981d3bbd60de269223dfb92284e308a",
+      "inputs": "d6e024da88dce7b878063071efb8abc84afc441949379ff1e7ce29a7a5a2bc2c",
       "outputs": [
         "Assets/Art/UI/Icons/Adjust.png",
         "Assets/Art/UI/Icons/Check.png",

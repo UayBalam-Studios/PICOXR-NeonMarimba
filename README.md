@@ -1,6 +1,6 @@
 # Neon Marimba
 
-A VR marimba for **PICO Swan** by Uay Balam Studios. The player stands on a glowing hex deck in **Selva Lacandona** — an artificial Lacandon jungle of steel ceibas, circuit-leaf plants, speaker stacks and a megastructure temple — and plays a full-size, tuned, Chiapas-style marimba with two tracked mallets. Every note drives the jungle through audio-reactive channels, and a looper lets the player layer phrases over themselves.
+A VR marimba for **PICO Swan** by Uay Balam Studios. The player stands on a glowing hex deck in **Selva Lacandona** — an artificial Lacandon jungle of steel ceiba towers, circuit-leaf plants, speaker stacks, machinery, drones and a megastructure temple — and plays a full-size, tuned, Chiapas-style marimba with two tracked mallets. Every note drives the jungle through audio-reactive channels, and a looper lets the player layer phrases over themselves.
 
 PICO Swan isn't on the market yet: device testing runs in the PICO Emulator's Swan image until hardware is available. Release targets are the PICO China and US stores.
 
@@ -13,7 +13,8 @@ Built phase by phase from [`docs/PRD.md`](docs/PRD.md) (v2.0). Progress, deviati
 | 0–6: setup, XR rig, playable marimba, reactive engine, five worlds, menus, options and saving | Done in the emulator; controller and performance checks wait for Swan hardware |
 | 7–8: Selva-only build, reactive channels, Blender art pipeline, V2 interface | Done in the emulator |
 | 9: the marimba (Blender kit, brocade inlays, woven mallet grips, sonochromatic note colours) | Built; checks with the simulated controllers pending |
-| 10–13: Selva Lacandona, looper, performance, store | Planned |
+| 10: Selva Lacandona (the world: Blender kit, baked night lighting, the calendar wheel, brocade across the world) | Built; checks with the simulated controllers pending |
+| 11–13: looper, performance, store | Planned |
 
 PRD v2.0 refocused v1 on one hand-crafted world. The four other worlds built in Phases 3–5 (Synth Horizon, Bioluminescent Abyss, Crystal Cavern, Celestial Observatory) stay in the repo, out of the build, for a later update.
 
@@ -28,7 +29,10 @@ demo: an audio-reactive industrial jungle of steel ceibas, circuit-leaf plants, 
 megastructure temple, in a teal and magenta night. Its style references are Syd Mead's megastructures and chrome and
 Katsuhiro Otomo's industrial plating and hazard paint (references only; nothing of theirs is reproduced). Everything is
 rebuilt in Blender from Python build scripts, lit with baked light for a mobile VR GPU, and every light listens to the
-music through the reactive channels.
+music through the reactive channels. The jungle also moves with it: plants bounce, lanterns bob, speaker cones punch,
+solar panels flutter and drones hop, light runs up the towers and the temple and along the cables, screens show the
+live spectrum, and the temple and the big surfaces take on the colour of the notes being played, all driven by shader
+globals and kept flash-safe for large surfaces.
 
 **Chiapas brocade.** The marimba's decoration is Tzotzil and Tzeltal brocade, taken from Walter S. Morris Jr.,
 *Diseño e iconografía de Chiapas: geometrías de la imaginación*, and from a traditional band the project owner chose as
@@ -45,6 +49,23 @@ the reference for the frieze. The symbols keep their meaning:
 The inlays are drawn as line art and the grips are woven cell by cell, every row a float of weft. Each pattern is drawn
 in white first and coloured afterwards in the weavers' palette: red first, with green, blue, gold and wine. Never a
 rainbow. The build script is `ArtSource/Blender/kit/Marimba/_brocade.py`.
+
+**The world's symbols.** The same brocade runs through Selva Lacandona: the deck's rim carries the marimba's frieze, the
+speaker stacks fly woven banners with the grips' figures, the signs are framed by it, and a frieze runs along every tier
+of the temple, which takes the stepped terraces and roof comb of Yaxchilán and Bonampak, the Lacandon region's own
+cities. The temple is crowned by a **Maya calendar wheel**: the K'in sun at its heart, a ring of the 13 numbers of the
+tzolk'in in bar-and-dot, and a ring of the 20 day signs, Imix to Ajaw, drawn from Mark Pitts's *The Maya Days*
+(FAMSI). The two rings turn against each other the way the 13 numbers and 20 names mesh in the Calendar Round; four
+signs that are heads too fine for line art (Manik', Ok, Eb, Men) hold SAT seeds instead; the same day signs glow in a
+column beside each speaker stack. The hero trees are ceibas, the Yaxché, the Maya world tree, raised as the demo's
+steel towers under solar canopies.
+
+| Where | Symbol | Meaning |
+|---|---|---|
+| Deck rim, signs, temple tiers | **BE CHON** around **PEJEL** (the marimba's frieze) | The serpent's path; the world |
+| Speaker banners | **PEPEN**, **PEJEL**, **XPOCOC**, **C'ANALJ'NAL**, **SAT** (woven) | The butterfly, the world, the toad, the star, the seed |
+| The temple's crown | **K'in**, the 13 numbers, the 20 day signs | The sun and the day; the sacred count of 260 days |
+| Beside the speakers | Eight of the day signs, Imix to Muluk | The first days of the count |
 
 **Neil Harbisson's Sonochromatic Scale.** The colour a bar shows when it's struck comes from the Sonochromatic Music
 Scale of Neil Harbisson, the artist who hears colour: F red, F♯ orange, G yellow, G♯ chartreuse, A green, A♯ spring,
