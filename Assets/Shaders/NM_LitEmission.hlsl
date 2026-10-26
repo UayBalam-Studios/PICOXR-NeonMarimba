@@ -4,22 +4,23 @@
 // NM_Lit's reactive emission (PRD GM-18, GM-15, GM-28), shared by its forward and Meta passes; the C# mirror is
 // ReactiveEmissionModel (EditMode tests). Needs NM_Common.hlsl and NM_Lit's UnityPerMaterial properties.
 
-// The demo's drive for one slot: x = min(1, value)^1.4 from the safe channel × SafeMaxBoost (large areas, GM-15) or
-// the raw channel.
+// The demo's drive for one slot: x = min(1, value)^1.4 from the safe channel × SafeMaxBoost (large areas, GM-15) or,
+// for small areas, the raw channel held up by its energy (_NM_Energy: a band, rms or onset glows on while you play).
 half NM_SlotDrive(float channel, float safeChannel)
 {
     int safe = (int)round(safeChannel);
-    half value = safe >= 0 ? NM_SafeChannelBoost(safe) : NM_Channel((int)round(channel));
+    int raw = (int)round(channel);
+    half value = safe >= 0 ? NM_SafeChannelBoost(safe) : max(NM_Channel(raw), NM_Energy(raw));
     return pow(saturate(value), 1.4h);
 }
 
-// One slot's emission colour × strength: lerp(idle, peak × 0.45, x); a raw pitch-class channel lights at 45 % outside
-// the highlighted scale, idle included (GM-28).
+// One slot's emission colour × strength: lerp(idle × the Intensity lift, peak × 0.45, x); a raw pitch-class channel
+// lights at 45 % outside the highlighted scale, idle included (GM-28).
 half3 NM_SlotEmission(half3 color, half idle, half peak, float channel, float safeChannel)
 {
     half x = NM_SlotDrive(channel, safeChannel);
     half dim = safeChannel < 0.0 ? NM_PitchClassDim((int)round(channel)) : 1.0h;
-    return color * lerp(idle, peak * 0.45h, x) * dim;
+    return color * lerp(idle * NM_IdleLift(), peak * 0.45h, x) * dim;
 }
 
 // _NM_EMISSIVE_SLOTS: three slots weighted by the vertex's COLOR.rgb, plus each slot's Surge flood in the KeyColor.
@@ -43,14 +44,15 @@ half3 NM_NoteEmission(int midi)
     half drive = inRange ? saturate(_NM_BarGlow[index]) : 0.0h;
     half3 color = inRange ? lerp(_NM_BarColor[index].rgb, half3(1.0h, 1.0h, 1.0h), drive * 0.5h) : half3(0.0h, 0.0h, 0.0h);
     half dim = lerp(0.45h, 1.0h, _NM_BarHighlight[index]);
-    return color * _EmissionColor.rgb * lerp(_EmissionIdle, _EmissionPeak, drive) * dim;
+    return color * _EmissionColor.rgb * lerp(_EmissionIdle * NM_IdleLift(), _EmissionPeak, drive) * dim;
 }
 
-// _NM_VCHANNEL: the vertex's own channel, lit in that channel's colour (a pitch class's lane colour: sonochromatic).
+// _NM_VCHANNEL: the vertex's own channel, lit in that channel's colour (a pitch class's lane colour: sonochromatic), a
+// band held up by its energy.
 half3 NM_VChannelEmission(int channel)
 {
-    half x = pow(saturate(NM_Channel(channel)), 1.4h);
-    return NM_ChannelColorFor(channel) * _EmissionColor.rgb * lerp(_EmissionIdle, _EmissionPeak * 0.45h, x)
+    half x = pow(saturate(max(NM_Channel(channel), NM_Energy(channel))), 1.4h);
+    return NM_ChannelColorFor(channel) * _EmissionColor.rgb * lerp(_EmissionIdle * NM_IdleLift(), _EmissionPeak * 0.45h, x)
         * NM_PitchClassDim(channel);
 }
 

@@ -14,6 +14,7 @@ Material:
   m_ValidKeywords:
   - _NM_EMISSIVE_SLOTS
   - _NM_LIGHTMAP
+  - _NM_REACT
   - _NM_WIND
   m_InvalidKeywords: []
   m_LightmapFlags: 2
@@ -56,6 +57,8 @@ Material:
     - _EmissionPeak: 4
     - _EmissionPeak2: 3.5
     - _EmissionPeak3: 9
+    - _EqGain: 4
+    - _Equalizer: 0
     - _FogScale: 1
     - _Inlay: 0
     - _InlayUseMap: 0
@@ -66,6 +69,23 @@ Material:
     - _MetallicScale: 1
     - _NormalScale: 1
     - _OutOfScaleScale: 0.45
+    - _Pulse: 0
+    - _PulseAxis: 0
+    - _PulseGain: 3
+    - _PulseMatch: 0
+    - _PulseOffset: 0
+    - _PulseScale: 1
+    - _PulseUseMap: 1
+    - _PulseValue: 0
+    - _React: 1
+    - _ReactAmplitude: 0.05
+    - _ReactHz: 2
+    - _ReactLag: 0.25
+    - _ReactMatch: 0
+    - _ReactMode: 0
+    - _ReactTau: 0.6
+    - _ReactValue: 0
+    - _ReactWave: 1
     - _RippleGain: 1
     - _Ripples: 0
     - _RoughnessScale: 1
@@ -84,6 +104,9 @@ Material:
     - _EmissionColor: {r: 0.22348627, g: 0.96078485, b: 0.8784291, a: 1}
     - _EmissionColor2: {r: 0.65096027, g: 1, b: 0, a: 1}
     - _EmissionColor3: {r: 0.47841096, g: 0.36074686, b: 1, a: 1}
+    - _EqRect: {r: 0, g: 1, b: 0, a: 1}
+    - _EqSlots: {r: 1, g: 0, b: 0, a: 0}
+    - _PulseSlots: {r: 1, g: 1, b: 1, a: 0}
     - _SurgeFlood: {r: 0, g: 0, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

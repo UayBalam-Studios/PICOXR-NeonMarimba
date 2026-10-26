@@ -1021,3 +1021,104 @@ Verified in the emulator:
 #### Deferred until Swan devkit
 - [ ] The drones' halos, the lanterns' and glyph columns' brightness, and the denser world's frame time in the headset
   (PERF-01/02 on hardware: 254,934 triangles and 49 draws in the Editor's worst view).
+
+### Follow-up 2: a more audio-reactive world, the speakers, the ruins (2026-10-26)
+The human played in the emulator and saw only the deck's ripple answer the mallets: "I want more assets in the
+environment to be audio reactive too." They chose **light + motion, keeping flash safety (GM-15)**. Along the way they
+asked for the rubble's rebar to go and the rubble to read as **old ruins like Palenque's**, and for the **speakers** to
+stop looking low-poly ("they are close to the player").
+
+#### What changed
+- **Energy (GM-13b).** `ChannelState` keeps a slow energy per band, overall and for onsets: each strike adds to it
+  (saturating at 1), so it builds while you keep playing, then falls over 1.5 s (onsets 0.5 s). Small lit parts read
+  max(channel, energy), so they glow on after a strike's flash; large areas never read it.
+- **Strike notes (GM-18).** `RippleBuffer` records each strike's MIDI note, its fundamental's band, strength and loop
+  flag beside its ripple (`_NM_RippleNotes`); with `_NM_Energy` and `_NM_PulseShape` (speed, length, lifetime, the
+  Intensity lift) these are the new globals.
+- **NM_Lit (TECH-10).** `_NM_REACT`: motion weighted per vertex by TEXCOORD2 (weight, phase): a damped bounce from rest
+  per matching strike (up with a nod toward the deck), a pump toward the deck, or a flutter on a band's energy, each
+  optionally waiting for the strike's ripple. `_NM_PULSE`: light travelling along world height, UV0.x or the distance
+  from the deck, on the emissive map (or everywhere, for thin cables). `_NM_EQ`: six bars of band energy in LED cells
+  inside a UV rect. A material picks its strikes: any, band, pitch class, note, its vertex's own channel or note, or
+  bands up to one. The idle glow lifts with Intensity. `ReactiveEmissionModel` mirrors the bounce and pulses.
+- **The world (GM-20).** Heliconias bounce on their pitch class (7 cm, the tips most); the understory lifts as each
+  ripple passes (5 cm); a note lantern bobs on its note (6 cm, the stalk from its foot, the pod on top); the woofer
+  cones punch toward the deck on low and low-mid strikes (1.8 cm); the solar panels flutter with their tree's band's
+  energy (8 cm at the corners); the drones hop as a strike's ripple reaches them (12 cm), their halos flaring. Pulses
+  run up the sap lines in their band, up the temple's tier edges, out along the fibres and over the ground's traces with
+  the ripples, and the low notes along the black cables. The machines' displays and a strip under the temple screen's
+  text show the live spectrum. All of it is in the shaders and `StaticCombiner`'s UV2 except the drones (`DroneField.Hop`).
+- **Blender's Motion UV set.** `_selva.Builder.moving(weight, phase)` writes it for the faces built inside;
+  `export_module` moves it behind the lightmap UVs so Unity reads it as UV2. The woofer cones (by radius) and the solar
+  panels (signed across each panel, so it tilts) use it; plants and lanterns get theirs from `StaticCombiner` (height,
+  or the whole copy).
+- **The speakers rebuilt** (1,798 → 7,106 triangles a stack): tolex cabinets with rounded edges (`bmesh.ops.bevel`, the
+  flat faces kept flat), perforated grille baffles cut for their drivers (`tessellate_polygon`, so cones and the horn show
+  their depth: the old flat front hid them), steel grille frames, corner protectors and handles; woofers with a bolted
+  cast flange, a rolled surround glowing magenta, a curved paper cone and a domed cap (28–40 sides); an exponential horn
+  with a glowing lip; two bass ports; tolex and grille mapped at true scale (no stretched faces) on a re-laid atlas.
+- **The ruins.** The concrete rubble (with rebar) became weathered limestone after Palenque: bevelled, moss-crusted
+  blocks (`Builder.bevel_box`) in a wall stub and a platform's corner, on their own tiling limestone (`AR_Ruins`, its
+  lichen glowing with brilliance).
+
+#### Interpretations and deviations
+- **The pump pushes toward the deck, not along the normal.** Hard edges split vertices with different normals, so a
+  normal-driven pump cracked the cone open; an offset from the position alone keeps split vertices together, and the
+  speakers face the deck.
+- **The bounce is clamped to ±1** (it was ±1.5), so a material's `_ReactAmplitude` is the furthest it moves (XR-06's
+  8 cm cap means what it says).
+- **Overlapping pulses share one pulse's brightness.** In the first renders a chord's three pulses summed to a white
+  blowout on the ground cables; `NM_Pulse` now divides by the total weight past 1 (colours mixed). The cables pulse only
+  on the low band, so a fast run doesn't light them whole.
+- **GM-15.** A pulse on a large area lights only its emissive map's lines (an audit checks every Selva material); the
+  Intensity lift is slow (τ 1 s) and passes the trains. Motion isn't flashing.
+- **ReactiveConfig's new fields** reached the asset on the first save after the setup, which changed the lighting hash
+  once; the bake after it holds.
+
+#### Confirmed APIs
+- bpy (Blender Lab MCP docs): `bpy.types.UVLoopLayers.new` / `remove`, `MeshUVLoopLayer.uv[i].vector`,
+  `bmesh.ops.bevel` (geom, offset, offset_type, segments, profile, affect, clamp_overlap → faces),
+  `bmesh.ops.delete(context="FACES_ONLY")`, `mathutils.geometry.tessellate_polygon` (nested outlines are holes).
+
+#### Results
+- **Blender:** speakers 7,106 triangles a stack (budget 8,000; was 1,798); canopies 1,280 each (unchanged, now with
+  Motion UVs); ruins 308 and 352. Only the speakers, the canopies and the ruins changed: the other re-exported FBX
+  differed only in their timestamps (MayaStela by Blender's version, as before) and were restored from git.
+- **Budgets** (`SelvaBudgetTests`): the worst view from the deck **278,314 triangles in 50 draws** (heading 45°; limits
+  300k and 100; was 254,934 in 49: the speakers and the ruins' draw), **280,390 in the whole scene** (700k),
+  **textures 143.3 MB** on Android (256 MB).
+- **Setup and bake.** Run All, then the bake (72–124 s each time here); a second Run All changed nothing and found the
+  lighting current.
+- **EditMode: 319/319 passed** in batch mode (304 before). New: `ReactiveMotionTests` ×12 (energy builds, saturates,
+  falls and scales for loops; the fundamental's band; strike notes without allocations; every match kind; the bounce
+  from rest, its lag and ripple wait, within ±1; pulses travel and fade, a chord as bright as one; the Intensity lift
+  under the 5 and 10 Hz trains; small slots held up by energy, safe slots never), `ReactiveWorldTests` ×2 (every
+  moving material within XR-06's cap, large-area pulses on their map, the moving merged meshes carry their weights),
+  `DroneFieldTests.Hop_WavesOutFromTheStrike_AndSettles`; the table's 92 rows (the ruins). One expectation of mine was
+  wrong on the first run (the energy after four soft strikes) and was corrected to what it means.
+- **Render checks** (unity-mcp; `EditorGlobals.PushStrikes` plays a C–E–G chord and a six-note run through the game's
+  own reactive state; frames at rest, 0.1, 0.3 and 0.8 s after the chord, during the run and after; amplified frame
+  differences show what moved and lit): the player view, the towers from below, the catwalk side, a speaker close up,
+  a woofer, the temple screen (its spectrum strip), the ruins. Fixed from them: the chord's white blowout on the cables;
+  the dark first frame after opening a scene was the render's warm-up, not the world. No pink or black materials.
+  Shared with the human: the speakers before and after.
+- **Docs:** the PRD (GM-13b, GM-15, GM-18, GM-20's speakers, props and "Playing", XR-06, TECH-10, 5.7's Motion UV set,
+  the Phase 10 tests, the revision line) and its external copy (identical); the product PRD (the world table, how the
+  world reacts, a revision line); the UI mockups' band legend (the cones, the calendar instead of the mandala, no
+  fireflies; backup "(backup before the reactive world)"); ART_PIPELINE (audio motion, rounded shapes); README.
+- **Dev APK:** built with 0 errors (116.8 MB) in 1,140 s, the emulator stopped.
+- **Swan emulator:** the human's save boots into Play: the temple with its screen's spectrum strip, the new speaker
+  stacks either side (rounded cabinets, horns, glowing woofers), the lanterns, heliconias, drones and the marimba. No
+  managed exceptions; only the emulator's usual OpenXR extension probes and PICO OS telemetry without a network.
+
+#### Device acceptance (PICO Swan; PICO Emulator until hardware is available)
+Verified in the emulator:
+- [x] The world renders from the save in the player view, the new speakers and the spectrum strip show, no exceptions.
+- [ ] Human, with the emulator's simulated controllers: strike notes and chords and watch the heliconias of that note
+  bounce, its lantern bob, the speaker cones punch on low notes, light climb the temple's tiers and the trees, the
+  drones hop, the machines' and temple screen's spectrum move; play a fast run and see the glow build and fall.
+- [ ] Human, editor: approve the speakers and the ruins from the renders, and the reactions' strength, or list changes.
+
+#### Deferred until Swan devkit
+- [ ] The motion's comfort and the pulses' brightness in the headset; frame time with the vertex motion and the
+  heavier speakers (PERF-01/02 on hardware: 278,314 triangles and 50 draws in the Editor's worst view).

@@ -7,7 +7,9 @@ namespace UayBalam.NeonMarimba.Reactive
     /// <summary>
     /// The reference demo's reactive channels (GM-13b): six frequency bands, rms, onset and the 12 pitch classes, fed by
     /// a strike model (each note's partials land in the bands they fall in) and decaying per channel; plus the Surge,
-    /// Idle, Mood and Intensity meters copied in by <see cref="SetMeters"/>. <see cref="Channels"/> is the
+    /// Idle, Mood and Intensity meters copied in by <see cref="SetMeters"/>. <see cref="Energy"/> is the slower,
+    /// musical envelope of the same strikes (_NM_Energy: bands 0–5, 6 overall, 7 onsets): strikes add to it, saturating,
+    /// so it builds while you keep playing and falls over about a second and a half. <see cref="Channels"/> is the
     /// _NM_Channels layout (GM-18), scaled by the reactivity LaneGainScale and clamped to 0..1. Ticked with unscaled dt
     /// only while unpaused. Allocates nothing after construction.
     /// </summary>
@@ -32,11 +34,18 @@ namespace UayBalam.NeonMarimba.Reactive
         /// <summary>The flash-limited channels (_NM_ChannelsSafe): the bands, rms and onset.</summary>
         public const int SafeCount = 8;
 
+        /// <summary>_NM_Energy: the six bands, 6 overall, 7 onsets.</summary>
+        public const int EnergyCount = 8;
+        public const int EnergyOverall = 6;
+        public const int EnergyOnset = 7;
+
         readonly ReactiveConfig _config;
         readonly float _loopScale;
         readonly float _a4Hz;
         readonly float[] _raw = new float[PitchClassStart + 12];
         readonly float[] _channels = new float[ChannelCount];
+        readonly float[] _energyRaw = new float[EnergyCount];
+        readonly float[] _energy = new float[EnergyCount];
         float _laneGainScale;
 
         public ChannelState(ReactiveConfig config, float loopReactiveScale, float a4Hz)
@@ -49,6 +58,12 @@ namespace UayBalam.NeonMarimba.Reactive
 
         /// <summary>The _NM_Channels values (GM-18), 0..1.</summary>
         public float[] Channels => _channels;
+
+        /// <summary>The _NM_Energy values, 0..1: bands 0–5, 6 overall, 7 onsets.</summary>
+        public float[] Energy => _energy;
+
+        /// <summary>The band a MIDI note's fundamental falls in.</summary>
+        public int FundamentalBand(int midi) => Band(NoteMath.MidiToHz(midi, _a4Hz));
 
         public void SetLevel(ReactivityLevel level) => _laneGainScale = _config.GetLevel(level).LaneGainScale;
 
@@ -71,11 +86,16 @@ namespace UayBalam.NeonMarimba.Reactive
             for (int p = 0; p < _config.PartialRatios.Length; p++)
             {
                 int band = Band(fundamental * _config.PartialRatios[p]);
-                if (band >= 0) Raise(band, _config.PartialWeights[p] * v);
+                if (band < 0) continue;
+                Raise(band, _config.PartialWeights[p] * v);
+                AddEnergy(band, _config.PartialWeights[p] * v);
             }
 
             Raise(BandClick, _config.ClickVelocity * v);
+            AddEnergy(BandClick, _config.ClickVelocity * v);
+            AddEnergy(EnergyOverall, v);
             Raise(Onset, fromLoop ? _loopScale : 1f);
+            AddEnergy(EnergyOnset, fromLoop ? _loopScale : 1f);
             Raise(PitchClassStart + NoteMath.PitchClass(midi), v);
             Scale();
         }
@@ -102,6 +122,10 @@ namespace UayBalam.NeonMarimba.Reactive
             float pcDecay = Mathf.Exp(-dt / _config.PitchClassDecay);
             for (int pc = 0; pc < 12; pc++) _raw[PitchClassStart + pc] *= pcDecay;
 
+            float energyDecay = Mathf.Exp(-dt / _config.EnergyDecay);
+            for (int c = 0; c < EnergyOnset; c++) _energyRaw[c] *= energyDecay;
+            _energyRaw[EnergyOnset] *= Mathf.Exp(-dt / _config.OnsetEnergyDecay);
+
             Scale();
         }
 
@@ -117,14 +141,18 @@ namespace UayBalam.NeonMarimba.Reactive
         public void Clear()
         {
             System.Array.Clear(_raw, 0, _raw.Length);
+            System.Array.Clear(_energyRaw, 0, _energyRaw.Length);
             Scale();
         }
 
         void Raise(int channel, float value) => _raw[channel] = Mathf.Max(_raw[channel], value);
 
+        void AddEnergy(int channel, float value) => _energyRaw[channel] = Mathf.Min(1f, _energyRaw[channel] + _config.EnergyGain * value);
+
         void Scale()
         {
             for (int c = 0; c < _raw.Length; c++) _channels[c] = Mathf.Clamp01(_raw[c] * _laneGainScale);
+            for (int c = 0; c < EnergyCount; c++) _energy[c] = Mathf.Clamp01(_energyRaw[c] * _laneGainScale);
         }
     }
 }

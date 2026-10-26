@@ -92,6 +92,20 @@ namespace UayBalam.NeonMarimba.Config
         public float HarmonyEvalInterval = 0.1f;
         public float HarmonyMinEnergy = 0.5f;
 
+        [Header("Energy, motion and pulses (GM-13b, GM-18)")]
+        [Tooltip("Each strike adds this × its band weight × velocity to its bands' energy (_NM_Energy), which saturates at 1: it builds while you keep playing.")]
+        public float EnergyGain = 0.35f;
+        [Tooltip("Band and overall energy fall with this time constant (s).")]
+        public float EnergyDecay = 1.5f;
+        [Tooltip("Onset energy falls with this time constant (s).")]
+        public float OnsetEnergyDecay = 0.5f;
+        [Tooltip("Travelling pulses (_NM_PulseShape.xyz): speed (m/s), length (m), lifetime (s).")]
+        public float PulseSpeed = 7f;
+        public float PulseLength = 1.4f;
+        public float PulseLifetime = 5f;
+        [Tooltip("_NM_PulseShape.w: the world's idle glow × (1 + this × Intensity) while you play (slow, so flash-safe).")]
+        public float IntensityLift = 0.8f;
+
         [Header("Flash safety (GM-15)")]
         public float SafeMaxRisePerSecond = 1.0f;
 

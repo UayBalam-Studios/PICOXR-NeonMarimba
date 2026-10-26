@@ -36,6 +36,10 @@ namespace UayBalam.NeonMarimba.Reactive
             return new Vector4(fog.r, fog.g, fog.b, selva.FogDensity);
         }
 
+        /// <summary>_NM_PulseShape: travelling pulses' speed (m/s), length (m), lifetime (s); w = the Intensity lift.</summary>
+        public static Vector4 PulseShape(ReactiveConfig config) =>
+            new Vector4(config.PulseSpeed, config.PulseLength, config.PulseLifetime, config.IntensityLift);
+
         /// <summary>The palette colours (authored in gamma, written linear).</summary>
         public static void WritePalette(Color skyTop, Color skyHorizon, Color ground, Color line)
         {

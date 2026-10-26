@@ -52,6 +52,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             Row("AR_Banner", ChannelState.BandMid, 0.35f, 2.5f),
             Row("AR_TempleFrieze", ChannelState.BandPresence, 0.6f, 4f, largeArea: true),
             Row("AR_NoteBeacon", ChannelState.PitchClassStart, 0.6f, 9f),
+            Row("AR_Ruins", ChannelState.BandBrilliance, 0.25f, 5f),
         };
 
         static ReactiveMaterialTable.Entry Row(string name, int channel, float idle, float peak, bool largeArea = false) =>

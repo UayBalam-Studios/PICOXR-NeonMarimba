@@ -22,7 +22,16 @@
 //   bar outside the highlighted scale (GM-28); otherwise a channel lights them in the tint. Never with _NM_LIGHTMAP:
 //   TEXCOORD1 is the lightmap UV there.
 // Options: _NM_WIND (Idle sway ≤ _WindAmplitude × COLOR.a), _NM_ALPHACLIP (albedo alpha against _Cutoff),
-// _NM_RIPPLES (the deck's ripples, GM-16, allowed on large areas).
+// _NM_RIPPLES (the deck's ripples, GM-16, allowed on large areas), and the audio-reactive world (GM-18):
+// - _NM_REACT: motion from the strikes, weighted per vertex by TEXCOORD2 (x weight, y phase 0..1). _ReactMode 0 bounce
+//   (up and a nod toward the deck: a damped spring per matching strike, NM_StrikeBounce), 1 pump (toward the deck, level), 2
+//   flutter (up, signed by the weight, on the matched band's energy). _ReactMatch picks the strikes: 0 any, 1 band, 2
+//   pitch class, 3 note, 4 the vertex's own TEXCOORD3 (note, pitch class or band), 5 bands up to _ReactValue; with
+//   _ReactWave a strike's motion waits for its ripple. Amplitudes stay small (XR-06): motion is never flashing.
+// - _NM_PULSE: light running along an axis (0 world height, 1 UV0.x, 2 distance from the deck) from each matching
+//   strike (NM_Pulse), on the emissive map's lit parts weighted by _PulseSlots on slot materials, or everywhere with
+//   _PulseUseMap 0 (thin geometry: cables). A thin moving line: flash-safe on large areas.
+// - _NM_EQ: a live spectrum (six bars of band energy, in LED cells) inside _EqRect on the faces _EqSlots weights.
 Shader "NeonMarimba/NM_Lit"
 {
     Properties
@@ -67,6 +76,28 @@ Shader "NeonMarimba/NM_Lit"
         [Toggle(_NM_WIND)] _Wind ("Idle Sway (COLOR.a weight)", Float) = 0
         [Toggle(_NM_ALPHACLIP)] _AlphaClip ("Alpha Clip", Float) = 0
         [Toggle(_NM_RIPPLES)] _Ripples ("Ripples (GM-16)", Float) = 0
+        [Toggle(_NM_REACT)] _React ("Audio Motion (TEXCOORD2 = weight, phase)", Float) = 0
+        _ReactMode ("Motion Mode: 0 Bounce, 1 Pump, 2 Flutter", Float) = 0
+        _ReactMatch ("Motion Match: 0 Any, 1 Band, 2 Pitch Class, 3 Note, 4 Per Vertex, 5 Bands Up To", Float) = 0
+        _ReactValue ("Motion Match Value", Float) = 0
+        _ReactAmplitude ("Motion Amplitude (m)", Float) = 0.05
+        _ReactHz ("Motion Frequency (Hz)", Float) = 2.5
+        _ReactTau ("Motion Decay (s)", Float) = 0.5
+        _ReactLag ("Motion Lag Per Phase (s)", Float) = 0.1
+        _ReactWave ("Motion Waits For The Ripple (0/1)", Float) = 0
+        [Toggle(_NM_PULSE)] _Pulse ("Travelling Pulses", Float) = 0
+        _PulseAxis ("Pulse Axis: 0 Height, 1 UV0.x, 2 Distance From Deck", Float) = 0
+        _PulseMatch ("Pulse Match (as Motion Match)", Float) = 0
+        _PulseValue ("Pulse Match Value", Float) = 0
+        _PulseScale ("Pulse Axis Scale (m per unit)", Float) = 1
+        _PulseOffset ("Pulse Axis Offset (m)", Float) = 0
+        _PulseGain ("Pulse Gain", Float) = 3
+        _PulseUseMap ("Pulse Only On The Emissive Map (0/1)", Float) = 1
+        _PulseSlots ("Pulse Slot Weights (rgb)", Vector) = (1, 1, 1, 0)
+        [Toggle(_NM_EQ)] _Equalizer ("Equalizer On Display Faces", Float) = 0
+        _EqRect ("Equalizer Rect (u0, u1, v0, v1)", Vector) = (0, 1, 0, 1)
+        _EqSlots ("Equalizer Slot Weights (rgb)", Vector) = (1, 0, 0, 0)
+        _EqGain ("Equalizer Gain", Float) = 4
         [Toggle] _InlayUseMap ("Inlay: Multiply By Emissive Map", Float) = 0
         _OutOfScaleScale ("Inlay: Out-Of-Scale Bar Scale", Range(0, 1)) = 0.45
         _InlayWhiten ("Inlay: Whiten At Full Glow", Range(0, 1)) = 0.6
@@ -113,6 +144,25 @@ Shader "NeonMarimba/NM_Lit"
             half _InlayUseMap;
             half _OutOfScaleScale;
             half _InlayWhiten;
+            float _ReactMode;
+            float _ReactMatch;
+            float _ReactValue;
+            float _ReactAmplitude;
+            float _ReactHz;
+            float _ReactTau;
+            float _ReactLag;
+            float _ReactWave;
+            float _PulseAxis;
+            float _PulseMatch;
+            float _PulseValue;
+            float _PulseScale;
+            float _PulseOffset;
+            half _PulseGain;
+            half _PulseUseMap;
+            half4 _PulseSlots;
+            float4 _EqRect;
+            half4 _EqSlots;
+            half _EqGain;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap);
@@ -138,6 +188,9 @@ Shader "NeonMarimba/NM_Lit"
             #pragma shader_feature_local _NM_WIND
             #pragma shader_feature_local _NM_ALPHACLIP
             #pragma shader_feature_local _NM_RIPPLES
+            #pragma shader_feature_local _NM_REACT
+            #pragma shader_feature_local _NM_PULSE
+            #pragma shader_feature_local _NM_EQ
 
             #if defined(_NM_INLAY) && defined(_NM_LIGHTMAP)
                 #error "_NM_INLAY reads TEXCOORD1, the lightmap UV of _NM_LIGHTMAP: never enable both."
@@ -147,6 +200,12 @@ Shader "NeonMarimba/NM_Lit"
             #endif
             #if defined(_NM_INLAY) || defined(_NM_EMISSIVE_SLOTS) || defined(_NM_WIND)
                 #define NM_VERTEX_COLOR
+            #endif
+            #if defined(_NM_REACT) && defined(_NM_INLAY)
+                #error "_NM_INLAY reads TEXCOORD2 as (idle, peak): no audio motion on the marimba kit."
+            #endif
+            #if defined(_NM_VCHANNEL) || defined(_NM_REACT) || defined(_NM_PULSE)
+                #define NM_CHANNEL_DATA
             #endif
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -163,7 +222,10 @@ Shader "NeonMarimba/NM_Lit"
                 #if defined(_NM_INLAY)
                     float2 emissionRange : TEXCOORD2;
                 #endif
-                #if defined(_NM_VCHANNEL)
+                #if defined(_NM_REACT)
+                    float2 motion : TEXCOORD2; // x = weight, y = phase 0..1
+                #endif
+                #if defined(NM_CHANNEL_DATA)
                     float2 channelData : TEXCOORD3; // x = channel index, y = MIDI note (note mode) or 0
                 #endif
                 #if defined(NM_VERTEX_COLOR)
@@ -183,8 +245,61 @@ Shader "NeonMarimba/NM_Lit"
                 #if defined(NM_VERTEX_EMISSION)
                     half4 emission : TEXCOORD5; // rgb emission, a = albedo dim (the inlay's scale highlight)
                 #endif
+                #if defined(_NM_PULSE) || defined(_NM_EQ)
+                    half4 react : TEXCOORD6; // pulses: (match kind, value, slot mask); w = the equalizer's slot mask
+                #endif
                 UNITY_VERTEX_OUTPUT_STEREO
             };
+
+            #if defined(_NM_REACT)
+            // Audio motion (GM-18): bounce up with a nod toward the deck, pump toward the deck (the speakers face it; an
+            // offset from the position alone keeps split vertices together), or flutter on the band's energy; weighted per
+            // vertex (TEXCOORD2.x) and delayed by its phase (TEXCOORD2.y × _ReactLag).
+            float3 ReactOffset(float3 positionWS, float2 motion, float2 channelData)
+            {
+                int kind;
+                float value;
+                NM_ResolveMatch(_ReactMatch, _ReactValue, channelData, kind, value);
+                int mode = (int)round(_ReactMode);
+                if (mode == 2)
+                {
+                    float energy = kind == 1 ? NM_Energy((int)round(value)) : NM_Energy(6);
+                    float wobble = sin(6.2831853 * (_ReactHz * _NM_Time.x + motion.y));
+                    return float3(0.0, 1.0, 0.0) * (_ReactAmplitude * motion.x * energy * wobble);
+                }
+
+                float bounce = NM_StrikeBounce(kind, value, _ReactHz, _ReactTau, motion.y * _ReactLag, _ReactWave, positionWS);
+                float2 toDeck = -positionWS.xz;
+                float distanceToDeck = length(toDeck);
+                float2 nod = distanceToDeck > 1e-3 ? toDeck / distanceToDeck : float2(0.0, 0.0);
+                if (mode == 1) return float3(nod.x, 0.0, nod.y) * (_ReactAmplitude * motion.x * bounce);
+                return float3(0.35 * nod.x, 1.0, 0.35 * nod.y) * (0.9438798 * _ReactAmplitude * motion.x * bounce); // unit length
+            }
+            #endif
+
+            #if defined(_NM_EQ)
+            // A live spectrum (GM-18) inside _EqRect: six bars of band energy (the raw channel's jump on top) in the band
+            // colours, as rows of LED cells, the top cell brighter; unlit cells glow faintly. a = 1 inside the rect.
+            half4 Equalizer(float2 uv)
+            {
+                float u = (uv.x - _EqRect.x) / max(_EqRect.y - _EqRect.x, 1e-4);
+                float v = (uv.y - _EqRect.z) / max(_EqRect.w - _EqRect.z, 1e-4);
+                bool tiles = _EqRect.y - _EqRect.x > 0.999;
+                if (v < 0.0 || v > 1.0 || (!tiles && (u < 0.0 || u > 1.0))) return 0;
+                float across = frac(u) * 6.0;
+                int bar = min(5, (int)floor(across));
+                float level = saturate(max(NM_Energy(bar), NM_Channel(bar)) * 1.15);
+                const float rows = 10.0;
+                float row = floor(v * rows);
+                float cellU = frac(across);
+                float cellV = frac(v * rows);
+                half cell = step(0.12, cellU) * step(cellU, 0.88) * step(0.14, cellV) * step(cellV, 0.9);
+                half lit = step((row + 0.5) / rows, level);
+                half top = lit * step(level - 1.0 / rows, (row + 0.5) / rows);
+                half3 color = NM_ChannelColor(bar);
+                return half4(color * cell * (0.06h + lit * (1.0h + top)) * _EqGain, 1.0h);
+            }
+            #endif
 
             #if defined(_NM_INLAY)
             // Per-vertex reactive emission (GM-11b): a bar or glow slot glows in its colour, else a channel in the tint.
@@ -224,6 +339,9 @@ Shader "NeonMarimba/NM_Lit"
                     positionWS += NM_Wind(positionWS, input.color.a, _WindAmplitude, _WindHz);
                 #endif
                 VertexNormalInputs normal = GetVertexNormalInputs(input.normalOS, input.tangentOS);
+                #if defined(_NM_REACT)
+                    positionWS += ReactOffset(positionWS, input.motion, input.channelData);
+                #endif
                 output.positionCS = TransformWorldToHClip(positionWS);
                 output.positionWS = positionWS;
                 output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
@@ -237,6 +355,20 @@ Shader "NeonMarimba/NM_Lit"
                 #elif defined(_NM_VCHANNEL)
                     output.emission = half4(input.channelData.y > 0.5 ? NM_NoteEmission((int)round(input.channelData.y))
                         : NM_VChannelEmission((int)round(input.channelData.x)), 1.0h);
+                #endif
+                #if defined(_NM_PULSE)
+                    int pulseKind;
+                    float pulseValue;
+                    NM_ResolveMatch(_PulseMatch, _PulseValue, input.channelData, pulseKind, pulseValue);
+                    output.react.xy = float2(pulseKind, pulseValue);
+                    #if defined(_NM_EMISSIVE_SLOTS)
+                        output.react.z = _PulseUseMap > 0.5 ? dot(input.color.rgb, _PulseSlots.rgb) : 1.0h; // unmasked: everywhere
+                    #else
+                        output.react.z = 1.0h;
+                    #endif
+                #endif
+                #if defined(_NM_EQ) && defined(_NM_EMISSIVE_SLOTS)
+                    output.react.w = dot(input.color.rgb, _EqSlots.rgb);
                 #endif
                 return output;
             }
@@ -294,17 +426,27 @@ Shader "NeonMarimba/NM_Lit"
                 color += f0 * specular * nl * _NM_KeyLight.w * _KeyLightSpecular * _NM_LineColor.rgb * occlusion;
 
                 // Reactive emission (GM-18), per material or per vertex.
+                half3 emissionMap = SAMPLE_TEXTURE2D(_EmissionMap, sampler_BaseMap, input.uv).rgb;
                 #if defined(_NM_INLAY)
-                    half3 map = _InlayUseMap > 0.5h ? SAMPLE_TEXTURE2D(_EmissionMap, sampler_BaseMap, input.uv).rgb : half3(1.0h, 1.0h, 1.0h);
+                    half3 map = _InlayUseMap > 0.5h ? emissionMap : half3(1.0h, 1.0h, 1.0h);
                     half3 emission = map * input.emission.rgb;
                 #elif defined(NM_VERTEX_EMISSION)
-                    half3 emission = SAMPLE_TEXTURE2D(_EmissionMap, sampler_BaseMap, input.uv).rgb * input.emission.rgb;
+                    half3 emission = emissionMap * input.emission.rgb;
                 #else
-                    half3 emission = SAMPLE_TEXTURE2D(_EmissionMap, sampler_BaseMap, input.uv).rgb
-                        * NM_SlotEmission(_EmissionColor.rgb, _EmissionIdle, _EmissionPeak, _Channel, _SafeChannel);
+                    half3 emission = emissionMap * NM_SlotEmission(_EmissionColor.rgb, _EmissionIdle, _EmissionPeak, _Channel, _SafeChannel);
+                #endif
+                #if defined(_NM_EQ) && defined(_NM_EMISSIVE_SLOTS)
+                    half4 spectrum = Equalizer(input.uv);
+                    emission = lerp(emission, spectrum.rgb, spectrum.a * saturate(input.react.w));
                 #endif
                 #if defined(_NM_RIPPLES)
                     emission += NM_Ripples(input.positionWS, 0.0).rgb * _RippleGain;
+                #endif
+                #if defined(_NM_PULSE)
+                    float along = _PulseAxis < 0.5 ? input.positionWS.y : (_PulseAxis < 1.5 ? input.uv.x : length(input.positionWS.xz));
+                    half pulseMask = lerp(1.0h, max(emissionMap.r, max(emissionMap.g, emissionMap.b)), _PulseUseMap) * input.react.z;
+                    emission += NM_Pulse(along * _PulseScale - _PulseOffset, (int)round(input.react.x), input.react.y)
+                        * (_PulseGain * pulseMask);
                 #endif
 
                 // The demo's order: the lit surface fades into the fog; its emission mostly shines through.

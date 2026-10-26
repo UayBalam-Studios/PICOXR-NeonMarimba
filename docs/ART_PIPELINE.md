@@ -80,8 +80,10 @@ Then import in Unity: open the project (or run `Tools/NeonMarimba/Setup/Run All`
   the scene turns each instance's +Z toward the deck.
   Textures as PNG at their budget size: `_Albedo` (sRGB), `_Normal` (OpenGL, linear), `_ORM` (occlusion, roughness,
   metallic; linear), `_Emissive` (a linear mask that NM_Lit tints with the reactive table's colour).
-- **Mesh contract:** Blender owns shape, pivots, UV0, UV1 (non-overlapping lightmap UVs for static meshes) and
-  vertex colour (wind weight for foliage). Unity owns every reactive channel (`ArtMeshBaker`).
+- **Mesh contract:** Blender owns shape, pivots, UV0, UV1 (non-overlapping lightmap UVs for static meshes), UV2
+  "Motion" for the parts that move with the music (weight, phase: NM_Lit `_NM_REACT`) and vertex colour (wind weight
+  for foliage). Unity owns every reactive channel (`ArtMeshBaker`; `StaticCombiner` writes UV2 for whole copies, from
+  height or the copy itself).
 - **High-poly → low-poly:** a script builds its bake source next to the game mesh and never exports it.
   `nm_blender.high_poly` voxel-remeshes the closed game mesh (softened edges) and erodes it with noise. Relief that is
   too fine for geometry (carving, glyphs, grain) is bump in the source's material. Every map is baked from the source,
@@ -128,6 +130,15 @@ Then import in Unity: open the project (or run `Tools/NeonMarimba/Setup/Run All`
     numpy arrays saved by `save_map` (colour maps are linear in code and encoded to sRGB on save; a byte image stores
     pixels as given). `spectral_noise` is tileable FFT noise without a lattice's square artifacts; `strokes` draws
     antialiased segments (the mycelium); `normal_map` turns a height field in mm into an OpenGL normal map.
+  - **Audio motion (follow-up 2).** Faces built inside `with b.moving(weight, phase):` write the Motion UV set: weight
+    1 moves fully, 0 stays (a constant or `weight(co)`: the woofer cones by radius, so split verts move together; the
+    solar panels signed across each panel, so they tilt); `export_module` moves it behind the lightmap UVs (adding an
+    empty lightmap set to a dynamic module) so Unity reads it as UV2.
+  - **Rounded shapes.** `Builder.bevel_box` makes weathered, smooth-shaded stone blocks (the ruins: chamfered, shared
+    corners, a tiling texture). For hard-surface parts seen close (the speakers), `SelvaHardware.shell` rounds a box's
+    edges with `bmesh.ops.bevel` and marks the edges between its flat faces and the rounds sharp, so the faces stay flat
+    and the rounds read smooth; `baffle` cuts a front for drivers with `mathutils.geometry.tessellate_polygon`, so cones
+    and horns show their depth. Map hard-surface faces at true scale (`projected`: metres over a region), not stretched.
   - **Lightmap UVs.** Height fields (the deck's top, the terrain) project straight down (`lightmap_unwrap(planar=True)`):
     one island, no seams. Everything else uses Smart UV Project islands. Lightmap Pack would put every face in its own
     island.

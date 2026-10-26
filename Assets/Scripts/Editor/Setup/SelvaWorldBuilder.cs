@@ -24,6 +24,56 @@ namespace UayBalam.NeonMarimba.Editor.Setup
     public static class SelvaWorldBuilder
     {
         const string Area = "Selva";
+
+        // ---- The world's audio reactions (GM-18, follow-up 2): motion (XR-06: amplitude in m, the furthest it moves),
+        // travelling pulses and the equalizer, per material. The strikes drive them through the shader globals.
+
+        /// <summary>Heliconias bounce on their own pitch class, the tips most.</summary>
+        static readonly ReactSpec HeliconiaReact = new ReactSpec
+            { Mode = ReactMode.Bounce, Match = StrikeMatch.PerVertex, Amplitude = 0.07f, Hz = 1.6f, Tau = 0.7f, Lag = 0.15f };
+        /// <summary>The understory lifts as each strike's ripple passes it.</summary>
+        static readonly ReactSpec UnderstoryReact = new ReactSpec
+            { Mode = ReactMode.Bounce, Match = StrikeMatch.Any, Amplitude = 0.05f, Hz = 2f, Tau = 0.6f, Lag = 0.25f, Wave = true };
+        /// <summary>A note lantern bobs and nods when its note is struck.</summary>
+        static readonly ReactSpec LanternReact = new ReactSpec
+            { Mode = ReactMode.Bounce, Match = StrikeMatch.PerVertex, Amplitude = 0.06f, Hz = 2.4f, Tau = 0.55f };
+        /// <summary>The woofer cones punch toward the deck on the low and low-mid strikes.</summary>
+        static readonly ReactSpec SpeakerReact = new ReactSpec
+        {
+            Mode = ReactMode.Pump, Match = StrikeMatch.BandsUpTo, Value = ChannelState.BandLowMid, Amplitude = 0.018f, Hz = 7f,
+            Tau = 0.18f,
+        };
+        /// <summary>The solar panels flutter with their tree's band's energy (Blender's Motion: signed across each panel).</summary>
+        static readonly ReactSpec CanopyReact = new ReactSpec
+            { Mode = ReactMode.Flutter, Match = StrikeMatch.PerVertex, Amplitude = 0.08f, Hz = 1.1f };
+        /// <summary>Light runs up the sap lines from the ground in their band.</summary>
+        static readonly PulseSpec SapPulse = new PulseSpec { Axis = PulseSpec.PulseAxis.Height, Match = StrikeMatch.PerVertex, Gain = 3f };
+        /// <summary>And out along the fibres between the trees, from the deck.</summary>
+        static readonly PulseSpec FibrePulse = new PulseSpec
+            { Axis = PulseSpec.PulseAxis.DistanceFromDeck, Match = StrikeMatch.PerVertex, Gain = 3f };
+        /// <summary>
+        /// The low notes run along the black cables (their UVs run 0.5 m per repeat; the rubber isn't lit, so unmasked): only
+        /// the low band, so each pulse reads on its own instead of the cables glowing whole during a run.
+        /// </summary>
+        static readonly PulseSpec CablePulse = new PulseSpec
+        {
+            Axis = PulseSpec.PulseAxis.U, Match = StrikeMatch.Band, Value = ChannelState.BandLow, Scale = 0.5f, Gain = 1.2f,
+            UseMap = false,
+        };
+        /// <summary>Up the temple's tier edges (slot 2).</summary>
+        static readonly PulseSpec TemplePulse = new PulseSpec
+            { Axis = PulseSpec.PulseAxis.Height, Match = StrikeMatch.Any, Gain = 2.5f, Slots = new Vector3(0f, 1f, 0f) };
+        /// <summary>Out over the ground's traces with each strike's ripple (scaled to its 3 m/s).</summary>
+        static readonly PulseSpec TerrainPulse = new PulseSpec
+            { Axis = PulseSpec.PulseAxis.DistanceFromDeck, Match = StrikeMatch.Any, Scale = 7f / 3f, Gain = 2f };
+        /// <summary>The trim's displays (the display band, tiling 2 m per repeat) show the spectrum.</summary>
+        static readonly EqualizerSpec DisplayEqualizer = new EqualizerSpec { Rect = new Vector4(0f, 1f, 0.28125f, 0.34375f) };
+        /// <summary>A strip of it under the temple screen's text (the screen's glass: u 0.875–0.9375, v 0–0.25 of 3.1 m).</summary>
+        static readonly EqualizerSpec ScreenEqualizer = new EqualizerSpec
+            { Rect = new Vector4(0.8778f, 0.9347f, 0.008f, 0.052f), Gain = 3f };
+
+        /// <summary>A copy's motion phase, spread evenly (golden ratio) so neighbours move out of step.</summary>
+        static float Phase(int index) => index * 0.618034f % 1f;
         const string SkyShader = "NeonMarimba/NM_Sky";
         const string ImpostorShader = "NeonMarimba/NM_Impostor";
         const string GlowShader = "NeonMarimba/NM_Glow";
@@ -69,13 +119,17 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             return lenses;
         }
 
-        /// <summary>Terrain: near (to SelvaConfig.NearRadius) at the near lightmap density, far at the far one.</summary>
+        /// <summary>
+        /// Terrain: near (to SelvaConfig.NearRadius) at the near lightmap density, far at the far one; its mycelium traces carry
+        /// each strike's pulse out with the ripple (GM-18).
+        /// </summary>
         public static void BuildTerrain(GameObject world, SelvaConfig selva, ReactiveMaterialTable table)
         {
             Dictionary<string, ArtMeshBaker.BakedModule> kit = ArtMeshBaker.BakeKit(Area, "SelvaTerrain");
             Material ground = SelvaMaterials.Build(new SelvaMaterialSpec
             {
                 Name = "AR_Terrain_Mycelium", TextureSet = "SelvaTerrain", Rows = new[] { "AR_Terrain_Mycelium" }, Ripples = true,
+                Pulse = TerrainPulse,
             }, table);
 
             GameObject terrain = Group(world, "Terrain");
@@ -109,7 +163,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         /// Foliage (GM-20): the 24 heliconias (each copy carries its pitch class's channel, C on the left, B on the right),
         /// the 124 understory plants and tall palms (LOD1 past SelvaConfig.UnderstoryLod1Radius) and the 25 note lanterns
         /// (each copy carries its MIDI note and lights when that note is struck), merged per material and per front/back half
-        /// (StaticCombiner), so the foliage costs a handful of draw calls.
+        /// (StaticCombiner), so the foliage costs a handful of draw calls. GM-18: the heliconias bounce on their pitch class,
+        /// the understory as each ripple passes, a lantern on its note.
         /// </summary>
         public static void BuildFoliage(GameObject world, SelvaConfig selva, ReactiveMaterialTable table)
         {
@@ -117,16 +172,17 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             Material heliconia = SelvaMaterials.Build(new SelvaMaterialSpec
             {
                 Name = "AR_Heliconia", TextureSet = "SelvaFoliage", Mode = EmissionMode.VChannel, Rows = new[] { "AR_Heliconia" },
-                Wind = true,
+                Wind = true, React = HeliconiaReact,
             }, table);
             Material understory = SelvaMaterials.Build(new SelvaMaterialSpec
             {
                 Name = "AR_Understory", TextureSet = "SelvaFoliage", Mode = EmissionMode.Slots,
-                Rows = new[] { "AR_Understory", "AR_Fern", "AR_Fungi" }, Wind = true,
+                Rows = new[] { "AR_Understory", "AR_Fern", "AR_Fungi" }, Wind = true, React = UnderstoryReact,
             }, table);
             Material lanterns = SelvaMaterials.Build(new SelvaMaterialSpec
             {
                 Name = "AR_NoteBeacon", TextureSet = "SelvaFoliage", Mode = EmissionMode.VChannel, Rows = new[] { "AR_NoteBeacon" },
+                React = LanternReact,
             }, table);
 
             GameObject foliage = Group(world, "Foliage");
@@ -140,7 +196,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                     Layout.Placement placement = Layout.Heliconia(ring, pc);
                     Vector3 scale = Vector3.one * (ring == 0 ? 1f : Layout.HeliconiaRingBScale);
                     instances.Add(new StaticCombiner.Instance(kit["Heliconia"].Lod0, Matrix4x4.TRS(placement.Position, placement.FacingDeck, scale),
-                        ChannelState.PitchClassStart + pc));
+                        ChannelState.PitchClassStart + pc, motion: StaticCombiner.Motion.Height, phase: Phase(ring * 12 + pc)));
                 }
 
                 MergedRenderer(foliage, ring == 0 ? "HeliconiasFront" : "HeliconiasBack", instances, heliconia, 1f);
@@ -148,15 +204,17 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
             var groups = new Dictionary<string, List<StaticCombiner.Instance>>();
             string[] modules = { "Monstera", "Fern", "Palm", "Mushroom" };
-            foreach (Layout.Scatter plant in Layout.Understory)
+            Layout.Scatter[] plants = Layout.Understory;
+            for (int p = 0; p < plants.Length; p++)
             {
+                Layout.Scatter plant = plants[p];
                 ArtMeshBaker.BakedModule module = kit[modules[plant.Kind]];
                 bool lod1 = new Vector2(plant.Position.x, plant.Position.z).magnitude > selva.UnderstoryLod1Radius;
                 Mesh mesh = lod1 && module.Lod1 != null ? module.Lod1 : module.Lod0;
                 string key = $"Understory{(lod1 ? "Far" : "Near")}{(plant.Position.z >= 0f ? "Front" : "Back")}";
                 if (!groups.TryGetValue(key, out List<StaticCombiner.Instance> list)) groups[key] = list = new List<StaticCombiner.Instance>();
                 list.Add(new StaticCombiner.Instance(mesh, Matrix4x4.TRS(plant.Position, Quaternion.Euler(0f, plant.Yaw, 0f),
-                    Vector3.one * plant.Scale)));
+                    Vector3.one * plant.Scale), motion: StaticCombiner.Motion.Height, phase: Phase(p)));
             }
 
             foreach (string key in new[] { "UnderstoryNearFront", "UnderstoryNearBack", "UnderstoryFarFront", "UnderstoryFarBack" })
@@ -165,7 +223,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                     MergedRenderer(foliage, key, list, understory, key.Contains("Far") ? far : 1f);
             }
 
-            // The note lanterns: each copy's TEXCOORD3 carries its pitch class (the bake's colour) and its MIDI note.
+            // The note lanterns: each copy's TEXCOORD3 carries its pitch class (the bake's colour) and its MIDI note; the stalk
+            // sways from its foot (height) and the pod rides on its top (whole), so they move together.
             var lanternInstances = new List<StaticCombiner.Instance>();
             for (int i = 0; i < Layout.NoteBeaconCount; i++)
             {
@@ -174,9 +233,10 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 int midi = Layout.NoteBeaconMidi(i);
                 int channel = ChannelState.PitchClassStart + midi % 12;
                 lanternInstances.Add(new StaticCombiner.Instance(kit["BeaconStalk"].Lod0,
-                    Matrix4x4.TRS(beacon.Position, beacon.FacingDeck, new Vector3(1f, top, 1f)), channel, midi));
+                    Matrix4x4.TRS(beacon.Position, beacon.FacingDeck, new Vector3(1f, top, 1f)), channel, midi, StaticCombiner.Motion.Height));
                 lanternInstances.Add(new StaticCombiner.Instance(kit["BeaconPod"].Lod0,
-                    Matrix4x4.TRS(beacon.Position + Vector3.up * (top + NoteLanternFoot), beacon.FacingDeck, Vector3.one), channel, midi));
+                    Matrix4x4.TRS(beacon.Position + Vector3.up * (top + NoteLanternFoot), beacon.FacingDeck, Vector3.one), channel, midi,
+                    StaticCombiner.Motion.Whole));
             }
 
             MergedRenderer(foliage, "NoteLanterns", lanternInstances, lanterns, 1f);
@@ -212,7 +272,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         /// <summary>
         /// Hardware (GM-20): the four speaker stacks with their glyph columns and banners, and the two sign boards, merged
         /// per material (speakers: AR_Hardware; signs: AR_Signs, one slot per sign). Each stack's glyph column stands toward
-        /// the deck's axis (ahead or behind): SpeakerMirror where the axis is on the stack's left as seen from the deck.
+        /// the deck's axis (ahead or behind): SpeakerMirror where the axis is on the stack's left as seen from the deck. GM-18:
+        /// the woofer cones pump toward the deck on the low strikes (Blender's Motion layer).
         /// </summary>
         public static void BuildHardware(GameObject world, SelvaConfig selva, ReactiveMaterialTable table)
         {
@@ -220,7 +281,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             Material hardware = SelvaMaterials.Build(new SelvaMaterialSpec
             {
                 Name = "AR_Hardware", TextureSet = "SelvaHardware", Mode = EmissionMode.Slots,
-                Rows = new[] { "AR_SpeakerRings", "AR_SodiumLamps", "AR_Banner" }, Wind = true,
+                Rows = new[] { "AR_SpeakerRings", "AR_SodiumLamps", "AR_Banner" }, Wind = true, React = SpeakerReact,
             }, table);
             Material signs = SelvaMaterials.Build(new SelvaMaterialSpec
             {
@@ -235,7 +296,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 Layout.Placement speaker = Layout.Speaker(i);
                 float azimuth = Layout.SpeakerAzimuths[i];
                 string module = (azimuth < 0f) == (Mathf.Abs(azimuth) < 90f) ? "Speaker" : "SpeakerMirror";
-                speakers.Add(new StaticCombiner.Instance(kit[module].Lod0, Matrix4x4.TRS(speaker.Position, speaker.FacingDeck, Vector3.one)));
+                speakers.Add(new StaticCombiner.Instance(kit[module].Lod0, Matrix4x4.TRS(speaker.Position, speaker.FacingDeck, Vector3.one),
+                    motion: StaticCombiner.Motion.Source));
             }
 
             MergedRenderer(group, "Speakers", speakers, hardware, 1f);
@@ -257,7 +319,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         /// <summary>
         /// Machinery (GM-20, follow-up F4), on the industrial trim and merged front/back: the seven machines, the pipe rack, the
         /// catwalk behind the deck with its street lamps, the deck's street lamps, the signs' gantries, the river's sluice and the
-        /// scattered props (F5); and the river itself (AR_River: its water ripples with the deck's, its veins on band mid).
+        /// scattered props (F5); the ruins' stones on their own limestone (AR_Ruins: lichen glowing with brilliance); and the
+        /// river itself (AR_River: its water ripples with the deck's, its veins on band mid).
         /// </summary>
         public static void BuildMachinery(GameObject world, SelvaConfig selva, ReactiveMaterialTable table)
         {
@@ -266,6 +329,10 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             Material water = SelvaMaterials.Build(new SelvaMaterialSpec
             {
                 Name = "AR_River", TextureSet = "SelvaRiver", Rows = new[] { "AR_River" }, Ripples = true,
+            }, table);
+            Material ruinStone = SelvaMaterials.Build(new SelvaMaterialSpec
+            {
+                Name = "AR_Ruins", TextureSet = "SelvaRuins", Rows = new[] { "AR_Ruins" },
             }, table);
 
             var pieces = new List<(Mesh mesh, Matrix4x4 place)>();
@@ -288,10 +355,13 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             foreach (Layout.Placement sign in Layout.Signs)
                 pieces.Add((kit["Gantry"].Lod0, Matrix4x4.TRS(new Vector3(sign.Position.x, 0f, sign.Position.z), sign.FacingDeck, Vector3.one)));
             pieces.Add((kit["Sluice"].Lod0, Matrix4x4.TRS(Layout.SluicePosition, Quaternion.Euler(0f, Layout.SluiceYaw, 0f), Vector3.one)));
+            var ruins = new List<StaticCombiner.Instance>();
             foreach (Layout.Scatter prop in Layout.Props)
             {
-                string module = ((Layout.PropKind)prop.Kind).ToString();
-                pieces.Add((kit[module].Lod0, Matrix4x4.TRS(prop.Position, Quaternion.Euler(0f, prop.Yaw, 0f), Vector3.one * prop.Scale)));
+                var kind = (Layout.PropKind)prop.Kind;
+                Matrix4x4 place = Matrix4x4.TRS(prop.Position, Quaternion.Euler(0f, prop.Yaw, 0f), Vector3.one * prop.Scale);
+                if (kind == Layout.PropKind.Ruin0 || kind == Layout.PropKind.Ruin1) ruins.Add(new StaticCombiner.Instance(kit[kind.ToString()].Lod0, place));
+                else pieces.Add((kit[kind.ToString()].Lod0, place));
             }
 
             var front = new List<StaticCombiner.Instance>();
@@ -302,16 +372,18 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             GameObject group = Group(world, "Machinery");
             MergedRenderer(group, "MachineryFront", front, industrial, 1f);
             MergedRenderer(group, "MachineryBack", back, industrial, 1f);
+            MergedRenderer(group, "Ruins", ruins, ruinStone, 1f);
             WorldRenderer(group, "River", kit["River"].Lod0, water, selva.FarTexelsPerMeter / selva.NearTexelsPerMeter);
         }
 
         /// <summary>
         /// Ceibas (GM-20): the seven tower ceibas on the industrial trim (two variants, merged, lightmapped); their solar
         /// canopies merged by material (bands low, lowmid, mid on AR_CanopyA; presence, brilliance, click on AR_CanopyB; the
-        /// slots carry each tree's band, large areas on safe channels); and, probe-lit (thin or hanging): their sap lines and
-        /// lianas in their band (per-vertex channel), the fibres arcing between them in theirs, the black cables with their
-        /// sensor pods, the cables over the ground, and the epiphytes at each tower's anchors (bromeliads click, shelf fungi
-        /// brilliance, alternating).
+        /// slots carry each tree's band, large areas on safe channels; the panels flutter with the band's energy); and,
+        /// probe-lit (thin or hanging): their sap lines and lianas in their band (per-vertex channel; pulses run up them), the
+        /// fibres arcing between them in theirs (AR_Fibres: pulses run out from the deck), the black cables with their sensor
+        /// pods and the cables over the ground (pulses along them), and the epiphytes at each tower's anchors (bromeliads
+        /// click, shelf fungi brilliance, alternating).
         /// </summary>
         public static void BuildCeibas(GameObject world, SelvaConfig selva, ReactiveMaterialTable table)
         {
@@ -321,17 +393,22 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             Material canopyA = SelvaMaterials.Build(new SelvaMaterialSpec
             {
                 Name = "AR_CanopyA", TextureSet = "SelvaCeiba", Mode = EmissionMode.Slots,
-                Rows = new[] { "AR_Canopy_low", "AR_Canopy_lowmid", "AR_Canopy_mid" },
+                Rows = new[] { "AR_Canopy_low", "AR_Canopy_lowmid", "AR_Canopy_mid" }, React = CanopyReact,
             }, table);
             Material canopyB = SelvaMaterials.Build(new SelvaMaterialSpec
             {
                 Name = "AR_CanopyB", TextureSet = "SelvaCeiba", Mode = EmissionMode.Slots,
-                Rows = new[] { "AR_Canopy_presence", "AR_Canopy_brilliance", "AR_Canopy_click" },
+                Rows = new[] { "AR_Canopy_presence", "AR_Canopy_brilliance", "AR_Canopy_click" }, React = CanopyReact,
             }, table);
             Material glow = SelvaMaterials.Build(new SelvaMaterialSpec
             {
                 Name = "AR_LianaFiber", TextureSet = "SelvaCeiba", Mode = EmissionMode.VChannel, Rows = new[] { "AR_LianaFiber" },
-                Lightmapped = false,
+                Lightmapped = false, Pulse = SapPulse,
+            }, table);
+            Material fibre = SelvaMaterials.Build(new SelvaMaterialSpec
+            {
+                Name = "AR_Fibres", TextureSet = "SelvaCeiba", Mode = EmissionMode.VChannel, Rows = new[] { "AR_LianaFiber" },
+                Lightmapped = false, Pulse = FibrePulse,
             }, table);
 
             GameObject group = Group(world, "Ceibas");
@@ -348,7 +425,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 Matrix4x4 place = Matrix4x4.Translate(position);
                 ArtMeshBaker.BakedModule tower = kit[$"CeibaTower{i % 2}"];
                 towers.Add(new StaticCombiner.Instance(tower.Lod0, place));
-                (band <= ChannelState.BandMid ? canopiesA : canopiesB).Add(new StaticCombiner.Instance(kit[$"CeibaCanopy{i}"].Lod0, place));
+                (band <= ChannelState.BandMid ? canopiesA : canopiesB).Add(new StaticCombiner.Instance(kit[$"CeibaCanopy{i}"].Lod0, place,
+                    band, motion: StaticCombiner.Motion.Source, phase: Phase(i)));
                 glows.Add(new StaticCombiner.Instance(kit[$"CeibaGlow{i}"].Lod0, place, band));
 
                 for (int a = 0; a < tower.Anchors.Length; a++)
@@ -370,7 +448,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             MergedRenderer(group, "CanopiesB", canopiesB, canopyB, far);
             MergedDynamic(group, "CeibaGlow", glows, glow);
             MergedDynamic(group, "Epiphytes", epiphytes, glow);
-            MergedDynamic(group, "Fibres", fibres, glow);
+            MergedDynamic(group, "Fibres", fibres, fibre);
             DynamicRenderer(group, "Cables", kit["Cables"].Lod0, industrialProbe);
             DynamicRenderer(group, "GroundCables", kit["GroundCables"].Lod0, industrialProbe);
             ScenarioSetupUtils.RemoveUnexpectedChildren(group, new HashSet<string>
@@ -382,12 +460,14 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         /// <summary>
         /// AR_Industrial: the shared industrial trim (SelvaTrim, kit/Selva/_trim.py), its slots the displays and status LEDs
         /// (presence), the hazard lamps and beacons (onset) and the sodium lamps (rms); lightmapped for static scenery, or
-        /// probe-lit (AR_IndustrialProbe) for what moves or is too thin to bake.
+        /// probe-lit (AR_IndustrialProbe) for what moves or is too thin to bake: the cables, which carry pulses (GM-18). Its
+        /// displays show the live spectrum.
         /// </summary>
         public static Material IndustrialMaterial(ReactiveMaterialTable table, bool lightmapped) => SelvaMaterials.Build(new SelvaMaterialSpec
         {
             Name = lightmapped ? "AR_Industrial" : "AR_IndustrialProbe", TextureSet = "SelvaTrim", Mode = EmissionMode.Slots,
             Rows = new[] { "AR_Displays", "AR_HazardLamps", "AR_SodiumLamps" }, Lightmapped = lightmapped,
+            Equalizer = DisplayEqualizer, Pulse = lightmapped ? null : CablePulse,
         }, table);
 
         /// <summary>A merged mesh in world space, drawn by one probe-lit renderer (hanging, thin or moving pieces).</summary>
@@ -439,8 +519,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
         /// <summary>
         /// The temple-megastructure (GM-20) at its layout position facing the deck, lightmapped at the far density, its
-        /// windows, edges and brocade friezes on safe channels (its edges flood in the KeyColor during a Surge); the skyline
-        /// around it (probe-lit: too far for the bake); and the eight Surge lasers fanning from the roof comb's top.
+        /// windows, edges and brocade friezes on safe channels (its edges flood in the KeyColor during a Surge; pulses run up
+        /// them with every strike, and the screen shows the spectrum under its text, GM-18); the skyline around it (probe-lit:
+        /// too far for the bake); and the eight Surge lasers fanning from the roof comb's top.
         /// </summary>
         public static void BuildTemple(GameObject world, SelvaConfig selva, ReactiveMaterialTable table)
         {
@@ -449,7 +530,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             {
                 Name = "AR_Megastructure", TextureSet = "SelvaMegastructure", Mode = EmissionMode.Slots,
                 Rows = new[] { "AR_Megastructure_Windows", "AR_Megastructure_Edges", "AR_TempleFrieze" },
-                FogScale = selva.MegastructureFogScale, SurgeFlood = new Vector3(0f, 1f, 0f),
+                FogScale = selva.MegastructureFogScale, SurgeFlood = new Vector3(0f, 1f, 0f), Pulse = TemplePulse,
+                Equalizer = ScreenEqualizer,
             }, table);
             Material rig = SelvaMaterials.Build(new SelvaMaterialSpec
             {

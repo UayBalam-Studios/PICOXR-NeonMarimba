@@ -1,8 +1,11 @@
 """Selva hardware (PRD GM-20, Phase 10): the industrial pieces around the deck, from the reference demo, on one 2048²
 trim atlas (SelvaHardware); every piece's front faces Blender +Y (Unity +Z, toward the deck when placed).
 
-- Speaker / SpeakerMirror (AR_Hardware, slot 1 AR_SpeakerRings, low): the demo's 3.2 m stack, three cabinets with
-  perforated grille fronts, five woofers and a horn, their surrounds glowing magenta; beside it a column of tzolk'in day
+- Speaker / SpeakerMirror (AR_Hardware, slot 1 AR_SpeakerRings, low): the demo's 3.2 m stack, three tolex cabinets
+  with rounded edges, perforated grille fronts in steel frames, corner protectors and handles; five woofers (cast flange,
+  rolled surround glowing magenta, curved paper cone pumping with the low strikes, domed cap), an exponential horn with a
+  glowing lip and two bass ports. Seen from a few metres, so they're smooth: true-scale textures, 28–40-sided woofers,
+  every cabinet edge rounded (bmesh bevel, the flat faces kept flat); beside it a column of tzolk'in day
   signs (the calendar wheel's, SelvaCalendar) in cartouches with amber LED ticks between them (slot 2, AR_SodiumLamps,
   rms), on the stack's right as seen from the deck (SpeakerMirror: its left, so each column stands toward the deck's
   axis); beside each stack a pole flies a woven banner, the mallets' grip brocade (PEPEN, PEJEL,
@@ -14,8 +17,9 @@ trim atlas (SelvaHardware); every piece's front faces Blender +Y (Unity +Z, towa
 
 import math
 
+import bmesh
 import numpy as np
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Vector, geometry
 
 import _brocade as brocade
 import _selva as selva
@@ -28,13 +32,13 @@ SEED = 3105
 MAP = 2048
 
 # The atlas: (u0, u1, v0, v1).
-CABINET = (0.000, 0.500, 0.500, 1.000)
-WOOFER = (0.500, 0.750, 0.750, 1.000)
-HORN = (0.750, 1.000, 0.750, 1.000)
+CABINET = (0.000, 0.500, 0.500, 1.000)    # tolex, TOLEX_M square at true scale
+GRILLE = (0.500, 1.000, 0.500, 1.000)     # a cabinet's perforated front, GRILLE_M square at true scale
+WOOFER = (0.625, 1.000, 0.250, 0.500)     # u once round a woofer; v from the flange's edge to the cap's tip
+HORN = (0.250, 0.500, 0.000, 0.375)       # moulded plastic: the horn's walls and flange, the ports
 BANNER = (0.500, 0.625, 0.000, 0.500)
 METAL = (0.625, 1.000, 0.000, 0.250)
 SIGN = (0.000, 0.500, 0.375, 0.500)
-GRILLE = (0.500, 1.000, 0.500, 0.750)     # a cabinet's perforated front
 GLYPHS = [(0.000, 0.125, 0.000, 0.375), (0.125, 0.250, 0.000, 0.375)]   # the glyph column: its lower and upper panels
 
 RINGS = (1.0, 0.0, 0.0)       # AR_SpeakerRings
@@ -48,7 +52,20 @@ SIGN_TILES = 10               # frieze tiles across the board
 BANNER_SIZE = (0.36, 1.30)
 GLYPH_DAYS = ["Imix", "Ik'", "Ak'bal", "K'an", "Chikchan", "Kimi", "Lamat", "Muluk"]   # bottom to top
 GLYPH_PANEL_MM = (2000.0, 6000.0)   # a panel's drawing, at the wheel's scale (its line widths): the glyphs, 640 mm
-BUDGETS = {"Speaker": 4000, "SpeakerMirror": 4000, "SignBoardA": 2000, "SignBoardB": 2000}
+BUDGETS = {"Speaker": 8000, "SpeakerMirror": 8000, "SignBoardA": 2000, "SignBoardB": 2000}
+
+TOLEX_M = 1.5                 # metres the tolex and grille regions span (the largest face, 1.4 m, fits)
+GRILLE_M = 1.5
+STEEL_M = 0.6                 # the steel's projection (frames, protectors, handles, the column's cap)
+GRILLE_PITCH = 0.014          # perforation: holes 9 mm across, 14 mm apart, staggered
+CABINET_ROUND = 0.03          # the cabinets' rounded edges (m), in three steps
+FRAME = 0.025                 # the grille's steel frame, inside the rounds
+PORT_RADIUS = 0.055           # the bass ports' tubes
+# The stack's cabinets (lo, hi), bottom to top, and its woofers: (x, z, radius, sides); the top one's x is × hand.
+CABINETS = [((-0.70, -0.45, -0.05), (0.70, 0.45, 1.30)), ((-0.65, -0.42, 1.30), (0.65, 0.45, 2.40)),
+            ((-0.55, -0.40, 2.40), (0.55, 0.45, 3.20))]
+WOOFERS = [(-0.33, 0.62, 0.27, 40), (0.33, 0.62, 0.27, 40), (-0.30, 1.85, 0.22, 36), (0.30, 1.85, 0.22, 36),
+           (0.24, 2.80, 0.15, 28)]
 
 
 def region(r, s, t):
@@ -64,7 +81,8 @@ def build(ctx):
                 "SignBoardB": sign_board("SignBoardB", (0.0, 1.0, 0.0))}
     entries = []
     for name, b in builders.items():
-        triangles = b.finish(sharp_angle=math.radians(40.0))
+        # The speakers' rounds and rolls turn in steps of up to 45°: smooth below 50° (their flat faces are marked sharp).
+        triangles = b.finish(sharp_angle=math.radians(50.0 if name.startswith("Speaker") else 40.0))
         obj = b.to_object(ctx)
         selva.lightmap_unwrap(obj)
         mesh, _ = selva.export_module(ctx, obj, name)
@@ -104,60 +122,222 @@ def facing_forward(center):
     return Matrix.Translation(Vector(center)) @ Matrix.Rotation(math.radians(-90.0), 4, "X")
 
 
-WOOFER_BANDS = [(0.75, 0.78), (0.78, 0.80), (0.80, 0.86), (0.86, 0.88), (0.88, 0.97), (0.97, 0.985), (0.985, 1.0)]
+def projected(rect, span, center):
+    """uv_of for shell(): a point on its face's two in-plane axes (y, z on ±X; x, z on ±Y; x, y on ±Z), in metres from
+    `center`, over `span` metres of rect: true scale (no face stretched), every face centred on the region."""
+    def uv(co, normal, rounded):
+        axis = max(range(3), key=lambda i: abs(normal[i]))
+        a, c = (1, 2) if axis == 0 else ((0, 2) if axis == 1 else (0, 1))
+        return region(rect, 0.5 + (co[a] - center[a]) / span, 0.5 + (co[c] - center[c]) / span)
+    return uv
 
 
-def woofer(b, center, radius):
-    """A woofer facing +Y: the frame ring, the glowing surround, the cone and its dust cap."""
-    profile = [(radius + 0.025, -0.01), (radius + 0.025, 0.012), (radius + 0.004, 0.016), (radius - 0.022, 0.026),
-               (radius - 0.042, 0.012), (0.06, -0.07), (0.06, -0.064), (0.0, -0.045)]
-    b.lathe(None, profile, 24, WOOFER_BANDS, slots=lambda seg: RINGS if seg in (2, 3) else NONE, u_range=WOOFER[:2],
-            matrix=facing_forward(center))
+def shell(b, lo, hi, bevel, segments, uv_of, slots_of=lambda normal, rounded: NONE):
+    """A box from lo to hi with every edge rounded (bmesh.ops.bevel: `segments` steps of a `bevel` m round): the flat
+    faces stay flat (the edges to the rounds marked sharp) and the rounds smooth, so it reads as one rounded block.
+    uv_of(co, normal, rounded) and slots_of(normal, rounded) give every corner's UV and slot weights after the bevel.
+    Returns its flat faces."""
+    x0, y0, z0 = lo
+    x1, y1, z1 = hi
+    before = set(b.bm.faces)
+    v = {(i, j, k): b.vert((x1 if i else x0, y1 if j else y0, z1 if k else z0)) for i in (0, 1) for j in (0, 1) for k in (0, 1)}
+    sides = [((0, 1, 0), [(0, 1, 0), (1, 1, 0), (1, 1, 1), (0, 1, 1)]), ((0, -1, 0), [(1, 0, 0), (0, 0, 0), (0, 0, 1), (1, 0, 1)]),
+             ((1, 0, 0), [(1, 1, 0), (1, 0, 0), (1, 0, 1), (1, 1, 1)]), ((-1, 0, 0), [(0, 0, 0), (0, 1, 0), (0, 1, 1), (0, 0, 1)]),
+             ((0, 0, 1), [(0, 1, 1), (1, 1, 1), (1, 0, 1), (0, 0, 1)]), ((0, 0, -1), [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)])]
+    for normal, keys in sides:
+        b.face([v[k] for k in keys], [(0.0, 0.0)] * 4, facing=normal)
+    edges = list({e for vert in v.values() for e in vert.link_edges})
+    rounds = set(bmesh.ops.bevel(b.bm, geom=edges, offset=bevel, offset_type="OFFSET", segments=segments, profile=0.5,
+                                 affect="EDGES", clamp_overlap=True)["faces"])
+    flat = []
+    for face in b.bm.faces:
+        if face in before:
+            continue
+        rounded = face in rounds
+        face.normal_update()
+        face.smooth = True
+        weights = slots_of(face.normal, rounded)
+        for loop in face.loops:
+            loop[b.uv].uv = uv_of(loop.vert.co, face.normal, rounded)
+            loop[b.slots] = (weights[0], weights[1], weights[2], 0.0)
+        if rounded:
+            for edge in face.edges:
+                if any(other not in rounds for other in edge.link_faces):
+                    edge.smooth = False
+        else:
+            flat.append(face)
+    return flat
+
+
+def circle(x, z, radius, sides=24):
+    """An outline for baffle(): a circle of `sides` points in Blender x, z."""
+    return [(x + radius * math.cos(2.0 * math.pi * k / sides), z + radius * math.sin(2.0 * math.pi * k / sides)) for k in range(sides)]
+
+
+def baffle(b, face, holes, uv_of):
+    """Replaces a cabinet's flat front `face` (+Y) with a baffle cut for its drivers (`holes`: outlines in x, z), so the
+    cones, the horn's flare and the ports show their depth; each driver's flange or lip covers its cut's edge."""
+    corners = [loop.vert for loop in face.loops]
+    y = corners[0].co.y
+    bmesh.ops.delete(b.bm, geom=[face], context="FACES_ONLY")
+    outlines = [[(v.co.x, v.co.z) for v in corners]] + holes
+    verts = corners + [b.vert((x, y, z)) for hole in holes for x, z in hole]
+    front = Vector((0.0, 1.0, 0.0))
+    for tri in geometry.tessellate_polygon(outlines):
+        tri_verts = [verts[i] for i in tri]
+        b.face(tri_verts, [uv_of(v.co, front, False) for v in tri_verts], NONE, facing=tuple(front))
+
+
+def woofer(b, center, radius, sides):
+    """A woofer facing +Y: a cast flange (its bolts painted), a rolled surround glowing in the speaker's colour, a curved
+    paper cone and a domed dust cap. The cone pumps toward the deck with the low strikes (Motion: 1 inside the surround,
+    easing to 0 at the flange, by radius so split verts move together), the big woofers most."""
+    r = radius
+    cx, cz, roll = r - 0.017, 0.016, 0.025
+    arc = [(cx + roll * math.cos(math.pi * k / 4.0), cz + roll * math.sin(math.pi * k / 4.0)) for k in (1, 2, 3)]
+    depth = 0.31 * r
+    cone = [(r - 0.042 + (0.24 * r - (r - 0.042)) * f, cz - depth * f ** 1.25) for f in (0.5, 1.0)]
+    base = cone[-1][1]
+    profile = ([(r + 0.040, -0.010), (r + 0.040, 0.012), (r + 0.008, cz)] + arc + [(r - 0.042, cz)] + cone
+               + [(0.235 * r, base + 0.006), (0.15 * r, base + 0.06 * r), (0.0, base + 0.085 * r)])
+    bands = [(0.0, 0.06), (0.06, 0.2), (0.2, 0.2625), (0.2625, 0.325), (0.325, 0.3875), (0.3875, 0.45), (0.45, 0.65),
+             (0.65, 0.85), (0.85, 0.88), (0.88, 0.95), (0.95, 1.0)]
+    scale = radius / 0.27
+
+    def weight(co):
+        rr = math.hypot(co.x - center[0], co.z - center[2])
+        return scale * min(1.0, max(0.0, (r + 0.008 - rr) / 0.05))
+
+    with b.moving(weight):
+        b.lathe(None, profile, sides, bands, slots=lambda seg: RINGS if 2 <= seg <= 5 else NONE, u_range=WOOFER[:2],
+                matrix=facing_forward(center))
 
 
 def horn(b, center, mouth, throat, depth):
-    """A rectangular horn tweeter facing +Y: four flared walls from the mouth back to the throat."""
+    """A horn tweeter facing +Y: an exponential flare in four steps from the throat back in the cabinet to the mouth,
+    framed by a flange whose inner lip glows (slot 1)."""
     cx, cy, cz = center
-    m = [(cx - mouth[0], cy, cz - mouth[1]), (cx + mouth[0], cy, cz - mouth[1]), (cx + mouth[0], cy, cz + mouth[1]),
-         (cx - mouth[0], cy, cz + mouth[1])]
-    t = [(cx - throat[0], cy - depth, cz - throat[1]), (cx + throat[0], cy - depth, cz - throat[1]),
-         (cx + throat[0], cy - depth, cz + throat[1]), (cx - throat[0], cy - depth, cz + throat[1])]
-    for k in range(4):
-        j = (k + 1) % 4
-        verts = [b.vert(m[k]), b.vert(m[j]), b.vert(t[j]), b.vert(t[k])]
-        uvs = [region(HORN, 0.0, 1.0), region(HORN, 1.0, 1.0), region(HORN, 0.8, 0.0), region(HORN, 0.2, 0.0)]
-        b.face(verts, uvs, RINGS, facing=(0.0, 1.0, 0.0))
-    verts = [b.vert(c) for c in t]
-    b.face(verts, [region(HORN, 0.45, 0.45), region(HORN, 0.55, 0.45), region(HORN, 0.55, 0.55), region(HORN, 0.45, 0.55)],
+    front = cy + 0.008
+    steps = 4
+    rings = []
+    for k in range(steps + 1):
+        f = k / steps
+        g = (math.exp(2.2 * f) - 1.0) / (math.exp(2.2) - 1.0)
+        hx, hz = throat[0] + (mouth[0] - throat[0]) * g, throat[1] + (mouth[1] - throat[1]) * g
+        y = front - depth * (1.0 - f)
+        rings.append([(cx - hx, y, cz - hz), (cx + hx, y, cz - hz), (cx + hx, y, cz + hz), (cx - hx, y, cz + hz)])
+    verts = [[b.vert(q) for q in ring] for ring in rings]
+    for k in range(steps):
+        for w in range(4):
+            j = (w + 1) % 4
+            quad = [verts[k][w], verts[k][j], verts[k + 1][j], verts[k + 1][w]]
+            mid = sum((Vector(v.co) for v in quad), Vector()) / 4.0
+            uvs = [region(HORN, w / 4.0, 0.8 * k / steps), region(HORN, (w + 1) / 4.0, 0.8 * k / steps),
+                   region(HORN, (w + 1) / 4.0, 0.8 * (k + 1) / steps), region(HORN, w / 4.0, 0.8 * (k + 1) / steps)]
+            b.face(quad, uvs, NONE, facing=(cx - mid.x, 0.0, cz - mid.z))
+    b.face(verts[0], [region(HORN, 0.45, 0.8), region(HORN, 0.55, 0.8), region(HORN, 0.55, 0.82), region(HORN, 0.45, 0.82)],
            NONE, facing=(0.0, 1.0, 0.0))
+    # The flange: a frame round the mouth, its inner lip on the region's glowing top edge, its outer sides back to the front.
+    lip = 0.03
+    outer = [(cx - mouth[0] - lip, cz - mouth[1] - lip), (cx + mouth[0] + lip, cz - mouth[1] - lip),
+             (cx + mouth[0] + lip, cz + mouth[1] + lip), (cx - mouth[0] - lip, cz + mouth[1] + lip)]
+    out_front = [b.vert((x, front, z)) for x, z in outer]
+    out_back = [b.vert((x, cy - 0.004, z)) for x, z in outer]
+    for w in range(4):
+        j = (w + 1) % 4
+        b.face([verts[steps][w], out_front[w], out_front[j], verts[steps][j]],
+               [region(HORN, w / 4.0, 0.99), region(HORN, w / 4.0, 0.88), region(HORN, (w + 1) / 4.0, 0.88),
+                region(HORN, (w + 1) / 4.0, 0.99)], RINGS, facing=(0.0, 1.0, 0.0))
+        side = Vector((outer[w][0] + outer[j][0] - 2.0 * cx, 0.0, outer[w][1] + outer[j][1] - 2.0 * cz))
+        b.face([out_back[w], out_back[j], out_front[j], out_front[w]],
+               [region(HORN, w / 4.0, 0.84), region(HORN, (w + 1) / 4.0, 0.84), region(HORN, (w + 1) / 4.0, 0.87),
+                region(HORN, w / 4.0, 0.87)], NONE, facing=tuple(side))
+
+
+def port(b, center, radius):
+    """A bass port facing +Y: a rounded lip into a dark tube."""
+    profile = [(radius + 0.016, 0.0), (radius + 0.004, 0.006), (radius, -0.006), (radius, -0.16), (0.0, -0.16)]
+    b.lathe(None, profile, 20, [(0.0, 0.05), (0.05, 0.1), (0.1, 0.6), (0.6, 0.65)], u_range=HORN[:2],
+            matrix=facing_forward(center))
+
+
+def cabinet(b, lo, hi, hand, protect_bottom, handle, holes):
+    """A cabinet: a tolex shell with rounded edges, its front a perforated grille baffle cut for its drivers (`holes`,
+    baffle()) inside a steel frame, steel protectors on its front corners (the top ones; the bottom ones too on the
+    floor), a steel handle on the side away from the glyph column when `handle`."""
+    x0, y0, z0 = lo
+    x1, y1, z1 = hi
+    center = ((x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5)
+    tolex = projected(CABINET, TOLEX_M, center)
+    grille = projected(GRILLE, GRILLE_M, center)
+    steel = projected(METAL, STEEL_M, center)
+    flat = shell(b, lo, hi, CABINET_ROUND, 3,
+                 lambda co, n, rounded: grille(co, n, rounded) if not rounded and n.y > 0.9 else tolex(co, n, rounded))
+    baffle(b, next(face for face in flat if face.normal.y > 0.9), holes, grille)
+    i0, i1 = x0 + CABINET_ROUND, x1 - CABINET_ROUND
+    k0, k1 = z0 + CABINET_ROUND, z1 - CABINET_ROUND
+    proud = y1 + 0.012
+    for blo, bhi in (((i0, y1 - 0.004, k0), (i1, proud, k0 + FRAME)), ((i0, y1 - 0.004, k1 - FRAME), (i1, proud, k1)),
+                     ((i0, y1 - 0.004, k0 + FRAME), (i0 + FRAME, proud, k1 - FRAME)),
+                     ((i1 - FRAME, y1 - 0.004, k0 + FRAME), (i1, proud, k1 - FRAME))):
+        shell(b, blo, bhi, 0.004, 1, steel)
+    for x, sx in ((x0, -1.0), (x1, 1.0)):
+        for z, sz in ((z1, 1.0),) + (((z0, -1.0),) if protect_bottom else ()):
+            corner_lo = (min(x - sx * 0.06, x + sx * 0.012), y1 - 0.06, min(z - sz * 0.06, z + sz * 0.012))
+            corner_hi = (max(x - sx * 0.06, x + sx * 0.012), y1 + 0.016, max(z - sz * 0.06, z + sz * 0.012))
+            shell(b, corner_lo, corner_hi, 0.01, 2, steel)
+    if handle:
+        side = x1 if hand > 0.0 else x0
+        zc = (z0 + z1) * 0.5 + 0.1
+        shell(b, (min(side, side + hand * 0.022), -0.13, zc - 0.045), (max(side, side + hand * 0.022), 0.13, zc + 0.045), 0.008,
+              2, steel)
 
 
 def speaker(name, hand):
-    """The demo's stack, 3.2 m: a bass cabinet with two 15-inch woofers, a mid cabinet with two 12-inch, a top cabinet
-    with a small woofer and a horn, every surround glowing; the glyph column on its right as seen from the deck (Blender
-    −X; hand −1 mirrors it to the left) and the banner pole on the other side."""
+    """The demo's stack, 3.2 m: a bass cabinet with two 15-inch woofers and two ports, a mid cabinet with two 12-inch, a
+    top cabinet with a small woofer and a horn, every surround glowing; the glyph column on its right as seen from the
+    deck (Blender −X; hand −1 mirrors it to the left) and the banner pole on the other side."""
     b = selva.Builder(name)
-    shell = {"+y": GRILLE, "*": CABINET}
-    box(b, (-0.70, -0.45, -0.05), (0.70, 0.45, 1.30), shell)
-    box(b, (-0.65, -0.42, 1.30), (0.65, 0.45, 2.40), shell)
-    box(b, (-0.55, -0.40, 2.40), (0.55, 0.45, 3.20), shell)
-    for x in (-0.33, 0.33):
-        woofer(b, (x, 0.451, 0.62), 0.28)
-    for x in (-0.30, 0.30):
-        woofer(b, (x, 0.451, 1.85), 0.22)
-    woofer(b, (0.24 * hand, 0.451, 2.80), 0.15)
-    horn(b, (-0.22 * hand, 0.452, 2.80), (0.22, 0.12), (0.05, 0.03), 0.12)
+    woofers = [(x * (hand if radius < 0.2 else 1.0), z, radius, sides) for x, z, radius, sides in WOOFERS]
+    horn_at, mouth = (-0.22 * hand, 2.80), (0.22, 0.12)
+    ports = [(-0.42, 0.12), (0.42, 0.12)]
+    for k, (lo, hi) in enumerate(CABINETS):
+        inside = lambda z: lo[2] < z < hi[2]
+        holes = [circle(x, z, radius + 0.02) for x, z, radius, _ in woofers if inside(z)]
+        holes += [circle(x, z, PORT_RADIUS + 0.01, 16) for x, z in ports if inside(z)]
+        if inside(horn_at[1]):
+            hx, hz = mouth[0] + 0.015, mouth[1] + 0.015
+            x, z = horn_at
+            holes.append([(x - hx, z - hz), (x + hx, z - hz), (x + hx, z + hz), (x - hx, z + hz)])
+        cabinet(b, lo, hi, hand, protect_bottom=k == 0, handle=k < 2, holes=holes)
+    front = CABINETS[0][1][1] + 0.001
+    for x, z, radius, sides in woofers:
+        woofer(b, (x, front, z), radius, sides)
+    horn(b, (horn_at[0], front, horn_at[1]), mouth, (0.05, 0.03), 0.14)
+    for x, z in ports:
+        port(b, (x, front, z), PORT_RADIUS)
 
-    # The glyph column: two panels of four day signs, read from the deck (u runs toward the viewer's right, −X), a cap.
+    # The glyph column: two panels of four day signs, read from the deck (u runs toward the viewer's right, −X), each a
+    # rounded block like the cabinets, and a steel cap.
     x0, x1 = sorted((-0.74 * hand, -1.22 * hand))
     for k, (z0, z1) in enumerate(((-0.05, 1.30), (1.30, 2.65))):
         u0, u1, v0, v1 = GLYPHS[k]
-        box(b, (x0, -0.36, z0), (x1, 0.36, z1), {"+y": (u1, u0, v0, v1), "*": CABINET}, slots={"+y": AMBER})
-    box(b, (x0 - 0.03, -0.39, 2.65), (x1 + 0.03, 0.39, 2.71), {"*": METAL})
+        picture = (u1, u0, v0, v1)
+        tolex = projected(CABINET, TOLEX_M, ((x0 + x1) * 0.5, 0.0, (z0 + z1) * 0.5))
+
+        def uv(co, n, rounded, picture=picture, z0=z0, z1=z1, tolex=tolex):
+            if rounded or n.y < 0.9:
+                return tolex(co, n, rounded)
+            r = CABINET_ROUND
+            return region(picture, (co.x - x0 - r) / (x1 - x0 - 2.0 * r), (co.z - z0 - r) / (z1 - z0 - 2.0 * r))
+
+        shell(b, (x0, -0.36, z0), (x1, 0.36, z1), CABINET_ROUND, 3, uv,
+              slots_of=lambda n, rounded: AMBER if not rounded and n.y > 0.9 else NONE)
+    shell(b, (x0 - 0.03, -0.39, 2.65), (x1 + 0.03, 0.39, 2.71), 0.01, 2, projected(METAL, STEEL_M, ((x0 + x1) * 0.5, 0.0, 2.68)))
 
     # The banner pole at the back, on the stack's other side, its crossbar out to the side, the banner hanging from it.
     pole = 0.80 * hand
-    b.lathe((pole, -0.40, -0.05), [(0.032, 0.0), (0.028, 3.60), (0.0, 3.64)], 8,
+    b.lathe((pole, -0.40, -0.05), [(0.032, 0.0), (0.028, 3.60), (0.0, 3.64)], 12,
             [(METAL[2], METAL[2] + 0.2), (METAL[2] + 0.2, METAL[2] + 0.25)], u_range=METAL[:2])
     box(b, (min(pole, 1.22 * hand), -0.415, 3.45), (max(pole, 1.22 * hand), -0.385, 3.48), {"*": METAL})
     banner(b, x0=0.83 if hand > 0 else -0.83 - BANNER_SIZE[0], top=3.45, y=-0.40)
@@ -239,45 +419,30 @@ def hardware_maps(ctx, rng):
         mask = (U >= r[0]) & (U < r[1]) & (V >= r[2]) & (V < r[3])
         return mask, (U - r[0]) / (r[1] - r[0]), (V - r[2]) / (r[3] - r[2])
 
-    # Cabinets: tolex-covered panels with steel edge strips, corner protectors and rivets.
+    # Cabinets: black tolex at true scale (TOLEX_M across the region): a pebbled grain, worn smoother and a little lighter
+    # in patches. The edges, frames and corners are geometry now (steel).
     m, s, t = local(CABINET)
-    edge = np.minimum(np.minimum(s, 1.0 - s), np.minimum(t, 1.0 - t))
-    strip = edge < 0.035
-    corner = (np.minimum(s, 1.0 - s) < 0.09) & (np.minimum(t, 1.0 - t) < 0.09)
-    rivets = strip & (np.hypot(np.mod(np.maximum(s, t) * 24.0, 1.0) - 0.5, (edge / 0.035) - 0.5) < 0.18)
-    albedo[m] = (0.018 + 0.012 * grain[m])[:, None] * np.ones(3)
-    roughness[m] = 0.75
-    height[m] = 0.25 * grain[m]
-    metal = m & (strip | corner)
-    albedo[metal] = (0.20 + 0.08 * mottle[metal])[:, None] * np.array([1.0, 1.0, 1.05])
-    metallic[metal] = 1.0
-    roughness[metal] = 0.35
-    height[metal] = 0.6
-    height[m & rivets] += 0.5
+    pebble = selva.spectral_noise((n, n), rng, beta=0.5, low_cut=400.0)
+    wear = np.clip((selva.spectral_noise((n, n), rng, beta=2.4, low_cut=3.0) - 0.62) * 4.0, 0.0, 1.0)
+    albedo[m] = (0.017 + 0.010 * pebble[m] + 0.020 * wear[m])[:, None] * np.ones(3)
+    roughness[m] = 0.72 + 0.12 * pebble[m] - 0.25 * wear[m]
+    metallic[m] = 0.0
+    height[m] = 0.9 * pebble[m] * (1.0 - 0.6 * wear[m])
 
-    # Grille fronts: perforated black steel in a steel frame, a bass port's slot near the foot. The region is twice as
-    # wide (px) as the fronts are (m), so the holes are drawn twice as wide to come out round.
+    # Grille fronts: black perforated steel at true scale (GRILLE_M across), round holes GRILLE_PITCH apart, staggered,
+    # antialiased; the cabinet's dark inside shows through them.
     m, s, t = local(GRILLE)
-    edge = np.minimum(np.minimum(s, 1.0 - s) * 2.0, np.minimum(t, 1.0 - t))
-    frame = edge < 0.03
-    hx = np.mod(s * 96.0, 1.0) - 0.5
-    hy = np.mod(t * 48.0 + 0.5 * (np.floor(s * 96.0) % 2), 1.0) - 0.5
-    holes = np.hypot(hx, hy) < 0.3
-    port = (np.abs(s - 0.5) < 0.3) & (np.abs(t - 0.1) < 0.035)
-    albedo[m] = (0.035 + 0.015 * mottle[m])[:, None] * np.ones(3)
-    metallic[m] = 0.8
-    roughness[m] = 0.45
-    height[m] = 0.3
-    dark = m & ~frame & (holes | port)
-    albedo[dark] = 0.004
-    metallic[dark] = 0.0
-    roughness[dark] = 0.9
-    height[dark] = 0.0
-    lip = m & frame
-    albedo[lip] = (0.20 + 0.08 * mottle[lip])[:, None] * np.array([1.0, 1.0, 1.05])
-    metallic[lip] = 1.0
-    roughness[lip] = 0.35
-    height[lip] = 0.6
+    pitch = GRILLE_PITCH / GRILLE_M
+    gy = t / (pitch * 0.866)
+    row = np.floor(gy)
+    hx = np.mod(s / pitch + 0.5 * (row % 2), 1.0) - 0.5
+    hy = (np.mod(gy, 1.0) - 0.5) * 0.866
+    hole = 1.0 - selva.smoothstep(0.0042, 0.0050, np.hypot(hx, hy) * GRILLE_PITCH)
+    plate = 1.0 - hole
+    albedo[m] = ((0.030 + 0.012 * mottle[m]) * plate[m] + 0.003 * hole[m])[:, None] * np.ones(3)
+    metallic[m] = 0.75 * plate[m]
+    roughness[m] = 0.42 * plate[m] + 0.9 * hole[m]
+    height[m] = 0.8 * plate[m]
 
     # The glyph column's panels: four day signs each in their cartouches (the wheel's drawing, SelvaCalendar), LED ticks
     # between them; white here, amber in AR_SodiumLamps' colour.
@@ -301,33 +466,44 @@ def hardware_maps(ctx, rng):
         roughness[panel] = 0.4
         metallic[panel] = 0.0
 
-    # Woofers: frame ring, surround (glowing), cone with ribs, dust cap.
+    # Woofers (v from the flange's edge to the cap's tip, u once round): a cast flange with eight bolts, the rolled rubber
+    # surround glowing along its crest, a paper cone with radial fibres and two ribs, a glossy domed cap.
     m, s, t = local(WOOFER)
-    v = V
-    ring = m & (v < 0.80)
-    surround = m & (v >= 0.80) & (v < 0.88)
-    cone = m & (v >= 0.88) & (v < 0.97)
-    cap = m & (v >= 0.97)
-    albedo[ring] = 0.12
-    metallic[ring] = 1.0
-    roughness[ring] = 0.4
-    across = np.sin(np.clip((v - 0.80) / 0.08, 0.0, 1.0) * np.pi)
-    albedo[surround] = np.array([0.12, 0.05, 0.08])
-    emissive[surround] = (0.35 + 0.65 * across[surround])[:, None] * np.ones(3)
-    ribs = np.abs(np.mod(s * 24.0, 1.0) - 0.5) < 0.06
-    albedo[cone] = 0.012
-    albedo[cone & ribs] = 0.03
-    height[cone] = 0.3 * ribs[cone]
+    flange = m & (t < 0.2)
+    surround = m & (t >= 0.2) & (t < 0.45)
+    cone = m & (t >= 0.45) & (t < 0.85)
+    cap = m & (t >= 0.85)
+    albedo[flange] = (0.09 + 0.04 * mottle[flange])[:, None] * np.ones(3)
+    metallic[flange] = 1.0
+    roughness[flange] = 0.45
+    height[flange] = 0.4 * grain[flange]
+    bolts = flange & (((np.mod(s * 8.0, 1.0) - 0.5) / 0.09) ** 2 + ((t - 0.13) / 0.035) ** 2 < 1.0)
+    albedo[bolts] = 0.28
+    roughness[bolts] = 0.3
+    height[bolts] = 1.2
+    groove = flange & (np.abs(t - 0.075) < 0.008)
+    albedo[groove] = 0.03
+    across = np.sin(np.clip((t - 0.2) / 0.25, 0.0, 1.0) * np.pi)
+    albedo[surround] = np.array([0.10, 0.04, 0.07])
+    roughness[surround] = 0.3
+    emissive[surround] = (0.3 + 0.7 * across[surround] ** 1.5)[:, None] * np.ones(3)
+    fibres = selva.spectral_noise((n, n), rng, beta=2.2, low_cut=16.0, stretch=(1.0, 6.0))   # smooth: no aliasing
+    ribs = np.exp(-((t - 0.58) / 0.012) ** 2) + np.exp(-((t - 0.72) / 0.012) ** 2)
+    albedo[cone] = (0.010 + 0.016 * fibres[cone] + 0.01 * ribs[cone])[:, None] * np.ones(3)
     roughness[cone] = 0.85
-    albedo[cap] = 0.01
-    roughness[cap] = 0.2
+    height[cone] = 0.5 * fibres[cone] + 1.0 * ribs[cone]
+    albedo[cap] = 0.008
+    roughness[cap] = 0.18
+    height[cap] = 0.0
 
-    # The horn: dark moulded plastic, a thin glowing rim at its mouth.
+    # Moulded plastic (the horn, its flange, the ports): fine ribs along the flare, the flange's inner lip glowing.
     m, s, t = local(HORN)
-    albedo[m] = 0.015
+    rib = np.abs(np.mod(s * 48.0, 1.0) - 0.5) < 0.12
+    albedo[m] = (0.014 + 0.006 * mottle[m])[:, None] * np.ones(3)
     roughness[m] = 0.5
-    rim = m & (t > 0.94)
-    emissive[rim] = 0.8
+    height[m] = 0.4 * (rib[m] & (t[m] < 0.8))
+    rim = m & (t > 0.95)
+    emissive[rim] = 0.9
 
     # The banner: the grips' woven brocade, upright (the first grip panel turned to hang), its threads faintly lit.
     m, s, t = local(BANNER)

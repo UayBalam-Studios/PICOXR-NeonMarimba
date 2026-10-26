@@ -120,20 +120,20 @@
       "anchors": []
     },
     {
-      "name": "Rubble0",
-      "mesh": "SelvaMachinery_Rubble0",
+      "name": "Ruin0",
+      "mesh": "SelvaMachinery_Ruin0",
       "lod1": "",
-      "triangles": 84,
-      "budget": 200,
+      "triangles": 308,
+      "budget": 600,
       "isStatic": true,
       "anchors": []
     },
     {
-      "name": "Rubble1",
-      "mesh": "SelvaMachinery_Rubble1",
+      "name": "Ruin1",
+      "mesh": "SelvaMachinery_Ruin1",
       "lod1": "",
-      "triangles": 84,
-      "budget": 200,
+      "triangles": 352,
+      "budget": 700,
       "isStatic": true,
       "anchors": []
     }

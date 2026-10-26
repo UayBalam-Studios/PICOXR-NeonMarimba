@@ -16,8 +16,10 @@ Modules:
 - River (world space, AR_River on its own SelvaRiver set): the water strip along the layout's river path.
 - The props the layout scatters in clusters (follow-up F5; SelvaLacandonaLayout.PropKind): Crate (a steel-framed case
   with hazard straps), Barrel (a ribbed rusty drum with a hazard band), Spool (a cable drum on its side), JunctionBox (a
-  grey box on a post, its conduit into the ground and a status LED), Rubble0 / Rubble1 (broken concrete slabs with
-  rebar)."""
+  grey box on a post, its conduit into the ground and a status LED); Ruin0 (a tumbled wall) and Ruin1 (a stepped
+  platform's corner), old Maya ruins after Palenque's: weathered limestone blocks with worn, rounded edges, set a little
+  askew and sunk into the ground, on their own tileable stone (SelvaRuins, AR_Ruins: faint lichen glowing with
+  brilliance)."""
 
 import math
 
@@ -32,9 +34,12 @@ SEED = 3114
 RIVER_MAP = 512
 RIVER_TILE = 4.0
 RIVER_LEVEL = -0.45            # the water's height (Unity y): below the banks
+RUIN_MAP = 1024
+RUIN_TILE = 1.6                # metres of stone per repeat of SelvaRuins
+RUIN_SHARP = 70.0              # the ruins shade smooth across their bevels: worn, rounded edges
 BUDGETS = {"Machine0": 1600, "Machine1": 1800, "Machine2": 1200, "PipeRack": 5000, "Catwalk": 3000, "StreetLamp": 500,
            "Gantry": 3000, "Sluice": 2600, "River": 2000, "Crate": 300, "Barrel": 300, "Spool": 300, "JunctionBox": 200,
-           "Rubble0": 200, "Rubble1": 200}
+           "Ruin0": 600, "Ruin1": 700}
 
 hull, galv, steel, hazard, grate = (trim.box_uvs(n) for n in ("hull", "galvanized", "anodized", "hazard", "grating"))
 
@@ -43,14 +48,15 @@ def build(ctx):
     nm.reset_scene(SEED)
     rng = np.random.default_rng(SEED)
     river_maps(ctx, rng)
+    ruin_maps(ctx, rng)
     layout = selva.layout()
     builders = {"Machine0": generator(), "Machine1": transformer(), "Machine2": cabinet(), "PipeRack": pipe_rack(rng),
                 "Catwalk": catwalk(), "StreetLamp": street_lamp(), "Gantry": gantry(), "Sluice": sluice(), "River": river(layout),
                 "Crate": crate(), "Barrel": barrel(), "Spool": spool(), "JunctionBox": junction_box(),
-                "Rubble0": rubble(0, rng), "Rubble1": rubble(1, rng)}
+                "Ruin0": ruin_wall(rng), "Ruin1": ruin_platform(rng)}
     entries = []
     for name, b in builders.items():
-        triangles = b.finish(sharp_angle=math.radians(40.0))
+        triangles = b.finish(sharp_angle=math.radians(RUIN_SHARP if name.startswith("Ruin") else 40.0))
         obj = b.to_object(ctx)
         if name != "River":
             selva.lightmap_unwrap(obj)
@@ -332,22 +338,44 @@ def junction_box():
     return b
 
 
-def rubble(variant, rng):
-    """Broken concrete: three slabs tipped against each other, rebar sticking out of their broken edges."""
-    b = selva.Builder(f"Rubble{variant}")
-    concrete = trim.box_uvs("concrete")
-    rebar = trim.beam_uvs("rust")
+def stone(b, rng, center, size, yaw=0.0, tilt=(0.0, 0.0)):
+    """One worn limestone block: bevelled 8–14 cm, its corners pushed a few centimetres off true, turned `yaw` degrees
+    and tipped `tilt` (degrees about x and y), its texture offset at random."""
+    bevel = rng.uniform(0.08, 0.14) * min(1.0, min(size) / 0.4)
+    jitter = {(sx, sy, sz): tuple(rng.uniform(-0.035, 0.035, 3)) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)}
+    matrix = (Matrix.Translation(center) @ Matrix.Rotation(math.radians(yaw), 4, "Z")
+              @ Matrix.Rotation(math.radians(tilt[0]), 4, "X") @ Matrix.Rotation(math.radians(tilt[1]), 4, "Y"))
+    b.bevel_box(size, bevel, RUIN_TILE, matrix, jitter, uv_offset=tuple(rng.random(2)))
+
+
+def ruin_wall(rng):
+    """A tumbled wall, 2 m long: a course of three blocks sunk into the ground, two more on top in running bond (one
+    slid askew), and two that have fallen in front, one on its side."""
+    b = selva.Builder("Ruin0")
+    x = -1.0
     for k in range(3):
-        size = (rng.uniform(0.7, 1.2), rng.uniform(0.5, 0.9), rng.uniform(0.1, 0.18))
-        yaw = math.radians(rng.uniform(0.0, 360.0))
-        tilt = math.radians(rng.uniform(5.0, 35.0) * (1 if k % 2 else -1))
-        at = Vector((rng.uniform(-0.4, 0.4), rng.uniform(-0.4, 0.4), size[2] * 0.5 + abs(math.sin(tilt)) * size[1] * 0.4))
-        m = Matrix.Translation(at) @ Matrix.Rotation(yaw, 4, "Z") @ Matrix.Rotation(tilt, 4, "X")
-        b.box(None, size, concrete, matrix=m)
-        for j in range(2):
-            start = m @ Vector((size[0] * (0.2 * j - 0.1), size[1] * 0.5, 0.0))
-            end = m @ Vector((size[0] * (0.2 * j - 0.1) + rng.uniform(-0.05, 0.05), size[1] * 0.5 + rng.uniform(0.15, 0.3), 0.03))
-            b.beam(tuple(start), tuple(end), 0.014, 0.014, rebar)
+        length = rng.uniform(0.6, 0.72)
+        stone(b, rng, (x + length * 0.5, rng.uniform(-0.03, 0.03), 0.14), (length, 0.5, 0.4), yaw=rng.uniform(-3.0, 3.0))
+        x += length + 0.02
+    stone(b, rng, (-0.55, 0.0, 0.53), (0.66, 0.46, 0.36), yaw=rng.uniform(-4.0, 4.0))
+    stone(b, rng, (0.2, 0.08, 0.5), (0.62, 0.44, 0.34), yaw=14.0, tilt=(6.0, -9.0))
+    stone(b, rng, (0.55, 0.7, 0.12), (0.58, 0.42, 0.34), yaw=38.0, tilt=(0.0, 12.0))
+    stone(b, rng, (-0.35, 0.85, 0.15), (0.34, 0.4, 0.5), yaw=-22.0, tilt=(78.0, 0.0))
+    return b
+
+
+def ruin_platform(rng):
+    """A stepped platform's corner (Palenque's terraces): an L of lower-step blocks, two upper-step blocks set back
+    0.35 m, and a block that has slid off the corner."""
+    b = selva.Builder("Ruin1")
+    h = 0.32
+    for k in range(3):
+        stone(b, rng, (k * 0.66, 0.0, h * 0.5 - 0.04), (0.64, 0.6, h), yaw=rng.uniform(-2.0, 2.0))
+    for k in range(1, 3):
+        stone(b, rng, (0.0, -k * 0.62, h * 0.5 - 0.04), (0.6, 0.6, h), yaw=rng.uniform(-2.0, 2.0))
+    stone(b, rng, (0.66, -0.35, h * 1.5 - 0.04), (0.64, 0.6, h), yaw=rng.uniform(-3.0, 3.0))
+    stone(b, rng, (0.0, -0.98, h * 1.5 - 0.04), (0.6, 0.62, h), yaw=rng.uniform(-3.0, 3.0))
+    stone(b, rng, (1.35, 0.75, 0.16), (0.6, 0.52, 0.3), yaw=27.0, tilt=(8.0, 14.0))
     return b
 
 
@@ -386,6 +414,49 @@ def river(layout):
             uvs = [(u0, c * 0.5), (u0, (c + 1) * 0.5), (u1, (c + 1) * 0.5), (u1, c * 0.5)]
             b.face(quad, uvs, facing=(0, 0, 1))
     return b
+
+
+def ruin_maps(ctx, rng):
+    """SelvaRuins: Palenque's weathered limestone, tiling both ways: pale grey-cream stone, darker weathering and black
+    crusts, pits, fine cracks, moss in the hollows, lichen rosettes; a few lichen specks glow teal (AR_Ruins, brilliance)."""
+    n = RUIN_MAP
+    broad = selva.spectral_noise((n, n), rng, beta=3.0, low_cut=2.0)
+    mid = selva.spectral_noise((n, n), rng, beta=2.2, low_cut=6.0)
+    grain = selva.spectral_noise((n, n), rng, beta=1.2, low_cut=40.0)
+    crust = np.clip((selva.spectral_noise((n, n), rng, beta=2.8, low_cut=3.0) - 0.55) * 6.0, 0.0, 1.0)
+    moss = np.clip((selva.spectral_noise((n, n), rng, beta=2.6, low_cut=3.0) - 0.5) * 5.0, 0.0, 1.0)
+    cracks = np.clip(1.0 - np.abs(selva.spectral_noise((n, n), rng, beta=2.0, low_cut=5.0) - 0.5) * 40.0, 0.0, 1.0)
+    pits = (grain > 0.82).astype(float)
+
+    cream = np.array([0.34, 0.32, 0.27])
+    grey = np.array([0.20, 0.205, 0.20])
+    albedo = cream * (1.0 - broad[..., None]) + grey * broad[..., None]
+    albedo *= (0.85 + 0.3 * mid)[..., None]
+    albedo = albedo * (1.0 - 0.75 * crust[..., None]) + np.array([0.03, 0.03, 0.028]) * 0.75 * crust[..., None]
+    albedo = albedo * (1.0 - moss[..., None]) + np.array([0.035, 0.07, 0.025]) * moss[..., None]
+    albedo *= (1.0 - 0.6 * cracks - 0.5 * pits)[..., None]
+
+    # Lichen: pale rosettes, every tenth one glowing.
+    emissive = np.zeros((n, n, 3))
+    yy, xx = np.mgrid[0:n, 0:n]
+    for k in range(260):
+        cx, cy, r = rng.uniform(0, n), rng.uniform(0, n), rng.uniform(3.0, 9.0)
+        dx = (xx - cx + n / 2) % n - n / 2
+        dy = (yy - cy + n / 2) % n - n / 2
+        spot = np.clip(1.0 - np.hypot(dx, dy) / r, 0.0, 1.0) ** 0.5
+        if k % 10 == 0:
+            emissive = np.maximum(emissive, spot[..., None] * np.array([0.25, 1.0, 0.75]))
+            albedo = albedo * (1.0 - spot[..., None]) + np.array([0.12, 0.30, 0.24]) * spot[..., None]
+        else:
+            albedo = albedo * (1.0 - 0.8 * spot[..., None]) + np.array([0.40, 0.36, 0.22]) * 0.8 * spot[..., None]
+
+    height = 1.6 * broad + 0.8 * mid + 0.3 * grain - 1.2 * cracks - 0.8 * pits - 0.4 * crust
+    roughness = np.clip(0.82 + 0.12 * grain - 0.1 * moss, 0.0, 1.0)
+    occlusion = np.clip(1.0 - 0.5 * cracks - 0.4 * pits, 0.0, 1.0)
+    selva.save_map(ctx, "SelvaRuins", "Albedo", albedo)
+    selva.save_map(ctx, "SelvaRuins", "Normal", selva.normal_map(height, (RUIN_TILE * 1000.0 / n,) * 2))
+    selva.save_map(ctx, "SelvaRuins", "ORM", np.stack([occlusion, roughness, np.zeros((n, n))], axis=2))
+    selva.save_map(ctx, "SelvaRuins", "Emissive", emissive)
 
 
 def river_maps(ctx, rng):

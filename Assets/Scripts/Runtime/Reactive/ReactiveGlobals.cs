@@ -51,6 +51,9 @@ namespace UayBalam.NeonMarimba.Reactive
 
         public ReactivityLevel Level => _level.Level;
 
+        /// <summary>How fast the ripples spread (m/s): things that answer a strike as its ripple reaches them use it.</summary>
+        public float RippleSpeed => _config.RippleSpeed;
+
         void Awake()
         {
             State = new ReactiveState(_config, _looper.LoopReactiveScale);
@@ -159,7 +162,8 @@ namespace UayBalam.NeonMarimba.Reactive
             State.Strike(strike.Midi, strike.Velocity01, strike.FromLoop);
             Channels.Strike(strike.Midi, strike.Velocity01, strike.FromLoop);
             Color noteColor = PitchColorMap.NoteColor(strike.Midi).linear;
-            Ripples.Push(strike.WorldPos, noteColor, strike.Velocity01, ReactiveTime, strike.FromLoop);
+            Ripples.Push(strike.WorldPos, noteColor, strike.Velocity01, ReactiveTime, strike.FromLoop, strike.Midi,
+                Channels.FundamentalBand(strike.Midi));
             Density.AddStrike(ReactiveTime);
             Surge.AddStrike(strike.Velocity01, strike.FromLoop);
             Idle.OnStrike();
@@ -179,11 +183,14 @@ namespace UayBalam.NeonMarimba.Reactive
             ReactiveGlobalsWriter.WritePalette(Palette.SkyTop, Palette.SkyHorizon, Palette.Ground, Palette.Line);
             Shader.SetGlobalVectorArray(ShaderIds.Ripples, Ripples.Origins);
             Shader.SetGlobalVectorArray(ShaderIds.RippleColors, Ripples.Colors);
+            Shader.SetGlobalVectorArray(ShaderIds.RippleNotes, Ripples.Notes);
             Shader.SetGlobalVector(ShaderIds.RippleShape,
                 new Vector4(_config.RippleSpeed, _config.RippleWidth, _level.RippleLifetime, _level.RippleMaxAlpha));
             Shader.SetGlobalVector(ShaderIds.Time, new Vector4(ReactiveTime, AmbientTime, 0f, 0f));
             Shader.SetGlobalFloatArray(ShaderIds.Channels, Channels.Channels);
             Shader.SetGlobalFloatArray(ShaderIds.ChannelsSafe, Flash.ChannelsSafe);
+            Shader.SetGlobalFloatArray(ShaderIds.Energy, Channels.Energy);
+            Shader.SetGlobalVector(ShaderIds.PulseShape, ReactiveGlobalsWriter.PulseShape(_config));
             Shader.SetGlobalVectorArray(ShaderIds.ChannelColor, _channelColors);
             Shader.SetGlobalVector(ShaderIds.Fog, ReactiveGlobalsWriter.Fog(_selva, Palette.SkyHorizon));
             Shader.SetGlobalVector(ShaderIds.KeyLight, _keyLight);

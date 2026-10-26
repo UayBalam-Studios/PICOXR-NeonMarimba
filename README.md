@@ -29,7 +29,9 @@ demo: an audio-reactive industrial jungle of steel ceibas, circuit-leaf plants, 
 megastructure temple, in a teal and magenta night. Its style references are Syd Mead's megastructures and chrome and
 Katsuhiro Otomo's industrial plating and hazard paint (references only; nothing of theirs is reproduced). Everything is
 rebuilt in Blender from Python build scripts, lit with baked light for a mobile VR GPU, and every light listens to the
-music through the reactive channels.
+music through the reactive channels. The jungle also moves with it: plants bounce, lanterns bob, speaker cones punch,
+solar panels flutter and drones hop, light runs up the towers and the temple and along the cables, and screens show
+the live spectrum, all driven by shader globals and kept flash-safe for large surfaces.
 
 **Chiapas brocade.** The marimba's decoration is Tzotzil and Tzeltal brocade, taken from Walter S. Morris Jr.,
 *Diseño e iconografía de Chiapas: geometrías de la imaginación*, and from a traditional band the project owner chose as

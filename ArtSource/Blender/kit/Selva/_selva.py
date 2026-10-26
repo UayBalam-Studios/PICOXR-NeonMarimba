@@ -7,6 +7,9 @@ kit/Selva/_*.py, the helpers declared in DEPENDS and the files in INPUTS into ev
   * UV0 "UVMap": the texture set; UV1 "Lightmap": Lightmap Pack, per asset (Unity re-grids it when it merges copies).
   * Corner colour "Slots": rgb = the weights of NM_Lit's three emission slots (_NM_EMISSIVE_SLOTS), a = the wind
     weight (_NM_WIND: 0 at the root, 1 at the tips).
+  * UV2 "Motion" (only modules that move with the music): u = the audio-motion weight (NM_Lit _NM_REACT: 1 moves
+    fully, 0 stays; signed for a flutter's tilt), v = a phase 0..1. Faces built inside `with Builder.moving(...)` write
+    it; export_module puts it behind the lightmap UVs so Unity reads it as UV2.
   * TEXCOORD3 (the per-vertex channel) is written in Unity by StaticCombiner.
 - Each module exports as <Asset>_<Module>[_LOD1].fbx; the sidecar <Asset>.json lists them with their budgets, whether
   they're lightmapped and their anchor points (Unity world axes), for ArtMeshBaker.BakeKit.
@@ -14,6 +17,7 @@ kit/Selva/_*.py, the helpers declared in DEPENDS and the files in INPUTS into ev
 Axes: Blender x = Unity x, Blender y = Unity z (toward the temple), Blender z = Unity y (up). Every bpy and bmesh call
 here was checked against the Blender Lab MCP's API reference."""
 
+import contextlib
 import json
 import math
 import os
@@ -30,6 +34,7 @@ INPUTS = ["ArtSource/selva_layout.json"]
 
 LAYOUT_PATH = os.path.join(nm.REPO_ROOT, "ArtSource", "selva_layout.json")
 SLOTS = "Slots"
+MOTION = "Motion"
 
 _layout = None
 
@@ -56,13 +61,29 @@ def to_unity(co):
 # ---------------------------------------------------------------- meshes
 
 class Builder:
-    """A Selva module's bmesh: UV0 ("UVMap") and the Slots corner colour, face by face."""
+    """A Selva module's bmesh: UV0 ("UVMap"), the Slots corner colour and, for modules that move, the Motion UVs."""
 
     def __init__(self, name):
         self.name = name
         self.bm = bmesh.new()
         self.uv = self.bm.loops.layers.uv.new("UVMap")
         self.slots = self.bm.loops.layers.float_color.new(SLOTS)
+        self.motion = None
+        self._moving = None
+
+    @contextlib.contextmanager
+    def moving(self, weight=1.0, phase=0.0):
+        """Faces built inside `with b.moving(weight, phase):` carry audio motion (the Motion UV layer, made on first use):
+        weight is a constant or weight(co) -> -1..1 (a woofer cone 1, its surround 0.5; a panel's tilt signed across it),
+        phase 0..1 (it delays the bounce by phase × the material's lag). Faces built outside stay still (0, 0)."""
+        if self.motion is None:
+            self.motion = self.bm.loops.layers.uv.new(MOTION)
+        previous = self._moving
+        self._moving = (weight, phase)
+        try:
+            yield
+        finally:
+            self._moving = previous
 
     def vert(self, co):
         return self.bm.verts.new(co)
@@ -75,6 +96,9 @@ class Builder:
             loop[self.uv].uv = uv
             w = wind(loop.vert.co) if callable(wind) else wind
             loop[self.slots] = (slots[0], slots[1], slots[2], w)
+            if self._moving is not None:
+                weight, phase = self._moving
+                loop[self.motion].uv = (weight(loop.vert.co) if callable(weight) else weight, phase)
         face.normal_update()
         if facing is not None and face.normal.dot(Vector(facing)) < 0.0:
             face.normal_flip()
@@ -161,6 +185,57 @@ class Builder:
                 outward = tuple(matrix.to_3x3() @ Vector(normal))
             self.face([self.vert(p) for p in points], uvs_for(key, size[a], size[b]), slots, facing=outward)
             added += 2
+        return added
+
+    def bevel_box(self, size, bevel, tile, matrix, jitter=None, uv_offset=(0.0, 0.0), slots=(0.0, 0.0, 0.0)):
+        """A worn block of `size` around the origin transformed by `matrix`: a chamfered box (6 faces, 12 edge chamfers
+        `bevel` wide, 8 corner triangles) sharing its corners' verts, so finish() with a wide sharp angle shades it
+        rounded. jitter[(sx, sy, sz)] moves a corner (weathering). UVs project each face onto its two widest axes,
+        `tile` metres per repeat (a texture that tiles both ways), from `uv_offset`. Returns the triangles added."""
+        half = [s * 0.5 for s in size]
+        b = min(bevel, 0.45 * min(half))
+        signs = [(sx, sy, sz) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]
+        local, verts = {}, {}
+        for s in signs:
+            corner = Vector((s[0] * half[0], s[1] * half[1], s[2] * half[2])) + Vector((jitter or {}).get(s, (0.0, 0.0, 0.0)))
+            for a in range(3):
+                p = corner.copy()
+                for o in range(3):
+                    if o != a:
+                        p[o] -= s[o] * b
+                local[(s, a)] = p
+                verts[(s, a)] = self.vert(tuple(matrix @ p))
+
+        def add(keys, normal):
+            points = [local[k] for k in keys]
+            axis = max(range(3), key=lambda i: abs(normal[i]))
+            u_axis, v_axis = (1, 2) if axis == 0 else ((0, 2) if axis == 1 else (0, 1))
+            uvs = [(uv_offset[0] + p[u_axis] / tile, uv_offset[1] + p[v_axis] / tile) for p in points]
+            self.face([verts[k] for k in keys], uvs, slots, facing=tuple(matrix.to_3x3() @ Vector(normal)))
+
+        added = 0
+        for a in range(3):
+            for t in (-1, 1):
+                ring = [s for s in signs if s[a] == t]
+                o1, o2 = [i for i in range(3) if i != a]
+                ring.sort(key=lambda s: math.atan2(s[o2], s[o1]))
+                normal = [0.0, 0.0, 0.0]
+                normal[a] = float(t)
+                add([(s, a) for s in ring], normal)
+                added += 2
+        for e in range(3):
+            a, c = [i for i in range(3) if i != e]
+            for sa in (-1, 1):
+                for sc in (-1, 1):
+                    ends = [s for s in signs if s[a] == sa and s[c] == sc]
+                    ends.sort(key=lambda s: s[e])
+                    normal = [0.0, 0.0, 0.0]
+                    normal[a], normal[c] = float(sa), float(sc)
+                    add([(ends[0], a), (ends[1], a), (ends[1], c), (ends[0], c)], normal)
+                    added += 2
+        for s in signs:
+            add([(s, 0), (s, 1), (s, 2)], [float(x) for x in s])
+            added += 1
         return added
 
     def beam(self, p0, p1, width, depth, uvs_for, slots=(0.0, 0.0, 0.0), caps=False, up=(0.0, 0.0, 1.0)):
@@ -379,9 +454,28 @@ def smoothstep(edge0, edge1, x):
 
 # ---------------------------------------------------------------- export
 
+def _motion_last(mesh):
+    """Unity reads UV sets in order: UV0 the texture set, UV1 the lightmap, UV2 the audio motion. Moves "Motion" (when a
+    module has it) behind the lightmap UVs, adding an empty lightmap set to a dynamic module so Motion still lands in UV2."""
+    if MOTION not in mesh.uv_layers:
+        return
+    data = [tuple(item.vector) for item in mesh.uv_layers[MOTION].uv]
+    mesh.uv_layers.remove(mesh.uv_layers[MOTION])
+    if "Lightmap" not in mesh.uv_layers:
+        mesh.uv_layers.new(name="Lightmap")
+    layer = mesh.uv_layers.new(name=MOTION)
+    for i, uv in enumerate(data):
+        layer.uv[i].vector = uv
+    mesh.uv_layers.active = mesh.uv_layers["UVMap"]
+    if [layer.name for layer in mesh.uv_layers] != ["UVMap", "Lightmap", MOTION]:
+        raise RuntimeError(f"{mesh.name}: UV sets {[layer.name for layer in mesh.uv_layers]}, expected UVMap, Lightmap, Motion")
+
+
 def export_module(ctx, obj, name):
-    """Exports obj as <Asset>_<Name>.fbx (mesh, UV0, UV1, the Slots colour) and returns (mesh name, triangles)."""
+    """Exports obj as <Asset>_<Name>.fbx (mesh, UV0, UV1, UV2 Motion when it moves, the Slots colour) and returns (mesh
+    name, triangles)."""
     mesh = obj.data
+    _motion_last(mesh)
     if SLOTS in mesh.color_attributes:
         mesh.color_attributes.active_color = mesh.color_attributes[SLOTS]
     path = os.path.join(nm.MODELS_ROOT, ctx.area, f"{ctx.asset}_{name}.fbx")

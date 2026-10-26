@@ -31,8 +31,8 @@ namespace UayBalam.NeonMarimba.Scenarios.Selva
         /// <summary>The scattered understory's kinds (the demo's PCB-vein monstera, ferns, palms and mushrooms).</summary>
         public enum UnderstoryKind { Monstera, Fern, Palm, Mushroom }
 
-        /// <summary>The scattered props' kinds (SelvaMachinery's modules of the same names).</summary>
-        public enum PropKind { Crate, Barrel, Spool, JunctionBox, Rubble0, Rubble1 }
+        /// <summary>The scattered props' kinds (SelvaMachinery's modules of the same names); the ruins are old Maya stonework.</summary>
+        public enum PropKind { Crate, Barrel, Spool, JunctionBox, Ruin0, Ruin1 }
 
         /// <summary>One scattered element: where, its yaw (degrees), scale and kind or band.</summary>
         public readonly struct Scatter
@@ -173,15 +173,15 @@ namespace UayBalam.NeonMarimba.Scenarios.Selva
         public const float DroneReach = 1.25f;
         public const float DroneSpacing = 1f;
 
-        // Props (follow-up F5): clusters of crates, barrels, cable spools, junction boxes and concrete rubble, after the
-        // demo's clutter; each cluster one of a few themes, its members round its centre.
+        // Props (follow-up F5): clusters of crates, barrels, cable spools and junction boxes after the demo's clutter, and
+        // the stones of old Maya ruins; each cluster one of a few themes, its members round its centre.
         public const int PropClusterCount = 14;
         public static readonly PropKind[][] PropThemes =
         {
             new[] { PropKind.Crate, PropKind.Crate, PropKind.Barrel },
             new[] { PropKind.Barrel, PropKind.Barrel, PropKind.Barrel, PropKind.Crate },
             new[] { PropKind.Spool, PropKind.JunctionBox },
-            new[] { PropKind.Rubble0, PropKind.Rubble1, PropKind.Rubble0 },
+            new[] { PropKind.Ruin0, PropKind.Ruin1, PropKind.Ruin0 },
             new[] { PropKind.Crate, PropKind.Spool, PropKind.Barrel },
         };
         public const float PropMinRadius = 6f;

@@ -19,6 +19,66 @@ namespace UayBalam.NeonMarimba.Editor.Art
         VChannel,
     }
 
+    /// <summary>Which strikes an audio reaction answers (NM_Lit _ReactMatch / _PulseMatch, NM_StrikeMatches).</summary>
+    public enum StrikeMatch
+    {
+        Any = 0,
+        Band = 1,
+        PitchClass = 2,
+        Note = 3,
+        /// <summary>The vertex's own TEXCOORD3: its note, pitch class or band.</summary>
+        PerVertex = 4,
+        BandsUpTo = 5,
+    }
+
+    /// <summary>NM_Lit's audio motion modes (_ReactMode).</summary>
+    public enum ReactMode
+    {
+        /// <summary>Up, with a nod toward the deck: a damped spring per matching strike.</summary>
+        Bounce = 0,
+        /// <summary>Toward the deck, level (speaker cones, which face it).</summary>
+        Pump = 1,
+        /// <summary>Up, signed by the weight, on the matched band's energy (canopy panels).</summary>
+        Flutter = 2,
+    }
+
+    /// <summary>Audio motion (_NM_REACT, GM-18; TEXCOORD2 = weight, phase): amplitudes stay within XR-06's caps.</summary>
+    public sealed class ReactSpec
+    {
+        public ReactMode Mode;
+        public StrikeMatch Match;
+        public float Value;
+        public float Amplitude = 0.05f;
+        public float Hz = 2.5f;
+        public float Tau = 0.5f;
+        public float Lag = 0.1f;
+        /// <summary>The motion waits for the strike's ripple to reach the vertex.</summary>
+        public bool Wave;
+    }
+
+    /// <summary>Travelling pulses (_NM_PULSE, GM-18): along world height, UV0.x or the distance from the deck.</summary>
+    public sealed class PulseSpec
+    {
+        public enum PulseAxis { Height = 0, U = 1, DistanceFromDeck = 2 }
+
+        public PulseAxis Axis;
+        public StrikeMatch Match;
+        public float Value;
+        public float Scale = 1f;
+        public float Offset;
+        public float Gain = 3f;
+        public bool UseMap = true;
+        public Vector3 Slots = Vector3.one;
+    }
+
+    /// <summary>The live spectrum on display faces (_NM_EQ, GM-18): inside Rect (u0, u1, v0, v1) on the faces Slots weights.</summary>
+    public sealed class EqualizerSpec
+    {
+        public Vector4 Rect = new Vector4(0f, 1f, 0f, 1f);
+        public Vector3 Slots = new Vector3(1f, 0f, 0f);
+        public float Gain = 4f;
+    }
+
     /// <summary>One Selva NM_Lit material (Phase 10): its texture set, emission mode, table rows and options.</summary>
     public sealed class SelvaMaterialSpec
     {
@@ -33,6 +93,9 @@ namespace UayBalam.NeonMarimba.Editor.Art
         public float FogScale = 1f;
         public Vector3 SurgeFlood;
         public float MetaEmissionScale = 1f;
+        public ReactSpec React;
+        public PulseSpec Pulse;
+        public EqualizerSpec Equalizer;
     }
 
     /// <summary>
@@ -43,6 +106,9 @@ namespace UayBalam.NeonMarimba.Editor.Art
     /// </summary>
     public static class SelvaMaterials
     {
+        /// <summary>XR-06: the largest audio motion any Selva material may make (m).</summary>
+        public const float MaxReactAmplitude = 0.08f;
+
         public const string Folder = "Assets/Art/Materials/Selva";
         public const string TexturesFolder = "Assets/Art/Textures/Selva";
         public const string RowsTag = "NMRows";
@@ -115,6 +181,7 @@ namespace UayBalam.NeonMarimba.Editor.Art
             ScenarioSetupUtils.SetKeyword(material, "_Wind", "_NM_WIND", spec.Wind);
             ScenarioSetupUtils.SetKeyword(material, "_AlphaClip", "_NM_ALPHACLIP", spec.AlphaClip);
             ScenarioSetupUtils.SetKeyword(material, "_Ripples", "_NM_RIPPLES", spec.Ripples);
+            ApplyReactive(material, spec);
             ScenarioSetupUtils.SetFloat(material, "_FogScale", spec.FogScale);
             ScenarioSetupUtils.SetFloat(material, "_MetaEmissionScale", spec.MetaEmissionScale);
             Vector4 flood = new Vector4(spec.SurgeFlood.x, spec.SurgeFlood.y, spec.SurgeFlood.z, 0f);
@@ -131,6 +198,54 @@ namespace UayBalam.NeonMarimba.Editor.Art
             material.enableInstancing = true;
             EditorUtility.SetDirty(material);
             return material;
+        }
+
+        /// <summary>The audio-reactive options (GM-18): motion, pulses and the equalizer, each off unless its spec is given.</summary>
+        static void ApplyReactive(Material material, SelvaMaterialSpec spec)
+        {
+            ReactSpec react = spec.React;
+            ScenarioSetupUtils.SetKeyword(material, "_React", "_NM_REACT", react != null);
+            if (react != null)
+            {
+                if (react.Amplitude > MaxReactAmplitude)
+                    throw new InvalidOperationException($"[Setup] {spec.Name}: motion {react.Amplitude} m exceeds XR-06's {MaxReactAmplitude} m.");
+                ScenarioSetupUtils.SetFloat(material, "_ReactMode", (float)react.Mode);
+                ScenarioSetupUtils.SetFloat(material, "_ReactMatch", (float)react.Match);
+                ScenarioSetupUtils.SetFloat(material, "_ReactValue", react.Value);
+                ScenarioSetupUtils.SetFloat(material, "_ReactAmplitude", react.Amplitude);
+                ScenarioSetupUtils.SetFloat(material, "_ReactHz", react.Hz);
+                ScenarioSetupUtils.SetFloat(material, "_ReactTau", react.Tau);
+                ScenarioSetupUtils.SetFloat(material, "_ReactLag", react.Lag);
+                ScenarioSetupUtils.SetFloat(material, "_ReactWave", react.Wave ? 1f : 0f);
+            }
+
+            PulseSpec pulse = spec.Pulse;
+            ScenarioSetupUtils.SetKeyword(material, "_Pulse", "_NM_PULSE", pulse != null);
+            if (pulse != null)
+            {
+                ScenarioSetupUtils.SetFloat(material, "_PulseAxis", (float)pulse.Axis);
+                ScenarioSetupUtils.SetFloat(material, "_PulseMatch", (float)pulse.Match);
+                ScenarioSetupUtils.SetFloat(material, "_PulseValue", pulse.Value);
+                ScenarioSetupUtils.SetFloat(material, "_PulseScale", pulse.Scale);
+                ScenarioSetupUtils.SetFloat(material, "_PulseOffset", pulse.Offset);
+                ScenarioSetupUtils.SetFloat(material, "_PulseGain", pulse.Gain);
+                ScenarioSetupUtils.SetFloat(material, "_PulseUseMap", pulse.UseMap ? 1f : 0f);
+                SetVector(material, "_PulseSlots", pulse.Slots);
+            }
+
+            EqualizerSpec equalizer = spec.Equalizer;
+            ScenarioSetupUtils.SetKeyword(material, "_Equalizer", "_NM_EQ", equalizer != null);
+            if (equalizer != null)
+            {
+                SetVector(material, "_EqRect", equalizer.Rect);
+                SetVector(material, "_EqSlots", equalizer.Slots);
+                ScenarioSetupUtils.SetFloat(material, "_EqGain", equalizer.Gain);
+            }
+        }
+
+        static void SetVector(Material material, string property, Vector4 value)
+        {
+            if (material.GetVector(property) != value) material.SetVector(property, value);
         }
     }
 }

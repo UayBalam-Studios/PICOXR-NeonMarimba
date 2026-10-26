@@ -6,8 +6,8 @@
       "name": "Speaker",
       "mesh": "SelvaHardware_Speaker",
       "lod1": "",
-      "triangles": 1798,
-      "budget": 4000,
+      "triangles": 7106,
+      "budget": 8000,
       "isStatic": true,
       "anchors": []
     },
@@ -15,8 +15,8 @@
       "name": "SpeakerMirror",
       "mesh": "SelvaHardware_SpeakerMirror",
       "lod1": "",
-      "triangles": 1798,
-      "budget": 4000,
+      "triangles": 7106,
+      "budget": 8000,
       "isStatic": true,
       "anchors": []
     },

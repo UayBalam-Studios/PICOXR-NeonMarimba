@@ -6,7 +6,10 @@ using Selva = UayBalam.NeonMarimba.Scenarios.Selva.SelvaLacandonaLayout;
 
 namespace UayBalam.NeonMarimba.Tests
 {
-    /// <summary>The drones (GM-20, follow-up F5): within their reach, nose along their travel, their sets' rows, no allocations.</summary>
+    /// <summary>
+    /// The drones (GM-20, follow-up F5): within their reach, nose along their travel, their sets' rows, hopping as each strike's
+    /// ripple reaches them (GM-18), no allocations.
+    /// </summary>
     public class DroneFieldTests
     {
         const float Drift = 0.25f, IdleDrift = 0.6f;
@@ -120,18 +123,63 @@ namespace UayBalam.NeonMarimba.Tests
         {
             DroneField field = Field();
             var channels = new float[24];
-            float sink = field.Position(0, 0f, 0f).x + field.Attitude(0, 0f, 0f).y + field.Brightness(0, channels, 2f, 12f, 0f);
+            (Vector4[] origins, Vector4[] notes) = Strike(0.2f);
+            float sink = field.Position(0, 0f, 0f).x + field.Attitude(0, 0f, 0f).y + field.Brightness(0, channels, 2f, 12f, 0f)
+                + field.Hop(0, origins, notes, 0f, 3f);
             long before = System.GC.GetAllocatedBytesForCurrentThread();
             for (int frame = 0; frame < 120; frame++)
             {
                 for (int i = 0; i < field.Count; i++)
                 {
                     float t = frame / 72f;
-                    sink += field.Position(i, t, 0.5f).y + field.Attitude(i, t, 0.5f).w + field.Brightness(i, channels, 2f, 12f, t);
+                    sink += field.Position(i, t, 0.5f).y + field.Attitude(i, t, 0.5f).w + field.Brightness(i, channels, 2f, 12f, t)
+                        + field.Hop(i, origins, notes, t, 3f);
                 }
             }
 
             Assert.AreEqual(before, System.GC.GetAllocatedBytesForCurrentThread(), $"allocated (sink {sink})");
+        }
+
+        /// <summary>One strike at the deck's centre at <paramref name="time"/> (RippleBuffer's layout), the other slots empty.</summary>
+        static (Vector4[] origins, Vector4[] notes) Strike(float time)
+        {
+            var origins = new Vector4[8];
+            var notes = new Vector4[8];
+            for (int i = 0; i < 8; i++)
+            {
+                origins[i] = new Vector4(0f, 0f, 0f, -1000f);
+                notes[i] = new Vector4(-1f, -1f, 0f, 0f);
+            }
+
+            origins[0] = new Vector4(0f, 0f, 0f, time);
+            notes[0] = new Vector4(60f, 1f, 1f, 0f);
+            return (origins, notes);
+        }
+
+        [Test]
+        public void Hop_WavesOutFromTheStrike_AndSettles()
+        {
+            DroneField field = Field();
+            Selva.Scatter[] drones = Selva.Drones;
+            (Vector4[] origins, Vector4[] notes) = Strike(1f);
+            int near = 0, far = 0;
+            for (int i = 1; i < field.Count; i++)
+            {
+                float d = new Vector2(drones[i].Position.x, drones[i].Position.z).magnitude;
+                if (d < new Vector2(drones[near].Position.x, drones[near].Position.z).magnitude) near = i;
+                if (d > new Vector2(drones[far].Position.x, drones[far].Position.z).magnitude) far = i;
+            }
+
+            float Arrival(int i) => 1f + new Vector2(drones[i].Position.x, drones[i].Position.z).magnitude / 3f;
+            Assert.AreEqual(0f, field.Hop(near, origins, notes, Arrival(near) - 0.05f, 3f), "nothing before the ripple arrives");
+            Assert.Greater(field.Hop(near, origins, notes, Arrival(near) + 0.2f, 3f), 0.5f, "then up");
+            Assert.AreEqual(0f, field.Hop(far, origins, notes, Arrival(near) + 0.2f, 3f), "the far drones wait for it");
+            Assert.Greater(field.Hop(far, origins, notes, Arrival(far) + 0.2f, 3f), 0.5f);
+            for (int i = 0; i < field.Count; i++)
+            {
+                for (float t = 1f; t < 8f; t += 0.05f) Assert.LessOrEqual(Mathf.Abs(field.Hop(i, origins, notes, t, 3f)), 1f);
+                Assert.Less(Mathf.Abs(field.Hop(i, origins, notes, Arrival(i) + 2.5f, 3f)), 0.01f, "settled");
+            }
         }
     }
 

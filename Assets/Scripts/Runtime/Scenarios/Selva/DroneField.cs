@@ -1,3 +1,4 @@
+using UayBalam.NeonMarimba.Reactive;
 using UnityEngine;
 
 namespace UayBalam.NeonMarimba.Scenarios.Selva
@@ -7,7 +8,8 @@ namespace UayBalam.NeonMarimba.Scenarios.Selva
     /// on a slow Lissajous path that widens in Idle, bobbing as it hovers; it turns its nose toward where it flies, banks
     /// into its turns and dips its nose with its speed. Its lamps glow with its set's channel (set A on click, B on
     /// brilliance, C on onset, the demo's AR_Firefly rows): the lamps' material in the shader, the halo at its nose from
-    /// <see cref="Brightness"/>. Every method returns a value: no allocations per frame.
+    /// <see cref="Brightness"/>. Each strike makes it hop as the strike's ripple reaches it (<see cref="Hop"/>, GM-18). Every
+    /// method returns a value: no allocations per frame.
     /// </summary>
     public sealed class DroneField
     {
@@ -17,6 +19,8 @@ namespace UayBalam.NeonMarimba.Scenarios.Selva
         const float Bob = 0.025f;          // the hover's bob (m)
         const float MaxBank = 25f;         // degrees
         const float MaxPitch = 12f;
+        const float HopHz = 1.2f;          // the hop's spring: up, a little below, settled within a second
+        const float HopTau = 0.35f;
 
         readonly Vector3[] _homes;
         readonly int[] _sets;
@@ -69,6 +73,15 @@ namespace UayBalam.NeonMarimba.Scenarios.Selva
             return new Vector3(-Mathf.Sin(t), -1.445f * Mathf.Sin(1.7f * t + 1.3f), -1.69f * Mathf.Sin(1.3f * t + 0.7f))
                 * (w * w * Reach(idle));
         }
+
+        /// <summary>
+        /// Drone i's hop at <paramref name="time"/>, −1..1: each strike's damped bounce (ReactiveEmissionModel.StrikeBounce,
+        /// NM_StrikeBounce's mirror) from when its ripple reaches the drone's home, so the swarm jumps outward from the mallets
+        /// in a wave and settles. <paramref name="origins"/> and <paramref name="notes"/> are RippleBuffer's.
+        /// </summary>
+        public float Hop(int i, Vector4[] origins, Vector4[] notes, float time, float rippleSpeed) =>
+            ReactiveEmissionModel.StrikeBounce(origins, notes, time, ReactiveEmissionModel.MatchAny, 0f, HopHz, HopTau, 0f, true,
+                _homes[i], rippleSpeed);
 
         /// <summary>Drone i's halo strength: lerp(idle, peak × 0.45, drive) × a flicker of ±20 %, from its set's channel.</summary>
         public float Brightness(int i, float[] channels, float idleLevel, float peak, float time)

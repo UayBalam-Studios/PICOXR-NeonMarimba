@@ -318,39 +318,43 @@ def canopy(tower, position, band, rng):
         tilt = math.radians(rng.uniform(6.0, 28.0))
         tilt_dir = rng.uniform(0.0, 2.0 * math.pi)
         normal = Vector((math.sin(tilt) * math.cos(tilt_dir), math.sin(tilt) * math.sin(tilt_dir), math.cos(tilt))).normalized()
-        panel(b, centre, normal, R, rng.uniform(0.0, math.pi / 3.0), rng.random() < 0.3, slots)
+        panel(b, centre, normal, R, rng.uniform(0.0, math.pi / 3.0), rng.random() < 0.3, slots, (len(placed) * 0.618034) % 1.0)
         anchor = Vector((0.0, 0.0, max(tower.crown - 2.0, centre.z - rho * 0.75)))
         anchor += Vector((math.cos(a), math.sin(a), 0.0)) * tower.radius_at(anchor.z)
         b.beam(anchor, centre - normal * 0.1, 0.12, 0.12, selva.stretch(RIM))
     return b
 
 
-def panel(b, centre, normal, radius, spin, tan, slots):
-    """One hexagonal panel: glass on top (the grid lit, the tree's band), a ribbed backing beneath, an aluminium frame."""
+def panel(b, centre, normal, radius, spin, tan, slots, phase):
+    """One hexagonal panel: glass on top (the grid lit, the tree's band), a ribbed backing beneath, an aluminium frame.
+    It flutters with its band (Motion: signed across the panel toward its first corner, 0 at the centre where the strut
+    meets it, so it tilts; `phase` keeps the panels out of step)."""
     u = normal.cross(Vector((0.0, 0.0, 1.0)) if abs(normal.z) < 0.99 else Vector((1.0, 0.0, 0.0))).normalized()
     v = normal.cross(u).normalized()
-    thickness = 0.09
-    corners = []
-    for k in range(6):
-        t = spin + math.pi / 3.0 * k
-        corners.append((math.cos(t), math.sin(t)))
-    top = [centre + (u * cx + v * cy) * radius for cx, cy in corners]
-    bottom = [p - normal * thickness for p in top]
-    glass = SOLAR_TAN if tan else SOLAR
-    c_top = b.vert(tuple(centre))
-    c_bot = b.vert(tuple(centre - normal * thickness))
-    top_v = [b.vert(tuple(p)) for p in top]
-    bot_v = [b.vert(tuple(p)) for p in bottom]
-    for k in range(6):
-        n = (k + 1) % 6
-        (ax, ay), (bx, by) = corners[k], corners[n]
-        b.face([c_top, top_v[k], top_v[n]], [region(glass, 0.5, 0.5), region(glass, 0.5 + 0.5 * ax, 0.5 + 0.5 * ay),
-                                             region(glass, 0.5 + 0.5 * bx, 0.5 + 0.5 * by)], slots, facing=tuple(normal))
-        b.face([c_bot, bot_v[n], bot_v[k]], [region(BACK, 0.5, 0.5), region(BACK, 0.5 + 0.5 * bx, 0.5 + 0.5 * by),
-                                             region(BACK, 0.5 + 0.5 * ax, 0.5 + 0.5 * ay)], facing=tuple(-normal))
-        mid = (top[k] + top[n]) * 0.5 - centre
-        b.face([bot_v[k], bot_v[n], top_v[n], top_v[k]], [region(RIM, 0, 0), region(RIM, 1, 0), region(RIM, 1, 1), region(RIM, 0, 1)],
-               slots, facing=tuple(mid))
+    axis = u * math.cos(spin) + v * math.sin(spin)
+    with b.moving(lambda co: (Vector(co) - centre).dot(axis) / radius, phase):
+        thickness = 0.09
+        corners = []
+        for k in range(6):
+            t = spin + math.pi / 3.0 * k
+            corners.append((math.cos(t), math.sin(t)))
+        top = [centre + (u * cx + v * cy) * radius for cx, cy in corners]
+        bottom = [p - normal * thickness for p in top]
+        glass = SOLAR_TAN if tan else SOLAR
+        c_top = b.vert(tuple(centre))
+        c_bot = b.vert(tuple(centre - normal * thickness))
+        top_v = [b.vert(tuple(p)) for p in top]
+        bot_v = [b.vert(tuple(p)) for p in bottom]
+        for k in range(6):
+            n = (k + 1) % 6
+            (ax, ay), (bx, by) = corners[k], corners[n]
+            b.face([c_top, top_v[k], top_v[n]], [region(glass, 0.5, 0.5), region(glass, 0.5 + 0.5 * ax, 0.5 + 0.5 * ay),
+                                                 region(glass, 0.5 + 0.5 * bx, 0.5 + 0.5 * by)], slots, facing=tuple(normal))
+            b.face([c_bot, bot_v[n], bot_v[k]], [region(BACK, 0.5, 0.5), region(BACK, 0.5 + 0.5 * bx, 0.5 + 0.5 * by),
+                                                 region(BACK, 0.5 + 0.5 * ax, 0.5 + 0.5 * ay)], facing=tuple(-normal))
+            mid = (top[k] + top[n]) * 0.5 - centre
+            b.face([bot_v[k], bot_v[n], top_v[n], top_v[k]], [region(RIM, 0, 0), region(RIM, 1, 0), region(RIM, 1, 1), region(RIM, 0, 1)],
+                   slots, facing=tuple(mid))
 
 
 # ---------------------------------------------------------------- world: cables, fibres, ground cables

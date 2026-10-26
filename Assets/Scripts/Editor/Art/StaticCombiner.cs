@@ -10,24 +10,65 @@ namespace UayBalam.NeonMarimba.Editor.Art
     /// lightmapped meshes instead. Each copy's vertices go to the batch's space; its lightmap UVs (UV1, Blender's 0..1
     /// pack per asset) into its own cell of a <see cref="LightmapGrid"/>, so the merged UV1 never overlaps; its channel
     /// into TEXCOORD3.x (NM_Lit _NM_VCHANNEL, NM_Impostor). Vertex colours (emission-slot weights, wind) carry over.
-    /// Mirrored copies keep their winding and tangent handedness.
+    /// Audio motion (NM_Lit _NM_REACT) goes to UV2 = (weight, phase): see <see cref="Motion"/>. Mirrored copies keep their
+    /// winding and tangent handedness.
     /// </summary>
     public static class StaticCombiner
     {
+        /// <summary>Where a copy's audio-motion weights (UV2.x) come from.</summary>
+        public enum Motion
+        {
+            /// <summary>None: the copy stays still.</summary>
+            None,
+            /// <summary>The source mesh's own UV2 (Blender's "Motion" layer: speaker cones, canopy panels).</summary>
+            Source,
+            /// <summary>Its height in the source mesh, squared: the tips move, the base stays (plants, stalks).</summary>
+            Height,
+            /// <summary>The whole copy (a lantern's pod).</summary>
+            Whole,
+        }
+
         public readonly struct Instance
         {
             public readonly Mesh Mesh;
             public readonly Matrix4x4 Transform;
             public readonly int Channel;
             public readonly int Note;
+            public readonly Motion MotionWeights;
+            public readonly float Phase;
 
-            /// <summary>A placed copy; <paramref name="note"/> (a MIDI note, TEXCOORD3.y) lights it by that note's bar.</summary>
-            public Instance(Mesh mesh, Matrix4x4 transform, int channel = -1, int note = 0)
+            /// <summary>
+            /// A placed copy; <paramref name="note"/> (a MIDI note, TEXCOORD3.y) lights it by that note's bar;
+            /// <paramref name="motion"/> and <paramref name="phase"/> (0..1, added to UV2.y) set its audio motion.
+            /// </summary>
+            public Instance(Mesh mesh, Matrix4x4 transform, int channel = -1, int note = 0, Motion motion = Motion.None, float phase = 0f)
             {
                 Mesh = mesh;
                 Transform = transform;
                 Channel = channel;
                 Note = note;
+                MotionWeights = motion;
+                Phase = phase;
+            }
+        }
+
+        /// <summary>
+        /// A copy's UV2 for a vertex at <paramref name="position"/> of a source mesh spanning <paramref name="bounds"/>;
+        /// <paramref name="source"/> is the source mesh's own UV2 there.
+        /// </summary>
+        public static Vector2 MotionUv(Instance instance, Vector3 position, Bounds bounds, Vector2 source)
+        {
+            switch (instance.MotionWeights)
+            {
+                case Motion.Source:
+                    return new Vector2(source.x, Mathf.Repeat(source.y + instance.Phase, 1f));
+                case Motion.Height:
+                    float h = bounds.size.y > 1e-4f ? Mathf.Clamp01((position.y - bounds.min.y) / bounds.size.y) : 0f;
+                    return new Vector2(h * h, instance.Phase);
+                case Motion.Whole:
+                    return new Vector2(1f, instance.Phase);
+                default:
+                    return Vector2.zero;
             }
         }
 
@@ -40,8 +81,11 @@ namespace UayBalam.NeonMarimba.Editor.Art
             var tangents = new List<Vector4>();
             var uv0 = new List<Vector2>();
             var uv1 = new List<Vector2>();
+            var uv2 = new List<Vector2>();
             var uv3 = new List<Vector2>();
             var colors = new List<Color>();
+            var sourceUv2 = new List<Vector2>();
+            bool anyMotion = false;
             var triangles = new List<int>();
             var sourceUv0 = new List<Vector2>();
             var sourceUv1 = new List<Vector2>();
@@ -62,6 +106,9 @@ namespace UayBalam.NeonMarimba.Editor.Art
                 mesh.GetUVs(0, sourceUv0);
                 mesh.GetUVs(1, sourceUv1);
                 mesh.GetColors(sourceColors);
+                mesh.GetUVs(2, sourceUv2);
+                anyMotion |= instance.MotionWeights != Motion.None;
+                Bounds bounds = mesh.bounds;
                 for (int v = 0; v < positions.Length; v++)
                 {
                     vertices.Add(transform.MultiplyPoint3x4(positions[v]));
@@ -71,6 +118,7 @@ namespace UayBalam.NeonMarimba.Editor.Art
                     tangents.Add(new Vector4(tangent.x, tangent.y, tangent.z, mirrored ? -t.w : t.w));
                     uv0.Add(v < sourceUv0.Count ? sourceUv0[v] : Vector2.zero);
                     uv1.Add(LightmapGrid.Place(index, side, v < sourceUv1.Count ? sourceUv1[v] : Vector2.zero));
+                    uv2.Add(MotionUv(instance, positions[v], bounds, v < sourceUv2.Count ? sourceUv2[v] : Vector2.zero));
                     uv3.Add(new Vector2(instance.Channel, instance.Note));
                     colors.Add(v < sourceColors.Count ? sourceColors[v] : Color.white);
                 }
@@ -94,6 +142,7 @@ namespace UayBalam.NeonMarimba.Editor.Art
             combined.SetTangents(tangents);
             combined.SetUVs(0, uv0);
             combined.SetUVs(1, uv1);
+            if (anyMotion) combined.SetUVs(2, uv2);
             combined.SetUVs(3, uv3);
             combined.SetColors(colors);
             combined.SetTriangles(triangles, 0);
