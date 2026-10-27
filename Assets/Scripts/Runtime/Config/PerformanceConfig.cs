@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace UayBalam.NeonMarimba.Config
 {
-    /// <summary>Display, performance and save-timing tunables (XR-12, PERF-01, TECH-08).</summary>
+    /// <summary>Display, performance, save-timing and development-probe tunables (XR-12, PERF-01, TECH-08, Phase 12).</summary>
     [CreateAssetMenu(menuName = "NeonMarimba/Config/Performance Config", fileName = "PerformanceConfig")]
     public sealed class PerformanceConfig : ScriptableObject
     {
@@ -18,5 +18,12 @@ namespace UayBalam.NeonMarimba.Config
 
         [Tooltip("While playing, progress is written this often (s), and only if TotalNotes changed.")]
         public float SavePeriodSeconds = 60f;
+
+        [Header("Development builds (Phase 12)")]
+        [Tooltip("FrameTimeLogger logs the average and longest frame, and the frames over budget, this often (s).")]
+        public float FrameTimeLogIntervalSeconds = 10f;
+
+        [Tooltip("LatencyProbe reports after this many live strikes: the frames from detection to the voice's Play() (0 expected).")]
+        public int LatencyProbeStrikes = 200;
     }
 }

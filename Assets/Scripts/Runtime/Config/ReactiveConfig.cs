@@ -57,6 +57,8 @@ namespace UayBalam.NeonMarimba.Config
         [Header("Key color and mood (GM-13)")]
         public float ChordConfidenceThreshold = 0.70f;
         public float KeyHueTau = 0.8f;
+        [Tooltip("The key hue turns at most this fast (°/s): a colour channel moves at most 0.5 in 0.33 s, even across the wheel (GM-15, Phase 12's audit).")]
+        public float KeyHueMaxSpeed = 90f;
         public float KeySaturation = 0.85f;
         public float StartHue = 0f;
         public float MoodTau = 2.5f;

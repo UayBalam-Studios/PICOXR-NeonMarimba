@@ -36,6 +36,9 @@ namespace UayBalam.NeonMarimba.Audio
         SessionState _session;
         SettingsModel _settings;
 
+        /// <summary>A live note started (after <see cref="Play"/>'s source.Play()): LatencyProbe's measure (Phase 12).</summary>
+        public event System.Action Played;
+
         /// <summary>Mallet hardness (Options; follows the saved setting).</summary>
         public MalletHardness Hardness { get; set; }
 
@@ -167,6 +170,7 @@ namespace UayBalam.NeonMarimba.Audio
             source.volume = volume;
             _sourceTransforms[voice].position = worldPos;
             source.Play();
+            Played?.Invoke();
         }
 
         /// <summary>

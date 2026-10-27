@@ -243,5 +243,87 @@ namespace UayBalam.NeonMarimba.Tests
             float peak = 2f * Mathf.PI * config.LaserSweepDegrees * config.LaserSweepHz;
             Assert.LessOrEqual(peak, 2f, "a sinusoid's peak angular speed: 2π × amplitude × frequency");
         }
+
+        /// <summary>Phase 12 (XR-06): every sweep actually in the shipped scenes, as configured on its component.</summary>
+        [Test]
+        public void EverySweepInTheScenes_Under2DegreesPerSecond()
+        {
+            int sweeps = 0;
+            foreach (string path in new[] { "Assets/Scenes/Bootstrap.unity", "Assets/Scenes/Scenario_Selva.unity" })
+            {
+                Scene previous = SceneManager.GetActiveScene();
+                Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+                try
+                {
+                    foreach (GameObject root in scene.GetRootGameObjects())
+                    {
+                        foreach (Scenarios.Common.SinusoidSweep sweep in root.GetComponentsInChildren<Scenarios.Common.SinusoidSweep>(true))
+                        {
+                            var serialized = new SerializedObject(sweep);
+                            float amplitude = serialized.FindProperty("_amplitudeDegrees").floatValue;
+                            float hz = serialized.FindProperty("_frequencyHz").floatValue;
+                            Assert.LessOrEqual(2f * Mathf.PI * Mathf.Abs(amplitude) * hz, 2f, $"{path}: {sweep.name}");
+                            sweeps++;
+                        }
+
+                        Assert.IsEmpty(root.GetComponentsInChildren<Scenarios.Abyss.Orbit>(true), $"{path}: no orbits ship");
+                    }
+                }
+                finally
+                {
+                    if (previous.IsValid()) SceneManager.SetActiveScene(previous);
+                    EditorSceneManager.CloseScene(scene, true);
+                }
+            }
+
+            Assert.Greater(sweeps, 0, "the lasers are found");
+        }
+
+        /// <summary>Phase 12 (v1.1 comfort audit): no shipped material scrolls its pattern (a band speed of 0).</summary>
+        [Test]
+        public void NoShippedMaterialScrolls()
+        {
+            foreach (string path in new[] { "Assets/Scenes/Bootstrap.unity", "Assets/Scenes/Scenario_Selva.unity" })
+            {
+                foreach (string dependency in AssetDatabase.GetDependencies(path, true))
+                {
+                    var material = AssetDatabase.LoadAssetAtPath<Material>(dependency);
+                    if (material == null || !material.HasProperty("_BandSpeed")) continue;
+
+                    Assert.AreEqual(0f, material.GetFloat("_BandSpeed"), $"{dependency} scrolls");
+                }
+            }
+        }
+
+        /// <summary>
+        /// Phase 12 (PERF-03, GM-15): the far ceibas are impostor cards 30–73 m out (FarCeibasAndDrones_InTheirShells keeps
+        /// them there), and a card spans more than 10° both ways, so NM_Impostor lights it only through the flash-limited
+        /// channels; the understory turns to LOD1 at 12 m.
+        /// </summary>
+        [Test]
+        public void FarCeibaCards_SafeChannelsOnly_UnderstoryLod1At12m()
+        {
+            string shader = System.IO.File.ReadAllText("Assets/Shaders/NM_Impostor.shader");
+            StringAssert.Contains("NM_SafeChannelBoost", shader);
+            StringAssert.DoesNotContain("_NM_Channels[", shader, "no raw channel reads");
+            StringAssert.DoesNotContain("_NM_LaneEnergy", shader, "no raw lane reads");
+            Assert.AreEqual(12f, Config.UnderstoryLod1Radius);
+        }
+
+        /// <summary>Phase 12 (XR-03, UI-01, XR-08): a 45° snap turn; menus between 1 and 2 m; every fade at most 0.4 s.</summary>
+        [Test]
+        public void SnapTurnMenuDistancesAndFades()
+        {
+            var comfort = AssetDatabase.LoadAssetAtPath<ComfortConfig>("Assets/Config/ComfortConfig.asset");
+            var ui = AssetDatabase.LoadAssetAtPath<UIConfig>("Assets/Config/UIConfig.asset");
+            Assert.AreEqual(45f, comfort.SnapTurnDegrees);
+
+            // The reach panels (the height setup's plate, the RESONADOR, the looper console) stand at arm's length on purpose.
+            float[] menus = { ui.SafetyDistance, ui.HeightSetupDistance, ui.SelectDistance, ui.PauseDistance, ui.NoticeDistance, ui.TitleCardDistance };
+            foreach (float distance in menus) Assert.That(distance, Is.InRange(1f, 2f));
+
+            float[] fades = { comfort.SceneFadeOutSeconds, comfort.SceneFadeInSeconds, ui.NoticeFadeSeconds, ui.TitleCardFadeSeconds };
+            foreach (float fade in fades) Assert.That(fade, Is.InRange(0f, 0.4f));
+        }
     }
 }

@@ -27,7 +27,7 @@ PRD: docs/PRD.md (v2.0; v1.1 archived in docs/archive/PRD_v1.1.md)
 | 9 — The marimba | done in the emulator; strike, contact-ring and stand checks with the simulated controllers pending (human); headset look deferred until the Swan devkit |
 | 10 — Selva Lacandona | done in the emulator; play-driven checks with the simulated controllers pending (human); headset look deferred until the Swan devkit |
 | 11 — Looper & metronome | done in the emulator; looper and metronome checks with the simulated controllers pending (human) |
-| 12 — Performance & comfort | not started |
+| 12 — Performance & comfort | done in the Editor and emulator (audits, settings, budgets, dev probes and experiments); frame-rate gate and experiments deferred until the Swan devkit |
 | 13 — Platform services & store readiness | not started |
 
 ## Phase 0 — Project setup
@@ -1265,3 +1265,101 @@ The human chose (2026-10-26) a **PLAY/STOP tile** on the console beside UNDO and
 - [ ] The console's reach and poke feel at its real scale, the clicks' level against the marimba, and the loop's timing on device audio.
 - [ ] The PICO SDK's `NativeLogLevelChange` fault loop, now able to raise an ANR: check it on the Swan devkit and with a newer PICO SDK, and report it to PICO.
 - Perf gate: none (hardware); Phase 12 measures a 4-layer loop with a Surge.
+
+## Phase 12 — Performance & comfort
+
+The human chose (2026-10-27) **everything but the device**:
+- do the audits, settings, budgets, logging and probes now;
+- build the prediction and bloom experiments as development switches;
+- leave the frame-rate gate and the feel tests for the Swan devkit. The emulator renders at 2–3 FPS (since Phase 3).
+
+When the UI was over PERF-07, the human chose **a sprite atlas for the UI**.
+
+### Confirmed APIs (read from the installed source)
+- **PICO SDK 6.1.1:**
+  - `FoveationLevel` (None = −1, Low, Med, High, TopHigh), `PXR_ProjectSetting.foveationLevel` and `.enableETFR`;
+  - `PXR_Manager` applies the project setting on Unity 6 (`PXR_SrpFoveationRendering.TryApplyProjectSettings`, retried until the display runs);
+  - `PXR_FoveationRendering.SetFoveationLevel(level, isETFR)` / `GetFoveationLevel()`; `PXR_System.GetSystemDisplayFrequency()`.
+- **URP 17:**
+  - `Bloom` (`threshold`, `intensity`, `highQualityFiltering`, `downscale` with `BloomDownscaleMode.Half`);
+  - `VolumeProfile.Add<T>` / `TryGet<T>`, `VolumeParameter<T>.Override`;
+  - `UniversalRenderPipelineAsset.supportsMainLightShadows` (set through `m_MainLightShadowsSupported`); `GetUniversalAdditionalCameraData()`.
+- **Unity:**
+  - `SpriteAtlasAsset` (`Add`, `Save`), `SpriteAtlasImporter` (`packingSettings`, `textureSettings`, `SetPlatformSettings`, `includeInBuild`), `SpriteAtlasUtility.PackAtlases`, `EditorSettings.spritePackerMode = SpriteAtlasV2`, `SpriteAtlas.CanBindTo`;
+  - `TextureImporter.GetAutomaticFormat("Android")`; `AudioSettings.GetDSPBufferSize`; `Is.Not.AllocatingGCMemory()`.
+
+### Interpretations and deviations
+- **Most of PERF-04 was already enforced** (Phase 0: MSAA 4, HDR off, scale 1, SRP Batcher, no depth or opaque texture, Vulkan, multiview; Phase 1: 90 Hz with a 72 Hz floor). New: fixed foveation at **Med** (it was off), and **no main-light shadows** on the URP asset (PERF-03; nothing cast them). Now tested (`PerformanceSettingsTests`).
+- **The UI atlas (PERF-07).** The whole worst view had 57 transparent draws against 40. The panels alone took 39, since every shape sprite and icon was its own texture.
+  - The shape sprites and line icons are now one uncompressed Sprite Atlas (`Assets/Art/UI/UI_Atlas`: no rotation, no tight packing, padding 4, no mipmaps), and the Sprite Packer mode is Sprite Atlas V2 (a project setting the human approved).
+  - Options draws in 5 batches (was 16), the looper in 5 (14), the RESONADOR in 4 (6).
+- **The flash audit's random stream.** A seeded random stream at 12/s swings a register by up to 0.16 within a second, because the notes wander between registers. That's the music's rise and fall, not flicker.
+  - So random playing is held to WCAG 2.3.1's general-flash count: at most 3 flashes a second, a flash being a pair of opposite changes of at least 0.10. It passes at every level.
+  - The 10 Hz roll and the trains keep the stricter ≤ 0.10 swing in every 1 s window.
+- **The key colour's speed (GM-13).** The first note far from the start hue moved a colour channel 0.502 in 0.33 s at Calm (limit 0.5), and easing it more slowly didn't bound it.
+  - The hue now turns at most `KeyHueMaxSpeed` 90°/s; `KeyHueTau` stays 0.8.
+  - The field is new, so `ReactiveConfig.asset` is unchanged.
+- **LatencyProbe** measures what the PRD asks (frames from detection to `Play()`, 0 by construction since VoicePool plays in the strike's call) and logs the output buffering (DSP 256 × buffers / 48 kHz). The real strike-to-ear latency needs the devkit.
+- **Prediction** (GM-05) was implemented in Phase 2 and stays at 0. New tests prove 10 ms fires one frame early with no double, and that stopping 2 cm above the bar never fires at 10 or 20 ms. The feel test needs a headset.
+- **LOD.** `SelvaConfig.CeibaLod1Radius` was never read and is gone from the code. The asset keeps the stale field, because rewriting it would change the bake's inputs. Understory LOD1 stays at 12 m; far ceibas are impostor cards at 30–73 m, and NM_Impostor reads only flash-limited channels (now tested).
+- **GM-20's exclusion list** is already empty since the Phase 10 follow-up: nothing to restore.
+- **The bake.** The lighting stamp hashes `ReactiveConfig` and `SelvaConfig`'s scripts, so the code changes made it stale; the lighting was re-baked in batch mode.
+- **`PH_Fade.mat`'s render queue** flips from 4000 to 3000 when URP's material postprocessor reimports it; Phase 1's setup puts it back (Run All).
+
+### Development builds: the experiments (for the devkit)
+`DevExperiments` reads `neonmarimba_dev.json` from the app's files folder at start (development builds on a device only):
+
+```json
+{ "PredictionMs": 10, "Bloom": true, "Foveation": "High" }
+```
+
+- Push it with `adb push neonmarimba_dev.json /storage/emulated/0/Android/data/com.uaybalam.marimba/files/` and restart the app.
+- Delete it to go back to the shipped settings.
+- Build the development APK with `NM_DEV_BUILD=1`.
+- `adb logcat -s Unity` shows `[NeonMarimba] Dev experiments: …`, `Frame time: …` every 10 s, and `LatencyProbe: …`.
+
+The matrix to run on the Swan:
+
+| Experiment | Settings | Measure | Keep if |
+|---|---|---|---|
+| Prediction | 0, 10, 20 ms | the same 2-minute phrase: feel, and phantom notes when stopping just above a bar | the human prefers it with no phantom notes; else 0 |
+| Bloom | on vs off | `Frame time` in the worst view (the temple during a Surge, Options open, 4-layer loop) | ≤ 10.0 ms: a candidate for a PRD revision, never shipped in this phase |
+| Foveation | Med (shipped) vs High | bar labels and panel text sharp at the view centre; frame time | Med unless High is as sharp and faster |
+
+### Results
+- **EditMode: 401/401 passed** in batch mode (370 before). New:
+  - `AllocationTests` ×9: DeadStrokeDetector; VoiceAllocator; ReactiveState with FlashLimiter, DensityMeter and SurgeMeter; HarmonyAnalyzer; PaletteBlender; BarGlowState; NoticeQueue; ScaleMath; the looper console's formatting and lanes. 0 B over 1,000 calls each; no findings to fix.
+  - `FlashSafetyAuditTests` ×5, `StrikePredictionTests` ×3, `PerformanceBudgetTests` ×4, `PerformanceSettingsTests` ×3, `DevToolsTests` ×3.
+  - `ComfortAuditTests` +4: every sweep in the scenes ≤ 2°/s, no orbits ship; no scrolling material; snap turn 45°, menus 1.2–1.8 m, fades ≤ 0.35 s; far-ceiba cards on safe channels.
+  - `SelvaBudgetTests` now shares `SceneBudget` with the whole-view test.
+- **Budgets:**
+  - PERF-02's whole worst view: **318,374 triangles** (world 278,314 at 45°, marimba 35,140, UI 4,920) in **98 draws** (world 50, Bootstrap 32, UI 16); limits 400k and 150.
+  - PERF-07: **34 transparent draws** (limit 40; 57 before the atlas) and **96 particles** at most (the drone halos; limit 800).
+  - PERF-09: **170.7 MB** of textures for everything the build scenes use (limit 256 MB); every project texture is ASTC on Android except the named uncompressed set.
+- **Setup:**
+  - Run All, then the lighting bake (36 s in batch mode, re-stamped), then Run All again: the second run changed no asset.
+  - Phase 12's setup sets foveation Med and turns main-light shadows off; it builds `UI_Atlas`, `PH_BloomExperiment` and Bootstrap's `DevTools` root (FrameTimeLogger, LatencyProbe, DevExperiments, the disabled bloom Volume).
+- **Docs:**
+  - the PRD (GM-13's hue speed, GM-15's audit, PERF-02/03/04/07/09 as built, Phase 12's as-built list, the revision line) and its external copy;
+  - the product PRD (a milestone 12 line). No UI mockup change: nothing a player sees changed.
+- **APKs** (with the emulator stopped; `ProjectSettings.asset` restored after each):
+  - release built with 0 errors (116.2 MB, 1,082 s), at `Builds/NeonMarimba.apk`;
+  - development (`NM_DEV_BUILD=1`) built with 0 errors (145.0 MB, 1,728 s), at `Builds/NeonMarimba-dev.apk`.
+- **Swan emulator, development build:**
+  - It boots from the save into Play. With `{ "PredictionMs": 10, "Bloom": true }` pushed, its log shows `Dev experiments: prediction 10 ms`, `bloom on`, `LatencyProbe: output buffering 256 × 4 samples at 48000 Hz ≈ 21.3 ms` and a `Frame time` line every 10 s.
+  - The emulator's frame times are meaningless: it reports a 60 Hz display and renders at a few FPS. The world renders with the bloom on; there are no managed exceptions.
+  - The PICO SDK's `NativeLogLevelChange` fault loop ran on this launch too (40 reports, no ANR).
+  - Afterwards the file was removed and the release build reinstalled.
+
+### Device acceptance (PICO Swan; PICO Emulator until hardware is available)
+Verified in the Editor and the emulator:
+- [x] Budgets (PERF-02, PERF-07, PERF-09), settings (PERF-03, PERF-04), allocations (PERF-05), flash safety (GM-15), comfort (XR-06) and prediction logic, in EditMode tests.
+- [x] Emulator: the development build boots into Play, and its log shows the experiment, latency and frame-time lines.
+
+#### Deferred until Swan devkit
+- [ ] 3 minutes of dense two-mallet playing, a Surge and a 4-layer loop hold 90 Hz on the Metrics HUD and in `Frame time` lines (no frames over budget).
+- [ ] `LatencyProbe` reports 0 frames on device; the strike-to-ear latency by ear.
+- [ ] Bar labels and panel text sharp at the view centre with foveation Med (and the High comparison).
+- [ ] The prediction (0/10/20 ms) and bloom experiments above.
+- [ ] Two 15-minute sessions at the default settings cause no discomfort, and a Calm session reads as gentle.
+- Perf gate: PERF-01 needs the devkit. If 90 Hz is unreachable after the fixes, set 72 Hz and log it.

@@ -1,0 +1,240 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using UayBalam.NeonMarimba.Config;
+using UayBalam.NeonMarimba.Instrument;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace UayBalam.NeonMarimba.Tests
+{
+    /// <summary>
+    /// Phase 12's whole-build budgets: PERF-02's worst view (the world's worst heading + the Standard marimba + the Options
+    /// panel, RESONADOR, looper console and notice) ≤ 400k triangles and ≤ 150 draws; PERF-07's ≤ 800 particles and
+    /// ≤ 40 transparent draws in that view; PERF-09's ≤ 256 MB of textures for everything the build scenes use, and their
+    /// Android formats.
+    /// </summary>
+    public class PerformanceBudgetTests
+    {
+        static readonly string[] BuildScenes = { "Assets/Scenes/Bootstrap.unity", "Assets/Scenes/Scenario_Selva.unity" };
+        static readonly string[] Panels = { "OptionsPanel", "ResonadorPanel", "LooperConsole", "Notice" };
+
+        [Test]
+        public void WholeWorstView_400k_150Draws_40Transparent()
+        {
+            Scene selva = EditorSceneManager.OpenScene(BuildScenes[1], OpenSceneMode.Additive);
+            Scene bootstrap = EditorSceneManager.OpenScene(BuildScenes[0], OpenSceneMode.Additive);
+            try
+            {
+                (long envTriangles, int envDraws, int envTransparent, float yaw) = SceneBudget.Worst(SceneBudget.Collect(selva, out _));
+
+                // The marimba is in front of the player in every view: its built meshes, both mallets, the stand and rings
+                // (as MarimbaKitTests counts them), and every Bootstrap renderer's draws.
+                long marimbaTriangles = MarimbaTriangles();
+                int marimbaDraws = 0, marimbaTransparent = 0;
+                foreach (GameObject root in bootstrap.GetRootGameObjects())
+                {
+                    foreach (MeshRenderer renderer in root.GetComponentsInChildren<MeshRenderer>(true))
+                    {
+                        if (!renderer.gameObject.activeInHierarchy) continue;
+                        marimbaDraws += Mathf.Max(1, renderer.sharedMaterials.Length);
+                        foreach (Material material in renderer.sharedMaterials)
+                        {
+                            if (material != null && material.renderQueue > SceneBudget.TransparentQueue) marimbaTransparent++;
+                        }
+                    }
+                }
+
+                int uiDraws = 0, uiRuns = 0;
+                long uiTriangles = 0;
+                foreach (string panel in Panels)
+                {
+                    var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Prefabs/UI/{panel}.prefab");
+                    (int panelDraws, long panelTriangles) = SceneBudget.Ui(prefab, out int runs);
+                    TestContext.WriteLine($"{panel}: {panelDraws} draws ({runs} without batching), {panelTriangles} triangles");
+                    uiDraws += panelDraws;
+                    uiRuns += runs;
+                    uiTriangles += panelTriangles;
+                }
+
+                long triangles = envTriangles + marimbaTriangles + uiTriangles;
+                int draws = envDraws + marimbaDraws + uiDraws;
+                int transparent = envTransparent + marimbaTransparent + uiDraws;
+                Debug.Log($"[Budget] Worst view: {triangles} triangles (world {envTriangles} at {yaw}°, marimba {marimbaTriangles}, UI {uiTriangles}); " +
+                          $"{draws} draws (world {envDraws}, Bootstrap {marimbaDraws}, UI {uiDraws}; UI without batching {uiRuns}); " +
+                          $"{transparent} transparent.");
+                Assert.LessOrEqual(triangles, 400000, "PERF-02 triangles");
+                Assert.LessOrEqual(draws, 150, "PERF-02 draws");
+                Assert.LessOrEqual(transparent, 40, "PERF-07 transparent draws");
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(bootstrap, true);
+                EditorSceneManager.CloseScene(selva, true);
+            }
+        }
+
+        static long MarimbaTriangles()
+        {
+            var config = ScriptableObject.CreateInstance<InstrumentConfig>();
+            var visual = ScriptableObject.CreateInstance<MarimbaVisualConfig>();
+            try
+            {
+                var kit = AssetDatabase.LoadAssetAtPath<MarimbaKit>("Assets/Config/MarimbaKit.asset");
+                var builder = new InstrumentMeshBuilder(config, visual, new MarimbaKitModules(kit));
+                InstrumentLayout layout = InstrumentLayout.Build(config, RangePreset.Standard);
+                var data = new MeshData(32768);
+                long triangles = 0;
+                builder.BuildBars(layout, data);
+                triangles += data.TriangleCount;
+                builder.BuildHardware(layout, -0.95f, data);
+                triangles += data.TriangleCount;
+                builder.BuildLights(layout, data);
+                triangles += data.TriangleCount;
+                BarLabelMeshBuilder.Build(layout, NoteLabelMode.Letters, config, data);
+                triangles += data.TriangleCount;
+                long Module(string name) => kit.Find(name).Mesh.GetIndexCount(0) / 3;
+                return triangles + 2 * (Module("MalletShaft") + Module("MalletHead")) + Module("LooperStand") + 2 * 2;
+            }
+            finally
+            {
+                Object.DestroyImmediate(config);
+                Object.DestroyImmediate(visual);
+            }
+        }
+
+        [Test]
+        public void Particles_Under800()
+        {
+            int particles = 0;
+            foreach (string path in BuildScenes)
+            {
+                Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+                try
+                {
+                    foreach (GameObject root in scene.GetRootGameObjects())
+                    {
+                        foreach (ParticleSystem system in root.GetComponentsInChildren<ParticleSystem>(true)) particles += system.main.maxParticles;
+                    }
+                }
+                finally
+                {
+                    EditorSceneManager.CloseScene(scene, true);
+                }
+            }
+
+            TestContext.WriteLine($"{particles} particles at most");
+            Assert.LessOrEqual(particles, 800, "PERF-07");
+        }
+
+        /// <summary>Every texture the build scenes use (recursively), with its importer when it has one.</summary>
+        static IEnumerable<(string path, Texture2D texture, TextureImporter importer)> BuildTextures()
+        {
+            var seen = new HashSet<Texture2D>();
+            foreach (string scene in BuildScenes)
+            {
+                foreach (string path in AssetDatabase.GetDependencies(scene, true))
+                {
+                    // The project's own assets (packages' textures here are editor icons), never a scene file itself.
+                    if (!path.StartsWith("Assets/") || path.EndsWith(".unity")) continue;
+
+                    foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(path))
+                    {
+                        if (!(asset is Texture2D texture) || !seen.Add(texture)) continue;
+                        yield return (path, texture, AssetImporter.GetAtPath(path) as TextureImporter);
+                    }
+                }
+            }
+        }
+
+        static TextureImporterFormat AndroidFormat(TextureImporter importer)
+        {
+            TextureImporterPlatformSettings android = importer.GetPlatformTextureSettings("Android");
+            return android.overridden ? android.format : importer.GetAutomaticFormat("Android");
+        }
+
+        /// <summary>Bytes per texel on Android for the formats the project uses (block formats per texel).</summary>
+        static double BytesPerTexel(TextureImporterFormat format)
+        {
+            switch (format)
+            {
+                case TextureImporterFormat.ASTC_4x4:
+                case TextureImporterFormat.ASTC_HDR_4x4:
+                    return 1.0;
+                case TextureImporterFormat.ASTC_5x5:
+                case TextureImporterFormat.ASTC_HDR_5x5:
+                    return 16.0 / 25.0;
+                case TextureImporterFormat.ASTC_6x6:
+                case TextureImporterFormat.ASTC_HDR_6x6:
+                    return 16.0 / 36.0;
+                case TextureImporterFormat.ASTC_8x8:
+                case TextureImporterFormat.ASTC_HDR_8x8:
+                    return 16.0 / 64.0;
+                case TextureImporterFormat.Alpha8:
+                case TextureImporterFormat.R8:
+                    return 1.0;
+                case TextureImporterFormat.RGBAHalf:
+                    return 8.0;
+                default:
+                    return 4.0; // RGBA32 and anything uncompressed
+            }
+        }
+
+        [Test]
+        public void TextureMemory_WholeBuild_Under256MB()
+        {
+            double bytes = 0;
+            var biggest = new List<(double mb, string path)>();
+            foreach ((string path, Texture2D texture, TextureImporter importer) in BuildTextures())
+            {
+                double texels = (double)texture.width * texture.height;
+                double perTexel;
+                if (importer != null)
+                {
+                    perTexel = BytesPerTexel(AndroidFormat(importer));
+                    if (importer.mipmapEnabled) texels *= 4.0 / 3.0;
+                }
+                else
+                {
+                    // Sub-asset textures (the TMP font atlases): their own format.
+                    perTexel = texture.format == TextureFormat.Alpha8 || texture.format == TextureFormat.R8 ? 1.0 : 4.0;
+                    if (texture.mipmapCount > 1) texels *= 4.0 / 3.0;
+                }
+
+                bytes += texels * perTexel;
+                biggest.Add((texels * perTexel / (1024 * 1024), path));
+            }
+
+            biggest.Sort((a, b) => b.mb.CompareTo(a.mb));
+            for (int i = 0; i < Mathf.Min(8, biggest.Count); i++) TestContext.WriteLine($"{biggest[i].mb:F1} MB  {biggest[i].path}");
+            Debug.Log($"[Budget] Textures in the build: {bytes / (1024 * 1024):F1} MB on Android.");
+            Assert.LessOrEqual(bytes, 256.0 * 1024 * 1024, "PERF-09");
+        }
+
+        /// <summary>
+        /// PERF-09's formats: every importer-backed texture the build uses is ASTC on Android, normal maps ASTC 4x4, except
+        /// the named uncompressed set (the UI shape sprites and line icons' atlas-free sprites, the bar-label atlas), kept
+        /// sharp on purpose.
+        /// </summary>
+        [Test]
+        public void TextureFormats_AstcOnAndroid()
+        {
+            var offenders = new List<string>();
+            foreach ((string path, _, TextureImporter importer) in BuildTextures())
+            {
+                if (importer == null) continue;
+                if (importer.textureType == TextureImporterType.Lightmap || importer.textureType == TextureImporterType.DirectionalLightmap) continue;
+                if (path.StartsWith("Assets/Art/UI/") || path.EndsWith("LabelAtlas.png")) continue; // uncompressed on purpose
+                if (path.StartsWith("Assets/Samples/")) continue; // the XRI starter assets, as imported
+
+                TextureImporterFormat format = AndroidFormat(importer);
+                bool astc = format.ToString().StartsWith("ASTC");
+                if (!astc) offenders.Add($"{path}: {format}");
+                else if (importer.textureType == TextureImporterType.NormalMap && format != TextureImporterFormat.ASTC_4x4) offenders.Add($"{path}: normal map {format}");
+            }
+
+            Assert.IsEmpty(offenders, string.Join("\n", offenders));
+        }
+    }
+}

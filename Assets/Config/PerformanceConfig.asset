@@ -16,3 +16,5 @@ MonoBehaviour:
   MinRefreshRateHz: 72
   SaveDebounceSeconds: 0.5
   SavePeriodSeconds: 60
+  FrameTimeLogIntervalSeconds: 10
+  LatencyProbeStrikes: 200

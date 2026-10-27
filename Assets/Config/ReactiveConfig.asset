@@ -26,6 +26,7 @@ MonoBehaviour:
   VisibleAttackTau: 0.03
   ChordConfidenceThreshold: 0.7
   KeyHueTau: 0.8
+  KeyHueMaxSpeed: 90
   KeySaturation: 0.85
   StartHue: 0
   MoodTau: 2.5
