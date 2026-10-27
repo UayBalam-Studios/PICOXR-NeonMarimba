@@ -9,11 +9,17 @@ namespace UayBalam.NeonMarimba.Audio
 {
     /// <summary>
     /// Instrument voices (GM-09, AUD-01, TECH-09): a fixed pool of AudioSources created in Awake under
-    /// Bootstrap/Audio/Voices. Plays strikes in the frame they are detected, damps dead strokes, and fades everything
-    /// out on pause. Volume ramps are per-frame writes; nothing allocates after Awake.
+    /// Bootstrap/Audio/Voices. Plays live strikes in the frame they are detected and loop notes at their DSP time
+    /// (<see cref="PlayScheduled"/>, GM-26: the looper schedules them ahead, so loop strikes on the bus aren't replayed
+    /// here), damps dead strokes, and on pause cancels what's scheduled and fades everything out. Volume ramps are
+    /// per-frame writes; nothing allocates after Awake.
     /// </summary>
     public sealed class VoicePool : MonoBehaviour
     {
+        // A scheduled voice counts as started this long after its DSP time, so the clip-ended check never sees it before
+        // the audio thread has started it.
+        const double StartMarginSeconds = 0.05;
+
         [SerializeField] AudioConfig _audio;
         [SerializeField] StrikeConfig _strike;
         [SerializeField] MarimbaSampleBank _bank;
@@ -25,6 +31,7 @@ namespace UayBalam.NeonMarimba.Audio
         float[] _fadeFrom;
         float[] _fadeElapsed;
         float[] _fadeDuration;
+        double[] _scheduledDsp;
         StrikeBus _bus;
         SessionState _session;
         SettingsModel _settings;
@@ -55,6 +62,7 @@ namespace UayBalam.NeonMarimba.Audio
             _fadeFrom = new float[count];
             _fadeElapsed = new float[count];
             _fadeDuration = new float[count];
+            _scheduledDsp = new double[count];
 
             for (int i = 0; i < count; i++)
             {
@@ -111,10 +119,17 @@ namespace UayBalam.NeonMarimba.Audio
         void Update()
         {
             float dt = Time.unscaledDeltaTime;
+            double dsp = AudioSettings.dspTime;
             for (int i = 0; i < _sources.Length; i++)
             {
                 VoiceState state = _allocator[i].State;
                 if (state == VoiceState.Free) continue;
+
+                if (state == VoiceState.Scheduled)
+                {
+                    if (dsp >= _scheduledDsp[i] + StartMarginSeconds) _allocator.MarkStarted(i);
+                    continue;
+                }
 
                 if (state == VoiceState.Playing)
                 {
@@ -152,6 +167,48 @@ namespace UayBalam.NeonMarimba.Audio
             source.volume = volume;
             _sourceTransforms[voice].position = worldPos;
             source.Play();
+        }
+
+        /// <summary>
+        /// Plays a note at <paramref name="dspTime"/> on the DSP clock (a loop note, GM-26): the voice is reserved from now
+        /// (it counts toward its note's limit, GM-09) and starts sample-accurately. Returns the voice, or −1 without a clip.
+        /// </summary>
+        public int PlayScheduled(int midi, float velocity01, Vector3 worldPos, double dspTime)
+        {
+            SampleLayer layer = VoiceAllocator.SelectLayer(velocity01, Hardness, _strike);
+            AudioClip clip = _bank.Get(midi, layer);
+            if (clip == null) return -1;
+
+            float volume = AudioGain.InstrumentVolume(velocity01, MasterStep, InstrumentStep, _audio);
+            float start = Time.unscaledTime + (float)(dspTime - AudioSettings.dspTime);
+            int voice = _allocator.AllocateScheduled(midi, volume, start);
+            _fadeDuration[voice] = 0f;
+            _scheduledDsp[voice] = dspTime;
+
+            AudioSource source = _sources[voice];
+            source.Stop();
+            source.clip = clip;
+            source.volume = volume;
+            _sourceTransforms[voice].position = worldPos;
+            source.PlayScheduled(dspTime);
+            return voice;
+        }
+
+        /// <summary>Cancels a note scheduled for <paramref name="dspTime"/> on <paramref name="voice"/> if it hasn't started.</summary>
+        public void CancelScheduled(int voice, double dspTime)
+        {
+            if (voice < 0 || voice >= _sources.Length) return;
+            if (_allocator[voice].State != VoiceState.Scheduled || _scheduledDsp[voice] != dspTime) return;
+            StopVoice(voice);
+        }
+
+        /// <summary>Cancels every note scheduled and not yet started.</summary>
+        public void CancelAllScheduled()
+        {
+            for (int i = 0; i < _sources.Length; i++)
+            {
+                if (_allocator[i].State == VoiceState.Scheduled) StopVoice(i);
+            }
         }
 
         /// <summary>Ramps this note's voices to silence over DampFadeSeconds, then stops them (GM-08).</summary>
@@ -193,13 +250,18 @@ namespace UayBalam.NeonMarimba.Audio
             _allocator.Release(voice);
         }
 
-        void OnStruck(StrikeEvent strike) => Play(strike.Midi, strike.Velocity01, strike.WorldPos);
+        void OnStruck(StrikeEvent strike)
+        {
+            if (!strike.FromLoop) Play(strike.Midi, strike.Velocity01, strike.WorldPos);
+        }
 
         void OnDamped(DampEvent damp) => Damp(damp.Midi);
 
         void OnSessionChanged(PauseReason previous, PauseReason next)
         {
-            if (previous == PauseReason.None && next != PauseReason.None) StopAll(_audio.StopAllFadeSeconds); // XR-09
+            if (previous != PauseReason.None || next == PauseReason.None) return;
+            CancelAllScheduled(); // GM-26: the looper reschedules from where it paused
+            StopAll(_audio.StopAllFadeSeconds); // XR-09
         }
     }
 }

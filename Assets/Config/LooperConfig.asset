@@ -18,3 +18,10 @@ MonoBehaviour:
   BpmMin: 50
   BpmMax: 200
   BpmStep: 5
+  BeatsPerBar: 4
+  MinLoopSeconds: 1
+  MaxLoopSeconds: 32
+  MaxLayers: 4
+  MaxEventsPerLayer: 512
+  LookaheadSeconds: 0.06
+  ClearHoldSeconds: 1

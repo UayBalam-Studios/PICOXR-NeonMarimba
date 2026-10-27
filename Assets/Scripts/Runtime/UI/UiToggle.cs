@@ -5,8 +5,9 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.UI
 {
     /// <summary>
-    /// A toggle (UI-11): a ToggleSize track, Presence with a Presence knob on the right when on, faint with a grey knob
-    /// on the left when off. Pressing it flips the value and raises <see cref="Changed"/>.
+    /// A toggle (UI-11): a track (ToggleSize, or the looper console's smaller one), Presence with a Presence knob on the
+    /// right when on, faint with a grey knob on the left when off. Pressing it flips the value and raises
+    /// <see cref="Changed"/>.
     /// </summary>
     public sealed class UiToggle : MonoBehaviour
     {
@@ -30,7 +31,7 @@ namespace UayBalam.NeonMarimba.UI
         {
             Value = value;
             _button.Visual.Selected = value;
-            float travel = (_config.ToggleSize.x - _config.ToggleKnob) * 0.5f - _config.ToggleInset;
+            float travel = (((RectTransform)_button.transform).sizeDelta.x - _knob.sizeDelta.x) * 0.5f - _config.ToggleInset;
             _knob.anchoredPosition = new Vector2(value ? travel : -travel, 0f);
             if (notify) Changed?.Invoke(value);
         }

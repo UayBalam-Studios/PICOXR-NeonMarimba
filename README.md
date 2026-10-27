@@ -14,7 +14,8 @@ Built phase by phase from [`docs/PRD.md`](docs/PRD.md) (v2.0). Progress, deviati
 | 7–8: Selva-only build, reactive channels, Blender art pipeline, V2 interface | Done in the emulator |
 | 9: the marimba (Blender kit, brocade inlays, woven mallet grips, sonochromatic note colours) | Built; checks with the simulated controllers pending |
 | 10: Selva Lacandona (the world: Blender kit, baked night lighting, the calendar wheel, brocade across the world) | Built; checks with the simulated controllers pending |
-| 11–13: looper, performance, store | Planned |
+| 11: looper and metronome (record, overdub 4 layers, undo, clear, play/stop on a console beside the marimba; sample-accurate playback; clicks on a bar grid) | Built; emulator and controller checks pending |
+| 12–13: performance, store | Planned |
 
 PRD v2.0 refocused v1 on one hand-crafted world. The four other worlds built in Phases 3–5 (Synth Horizon, Bioluminescent Abyss, Crystal Cavern, Celestial Observatory) stay in the repo, out of the build, for a later update.
 

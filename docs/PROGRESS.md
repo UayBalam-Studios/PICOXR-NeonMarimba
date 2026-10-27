@@ -26,7 +26,7 @@ PRD: docs/PRD.md (v2.0; v1.1 archived in docs/archive/PRD_v1.1.md)
 | 8 — V2 interface | done in the emulator; panel interaction and placement checks deferred until the Swan devkit |
 | 9 — The marimba | done in the emulator; strike, contact-ring and stand checks with the simulated controllers pending (human); headset look deferred until the Swan devkit |
 | 10 — Selva Lacandona | done in the emulator; play-driven checks with the simulated controllers pending (human); headset look deferred until the Swan devkit |
-| 11 — Looper & metronome | not started |
+| 11 — Looper & metronome | done in the emulator; looper and metronome checks with the simulated controllers pending (human) |
 | 12 — Performance & comfort | not started |
 | 13 — Platform services & store readiness | not started |
 
@@ -1195,3 +1195,73 @@ Verified in the emulator:
 
 #### Deferred until Swan devkit
 - [ ] The tint's and the temple's brightness in the headset, and the motion's comfort.
+
+## Phase 11 — Looper & metronome
+
+The human chose (2026-10-26) a **PLAY/STOP tile** on the console beside UNDO and CLEAR (the mockup gets it too).
+
+### Confirmed APIs (read from the installed source)
+- **XRI 3.4.0:** `XRPokeInteractor.pokeDepth` (default 0.1 m) goes into `TrackedDeviceModel.pokeDepth`, which `TrackedDeviceGraphicRaycaster` uses as its sphere-cast radius for poke. Poke direction filtering: its poke logic presses along the canvas's −z within 89.9°. The raycaster skips graphics with `depth == -1` or `raycastTarget` off, and reversed graphics with `ignoreReversedGraphics`.
+- **Unity:** `AudioSource.PlayScheduled(double)` and `AudioSettings.dspTime`; `Selectable.IsPressed()` (protected; `UiButton.IsHeld` exposes it); `InputAction.IsPressed()`; `TMP_Text.GetPreferredValues(string)` and `SetCharArray`; `VertexHelper.AddVert`/`AddTriangle` in `Graphic.OnPopulateMesh`.
+
+### Interpretations and deviations
+- **One time base (GM-26).** `LoopStart` is the DSP time of offset 0. Each event keeps an integer next-cycle index, and every occurrence is LoopStart + k × length + offset computed fresh in doubles, so a 10-minute run doesn't drift. Notes recorded in an overdub first play on the next cycle (never doubling the live strike). Occurrences missed in a hitch longer than the 60 ms lookahead are skipped (`LoopPlayer.Dropped`).
+- **The cases the spec leaves open**, decided and recorded in GM-26:
+  - REC while Armed disarms; REC while Stopped restarts at offset 0 and overdubs.
+  - PLAY/STOP while Recording closes the loop and stops; while Overdubbing it commits the layer and stops. An overdub with no notes is dropped.
+  - UNDO while Armed or Recording → Empty; while Overdubbing it drops that layer.
+  - A pause during a recording excludes the paused time; the loop and the metronome's grid shift by the pause. PLAY realigns the metronome so offset 0 falls on the beat it was recorded on.
+  - The metronome starts off each session; turning it on puts beat 1 a lookahead ahead. A BPM change keeps the count from the next beat. BPM is saved (`BpmLast`).
+- **Scheduled voices.** `VoiceAllocator` gains a `Scheduled` state: the voice counts toward its note's limit from the moment it's reserved, a dead stroke or StopAll doesn't fade it, and it's promoted to Playing 50 ms after its DSP start (so the clip-ended check never sees it before it starts). `VoicePool` ignores loop strikes on the bus (the looper scheduled them) and cancels every scheduled voice on pause.
+- **Loop notes and the world.** A loop note sounds at its bar (the nearest end bar after a range change) and, when heard, goes back on the StrikeBus with FromLoop for bars in range. The 0.6 scaling of the glow, reactive state, ripples and RESONADOR channels, and Surge ignoring loops, were already in place (Phase 3); `LoopReactiveTests.LoopStrike_GlowScaled0_6` adds the glow's.
+- **Haptics.** A or X plays LooperToggle on that hand; console buttons keep UiPress (no double buzz). The console's CLEAR needs the same 1.0 s hold as X, and its fill shows whichever hold is further along.
+- **The console (UI-08)** is 560 × 360 units at 0.929 mm per unit (520 × 335 mm), so a 54-unit target is 50 mm (UI-01). From the mockup:
+  - REC is 96 units; the tiles shrank from the mockup's 76 to 64 so PLAY/STOP fits; the BPM buttons grew from 44 to 54.
+  - The metronome toggle (60 × 34) gets an invisible 60 × 54 hit area (`UiHitArea`).
+  - The status chip resizes to its text on state changes only. The time reads position / loop length, or / 0:32 while there is no loop.
+  - Lanes are one mesh each (`LooperLaneGraphic`), rebuilt only when a layer or its note count changes; the playhead and recording fill are images.
+- **Poke depth.** Both XRPokeInteractors now poke 10 mm deep (`UIConfig.PokeDepthMm`; they were at XRI's 0.1 m default).
+- **The stand.** Phase 9's stand stood beside the instrument where the v1.1 console was meant to go. It now stands under the console, turned with it (`SidePanelPose.StandUnder`), at every size and on either side. `StandBehind` replaces `StandEndGap` and `StandDepth`.
+  - The kit's bracket is a plate tilted 20° from horizontal (made for v1.1's lectern), and the V2 console stands 20° from vertical. At 2 cm behind, the plate's front edge came through the panel in the render check.
+  - At 5 cm behind, it meets the console's back about 1 cm behind the panel: from the player's view the console is clean, and the bracket reads as a mount.
+  - A bracket made for this pose (parallel to the panel) would need a Blender kit change: a possible follow-up.
+- **Not done:** a scripted run against the real DSP clock in the Editor (the FakeDspClock tests cover the scheduling arithmetic; the device checks cover the audio).
+
+### Results
+- **EditMode: 370/370 passed** in batch mode (324 before). New:
+  - `LoopRecorderTests` ×11, `LoopPlayerTests` ×8, `MetronomeTests` ×5, `LooperEngineTests` ×3, `LooperAllocationTests` ×1;
+  - `VoiceAllocatorTests.Scheduled_CountsTowardPerNoteLimit`, `TapHoldButtonTests` ×4, `LooperLaneTests` ×3, `LooperFormatTests` ×2, `LoopReactiveTests` ×1, `LooperStandTests` ×4 (two sizes × two sides);
+  - `UiPrefabTests`: the console wired, at its scale, its glyphs, every target ≥ 54 units; `[OptionalReference]` fields may stay empty in a prefab.
+- **Setup.** Run All runs cleanly in batch mode; a second run changed no asset. It generates `PH_Click` and `PH_ClickAccent` and the REC's `UI_RoundLine` and `UI_GlowRound`, and builds `Prefabs/UI/LooperConsole`. In Bootstrap it adds the Looper root (LooperService with two click sources, LooperInputRouter) and the console under the InstrumentAnchor, and wires the PanelRouter, the stand and the poke depth.
+- **Render checks** (batch mode with graphics, a temporary script driving the engine on a fake clock):
+  - the console in every state: Ready, Armed, Recording on the metronome's grid, Playing 1 of 4, Overdub · layer 2, Playing 4 of 4 with REC dimmed, Stopped with PLAY;
+  - the player's view of the Standard marimba with the console and its stand at the high end, and side and back views.
+- **Docs.** The PRD (GM-11b's stand, GM-26/GM-27's decisions, UI-08 as built, the tests, the revision line) and its external copy (identical); the product PRD (section 8 and a revision line); the UI mockups ("Looper console" and "Looper states": the PLAY/STOP tile, a Stopped state, 64 px tiles, 54 px BPM buttons, BPM 100 ± 5; backup "(backup before Phase 11 looper)"), checked in headless Edge.
+- **Dev APK:** built with 0 errors (117.0 MB) in 781 s, with the emulator stopped; `ProjectSettings.asset` restored after the batch build.
+- **Smart App Control.** From about 20:44 on 10-26 Windows blocked the emulator's unsigned `qemu-system-x86_64.exe` (Code Integrity event 3077, shown as "Could not launch … Invalid argument"); it had started at 17:08. Retries, the VPN off, a DNS flush and a Windows restart didn't change it, and no security setting was changed. It still blocked at 01:24 on 10-27 and allowed it at 01:26, with nothing changed on our side.
+- **Swan emulator** (10-27): the APK installs and boots from the save into Play.
+  - Turned toward the high end, the console stands beside the marimba on its stand: the post behind the panel, the bracket hidden.
+  - It shows "Armed · play a note" (one of the injected key presses reached REC), PLAY dimmed with no loop, UNDO and CLEAR live, the metronome off with "Free timing" and 100 BPM.
+  - The lanes' 1-unit outlines are faint at real scale, as in the mockup. No managed exceptions.
+- **The PICO SDK's fault loop (Phase 10's known issue) now causes an ANR.**
+  - On the first launch `SysActivity.NativeLogLevelChange` (the `loglevel_refresh` broadcast) faulted in a loop on the Java main thread. An injected key press then waited 5 s, and Android showed "Neon Marimba isn't responding" (`/data/anr`: "Input dispatching timed out").
+  - The system dialog outlived a force-stop. `adb reboot` shut the emulator down instead of restarting it. Starting it again gave a clean launch.
+  - A player who presses a button during the loop would see the same dialog; it's in the PICO SDK 6.1.1, not project code.
+
+### Device acceptance (PICO Swan; PICO Emulator until hardware is available)
+- [x] Emulator boot into Play with the console and its stand at the dominant side; no managed exceptions.
+- [ ] Human, with the simulated controllers (the v1.1 Phase 7 checklist):
+  - tapping REC with the mallet tip (or pressing A) arms it; the first note starts recording; REC again loops the phrase seamlessly;
+  - overdubbing adds a second, third and fourth layer; a fifth shows "Loop: 4 layers max";
+  - UNDO (or tapping X) removes the last layer; holding CLEAR (or X) for a second empties the loop, and the tile fills while held;
+  - PLAY/STOP stops the loop and starts it again from the top;
+  - loop notes light their bars more dimly and ripple the world more gently than live notes; Surges come only from live playing;
+  - the metronome at 100 BPM clicks in time (accent on beat 1, the beat dots follow); a loop recorded with it lands on whole bars and stays in sync with the clicks for 2 minutes; − and + step by 5;
+  - pausing stops the loop and the clicks; resuming continues where it was;
+  - no accidental pokes while playing the high notes.
+- [ ] Human: approve the console and its stand from the render checks, or list changes.
+
+#### Deferred until Swan devkit
+- [ ] The console's reach and poke feel at its real scale, the clicks' level against the marimba, and the loop's timing on device audio.
+- [ ] The PICO SDK's `NativeLogLevelChange` fault loop, now able to raise an ANR: check it on the Swan devkit and with a newer PICO SDK, and report it to PICO.
+- Perf gate: none (hardware); Phase 12 measures a 4-layer loop with a Surge.

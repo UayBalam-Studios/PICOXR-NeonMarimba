@@ -19,9 +19,9 @@ namespace UayBalam.NeonMarimba.UI
     /// Which panel is up (UI-02 – UI-06, UI-12): one primary panel per <see cref="GameFlow"/> state (Safety: the safety
     /// notice; HeightSetup: the height setup; Play: the world-select panel when open), and while paused the pause menu
     /// with its Controls panel over anything (Options replaces it at the same pose). In Safety and HeightSetup strikes
-    /// are off and the instrument and the RESONADOR are hidden (the height setup shows ghost bars instead). Panels are
-    /// placed yaw-only in front of the head when shown, waiting until the head is tracked. Registered for the views'
-    /// buttons.
+    /// are off and the instrument, the RESONADOR and the looper console are hidden (the height setup shows ghost bars
+    /// instead). Panels are placed yaw-only in front of the head when shown, waiting until the head is tracked.
+    /// Registered for the views' buttons.
     /// </summary>
     public sealed class PanelRouter : MonoBehaviour
     {
@@ -39,6 +39,7 @@ namespace UayBalam.NeonMarimba.UI
         [SerializeField] PauseMenuView _pause;
         [SerializeField] OptionsPanelView _options;
         [SerializeField] ResonadorPanelView _resonador;
+        [SerializeField, OptionalReference] LooperConsoleView _looper;
 
         GameFlow _flow;
         SessionState _session;
@@ -186,6 +187,7 @@ namespace UayBalam.NeonMarimba.UI
             _strikes.StrikesEnabled = state == FlowState.Play;
             _instrument.SetHidden(state != FlowState.Play);
             if (_resonador != null) _resonador.SetVisible(state == FlowState.Play);
+            if (_looper != null) _looper.SetVisible(state == FlowState.Play);
 
             SetOverlay(_pause, paused && _overlay == PanelOverlay.Pause);
             SetOverlay(_options, paused && _overlay == PanelOverlay.Options);

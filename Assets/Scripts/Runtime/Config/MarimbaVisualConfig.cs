@@ -75,13 +75,12 @@ namespace UayBalam.NeonMarimba.Config
         public float ContactRingLift = 0.0008f;
         public float ContactRingIntensity = 2.5f;
 
-        [Header("Looper console stand (Phase 11 puts the console on it)")]
-        [Tooltip("Gap from the frame's end to the stand's nearest edge, and its depth along the bars (m).")]
-        public float StandEndGap = 0.10f;
-        public float StandDepth = 0.30f;
-        [Tooltip("The bracket's height above the naturals' top (m).")]
-        public float StandHeight = 0.05f;
-        [Tooltip("The stand's footprint radius (m), for keeping it clear of the frame.")]
+        [Header("Looper console stand (UI-08: under the console)")]
+        [Tooltip("Behind the console's center along its facing (m), turned with it: the post and collar clear its tilted back, and the kit's bracket (a plate tilted 20° from horizontal) meets its back about 1 cm behind the panel.")]
+        public float StandBehind = 0.05f;
+        [Tooltip("The bracket's height above the naturals' top (m): behind the console's center.")]
+        public float StandHeight = 0.085f;
+        [Tooltip("The stand's footprint radius (m); the console's pose keeps it clear of the frame.")]
         public float StandRadius = 0.16f;
     }
 }

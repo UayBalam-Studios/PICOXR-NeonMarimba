@@ -62,6 +62,25 @@ namespace UayBalam.NeonMarimba.Tests
             Assert.AreEqual(VoiceState.Fading, allocator[c].State);
             Assert.AreEqual(VoiceState.Playing, allocator[b].State);
         }
+
+        [Test]
+        public void Scheduled_CountsTowardPerNoteLimit()
+        {
+            var allocator = new VoiceAllocator(8, 2);
+            int sounding = allocator.Allocate(60, 1f, 0.0f);
+            int scheduled = allocator.AllocateScheduled(60, 1f, 0.5f);
+            Assert.AreEqual(VoiceState.Scheduled, allocator[scheduled].State);
+
+            // A third C4 steals the oldest of the note (the sounding one), never the voice still waiting to start.
+            Assert.AreEqual(sounding, allocator.Allocate(60, 1f, 0.1f));
+
+            // Dead strokes and StopAll don't touch a scheduled voice; it plays once started.
+            Assert.AreEqual(1, allocator.BeginFade(60));
+            allocator.BeginFadeAll();
+            Assert.AreEqual(VoiceState.Scheduled, allocator[scheduled].State);
+            allocator.MarkStarted(scheduled);
+            Assert.AreEqual(VoiceState.Playing, allocator[scheduled].State);
+        }
     }
 
     public class LayerSelectionTests

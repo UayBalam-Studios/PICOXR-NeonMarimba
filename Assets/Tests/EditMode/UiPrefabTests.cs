@@ -1,6 +1,9 @@
+using System.Reflection;
 using NUnit.Framework;
 using TMPro;
 using UayBalam.NeonMarimba.Config;
+using UayBalam.NeonMarimba.Core;
+using UayBalam.NeonMarimba.Looper;
 using UayBalam.NeonMarimba.Scenarios.Common;
 using UayBalam.NeonMarimba.UI;
 using UnityEditor;
@@ -20,6 +23,7 @@ namespace UayBalam.NeonMarimba.Tests
         static readonly string[] Panels =
         {
             "SafetyPanel", "HeightSetupPanel", "ScenarioSelectPanel", "PauseMenu", "OptionsPanel", "Notice", "TitleCard", "ResonadorPanel",
+            "LooperConsole",
         };
 
         static GameObject Load(string name)
@@ -44,10 +48,13 @@ namespace UayBalam.NeonMarimba.Tests
             SerializedProperty property = serialized.GetIterator();
             while (property.NextVisible(true))
             {
-                if (property.propertyType == SerializedPropertyType.ObjectReference && property.name != "m_Script")
-                {
-                    Assert.IsNotNull(property.objectReferenceValue, $"{name}.{property.propertyPath}");
-                }
+                if (property.propertyType != SerializedPropertyType.ObjectReference || property.name == "m_Script") continue;
+
+                // [OptionalReference] fields may stay empty in the prefab (the scene wires them).
+                FieldInfo field = view.GetType().GetField(property.propertyPath.Split('.')[0], BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+                if (field != null && field.GetCustomAttribute<OptionalReferenceAttribute>() != null) continue;
+
+                Assert.IsNotNull(property.objectReferenceValue, $"{name}.{property.propertyPath}");
             }
         }
 
@@ -61,9 +68,12 @@ namespace UayBalam.NeonMarimba.Tests
             foreach (string name in Panels)
             {
                 Transform canvas = Load(name).transform.Find("Canvas");
-                float expected = name == "ResonadorPanel" ? ui.ResonadorScale : ui.CanvasScale;
+                float expected = name == "ResonadorPanel" ? ui.ResonadorScale : name == "LooperConsole" ? ui.LooperScale : ui.CanvasScale;
                 Assert.AreEqual(expected, canvas.localScale.x, 1e-7f, name);
             }
+
+            Assert.AreEqual(520f, ui.LooperSize.x * ui.LooperScale * 1000f, 1f, "the looper console is 520 mm wide (UI-08)");
+            Assert.AreEqual(50f, ui.ConsoleMinButtonUnits * ui.LooperScale * 1000f, 0.5f, "its smallest target is 50 mm (UI-01)");
 
             Transform plate = Load("HeightSetupPanel").transform.Find("Plate/Canvas");
             Assert.AreEqual(ui.PlateScale, plate.localScale.x, 1e-7f, "the readout plate");
@@ -85,6 +95,61 @@ namespace UayBalam.NeonMarimba.Tests
                         if (char.IsWhiteSpace(c)) continue;
                         Assert.IsTrue(font.HasCharacter(c, true), $"{name}/{text.name}: '{c}' (U+{(int)c:X4}) in {font.name} or its fallback");
                     }
+                }
+            }
+        }
+
+        /// <summary>UI-01: every console control's poke and ray target (its raycast graphics together) is at least 54 units each way.</summary>
+        [Test]
+        public void LooperConsole_TargetsAtLeastMinimum()
+        {
+            var ui = AssetDatabase.LoadAssetAtPath<UIConfig>("Assets/Config/UIConfig.asset");
+            GameObject instance = Object.Instantiate(Load("LooperConsole"));
+            try
+            {
+                Transform canvas = instance.transform.Find("Canvas");
+                Selectable[] controls = instance.GetComponentsInChildren<Selectable>(true);
+                Assert.AreEqual(7, controls.Length, "REC, UNDO, CLEAR, PLAY/STOP, the metronome toggle, BPM − and +");
+                var corners = new Vector3[4];
+                foreach (Selectable control in controls)
+                {
+                    Vector2 min = Vector2.positiveInfinity;
+                    Vector2 max = Vector2.negativeInfinity;
+                    foreach (Graphic graphic in control.GetComponentsInChildren<Graphic>(true))
+                    {
+                        if (!graphic.raycastTarget) continue;
+
+                        graphic.rectTransform.GetWorldCorners(corners);
+                        foreach (Vector3 corner in corners)
+                        {
+                            Vector3 local = canvas.InverseTransformPoint(corner);
+                            min = Vector2.Min(min, local);
+                            max = Vector2.Max(max, local);
+                        }
+                    }
+
+                    Vector2 size = max - min;
+                    Assert.GreaterOrEqual(size.x, ui.ConsoleMinButtonUnits - 0.01f, $"{control.name} width");
+                    Assert.GreaterOrEqual(size.y, ui.ConsoleMinButtonUnits - 0.01f, $"{control.name} height");
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+        }
+
+        [Test]
+        public void LooperConsole_StatusTextsHaveTheirGlyphs()
+        {
+            TMP_Text chip = Load("LooperConsole").transform.Find("Canvas/Chip/Text").GetComponent<TMP_Text>();
+            var format = new LooperFormat(4);
+            LoopState[] states = { LoopState.Empty, LoopState.Armed, LoopState.Recording, LoopState.Overdubbing, LoopState.Playing, LoopState.Stopped };
+            foreach (LoopState state in states)
+            {
+                foreach (char c in format.Status(state, 4))
+                {
+                    if (!char.IsWhiteSpace(c)) Assert.IsTrue(chip.font.HasCharacter(c, true), $"'{c}' (U+{(int)c:X4}) in {chip.font.name}");
                 }
             }
         }
