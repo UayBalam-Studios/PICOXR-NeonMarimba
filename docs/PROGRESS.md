@@ -1363,3 +1363,24 @@ Verified in the Editor and the emulator:
 - [ ] The prediction (0/10/20 ms) and bloom experiments above.
 - [ ] Two 15-minute sessions at the default settings cause no discomfort, and a Calm session reads as gentle.
 - Perf gate: PERF-01 needs the devkit. If 90 Hz is unreachable after the fixes, set 72 Hz and log it.
+
+### Follow-up: the side panels beside the player, bigger; the stand's shading (2026-10-27)
+At the human's request from the emulator: the looper console was too far to reach (about 1.5 m, past the marimba's high end). Move it beside the player so they just turn to their right, keep it out of the marimba, and do the same for the RESONADOR. Make both bigger, and fix a streak in the stand's base.
+
+- **Placement** (`SidePanelPose.BesidePlayer`, replacing the end-of-frame pose, UI-08 and UI-12):
+  - each panel's center is 0.75 m from where the player stands, straight out to the side and facing them: the console on the dominant side, the RESONADOR on the other;
+  - its nearest point stays 0.08 m on the player's side of the naturals' front edge (5 cm clear of the front fascia's lip). When the marimba is too close for 90°, the panel swings back just enough. With the 700 mm panels: 90° at 0.45 m (the farthest distance), 100.6° at the default 0.30 m, 108.4° at the closest 0.20 m;
+  - it no longer depends on the size or the octave slide, only on the distance and handedness. The stand follows the console.
+- **Height:** then, at the human's request (the marimba felt too big beside them), both panels rose from 10 cm to 40 cm above the naturals' top, like monitors over the marimba. The height follows the play height. The stand's bracket rose with the console (`StandHeight` 0.085 → 0.385, migrated by Phase 11's setup).
+- **Size:** both panels use UI-01's 1.25 mm per canvas unit, so 700 × 450 mm (the console was 520 mm wide, the RESONADOR 420 mm). Their layouts in canvas units are unchanged; the console's smallest target is now 67.5 mm. `UIConfig` version 5 resets the asset to the defaults; only the side panels' fields changed.
+- **The stand's shading:**
+  - The base's top was a shallow cone lofted into the post. Its texture band ran 4 mm along the loft but was stretched across the 13 cm top, so the trim's normal map turned into radial streaks, with the band's wrap seam on one side.
+  - The base is now a puck with a bevelled edge and a flat top, capped and mapped from above; the post stands on it.
+  - It stands within reach now, so its outlines are round: 24 sides for the base, 16 for the post (208 → 406 triangles; budget 450).
+  - Rebuilt with `build_all.py --only MarimbaHardware`. The other hardware FBXs differed only in their export timestamps, so they were restored.
+- **Docs:** the PRD (GM-11b's stand, UI-08, UI-12, a revision line), its external copy and the product PRD. The mockups needed no change: they lay out the panels in canvas units and don't show where they stand.
+- **Verified:**
+  - EditMode: 395/395 in batch mode. The old end-of-frame pose test (18 cases) is replaced by `SidePanelPoseTests.BesideThePlayer_ClearOfTheMarimba_FacingThem` (12 cases: both panels, both sides, the closest, default and farthest distances). It checks every corner clear of the marimba, the radius, 90° when there's room, swinging back only as far as needed, at most 115°, and facing the player. `LooperStandTests` now checks the stand's base clear of the fascia; `UiPrefabTests` checks the 700 mm panels.
+  - Run All (UIConfig reset to version 5, both prefabs rebuilt, the new stand imported).
+  - Renders in the Editor (before the height change) in Selva at the default distance: turned right to the console, turned left to the RESONADOR, top-down, from behind, and the stand's base, which now shades evenly.
+  - After the height change: Run All (UIConfig reset again, `StandHeight` migrated) and EditMode 395/395. The release APK built with 0 errors (116.2 MB, 1,711 s) and is installed in the Swan emulator; how it looks and feels is for the human to check with the simulated controllers.

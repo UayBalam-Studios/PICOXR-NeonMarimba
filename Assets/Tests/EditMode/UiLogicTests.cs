@@ -209,41 +209,52 @@ namespace UayBalam.NeonMarimba.Tests
 
     public class SidePanelPoseTests
     {
+        // MarimbaHardware.front_fascia: its lip reaches 3 cm in front of the naturals' front edge, the marimba's nearest
+        // point to the player.
+        const float FasciaLip = 0.03f;
+
+        /// <summary>
+        /// UI-08 / UI-12: the looper console and the RESONADOR stand beside the player, straight out to the side when the
+        /// marimba leaves room, else swung back just enough; never past the fascia, at every distance; facing the player.
+        /// </summary>
         [Test]
-        public void ClearOfTheFrame_AtEverySizeAndSlide_FacingThePlayer(
-            [Values(RangePreset.Compact, RangePreset.Standard, RangePreset.Concert)] RangePreset range,
-            [Values(-1f, 1f)] float side,
-            [Values(-1f, 0f, 1f)] float slide)
+        public void BesideThePlayer_ClearOfTheMarimba_FacingThem([Values(true, false)] bool looper,
+            [Values(-1f, 1f)] float side, [Values(0, 1, 2)] int distanceIndex)
         {
-            var instrument = ScriptableObject.CreateInstance<InstrumentConfig>();
             var placement = ScriptableObject.CreateInstance<PlacementConfig>();
             var ui = ScriptableObject.CreateInstance<UIConfig>();
             try
             {
-                InstrumentLayout layout = InstrumentLayout.Build(instrument, range);
-                float frameHalf = (layout.TotalWidth + instrument.FrameRailOverhang) * 0.5f;
-                float slideOffset = slide * new InstrumentPlacement(placement).MaxSlide(layout.TotalWidth);
-                float distance = placement.DistanceDefault;
-                Vector2 size = ui.ResonadorSize * ui.ResonadorScale;
-                Pose pose = SidePanelPose.Compute(frameHalf, slideOffset, distance, side, size.x, ui.ResonadorEndGap,
-                    ui.ResonadorHeight, ui.ResonadorDepth, ui.ResonadorTilt);
+                float distance = distanceIndex == 0 ? placement.DistanceMin : distanceIndex == 1 ? placement.DistanceDefault : placement.DistanceMax;
+                Vector2 size = looper ? ui.LooperSize * ui.LooperScale : ui.ResonadorSize * ui.ResonadorScale;
+                float radius = looper ? ui.LooperRadius : ui.ResonadorRadius;
+                float clear = looper ? ui.LooperFrontClear : ui.ResonadorFrontClear;
+                float tilt = looper ? ui.LooperTilt : ui.ResonadorTilt;
+                Pose pose = SidePanelPose.BesidePlayer(distance, side, size, radius, clear, 0.1f, tilt);
+                Assert.GreaterOrEqual(clear - FasciaLip, 0.04f, "4 cm or more between the panel and the fascia");
 
-                // The frame's end on that side, in anchor space (the Instrument sits at x = −slideOffset).
-                float frameEnd = side * frameHalf - slideOffset;
+                float nearest = float.MinValue;
                 for (int corner = 0; corner < 4; corner++)
                 {
                     var local = new Vector3((corner & 1) == 0 ? -0.5f : 0.5f, (corner & 2) == 0 ? -0.5f : 0.5f, 0f);
                     Vector3 p = pose.position + pose.rotation * Vector3.Scale(local, size);
-                    Assert.Greater((p.x - frameEnd) * side, ui.ResonadorEndGap * 0.5f, $"corner {corner} clears the frame");
+                    nearest = Mathf.Max(nearest, p.z);
                 }
 
+                Assert.LessOrEqual(nearest, -clear + 1e-4f, "clear of the marimba");
+                var fromPlayer = new Vector2(pose.position.x, pose.position.z + distance);
+                Assert.AreEqual(radius, fromPlayer.magnitude, 1e-4f, "at its radius from the player");
+                Assert.Greater(pose.position.x * side, 0f, "on its side");
+                float angle = Vector2.Angle(Vector2.up, fromPlayer);
+                if (distance - clear >= size.x * 0.5f) Assert.AreEqual(90f, angle, 0.01f, "straight out to the side");
+                else Assert.AreEqual(-clear, nearest, 1e-4f, "swung back just enough");
+                Assert.LessOrEqual(angle, 115f, "still a turn to the side");
+
                 Vector3 facing = pose.rotation * Vector3.back;
-                var toPlayer = new Vector2(-pose.position.x, -distance - pose.position.z);
-                Assert.Greater(Vector2.Dot(new Vector2(facing.x, facing.z).normalized, toPlayer.normalized), 0.999f, "faces the player");
+                Assert.Greater(Vector2.Dot(new Vector2(facing.x, facing.z).normalized, -fromPlayer.normalized), 0.999f, "faces the player");
             }
             finally
             {
-                Object.DestroyImmediate(instrument);
                 Object.DestroyImmediate(placement);
                 Object.DestroyImmediate(ui);
             }

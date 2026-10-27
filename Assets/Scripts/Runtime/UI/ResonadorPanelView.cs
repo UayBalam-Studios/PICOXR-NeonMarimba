@@ -11,9 +11,9 @@ using UnityEngine.UI;
 namespace UayBalam.NeonMarimba.UI
 {
     /// <summary>
-    /// The RESONADOR (UI-12, mockup "Selva Surge"): an in-world display just past the marimba's end on the side opposite
-    /// the looper (the non-dominant hand's side, mirrored with handedness), following the size and slide, turned toward
-    /// the player and tilted back (SidePanelPose). Header
+    /// The RESONADOR (UI-12, mockup "Selva Surge"): an in-world display beside the player on the side opposite the
+    /// looper console (the non-dominant hand's side, mirrored with handedness), clear of the marimba, turned toward the
+    /// player and tilted back (SidePanelPose.BesidePlayer). Header
     /// "CEIBA-07 · N CH" (N = the bar count) and eight meters (the six bands, rms and onset from ChannelState) with 0–99
     /// readouts, refreshed at ResonadorRefreshHz without allocating. It has no raycaster, so the ray passes through it.
     /// A child of the InstrumentAnchor; shown only in Play (PanelRouter).
@@ -34,7 +34,6 @@ namespace UayBalam.NeonMarimba.UI
         ReactiveGlobals _reactive;
         SettingsModel _settings;
         InstrumentAnchor _anchor;
-        InstrumentConfig _instrument;
         float _sinceRefresh;
         bool _visible;
 
@@ -47,7 +46,6 @@ namespace UayBalam.NeonMarimba.UI
         void Start()
         {
             GameServices.Registry.TryGet(out _reactive);
-            GameServices.Registry.TryGet(out _instrument);
             if (GameServices.Registry.TryGet(out _settings)) _settings.Changed += OnSettingChanged;
             if (GameServices.Registry.TryGet(out _anchor)) _anchor.Moved += ApplyPose; // sizes, slides and distance
             ApplyPose();
@@ -96,16 +94,14 @@ namespace UayBalam.NeonMarimba.UI
             else if (field == SettingField.Range) ShowBarCount();
         }
 
-        /// <summary>The looper stands on the dominant side (UI-08); the RESONADOR mirrors it on the other.</summary>
+        /// <summary>The looper console stands on the dominant side (UI-08); the RESONADOR mirrors it on the other.</summary>
         void ApplyPose()
         {
-            if (_anchor == null || _instrument == null) return;
+            if (_anchor == null) return;
 
             bool onLeft = _settings == null || _settings.DominantHand == Handedness.Right;
-            float frameHalfWidth = (_anchor.TotalWidth + _instrument.FrameRailOverhang) * 0.5f;
-            float panelWidth = _config.ResonadorSize.x * _config.ResonadorScale;
-            Pose pose = SidePanelPose.Compute(frameHalfWidth, _anchor.SlideOffset, _anchor.Distance, onLeft ? -1f : 1f,
-                panelWidth, _config.ResonadorEndGap, _config.ResonadorHeight, _config.ResonadorDepth, _config.ResonadorTilt);
+            Pose pose = SidePanelPose.BesidePlayer(_anchor.Distance, onLeft ? -1f : 1f, _config.ResonadorSize * _config.ResonadorScale,
+                _config.ResonadorRadius, _config.ResonadorFrontClear, _config.ResonadorHeight, _config.ResonadorTilt);
             transform.SetLocalPositionAndRotation(pose.position, pose.rotation);
         }
 

@@ -72,8 +72,9 @@ namespace UayBalam.NeonMarimba.Tests
                 Assert.AreEqual(expected, canvas.localScale.x, 1e-7f, name);
             }
 
-            Assert.AreEqual(520f, ui.LooperSize.x * ui.LooperScale * 1000f, 1f, "the looper console is 520 mm wide (UI-08)");
-            Assert.AreEqual(50f, ui.ConsoleMinButtonUnits * ui.LooperScale * 1000f, 0.5f, "its smallest target is 50 mm (UI-01)");
+            Assert.AreEqual(700f, ui.LooperSize.x * ui.LooperScale * 1000f, 1f, "the looper console is 700 mm wide (UI-08)");
+            Assert.GreaterOrEqual(ui.ConsoleMinButtonUnits * ui.LooperScale * 1000f, 50f, "its smallest target is 50 mm or more (UI-01)");
+            Assert.AreEqual(700f, ui.ResonadorSize.x * ui.ResonadorScale * 1000f, 1f, "the RESONADOR is 700 mm wide (UI-12)");
 
             Transform plate = Load("HeightSetupPanel").transform.Find("Plate/Canvas");
             Assert.AreEqual(ui.PlateScale, plate.localScale.x, 1e-7f, "the readout plate");

@@ -3,32 +3,50 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.UI
 {
     /// <summary>
-    /// Where a panel stands beside the instrument (UI-12 RESONADOR; the UI-08 looper console mirrors it), plain C#: just
-    /// past the frame's end on one side, so no bar or rail passes through it at any size or slide, turned to face the
-    /// player's standing point and tilted back. Poses are InstrumentAnchor-local.
+    /// Where the side panels stand, plain C#: the looper console (UI-08) beside the player on the dominant side and the
+    /// RESONADOR (UI-12) mirroring it on the other, clear of the marimba at every size and slide, turned to face the
+    /// player's standing point and tilted back; the console's stand under it. Poses are InstrumentAnchor-local.
     /// </summary>
     public static class SidePanelPose
     {
-        /// <param name="frameHalfWidth">Half the frame's length along x in instrument space (TotalWidth / 2 + FrameRailOverhang / 2).</param>
-        /// <param name="slideOffset">InstrumentAnchor.SlideOffset: the Instrument sits at anchor x = −slideOffset.</param>
+        /// <summary>
+        /// A panel beside the player: <paramref name="radius"/> from where they stand, straight out to one side and facing
+        /// them, so they turn to it. When the marimba is too close for that, it swings back just far enough that its
+        /// nearest point stays <paramref name="frontClear"/> on the player's side of the naturals' front edge. It doesn't
+        /// depend on the size or slide.
+        /// </summary>
         /// <param name="distance">InstrumentAnchor.Distance: the player stands at anchor (0, ·, −distance).</param>
-        /// <param name="side">−1 beside the low (left) end, +1 beside the high (right) end.</param>
-        /// <param name="panelWidth">The panel's width (m).</param>
-        /// <param name="endGap">From the frame's end to the panel's nearest possible edge (m).</param>
+        /// <param name="side">−1 on the player's left, +1 on their right.</param>
+        /// <param name="panelSize">The panel's size (m).</param>
+        /// <param name="radius">From the player's standing point to the panel's center, horizontally (m).</param>
+        /// <param name="frontClear">How far the panel's nearest point stays from the naturals' front edge (anchor z = 0), toward the player (m).</param>
         /// <param name="height">Center height above the naturals' top (m).</param>
-        /// <param name="depth">Center along the bars, from the naturals' front edge (m).</param>
         /// <param name="tilt">Tilted back (degrees).</param>
-        public static Pose Compute(float frameHalfWidth, float slideOffset, float distance, float side, float panelWidth,
-            float endGap, float height, float depth, float tilt)
+        public static Pose BesidePlayer(float distance, float side, Vector2 panelSize, float radius, float frontClear,
+            float height, float tilt)
         {
             side = side < 0f ? -1f : 1f;
 
-            // Half the full width keeps the panel clear of the frame whatever its yaw.
-            float x = side * (frameHalfWidth + endGap + panelWidth * 0.5f) - slideOffset;
+            // At an angle θ from straight ahead, facing the player, the panel reaches radius·cos θ + halfWidth·sin θ +
+            // lean·|cos θ| toward the marimba (lean: how far its tilted top or bottom edge leans along its facing).
+            // Straight out to the side (90°) that's halfWidth.
+            float halfWidth = panelSize.x * 0.5f;
+            float lean = panelSize.y * 0.5f * Mathf.Sin(tilt * Mathf.Deg2Rad);
+            float room = distance - frontClear;
+            float angle = 90f;
+            if (halfWidth > room)
+            {
+                // Past 90°: (radius − lean)·cos θ + halfWidth·sin θ = room, which is c·cos(θ − φ) = room.
+                float a = radius - lean;
+                float c = Mathf.Sqrt(a * a + halfWidth * halfWidth);
+                angle = (Mathf.Atan2(halfWidth, a) + Mathf.Acos(Mathf.Clamp(room / c, -1f, 1f))) * Mathf.Rad2Deg;
+            }
+
+            float theta = angle * Mathf.Deg2Rad;
+            var position = new Vector3(side * radius * Mathf.Sin(theta), height, radius * Mathf.Cos(theta) - distance);
 
             // The canvas faces its local −z; turn it toward the player.
-            float yaw = Mathf.Atan2(x, depth + distance) * Mathf.Rad2Deg;
-            return new Pose(new Vector3(x, height, depth), Quaternion.Euler(tilt, yaw, 0f));
+            return new Pose(position, Quaternion.Euler(tilt, side * angle, 0f));
         }
 
         /// <summary>

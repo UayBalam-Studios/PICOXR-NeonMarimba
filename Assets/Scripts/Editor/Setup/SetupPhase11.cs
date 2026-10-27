@@ -23,7 +23,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
     /// Phase 11 — Looper and metronome (GM-26, GM-27, UI-08, AUD-05, XR-11, XR-13, XR-14). Idempotent:
     /// - Generates PH_Click and PH_ClickAccent and the REC's sprites if missing; UITheme gets the new sprites.
     /// - MarimbaVisualConfig: the console stand's bracket rises behind the console's center (only if still at its Phase 9
-    ///   default); the stand view stands it under the console (StandBehind) with UIConfig wired.
+    ///   or Phase 11 default); the stand view stands it under the console (StandBehind) with UIConfig wired.
     /// - Builds Prefabs/UI/LooperConsole from the mockup "Looper console" (1 canvas unit = 1 mockup px, at
     ///   UIConfig.LooperScale), with the PLAY/STOP tile the human chose and 54-unit targets (UI-01).
     /// - Bootstrap: a Looper root with LooperService (two 2D click sources) and LooperInputRouter (A, X); the console
@@ -67,11 +67,14 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             return asset;
         }
 
-        /// <summary>The Phase 9 stand's bracket was 5 cm above the bars; under the console it sits behind its center.</summary>
+        /// <summary>
+        /// The Phase 9 stand's bracket was 5 cm above the bars, Phase 11's 8.5 cm under a console 10 cm up; the console now
+        /// stands like a monitor over the marimba, and the bracket sits behind its center.
+        /// </summary>
         static void MigrateStand()
         {
             var visual = Load<MarimbaVisualConfig>(VisualPath);
-            if (!Mathf.Approximately(visual.StandHeight, 0.05f)) return;
+            if (!Mathf.Approximately(visual.StandHeight, 0.05f) && !Mathf.Approximately(visual.StandHeight, 0.085f)) return;
 
             var defaults = ScriptableObject.CreateInstance<MarimbaVisualConfig>();
             visual.StandHeight = defaults.StandHeight;

@@ -10,8 +10,11 @@ namespace UayBalam.NeonMarimba.Config
     [CreateAssetMenu(menuName = "NeonMarimba/Config/UI Config", fileName = "UIConfig")]
     public sealed class UIConfig : ScriptableObject
     {
-        /// <summary>The layout the asset's values belong to; SetupPhase8 resets older assets to the V2 defaults.</summary>
-        public const int CurrentVersion = 4;
+        /// <summary>
+        /// The layout the asset's values belong to; SetupPhase8 resets older assets to the defaults. 5: the RESONADOR and
+        /// the looper console beside the player, at the UI-01 scale.
+        /// </summary>
+        public const int CurrentVersion = 5;
 
         [Tooltip("Setup migration marker (CurrentVersion).")]
         public int Version;
@@ -94,33 +97,33 @@ namespace UayBalam.NeonMarimba.Config
 
         [Header("RESONADOR (UI-12)")]
         public Vector2 ResonadorSize = new Vector2(560f, 360f);
-        [Tooltip("m per canvas unit: 560 units = 420 mm.")]
-        public float ResonadorScale = 0.00075f;
-        [Tooltip("Beside the instrument's end (SidePanelPose): from the frame's end to the panel's nearest possible edge (m). It follows the size and slide and turns to face the player.")]
-        public float ResonadorEndGap = 0.06f;
-        [Tooltip("Center height above the naturals' top (m).")]
-        public float ResonadorHeight = 0.10f;
-        [Tooltip("Center along the bars, from the naturals' front edge (m).")]
-        public float ResonadorDepth = 0.40f;
+        [Tooltip("m per canvas unit, UI-01's: 560 units = 700 mm.")]
+        public float ResonadorScale = 0.00125f;
+        [Tooltip("Beside the player on the non-dominant side, the looper console's mirror (SidePanelPose.BesidePlayer): from where they stand to the panel's center, horizontally (m).")]
+        public float ResonadorRadius = 0.75f;
+        [Tooltip("The panel's nearest point stays this far from the naturals' front edge, toward the player (m); the front fascia's lip reaches 0.03.")]
+        public float ResonadorFrontClear = 0.08f;
+        [Tooltip("Center height above the naturals' top (m): like a monitor over the marimba, so it follows the play height.")]
+        public float ResonadorHeight = 0.40f;
         [Tooltip("Tilted back (degrees).")]
         public float ResonadorTilt = 20f;
         public float ResonadorRefreshHz = 30f;
 
         [Header("Looper console (UI-08)")]
         public Vector2 LooperSize = new Vector2(560f, 360f);
-        [Tooltip("m per canvas unit: 560 units = 520 mm, so a 54-unit target is 50 mm.")]
-        public float LooperScale = 0.000929f;
-        [Tooltip("The RESONADOR's mirror on the dominant side (SidePanelPose): from the frame's end to the console's nearest possible edge (m).")]
-        public float LooperEndGap = 0.06f;
-        [Tooltip("Center height above the naturals' top (m).")]
-        public float LooperHeight = 0.10f;
-        [Tooltip("Center along the bars, from the naturals' front edge (m).")]
-        public float LooperDepth = 0.40f;
+        [Tooltip("m per canvas unit, UI-01's: 560 units = 700 mm, so a 54-unit target is 67.5 mm.")]
+        public float LooperScale = 0.00125f;
+        [Tooltip("Beside the player on the dominant side (SidePanelPose.BesidePlayer): from where they stand to the console's center, horizontally (m). Straight out to the side, so they turn to it.")]
+        public float LooperRadius = 0.75f;
+        [Tooltip("The console's nearest point stays this far from the naturals' front edge, toward the player (m); the front fascia's lip reaches 0.03. A closer marimba swings the console back past 90°.")]
+        public float LooperFrontClear = 0.08f;
+        [Tooltip("Center height above the naturals' top (m): like a monitor over the marimba, so it follows the play height. MarimbaVisualConfig.StandHeight stays 0.015 below it.")]
+        public float LooperHeight = 0.40f;
         [Tooltip("Tilted back (degrees).")]
         public float LooperTilt = 20f;
         [Tooltip("A note's dash on a lane (canvas units).")]
         public float LooperDashWidth = 8f;
-        [Tooltip("The smallest poke and ray target on the console (canvas units; 54 × LooperScale = 50 mm, UI-01).")]
+        [Tooltip("The smallest poke and ray target on the console (canvas units; 54 × LooperScale = 67.5 mm, at least UI-01's 50 mm).")]
         public float ConsoleMinButtonUnits = 54f;
     }
 }

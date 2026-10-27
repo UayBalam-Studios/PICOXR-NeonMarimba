@@ -65,5 +65,5 @@ MonoBehaviour:
   ContactRingLift: 0.0008
   ContactRingIntensity: 2.5
   StandBehind: 0.05
-  StandHeight: 0.085
+  StandHeight: 0.385
   StandRadius: 0.16

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5553ee0cd4565cc4cb5d570edb350f87, type: 3}
   m_Name: UIConfig
   m_EditorClassIdentifier: 
-  Version: 4
+  Version: 5
   CanvasScale: 0.00125
   MinButtonSizeMm: 80
   PokeDepthMm: 10
@@ -57,9 +57,17 @@ MonoBehaviour:
   TitleCardHoldSeconds: 2
   TitleCardFadeSeconds: 0.3
   ResonadorSize: {x: 560, y: 360}
-  ResonadorScale: 0.00075
-  ResonadorEndGap: 0.06
-  ResonadorHeight: 0.1
-  ResonadorDepth: 0.4
+  ResonadorScale: 0.00125
+  ResonadorRadius: 0.75
+  ResonadorFrontClear: 0.08
+  ResonadorHeight: 0.4
   ResonadorTilt: 20
   ResonadorRefreshHz: 30
+  LooperSize: {x: 560, y: 360}
+  LooperScale: 0.00125
+  LooperRadius: 0.75
+  LooperFrontClear: 0.08
+  LooperHeight: 0.4
+  LooperTilt: 20
+  LooperDashWidth: 8
+  ConsoleMinButtonUnits: 54

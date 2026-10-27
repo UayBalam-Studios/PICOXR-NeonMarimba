@@ -78,8 +78,8 @@ namespace UayBalam.NeonMarimba.Config
         [Header("Looper console stand (UI-08: under the console)")]
         [Tooltip("Behind the console's center along its facing (m), turned with it: the post and collar clear its tilted back, and the kit's bracket (a plate tilted 20° from horizontal) meets its back about 1 cm behind the panel.")]
         public float StandBehind = 0.05f;
-        [Tooltip("The bracket's height above the naturals' top (m): behind the console's center.")]
-        public float StandHeight = 0.085f;
+        [Tooltip("The bracket's height above the naturals' top (m): behind the console's center, 0.015 below UIConfig.LooperHeight.")]
+        public float StandHeight = 0.385f;
         [Tooltip("The stand's footprint radius (m); the console's pose keeps it clear of the frame.")]
         public float StandRadius = 0.16f;
     }
