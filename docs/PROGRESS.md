@@ -26,7 +26,7 @@ PRD: docs/PRD.md (v2.0; v1.1 archived in docs/archive/PRD_v1.1.md)
 | 8 — V2 interface | done in the emulator; panel interaction and placement checks deferred until the Swan devkit |
 | 9 — The marimba | done in the emulator; strike, contact-ring and stand checks with the simulated controllers pending (human); headset look deferred until the Swan devkit |
 | 10 — Selva Lacandona | done in the emulator; play-driven checks with the simulated controllers pending (human); headset look deferred until the Swan devkit |
-| 11 — Looper & metronome | built; emulator check blocked by Windows Smart App Control (the emulator's qemu), controller checks pending (human) |
+| 11 — Looper & metronome | done in the emulator; looper and metronome checks with the simulated controllers pending (human) |
 | 12 — Performance & comfort | not started |
 | 13 — Platform services & store readiness | not started |
 
@@ -1238,10 +1238,18 @@ The human chose (2026-10-26) a **PLAY/STOP tile** on the console beside UNDO and
   - the player's view of the Standard marimba with the console and its stand at the high end, and side and back views.
 - **Docs.** The PRD (GM-11b's stand, GM-26/GM-27's decisions, UI-08 as built, the tests, the revision line) and its external copy (identical); the product PRD (section 8 and a revision line); the UI mockups ("Looper console" and "Looper states": the PLAY/STOP tile, a Stopped state, 64 px tiles, 54 px BPM buttons, BPM 100 ± 5; backup "(backup before Phase 11 looper)"), checked in headless Edge.
 - **Dev APK:** built with 0 errors (117.0 MB) in 781 s, with the emulator stopped; `ProjectSettings.asset` restored after the batch build.
-- **Swan emulator: not run.** From about 20:44 Windows Smart App Control blocked the emulator's unsigned `qemu-system-x86_64.exe` (Code Integrity event 3077, shown as "Could not launch … Invalid argument"). It had started at 17:08 the same day. Retries, the VPN off, a DNS flush and a Windows restart didn't change it, and no security setting was changed. The human said to carry on without it.
+- **Smart App Control.** From about 20:44 on 10-26 Windows blocked the emulator's unsigned `qemu-system-x86_64.exe` (Code Integrity event 3077, shown as "Could not launch … Invalid argument"); it had started at 17:08. Retries, the VPN off, a DNS flush and a Windows restart didn't change it, and no security setting was changed. It still blocked at 01:24 on 10-27 and allowed it at 01:26, with nothing changed on our side.
+- **Swan emulator** (10-27): the APK installs and boots from the save into Play.
+  - Turned toward the high end, the console stands beside the marimba on its stand: the post behind the panel, the bracket hidden.
+  - It shows "Armed · play a note" (one of the injected key presses reached REC), PLAY dimmed with no loop, UNDO and CLEAR live, the metronome off with "Free timing" and 100 BPM.
+  - The lanes' 1-unit outlines are faint at real scale, as in the mockup. No managed exceptions.
+- **The PICO SDK's fault loop (Phase 10's known issue) now causes an ANR.**
+  - On the first launch `SysActivity.NativeLogLevelChange` (the `loglevel_refresh` broadcast) faulted in a loop on the Java main thread. An injected key press then waited 5 s, and Android showed "Neon Marimba isn't responding" (`/data/anr`: "Input dispatching timed out").
+  - The system dialog outlived a force-stop. `adb reboot` shut the emulator down instead of restarting it. Starting it again gave a clean launch.
+  - A player who presses a button during the loop would see the same dialog; it's in the PICO SDK 6.1.1, not project code.
 
 ### Device acceptance (PICO Swan; PICO Emulator until hardware is available)
-- [ ] Emulator boot into Play with the console and its stand at the dominant side (blocked by Smart App Control; run when the emulator starts again).
+- [x] Emulator boot into Play with the console and its stand at the dominant side; no managed exceptions.
 - [ ] Human, with the simulated controllers (the v1.1 Phase 7 checklist):
   - tapping REC with the mallet tip (or pressing A) arms it; the first note starts recording; REC again loops the phrase seamlessly;
   - overdubbing adds a second, third and fourth layer; a fifth shows "Loop: 4 layers max";
@@ -1255,4 +1263,5 @@ The human chose (2026-10-26) a **PLAY/STOP tile** on the console beside UNDO and
 
 #### Deferred until Swan devkit
 - [ ] The console's reach and poke feel at its real scale, the clicks' level against the marimba, and the loop's timing on device audio.
+- [ ] The PICO SDK's `NativeLogLevelChange` fault loop, now able to raise an ANR: check it on the Swan devkit and with a newer PICO SDK, and report it to PICO.
 - Perf gate: none (hardware); Phase 12 measures a 4-layer loop with a Surge.
