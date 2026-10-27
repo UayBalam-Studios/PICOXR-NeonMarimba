@@ -89,7 +89,9 @@ namespace UayBalam.NeonMarimba.Reactive
 
             bool confident = Harmony.Confidence >= _config.ChordConfidenceThreshold;
             _targetHue = confident ? PitchColorMap.Hue(Harmony.Root) : LastNoteHue;
-            KeyHue = PitchColorMap.LerpHue(KeyHue, _targetHue, 1f - Mathf.Exp(-dt / _config.KeyHueTau));
+            float eased = PitchColorMap.LerpHue(KeyHue, _targetHue, 1f - Mathf.Exp(-dt / _config.KeyHueTau));
+            float turn = _config.KeyHueMaxSpeed * dt;
+            KeyHue = Mathf.Repeat(KeyHue + Mathf.Clamp(Mathf.DeltaAngle(KeyHue, eased), -turn, turn), 360f);
 
             if (confident)
             {

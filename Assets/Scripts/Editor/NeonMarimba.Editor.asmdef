@@ -12,7 +12,8 @@
         "Unity.RenderPipelines.Universal.Runtime",
         "Unity.XR.Interaction.Toolkit",
         "Unity.TextMeshPro",
-        "UnityEngine.UI"
+        "UnityEngine.UI",
+        "Unity.RenderPipelines.Core.Runtime"
     ],
     "includePlatforms": [
         "Editor"

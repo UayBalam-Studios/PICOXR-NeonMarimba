@@ -77,10 +77,8 @@ namespace UayBalam.NeonMarimba.Config
         [Range(0f, 1f)] public float LaserSurgeAlpha = 0.8f;
 
         [Header("Levels of detail (PERF-03)")]
-        [Tooltip("Understory beyond this radius from the origin merges as LOD1.")]
+        [Tooltip("Understory beyond this radius from the origin merges as LOD1. The ceibas have no LOD1: the five heroes stand at ~16 m, and past 30 m the far ceibas are impostor cards.")]
         public float UnderstoryLod1Radius = 12f;
-        [Tooltip("Ceibas beyond this radius from the origin merge as LOD1 (the five heroes stand at ~16 m: LOD0).")]
-        public float CeibaLod1Radius = 20f;
     }
 
     /// <summary>One baked point light (GM-20). AtBollards places a copy at each of the deck's six bollards instead.</summary>

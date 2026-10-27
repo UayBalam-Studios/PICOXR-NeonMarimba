@@ -27,67 +27,10 @@ namespace UayBalam.NeonMarimba.Tests
         public void Environment_WorstVisibleView_300k_100Draws()
         {
             Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
-            var go = new GameObject("BudgetCamera") { hideFlags = HideFlags.HideAndDontSave };
             try
             {
-                var pieces = new System.Collections.Generic.List<(Bounds bounds, long triangles, int draws)>();
-                long everything = 0;
-                foreach (GameObject root in scene.GetRootGameObjects())
-                {
-                    foreach (MeshRenderer renderer in root.GetComponentsInChildren<MeshRenderer>(true))
-                    {
-                        if (!renderer.gameObject.activeInHierarchy) continue;
-                        var filter = renderer.GetComponent<MeshFilter>();
-                        if (filter == null || filter.sharedMesh == null) continue;
-                        long triangles = Triangles(filter.sharedMesh);
-                        pieces.Add((renderer.bounds, triangles, Mathf.Max(1, renderer.sharedMaterials.Length)));
-                        everything += triangles;
-                    }
-
-                    // The drones are drawn instanced (one call per set) and their halos as one particle system, wherever they
-                    // fly: counted in every view.
-                    foreach (ParticleSystemRenderer halos in root.GetComponentsInChildren<ParticleSystemRenderer>(true))
-                    {
-                        long cards = 2L * halos.GetComponent<ParticleSystem>().main.maxParticles;
-                        pieces.Add((new Bounds(Vector3.zero, Vector3.one * 1e4f), cards, 1));
-                        everything += cards;
-                    }
-
-                    foreach (DroneSwarm swarm in root.GetComponentsInChildren<DroneSwarm>(true))
-                    {
-                        var serialized = new SerializedObject(swarm);
-                        var mesh = (Mesh)serialized.FindProperty("_mesh").objectReferenceValue;
-                        long triangles = Triangles(mesh) * serialized.FindProperty("_homes").arraySize;
-                        pieces.Add((new Bounds(Vector3.zero, Vector3.one * 1e4f), triangles, serialized.FindProperty("_materials").arraySize));
-                        everything += triangles;
-                    }
-                }
-
-                var camera = go.AddComponent<Camera>();
-                camera.fieldOfView = 100f;
-                camera.aspect = Mathf.Tan(60f * Mathf.Deg2Rad) / Mathf.Tan(50f * Mathf.Deg2Rad);
-                camera.nearClipPlane = 0.05f;
-                camera.farClipPlane = 1000f;
-                long worstTriangles = 0;
-                int worstDraws = 0;
-                float worstYaw = 0f;
-                for (float yaw = 0f; yaw < 360f; yaw += 45f)
-                {
-                    go.transform.SetPositionAndRotation(new Vector3(0f, 1.65f, 0f), Quaternion.Euler(0f, yaw, 0f));
-                    Plane[] planes = GeometryUtility.CalculateFrustumPlanes(camera);
-                    long triangles = 0;
-                    int draws = 0;
-                    foreach ((Bounds bounds, long t, int d) in pieces)
-                    {
-                        if (!GeometryUtility.TestPlanesAABB(planes, bounds)) continue;
-                        triangles += t;
-                        draws += d;
-                    }
-
-                    if (triangles > worstTriangles) (worstTriangles, worstYaw) = (triangles, yaw);
-                    worstDraws = Mathf.Max(worstDraws, draws);
-                }
-
+                System.Collections.Generic.List<BudgetPiece> pieces = SceneBudget.Collect(scene, out long everything);
+                (long worstTriangles, int worstDraws, _, float worstYaw) = SceneBudget.Worst(pieces);
                 Debug.Log($"[Budget] Scenario_Selva: worst view {worstTriangles} triangles (heading {worstYaw}°), {worstDraws} draws; " +
                           $"{everything} triangles in all.");
                 Assert.LessOrEqual(worstTriangles, 300000, "visible triangles");
@@ -96,16 +39,8 @@ namespace UayBalam.NeonMarimba.Tests
             }
             finally
             {
-                Object.DestroyImmediate(go);
                 EditorSceneManager.CloseScene(scene, true);
             }
-        }
-
-        static long Triangles(Mesh mesh)
-        {
-            long triangles = 0;
-            for (int s = 0; s < mesh.subMeshCount; s++) triangles += mesh.GetIndexCount(s) / 3;
-            return triangles;
         }
 
         [Test]
