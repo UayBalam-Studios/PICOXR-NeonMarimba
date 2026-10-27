@@ -8,10 +8,9 @@ namespace UayBalam.NeonMarimba.Instrument
 {
     /// <summary>
     /// The looper console's stand (GM-11b, UI-08): a kit module standing on the floor under the console, StandBehind
-    /// behind its center and turned with it (SidePanelPose.StandUnder of the console's pose: just past the instrument's
-    /// end on the dominant side, the RESONADOR's mirror), its post stretched from the floor to the bracket. A child of the
-    /// InstrumentAnchor; it follows the size, slide and distance (anchor Moved), the play height and handedness, and shows
-    /// whenever the instrument does.
+    /// behind its center and turned with it (SidePanelPose.StandUnder of the console's pose beside the player on the
+    /// dominant side), its post stretched from the floor to the bracket. A child of the InstrumentAnchor; it follows the
+    /// distance and play height (anchor Moved) and handedness, and shows whenever the instrument does.
     /// </summary>
     public sealed class LooperStandView : MonoBehaviour
     {
@@ -27,7 +26,6 @@ namespace UayBalam.NeonMarimba.Instrument
         MeshData _data;
         Mesh _mesh;
         InstrumentAnchor _anchor;
-        InstrumentConfig _instrument;
         SettingsModel _settings;
         float _builtLength = -1f;
 
@@ -42,7 +40,6 @@ namespace UayBalam.NeonMarimba.Instrument
 
         void Start()
         {
-            GameServices.Registry.TryGet(out _instrument);
             if (GameServices.Registry.TryGet(out _settings)) _settings.Changed += OnSettingChanged;
             if (GameServices.Registry.TryGet(out _anchor)) _anchor.Moved += ApplyPose;
             ApplyPose();
@@ -68,13 +65,12 @@ namespace UayBalam.NeonMarimba.Instrument
 
         void ApplyPose()
         {
-            if (_anchor == null || _instrument == null || _anchor.PlayHeight <= 0f) return;
+            if (_anchor == null || _anchor.PlayHeight <= 0f) return;
 
             bool onRight = _settings == null || _settings.DominantHand == Handedness.Right;
-            float frameHalfWidth = (_anchor.TotalWidth + _instrument.FrameRailOverhang) * 0.5f;
             float floorY = -_anchor.PlayHeight;
-            Pose console = SidePanelPose.Compute(frameHalfWidth, _anchor.SlideOffset, _anchor.Distance, onRight ? 1f : -1f,
-                _ui.LooperSize.x * _ui.LooperScale, _ui.LooperEndGap, _ui.LooperHeight, _ui.LooperDepth, _ui.LooperTilt);
+            Pose console = SidePanelPose.BesidePlayer(_anchor.Distance, onRight ? 1f : -1f, _ui.LooperSize * _ui.LooperScale,
+                _ui.LooperRadius, _ui.LooperFrontClear, _ui.LooperHeight, _ui.LooperTilt);
             Pose pose = SidePanelPose.StandUnder(console, floorY, _visual.StandBehind);
             transform.SetLocalPositionAndRotation(pose.position, pose.rotation);
 

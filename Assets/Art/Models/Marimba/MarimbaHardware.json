@@ -105,7 +105,7 @@
     {
       "name": "LooperStand",
       "mesh": "MarimbaHardware_LooperStand",
-      "triangles": 208,
+      "triangles": 406,
       "axis": "Y",
       "sign": 1,
       "length": 0.9,

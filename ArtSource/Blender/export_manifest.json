@@ -17,7 +17,7 @@
       ]
     },
     "Marimba/MarimbaHardware": {
-      "inputs": "59aed809d1dcca1b9a0f831af20bfeb48d93606cd1dbb386e90b818fa6ba174b",
+      "inputs": "e6b0d3603646ec32f8dcd28974e1bed8a6b66ab4e515ddf1079ebb9f774302dc",
       "outputs": [
         "Assets/Art/Models/Marimba/MarimbaHardware.json",
         "Assets/Art/Models/Marimba/MarimbaHardware_BackBoard.fbx",

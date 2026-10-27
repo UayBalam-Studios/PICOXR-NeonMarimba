@@ -50,7 +50,7 @@ HEAD_SIDES = 24
 GRIP = (0.007, 0.100)        # the woven part of the grip, along the shaft (between the knob and the collar)
 
 BUDGETS = {"Resonator": 340, "RailSpan": 80, "BackBoard": 40, "EndFrame": 40, "Leg": 200, "CableRun": 240,
-           "FrontFascia": 40, "MalletShaft": 1000, "MalletHead": 800, "LooperStand": 400}
+           "FrontFascia": 40, "MalletShaft": 1000, "MalletHead": 800, "LooperStand": 450}
 
 
 def build(ctx):
@@ -224,13 +224,18 @@ def mallet_head():
 
 def looper_stand():
     """The looper console's stand (Phase 11 puts the console on it): a weighted base on the floor (z = 0), an anodized
-    post, an aluminium collar and a bracket tilted 20° back toward the player (−Y). Unity turns it to face the player."""
+    post, an aluminium collar and a bracket tilted 20° back toward the player (−Y). Unity turns it to face the player.
+    The base is a puck with a bevelled edge whose flat top is a cap mapped from above: lofted into the post, its band
+    stretched 4 mm of u across the 13 cm top into radial streaks and a seam. It stands beside the player, so its
+    outlines are round (24 sides for the base, 16 for the post)."""
     m = kit.Module("LooperStand")
     L = STAND_LENGTH
-    stations = [(0.0, 7.5), (0.004, 8.0), (0.016, 8.0), (0.020, 1.6), (0.035, 1.0), (L - 0.05, 1.0), (L - 0.045, 1.5),
-                (L - 0.035, 1.5), (L - 0.030, 1.0), (L, 1.0)]
-    bands = {0: RUBBER, 1: GUNMETAL, 2: GUNMETAL, 3: GUNMETAL, 5: ALUMINIUM, 6: ALUMINIUM, 7: ALUMINIUM}
-    m.loft("Z", kit.circle(0.02, 10), stations, lambda s, e: bands.get(s, ANODIZED), caps=(RUBBER, ALUMINIUM))
+    base = [(0.0, 7.5), (0.004, 8.0), (0.015, 8.0), (0.019, 7.8)]
+    m.loft("Z", kit.circle(0.02, 24), base, lambda s, e: RUBBER if s == 0 else GUNMETAL, caps=(RUBBER, GUNMETAL))
+
+    stations = [(0.019, 1.6), (0.035, 1.0), (L - 0.05, 1.0), (L - 0.045, 1.5), (L - 0.035, 1.5), (L - 0.030, 1.0), (L, 1.0)]
+    bands = {0: GUNMETAL, 2: ALUMINIUM, 3: ALUMINIUM, 4: ALUMINIUM}
+    m.loft("Z", kit.circle(0.02, 16), stations, lambda s, e: bands.get(s, ANODIZED), caps=(None, ALUMINIUM))
 
     tilt = math.radians(20.0)
     plate = []

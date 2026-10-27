@@ -14,8 +14,8 @@ using UnityEngine.XR.Interaction.Toolkit.UI;
 namespace UayBalam.NeonMarimba.UI
 {
     /// <summary>
-    /// The looper console (UI-08, mockups "Looper console" / "Looper states"): an in-world panel just past the marimba's
-    /// end on the dominant side, the RESONADOR's mirror (SidePanelPose), poked with a mallet tip or pointed at with the
+    /// The looper console (UI-08, mockups "Looper console" / "Looper states"): an in-world panel beside the player on the
+    /// dominant side, clear of the marimba (SidePanelPose.BesidePlayer), poked with a mallet tip or pointed at with the
     /// ray. Header LOOPER, the status chip and the time; lanes L1–L4 with each note's dash and a playhead; REC (round),
     /// UNDO, CLEAR (hold, with a fill that X's hold also drives) and PLAY/STOP; the metronome's toggle, BPM − value +,
     /// beat dots and caption. It reads the <see cref="LooperService"/> each frame and changes only what changed, without
@@ -82,7 +82,6 @@ namespace UayBalam.NeonMarimba.UI
         LooperService _looper;
         SettingsModel _settings;
         InstrumentAnchor _anchor;
-        InstrumentConfig _instrument;
         float _laneWidth;
         bool _visible;
         bool _interactive;
@@ -105,7 +104,6 @@ namespace UayBalam.NeonMarimba.UI
         void Start()
         {
             GameServices.Registry.TryGet(out _looper);
-            GameServices.Registry.TryGet(out _instrument);
             if (GameServices.Registry.TryGet(out _settings)) _settings.Changed += OnSettingChanged;
             if (GameServices.Registry.TryGet(out _anchor)) _anchor.Moved += ApplyPose;
             if (_looper == null)
@@ -404,16 +402,14 @@ namespace UayBalam.NeonMarimba.UI
             if (field == SettingField.DominantHand) ApplyPose();
         }
 
-        /// <summary>On the dominant side (UI-08, XR-14), the RESONADOR's mirror.</summary>
+        /// <summary>Beside the player on the dominant side (UI-08, XR-14).</summary>
         void ApplyPose()
         {
-            if (_anchor == null || _instrument == null) return;
+            if (_anchor == null) return;
 
             bool onRight = _settings == null || _settings.DominantHand == Handedness.Right;
-            float frameHalfWidth = (_anchor.TotalWidth + _instrument.FrameRailOverhang) * 0.5f;
-            float panelWidth = _config.LooperSize.x * _config.LooperScale;
-            Pose pose = SidePanelPose.Compute(frameHalfWidth, _anchor.SlideOffset, _anchor.Distance, onRight ? 1f : -1f,
-                panelWidth, _config.LooperEndGap, _config.LooperHeight, _config.LooperDepth, _config.LooperTilt);
+            Pose pose = SidePanelPose.BesidePlayer(_anchor.Distance, onRight ? 1f : -1f, _config.LooperSize * _config.LooperScale,
+                _config.LooperRadius, _config.LooperFrontClear, _config.LooperHeight, _config.LooperTilt);
             transform.SetLocalPositionAndRotation(pose.position, pose.rotation);
         }
     }

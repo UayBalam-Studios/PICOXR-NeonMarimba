@@ -107,7 +107,7 @@ namespace UayBalam.NeonMarimba.Instrument
         /// <summary>The back board's front face at x.</summary>
         public float BoardZ(float x) => BackLineZ(x) + _boardGap;
 
-        /// <summary>Half the frame's length (the RESONADOR and the looper stand stand past it: SidePanelPose).</summary>
+        /// <summary>Half the frame's length.</summary>
         public float HalfWidth => (Right - Left) * 0.5f;
 
         public static MarimbaFrame Of(InstrumentLayout layout, InstrumentConfig config, MarimbaVisualConfig visual)

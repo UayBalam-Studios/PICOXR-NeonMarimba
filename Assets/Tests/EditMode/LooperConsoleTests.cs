@@ -94,8 +94,8 @@ namespace UayBalam.NeonMarimba.Tests
     }
 
     /// <summary>
-    /// The console's stand stands under the console (UI-08): centered behind it at every size and on either side, clear of
-    /// the frame, its post clear of the tilted panel and its bracket just behind it.
+    /// The console's stand stands under the console (UI-08): centered behind it at every distance and on either side,
+    /// clear of the marimba, its post clear of the tilted panel and its bracket just behind it.
     /// </summary>
     public class LooperStandTests
     {
@@ -108,23 +108,25 @@ namespace UayBalam.NeonMarimba.Tests
         static readonly Vector2 PlateFront = new Vector2(-0.0443f, 0.0022f);
         static readonly Vector2 PlateBack = new Vector2(0.040f, 0.033f);
 
+        // MarimbaHardware: the front fascia's lip reaches 3 cm in front of the naturals' front edge; the front legs stand
+        // under the front rail (InstrumentConfig.FrameRailInset 0.06 behind it).
+        const float FasciaLip = 0.03f;
+
         [Test]
-        public void StandUnderConsole([Values(0.9f, 1.2f)] float frameHalfWidth, [Values(-1f, 1f)] float side)
+        public void StandUnderConsole([Values(0.20f, 0.45f)] float distance, [Values(-1f, 1f)] float side)
         {
             var ui = ScriptableObject.CreateInstance<UIConfig>();
             var visual = ScriptableObject.CreateInstance<MarimbaVisualConfig>();
-            const float slide = 0.1f;
-            const float distance = 0.45f;
             const float floorY = -0.9f;
 
-            Pose console = SidePanelPose.Compute(frameHalfWidth, slide, distance, side, ui.LooperSize.x * ui.LooperScale, ui.LooperEndGap,
-                ui.LooperHeight, ui.LooperDepth, ui.LooperTilt);
+            Pose console = SidePanelPose.BesidePlayer(distance, side, ui.LooperSize * ui.LooperScale, ui.LooperRadius,
+                ui.LooperFrontClear, ui.LooperHeight, ui.LooperTilt);
             Pose stand = SidePanelPose.StandUnder(console, floorY, visual.StandBehind);
             Assert.AreEqual(floorY, stand.position.y, 1e-6f, "on the floor");
             Vector3 right = console.rotation * Vector3.right;
             Assert.AreEqual(0f, Vector3.Dot(stand.position - console.position, right), 1e-4f, "centered under the console");
             Assert.AreEqual(console.rotation.eulerAngles.y, stand.rotation.eulerAngles.y, 0.01f, "turned with it");
-            Assert.GreaterOrEqual(Mathf.Abs(stand.position.x + slide) - visual.StandRadius, frameHalfWidth, "its base clear of the frame");
+            Assert.Less(stand.position.z + visual.StandRadius, -FasciaLip, "its base clear of the marimba");
 
             // The panel faces its local −z; points behind it have a negative distance.
             Vector3 normal = console.rotation * Vector3.back;
