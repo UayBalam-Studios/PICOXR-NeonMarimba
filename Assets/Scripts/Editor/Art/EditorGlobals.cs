@@ -37,7 +37,8 @@ namespace UayBalam.NeonMarimba.Editor.Art
         /// <summary>The game's frame step for the preview (PERF-01's 72 Hz).</summary>
         public const float PreviewStep = 1f / 72f;
 
-        public static void PushIdle(ReactiveConfig config, SelvaConfig selva, ScenarioDefinition definition,
+        /// <param name="world">The world's config (SelvaConfig, PakalConfig): its fog and key light.</param>
+        public static void PushIdle(ReactiveConfig config, ScriptableObject world, ScenarioDefinition definition,
             float surge = 0f, float idle = 0f, float[] channels = null, int[] struckNotes = null)
         {
             int low = RangePreset.Standard.LowMidi();
@@ -102,8 +103,9 @@ namespace UayBalam.NeonMarimba.Editor.Art
             Shader.SetGlobalVector(ShaderIds.PulseShape, ReactiveGlobalsWriter.PulseShape(config));
             Shader.SetGlobalVector(ShaderIds.NoteTint, new Vector4(1f, 1f, 1f, 0f));
             Shader.SetGlobalVectorArray(ShaderIds.ChannelColor, channelColors);
-            Shader.SetGlobalVector(ShaderIds.Fog, ReactiveGlobalsWriter.Fog(selva, palette.SkyHorizon));
-            Shader.SetGlobalVector(ShaderIds.KeyLight, ReactiveGlobalsWriter.KeyLight(selva));
+            WorldLook.TryRead(world, out WorldLook look);
+            Shader.SetGlobalVector(ShaderIds.Fog, ReactiveGlobalsWriter.Fog(look, palette.SkyHorizon));
+            Shader.SetGlobalVector(ShaderIds.KeyLight, ReactiveGlobalsWriter.KeyLight(look));
             Shader.SetGlobalFloat(ShaderIds.ScaleMask, ScaleMath.AllPitchClasses);
         }
 

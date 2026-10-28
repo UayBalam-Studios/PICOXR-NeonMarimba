@@ -6,13 +6,14 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.UI
 {
     /// <summary>
-    /// The pause menu (UI-05, mockup "Pause menu"): the world eyebrow, "PAUSED", Resume (primary, MENU hint), Choose world
+    /// The pause menu (UI-05, mockup "Pause menu"): the world eyebrow (the current world's), "PAUSED", Resume (primary, MENU hint), Choose world
     /// (the current world as its hint; it opens UI-04), Adjust instrument ("Redo height setup"), Options ("Practice,
     /// sound, comfort") and Quit, with the Controls panel beside it on the same canvas. Choose world and Adjust are
     /// disabled outside Play.
     /// </summary>
     public sealed class PauseMenuView : PanelView
     {
+        [SerializeField] TMP_Text _eyebrow;
         [SerializeField] UiButton _resume;
         [SerializeField] UiButton _worlds;
         [SerializeField] TMP_Text _worldsHint;
@@ -47,7 +48,10 @@ namespace UayBalam.NeonMarimba.UI
             _worlds.interactable = play;
             _adjust.interactable = play;
             ScenarioDefinition current = _scenarios != null ? _scenarios.Current : null;
-            if (current != null) _worldsHint.SetText(current.DisplayName);
+            if (current == null) return;
+
+            _worldsHint.SetText(current.DisplayName);
+            if (_eyebrow != null && !string.IsNullOrEmpty(current.Eyebrow)) _eyebrow.SetText(current.Eyebrow);
         }
 
         void OnResume() => _router?.Resume();

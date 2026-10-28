@@ -11,6 +11,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Scenario_Selva.unity
     guid: 30598230953237f4a8a6f183fa398fff
+  - enabled: 1
+    path: Assets/Scenes/Scenario_Pakal.unity
+    guid: 7fced4a5d051d1d4f8630313585f447a
   m_configObjects:
     ByteDance.PICO.XR.Settings: {fileID: 11400000, guid: d85bc91f5cc54a748bac4a7a1bc46e66, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

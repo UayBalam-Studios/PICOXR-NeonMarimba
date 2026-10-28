@@ -9,7 +9,7 @@ namespace UayBalam.NeonMarimba.Persistence
     /// </summary>
     public sealed class ProgressService
     {
-        public const int ScenarioCount = 5;
+        public const int ScenarioCount = (int)ScenarioId.Pakal + 1;
         public const int AllVisitedMask = (1 << ScenarioCount) - 1;
 
         readonly ProgressData _data;

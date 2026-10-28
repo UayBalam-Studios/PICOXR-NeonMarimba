@@ -1,0 +1,103 @@
+{
+  "seed": 5007,
+  "palette": {"jade": "#1EF5A8", "cinnabar": "#FF3A1F", "gold": "#FFB347", "violet": "#7A4DFF", "bone": "#F2EAD8", "sky": "#3FB8FF", "orange": "#FF8A1F", "yellow": "#FFD23F", "rose": "#F51E6B"},
+  "halfWidth": 8,
+  "backZ": -8,
+  "frontZ": 21,
+  "floor": -0.45,
+  "wallHeight": 4.5,
+  "courseCount": 10,
+  "courseIn": 0.7,
+  "courseUp": 0.75,
+  "doorHalfWidth": 1.5,
+  "doorHeight": 3.4,
+  "dais": {"halfX": 2.8, "z0": -3.2, "z1": 1.6, "top": 0},
+  "sarcophagusZ": 8,
+  "tiers": [
+    {"halfX": 3.4, "halfZ": 3.3, "y0": -0.45, "y1": -0.15},
+    {"halfX": 2.95, "halfZ": 2.9, "y0": -0.15, "y1": 0.15},
+    {"halfX": 2.5, "halfZ": 2.5, "y0": 0.15, "y1": 0.45}
+  ],
+  "box": {"halfX": 1.2, "halfZ": 2, "y0": 0.45, "y1": 1.45},
+  "boxWall": 0.18,
+  "lid": {"width": 3.1, "length": 5.4, "thickness": 0.26, "tilt": 68},
+  "lidPivot": {"x": 0, "y": 2.15, "z": 10.6, "yaw": 0, "scale": 1, "kind": 0},
+  "mask": {"x": 0, "y": 9, "z": 13.8, "yaw": 0, "scale": 3, "kind": 0},
+  "lords": [
+    {"x": -6.9, "y": -0.45, "z": 1.5, "yaw": 90, "scale": 1, "kind": 0},
+    {"x": -6.9, "y": -0.45, "z": 6, "yaw": 90, "scale": 1, "kind": 1},
+    {"x": -6.9, "y": -0.45, "z": 10.5, "yaw": 90, "scale": 1, "kind": 2},
+    {"x": -6.9, "y": -0.45, "z": 15, "yaw": 90, "scale": 1, "kind": 3},
+    {"x": 6.9, "y": -0.45, "z": 1.5, "yaw": -90, "scale": 1, "kind": 4},
+    {"x": 6.9, "y": -0.45, "z": 6, "yaw": -90, "scale": 1, "kind": 5},
+    {"x": 6.9, "y": -0.45, "z": 10.5, "yaw": -90, "scale": 1, "kind": 6},
+    {"x": 6.9, "y": -0.45, "z": 15, "yaw": -90, "scale": 1, "kind": 7},
+    {"x": 0, "y": 3.75, "z": -6.9, "yaw": 0, "scale": 1, "kind": 8}
+  ],
+  "lordChannels": [
+    "band:low",
+    "band:lowmid",
+    "band:mid",
+    "band:presence",
+    "band:brilliance",
+    "band:click",
+    "rms",
+    "onset",
+    "harmony"
+  ],
+  "lordColors": [
+    "#FF3A1F",
+    "#FF8A1F",
+    "#FFD23F",
+    "#1EF5A8",
+    "#3FB8FF",
+    "#7A4DFF",
+    "#F2EAD8",
+    "#FFB347",
+    "#1EF5A8"
+  ],
+  "beamHeight": 8.6,
+  "beamZ": [
+    18,
+    9,
+    4.5,
+    0
+  ],
+  "stair": {"width": 3, "z0": -8.3, "z1": -27, "steps": 40, "landing": 2.6, "headroom": 3.2, "top": 11.01},
+  "ring": {"inner": 5, "outer": 5.9},
+  "scaffold": {"x0": -5.8, "x1": -4.3, "z0": 9.4, "z1": 11.4, "levels": 3, "levelHeight": 2},
+  "console": {"x": -3.7, "y": -0.45, "z": 2.5, "yaw": -31.5, "scale": 1, "kind": 0},
+  "bust": {"x": 4.15, "y": -0.45, "z": 1, "yaw": 64.2, "scale": 1.3, "kind": 0},
+  "bustPlinth": 1.3,
+  "panels": {"z": 20.9, "y0": 1.2, "y1": 6.6},
+  "panelColumns": [
+    {"x0": -6.6, "x1": -2.4},
+    {"x0": -2, "x1": 2},
+    {"x0": 2.4, "x1": 6.6}
+  ],
+  "vitrines": [
+    {"x": -5.4, "y": -0.45, "z": 3.7, "yaw": 90, "scale": 1, "kind": 0},
+    {"x": -5.4, "y": -0.45, "z": 12.8, "yaw": 90, "scale": 1, "kind": 1},
+    {"x": 5.4, "y": -0.45, "z": 3.7, "yaw": -90, "scale": 1, "kind": 2},
+    {"x": 5.4, "y": -0.45, "z": 12.8, "yaw": -90, "scale": 1, "kind": 3}
+  ],
+  "incensarios": [
+    {"x": -3.2, "y": -0.45, "z": 4.2, "yaw": 0, "scale": 1, "kind": 0},
+    {"x": 3.2, "y": -0.45, "z": 4.2, "yaw": 0, "scale": 1, "kind": 1},
+    {"x": -3.2, "y": -0.45, "z": 11.8, "yaw": 0, "scale": 1, "kind": 2},
+    {"x": 3.2, "y": -0.45, "z": 11.8, "yaw": 0, "scale": 1, "kind": 3}
+  ],
+  "door": {"x": 4.2, "y": -0.45, "z": -5.8, "yaw": 0, "scale": 1, "kind": 0},
+  "psychoduct": [
+    {"x": 0.85, "y": 0.95, "z": 6.05, "yaw": 0, "scale": 1, "kind": 0},
+    {"x": 0.95, "y": 0.87, "z": 5.65, "yaw": 0, "scale": 1, "kind": 0},
+    {"x": 1.4, "y": 0.55, "z": 5.1, "yaw": 0, "scale": 1, "kind": 0},
+    {"x": 1.9, "y": -0.33, "z": 4.4, "yaw": 0, "scale": 1, "kind": 0},
+    {"x": 3.3, "y": -0.33, "z": 1.2, "yaw": 0, "scale": 1, "kind": 0},
+    {"x": 3.3, "y": -0.33, "z": -3.6, "yaw": 0, "scale": 1, "kind": 0},
+    {"x": 1.9, "y": -0.33, "z": -6.6, "yaw": 0, "scale": 1, "kind": 0},
+    {"x": 1.3, "y": -0.33, "z": -7.8, "yaw": 0, "scale": 1, "kind": 0},
+    {"x": 1.3, "y": -0.02, "z": -8.35, "yaw": 0, "scale": 1, "kind": 0},
+    {"x": 1.3, "y": 11.15, "z": -27, "yaw": 0, "scale": 1, "kind": 0}
+  ]
+}

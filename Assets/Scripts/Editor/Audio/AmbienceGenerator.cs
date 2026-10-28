@@ -129,6 +129,19 @@ namespace UayBalam.NeonMarimba.Editor.Audio
                     Normalize(hiss, 0f);
                     return Mix(bed, hiss, -20f);
                 }
+                case ScenarioId.Pakal:
+                {
+                    // The crypt: brown noise low-passed at 90 Hz (the stone's hum), drips every 1.5–5 s at −20 dB, and air
+                    // band-passed 200–600 Hz breathing at 0.04 Hz down the stairway (−28 dB). Unpitched, out of the bars' keys.
+                    float[] bed = LowPassed(Brown(length, random), 90f);
+                    Normalize(bed, 0f);
+                    float[] drips = Events(length, random, 1.5f, 5f, (buffer, start) => Drip(buffer, start, random));
+                    Normalize(drips, 0f);
+                    float[] air = BandPassed(White(length, random), 200f, 600f);
+                    for (int n = 0; n < length; n++) air[n] *= 0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * 0.04f * n / SampleRate);
+                    Normalize(air, 0f);
+                    return Mix(Mix(bed, drips, -20f), air, -28f);
+                }
                 default:
                 {
                     // Celestial: brown noise low-passed at 150 Hz, plus noise band-passed 400–1200 Hz swelling at 0.03 Hz (−24 dB).

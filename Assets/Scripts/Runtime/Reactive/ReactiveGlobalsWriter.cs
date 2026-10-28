@@ -23,17 +23,17 @@ namespace UayBalam.NeonMarimba.Reactive
         }
 
         /// <summary>_NM_KeyLight: the unit direction toward the key light from the deck center, w = intensity.</summary>
-        public static Vector4 KeyLight(SelvaConfig selva)
+        public static Vector4 KeyLight(in WorldLook look)
         {
-            Vector3 key = selva.KeyLightPosition.normalized;
-            return new Vector4(key.x, key.y, key.z, selva.KeyLightIntensity);
+            Vector3 key = look.KeyLightPosition.normalized;
+            return new Vector4(key.x, key.y, key.z, look.KeyLightIntensity);
         }
 
         /// <summary>_NM_Fog: the fog colour leaning toward the palette horizon (GM-17), linear; w = exponential density.</summary>
-        public static Vector4 Fog(SelvaConfig selva, Color skyHorizon)
+        public static Vector4 Fog(in WorldLook look, Color skyHorizon)
         {
-            Color fog = Color.Lerp(selva.FogColor, skyHorizon, selva.FogHorizonBlend).linear;
-            return new Vector4(fog.r, fog.g, fog.b, selva.FogDensity);
+            Color fog = Color.Lerp(look.FogColor, skyHorizon, look.FogHorizonBlend).linear;
+            return new Vector4(fog.r, fog.g, fog.b, look.FogDensity);
         }
 
         /// <summary>_NM_PulseShape: travelling pulses' speed (m/s), length (m), lifetime (s); w = the Intensity lift.</summary>

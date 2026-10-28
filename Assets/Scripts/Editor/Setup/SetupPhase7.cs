@@ -18,9 +18,10 @@ using Layout = UayBalam.NeonMarimba.Scenarios.Selva.SelvaLacandonaLayout;
 namespace UayBalam.NeonMarimba.Editor.Setup
 {
     /// <summary>
-    /// Phase 7 (PRD v2.0): the Selva-only build. Sets Build Settings to Bootstrap and the shipping scenes; boots
-    /// Selva Lacandona (ScenarioService, ReactiveGlobals with the SelvaConfig fog and key light) and gives GameBootstrap the
-    /// catalog so GameFlow skips the world select; deletes Selva Neón's generated PH_Selva_ assets; rebuilds
+    /// Phase 7 (PRD v2.0, v2.1): the shipping build. Sets Build Settings to Bootstrap and the shipping scenes that exist
+    /// (Phase 14 adds Scenario_Pakal once it has built it); boots Selva Lacandona (ScenarioService, ReactiveGlobals with
+    /// SelvaConfig as the default world look, also Selva's definition's World) and gives GameBootstrap the catalog, so
+    /// world select and switching follow how many worlds ship; deletes Selva Neón's generated PH_Selva_ assets; rebuilds
     /// Scenario_Selva's Generated root as the GM-20 gray box (hex deck, ground, NM_Sky dome, PH_Lacandona_ markers), piece
     /// by piece until Phase 10's World replaces it; once the World replaces every piece, the PH_Lacandona_ assets go.
     /// Art (PRD 5.7): seeds the ReactiveMaterialTable from the demo's groups (once; Phase 10 tunes the asset), bakes the
@@ -52,7 +53,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             ScenarioDefinition[] shipping = catalog.Scenarios.Where(d => d != null && d.Shipping).ToArray();
             if (shipping.Length == 0) throw new InvalidOperationException("[Setup] No shipping scenario in the catalog.");
 
-            SetupUtils.EnsureAsset<SelvaConfig>(SelvaConfigPath);
+            var selva = SetupUtils.EnsureAsset<SelvaConfig>(SelvaConfigPath);
+            SetWorld(catalog.Get(ScenarioId.Selva), selva);
             EditorUtility.SetDirty(AssetDatabase.LoadAssetAtPath<ReactiveConfig>(ReactiveConfigPath)); // GM-13b fields
             ReactiveMaterialTable table = BuildReactiveTable();
             BuildSelvaAssets(ReplacedSelvaPieces());
@@ -62,12 +64,28 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             BuildSelvaScene();
             DeleteSelvaNeonAssets();
             BuildBootstrapScene(shipping[0].Id);
-
-            var scenes = new List<string> { SetupPhase0.BootstrapScenePath };
-            scenes.AddRange(shipping.Select(d => $"Assets/Scenes/{d.SceneName}.unity"));
-            SetupUtils.SetBuildScenes(scenes.ToArray());
+            ApplyBuildScenes(catalog);
             AssetDatabase.SaveAssets();
             Debug.Log("[Setup] Phase 7 complete.");
+        }
+
+        /// <summary>Build Settings: Bootstrap, then each shipping world's scene that has been built, in catalog order.</summary>
+        public static void ApplyBuildScenes(ScenarioCatalog catalog)
+        {
+            var scenes = new List<string> { SetupPhase0.BootstrapScenePath };
+            scenes.AddRange(catalog.Scenarios.Where(d => d != null && d.Shipping).Select(d => $"Assets/Scenes/{d.SceneName}.unity")
+                .Where(System.IO.File.Exists));
+            SetupUtils.SetBuildScenes(scenes.ToArray());
+        }
+
+        /// <summary>A world definition's config (its fog and key light follow it, GM-18).</summary>
+        public static void SetWorld(ScenarioDefinition definition, ScriptableObject world)
+        {
+            if (definition == null || definition.World == world) return;
+
+            var serialized = new SerializedObject(definition);
+            serialized.FindProperty(nameof(ScenarioDefinition.World)).objectReferenceValue = world;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         static string L(string element) => $"PH_Lacandona_{element}";
@@ -469,7 +487,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
             ReactiveGlobals globals = SetupUtils.EnsureRootObject(scene, "Reactive").GetComponent<ReactiveGlobals>();
             SetupUtils.Wire(globals, "_startScenario", catalog.Get(boot));
-            SetupUtils.Wire(globals, "_selva", selva);
+            SetupUtils.Wire(globals, "_defaultWorld", selva);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);

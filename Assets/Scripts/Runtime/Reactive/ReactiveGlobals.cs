@@ -5,6 +5,7 @@ using UayBalam.NeonMarimba.Persistence;
 using UayBalam.NeonMarimba.Scenarios.Common;
 using UayBalam.NeonMarimba.XR;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace UayBalam.NeonMarimba.Reactive
 {
@@ -20,7 +21,8 @@ namespace UayBalam.NeonMarimba.Reactive
     {
         [SerializeField] ReactiveConfig _config;
         [SerializeField] LooperConfig _looper;
-        [SerializeField] SelvaConfig _selva;
+        [Tooltip("The fog and key light of a world whose definition has no World config (Selva Lacandona's SelvaConfig).")]
+        [FormerlySerializedAs("_selva")] [SerializeField] ScriptableObject _defaultWorld;
 
         [Tooltip("Applied at boot; a loaded scenario's ScenarioRoot applies its own definition on enable.")]
         [SerializeField] ScenarioDefinition _startScenario;
@@ -28,6 +30,7 @@ namespace UayBalam.NeonMarimba.Reactive
         readonly Vector4[] _laneColors = new Vector4[ReactiveState.LaneCount];
         readonly Vector4[] _channelColors = new Vector4[ChannelState.SafeCount];
         Vector4 _keyLight;
+        WorldLook _look;
         float _scaleMask = ScaleMath.AllPitchClasses;
         StrikeBus _bus;
         SessionState _session;
@@ -75,11 +78,11 @@ namespace UayBalam.NeonMarimba.Reactive
 
             SetLevel(level);
             UpdateScaleMask();
+            UseLook(null);
             ApplyScenario(_startScenario);
 
             ReactiveGlobalsWriter.FillPitchLaneColors(_laneColors);
             ReactiveGlobalsWriter.FillChannelColors(_config, _channelColors);
-            _keyLight = ReactiveGlobalsWriter.KeyLight(_selva);
             Palette.Update(State.Mood, State.KeyColor);
             PushGlobals();
 
@@ -126,13 +129,21 @@ namespace UayBalam.NeonMarimba.Reactive
                 : ScaleMath.PitchClassMask(_settings.ScaleHighlight, _settings.ScaleRoot, _settings.ScaleType);
         }
 
-        /// <summary>Uses a scenario's palette and clears its ripples (GM-25 calls this on every switch).</summary>
+        /// <summary>Uses a scenario's palette, fog and key light and clears its ripples (GM-25 calls this on every switch).</summary>
         public void ApplyScenario(ScenarioDefinition definition)
         {
             if (definition == null) return;
 
             Palette.SetPalette(definition.Palette);
+            UseLook(definition);
             Ripples.Clear();
+        }
+
+        /// <summary>The definition's world look, or the default world's when it has none (GM-18).</summary>
+        void UseLook(ScenarioDefinition definition)
+        {
+            if (definition == null || !definition.TryGetLook(out _look)) WorldLook.TryRead(_defaultWorld, out _look);
+            _keyLight = ReactiveGlobalsWriter.KeyLight(_look);
         }
 
         void LateUpdate()
@@ -197,7 +208,7 @@ namespace UayBalam.NeonMarimba.Reactive
             Shader.SetGlobalVector(ShaderIds.PulseShape, ReactiveGlobalsWriter.PulseShape(_config));
             Shader.SetGlobalVector(ShaderIds.NoteTint, Tint.Value);
             Shader.SetGlobalVectorArray(ShaderIds.ChannelColor, _channelColors);
-            Shader.SetGlobalVector(ShaderIds.Fog, ReactiveGlobalsWriter.Fog(_selva, Palette.SkyHorizon));
+            Shader.SetGlobalVector(ShaderIds.Fog, ReactiveGlobalsWriter.Fog(_look, Palette.SkyHorizon));
             Shader.SetGlobalVector(ShaderIds.KeyLight, _keyLight);
             Shader.SetGlobalFloat(ShaderIds.ScaleMask, _scaleMask);
         }

@@ -197,9 +197,13 @@ namespace UayBalam.NeonMarimba.Tests
             GameObject select = Load("ScenarioSelectPanel");
             var view = select.GetComponent<ScenarioSelectPanelView>();
             var serialized = new SerializedObject(view);
-            Assert.AreEqual(catalog.ShippingCount, serialized.FindProperty("_tiles").arraySize, "v1: Selva Lacandona only");
+            Assert.AreEqual(catalog.ShippingCount, serialized.FindProperty("_tiles").arraySize, "v2.1: Selva Lacandona and Tumba de Pakal");
             Assert.AreEqual((int)ScenarioId.Selva, serialized.FindProperty("_worlds").GetArrayElementAtIndex(0).intValue);
-            Assert.IsNull(select.transform.Find("Canvas/Tile1"), "no hidden cards for worlds that don't ship");
+            Assert.AreEqual((int)ScenarioId.Pakal, serialized.FindProperty("_worlds").GetArrayElementAtIndex(1).intValue);
+            Assert.IsNull(select.transform.Find($"Canvas/Tile{catalog.ShippingCount}"), "no hidden cards for worlds that don't ship");
+
+            var pause = new SerializedObject(Load("PauseMenu").GetComponent<PauseMenuView>());
+            Assert.IsNotNull(pause.FindProperty("_eyebrow").objectReferenceValue, "the eyebrow follows the current world");
 
             Transform worlds = Load("PauseMenu").transform.Find("Canvas/Menu/Worlds");
             Assert.IsTrue(worlds.gameObject.activeSelf, "Pause › Choose world opens it");

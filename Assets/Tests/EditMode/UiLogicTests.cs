@@ -360,7 +360,7 @@ namespace UayBalam.NeonMarimba.Tests
         public void TearDown() => _configs.Dispose();
 
         [Test]
-        public void FirstRun_SafetyThenHeightSetupThenPlayWithSelect()
+        public void FirstRun_SafetyThenHeightSetupThenPlay()
         {
             var settings = new SettingsModel(null, _configs.Rules);
             var flow = new GameFlow(settings, new ProgressService(null));
@@ -381,11 +381,7 @@ namespace UayBalam.NeonMarimba.Tests
             Assert.AreEqual(FlowState.Play, flow.State);
             Assert.IsTrue(flow.AllowsPlayInput);
             Assert.IsTrue(settings.CalibrationDone);
-            Assert.IsTrue(flow.SelectPending, "the first height setup opens the world-select panel");
             CollectionAssert.AreEqual(new[] { FlowState.HeightSetup, FlowState.Play }, states);
-
-            flow.ConsumeSelect();
-            Assert.IsFalse(flow.SelectPending);
         }
 
         [Test]
@@ -398,13 +394,11 @@ namespace UayBalam.NeonMarimba.Tests
             var flow = new GameFlow(settings, progress);
             Assert.AreEqual(FlowState.Play, flow.State, "no safety or height setup");
             Assert.AreEqual(ScenarioId.Selva, flow.BootScenario);
-            Assert.IsFalse(flow.SelectPending);
 
             flow.BeginAdjust();
             Assert.AreEqual(FlowState.HeightSetup, flow.State);
             Assert.IsTrue(flow.CompleteHeightSetup());
             Assert.AreEqual(FlowState.Play, flow.State);
-            Assert.IsFalse(flow.SelectPending, "redoing the height setup doesn't reopen the select panel");
         }
 
         [Test]

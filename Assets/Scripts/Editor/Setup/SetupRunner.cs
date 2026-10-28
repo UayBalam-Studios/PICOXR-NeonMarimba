@@ -8,7 +8,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
     /// <summary>Runs every existing SetupPhaseN.Run in phase order (TECH-06).</summary>
     public static class SetupRunner
     {
-        const int MaxPhase = 12;
+        const int MaxPhase = 14;
 
         [MenuItem("Tools/NeonMarimba/Setup/Run All")]
         public static void RunAll()

@@ -47,6 +47,20 @@ namespace UayBalam.NeonMarimba.Tests
         }
 
         [Test]
+        public void TwoShippingWorlds_WrapBetweenSelvaAndPakal()
+        {
+            var shipping = new ScenarioSwitcher(new List<ScenarioId> { ScenarioId.Selva, ScenarioId.Pakal }, id => $"Scenario_{id}", _fake, _fake,
+                0.25f, 0.35f);
+            shipping.Boot(ScenarioId.Selva);
+            Assert.IsTrue(shipping.Next());
+            Assert.AreEqual(ScenarioId.Pakal, shipping.Current);
+            Assert.IsTrue(shipping.Next());
+            Assert.AreEqual(ScenarioId.Selva, shipping.Current, "Next wraps back");
+            Assert.IsTrue(shipping.Previous());
+            Assert.AreEqual(ScenarioId.Pakal, shipping.Current, "and so does Previous");
+        }
+
+        [Test]
         public void SwitchWhileBusy_Ignored()
         {
             _switcher.Boot(ScenarioId.SynthHorizon);
