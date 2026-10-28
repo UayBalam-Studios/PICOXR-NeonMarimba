@@ -10,6 +10,11 @@
 // colour. _Fog multiplies by the demo's fog factor (additive glows fade, they don't turn grey).
 // GM-30 (the crypt's jade mask): colour source PitchLean starts at _Tint and leans toward its pitch class's lane colour as
 // the channel rises (fully at 2/3 of the drive), at 45 % outside the highlighted scale (GM-28).
+// GM-30, Phase 16: _Drift (the standalone's drift: the motes and the copal smoke). Every vertex of a mote shares UV0 = (its
+// phase, its speed) and stands at its phase × _Drift.y above its base, so the mesh fills the volume it drifts through:
+// it rises at _Drift.x × (0.5 + speed) m/s, wraps after _Drift.y metres, sways ±_Drift.z, and fades in and out at the
+// ends. _SurgeRise: the glow fills along its strip from 0 up to the Surge envelope (the lords' beams); _SurgeBoost lifts
+// it by 1 + boost × the envelope (the holo cone's peak).
 Shader "NeonMarimba/NM_Glow"
 {
     Properties
@@ -42,6 +47,9 @@ Shader "NeonMarimba/NM_Glow"
         _WaveAmplitude ("Vertical Wave Amplitude (m)", Float) = 0
         _WaveHz ("Wave Frequency (Hz)", Float) = 0.08
         _WaveCycles ("Wave Cycles Along The Strip", Float) = 2
+        _Drift ("Drift (speed m/s, height m, sway m; height 0 = off)", Vector) = (0, 0, 0, 0)
+        [Toggle] _SurgeRise ("Fill Along To The Surge Envelope", Float) = 0
+        _SurgeBoost ("Surge Boost (× envelope)", Float) = 0
         [Toggle] _Billboard ("Billboard", Float) = 0
     }
 
@@ -96,6 +104,9 @@ Shader "NeonMarimba/NM_Glow"
                 float _WaveHz;
                 float _WaveCycles;
                 float _Billboard;
+                float4 _Drift;
+                float _SurgeRise;
+                float _SurgeBoost;
             CBUFFER_END
 
             struct Attributes
@@ -121,6 +132,7 @@ Shader "NeonMarimba/NM_Glow"
                 Varyings output = (Varyings)0;
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+                half drift = 1.0h;
 
                 if (_Billboard > 0.5)
                 {
@@ -134,6 +146,17 @@ Shader "NeonMarimba/NM_Glow"
                 else
                 {
                     float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                    if (_Drift.y > 0.0)
+                    {
+                        // The mote's height above its base: its phase at rest, rising and wrapping as time passes.
+                        float time = _NM_Time.y;
+                        float start = input.uv.x * _Drift.y;
+                        float height = fmod(start + time * _Drift.x * (0.5 + input.uv.y), _Drift.y);
+                        positionWS.y += height - start;
+                        positionWS.x += sin(time * 0.6 + input.uv.x * 41.0) * _Drift.z;
+                        positionWS.z += cos(time * 0.45 + input.uv.x * 27.0) * _Drift.z;
+                        drift = smoothstep(0.0, 0.12 * _Drift.y, height) * (1.0 - smoothstep(0.8 * _Drift.y, _Drift.y, height));
+                    }
                     if (_WaveAmplitude > 0.0)
                     {
                         float along = _AcrossAxis > 0.5 ? input.uv.x : input.uv.y;
@@ -158,8 +181,9 @@ Shader "NeonMarimba/NM_Glow"
                 if (_UseLaneEnergy > 0.5) scale *= _LaneBase + NM_LaneEnergy((int)round(_Lane));
                 if (_UseSafeRegister > 0.5) scale *= _SafeBase + _SafeGain * NM_SafeBoost((int)round(_SafeChannel));
                 if (_SurgeDrive > 0.5) scale *= _NM_State.z * _SurgeAlpha;
+                scale *= 1.0 + _SurgeBoost * _NM_State.z;
 
-                output.color = half4(input.color.rgb * source * scale * input.color.a, 1.0);
+                output.color = half4(input.color.rgb * source * scale * input.color.a * drift, 1.0);
                 output.uv = input.uv;
                 return output;
             }
@@ -201,6 +225,7 @@ Shader "NeonMarimba/NM_Glow"
                 }
 
                 profile *= lerp(1.0, 1.0 - saturate(along), _AlongFade);
+                if (_SurgeRise > 0.5) profile *= saturate((_NM_State.z * 1.15 - along) / 0.15);
                 if (_EndSoftness > 0.0) profile *= smoothstep(0.0, _EndSoftness, along) * smoothstep(0.0, _EndSoftness, 1.0 - along);
                 if (_Fog > 0.5) profile *= NM_FogFactor(input.positionWS, _FogScale);
                 return half4(input.color.rgb * profile, 1.0);

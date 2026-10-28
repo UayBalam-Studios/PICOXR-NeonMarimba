@@ -7,7 +7,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: AR_PakalMaskSpools
+  m_Name: AR_PakalMotes
   m_Shader: {fileID: 4800000, guid: d11d1e35a2940a24aae5fac7ffe60454, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
@@ -29,9 +29,9 @@ Material:
     - _AcrossAxis: 0
     - _AlongFade: 0
     - _Billboard: 0
-    - _Channel: 5
+    - _Channel: 6
     - _ChannelBase: 0.8
-    - _ChannelGain: 3.2
+    - _ChannelGain: 2.2
     - _ChannelSafe: 0
     - _ColorSource: 0
     - _EndSoftness: 0
@@ -46,8 +46,10 @@ Material:
     - _SafeGain: 1
     - _Shape: 3
     - _Softness: 0.5
-    - _SurgeAlpha: 0.8
+    - _SurgeAlpha: 1
+    - _SurgeBoost: 0
     - _SurgeDrive: 0
+    - _SurgeRise: 0
     - _UseLaneEnergy: 0
     - _UseSafeRegister: 0
     - _VertexChannel: 0
@@ -55,6 +57,7 @@ Material:
     - _WaveCycles: 2
     - _WaveHz: 0.08
     m_Colors:
-    - _Tint: {r: 0.11764706, g: 0.9607843, b: 0.65882355, a: 1}
+    - _Drift: {r: 0.18, g: 9, b: 0.35, a: 0}
+    - _Tint: {r: 1, g: 0.7019608, b: 0.5411765, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

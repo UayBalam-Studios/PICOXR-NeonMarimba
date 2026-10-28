@@ -32,6 +32,8 @@ namespace UayBalam.NeonMarimba.Editor.Art
         /// <summary>The vertex's own TEXCOORD3: its note, pitch class or band.</summary>
         PerVertex = 4,
         BandsUpTo = 5,
+        /// <summary>As PerVertex, but a vertex on another channel (rms, onset, the harmony) answers every strike (the crypt's lords).</summary>
+        PerVertexOrAny = 7,
     }
 
     /// <summary>NM_Lit's audio motion modes (_ReactMode).</summary>
@@ -57,6 +59,8 @@ namespace UayBalam.NeonMarimba.Editor.Art
         public float Lag = 0.1f;
         /// <summary>The motion waits for the strike's ripple to reach the vertex.</summary>
         public bool Wave;
+        /// <summary>A pump goes along the vertex's TEXCOORD3.zw (x, z), which Unity writes (the crypt's lords face the vault's middle).</summary>
+        public bool VertexAxis;
     }
 
     /// <summary>Travelling pulses (_NM_PULSE, GM-18): along world height, UV0.x or the distance from the deck.</summary>
@@ -74,12 +78,18 @@ namespace UayBalam.NeonMarimba.Editor.Art
         public Vector3 Slots = Vector3.one;
     }
 
-    /// <summary>The live spectrum on display faces (_NM_EQ, GM-18): inside Rect (u0, u1, v0, v1) on the faces Slots weights.</summary>
+    /// <summary>
+    /// The live spectrum on display faces (_NM_EQ, GM-18): inside Rect (u0, u1, v0, v1) on the faces Slots weights, in the
+    /// band colours or Palette's six (gamma); and the scope (GM-30) inside ScopeRect (a zero width: none) in ScopeColor.
+    /// </summary>
     public sealed class EqualizerSpec
     {
         public Vector4 Rect = new Vector4(0f, 1f, 0f, 1f);
         public Vector3 Slots = new Vector3(1f, 0f, 0f);
         public float Gain = 4f;
+        public Color[] Palette;
+        public Vector4 ScopeRect = new Vector4(0f, 0f, 0f, 1f);
+        public Color ScopeColor = new Color(0.16f, 0.96f, 0.66f);
     }
 
     /// <summary>
@@ -265,6 +275,8 @@ namespace UayBalam.NeonMarimba.Editor.Art
                 ScenarioSetupUtils.SetFloat(material, "_ReactWave", react.Wave ? 1f : 0f);
             }
 
+            ScenarioSetupUtils.SetFloat(material, "_ReactVertexAxis", react != null && react.VertexAxis ? 1f : 0f);
+
             PulseSpec pulse = spec.Pulse;
             ScenarioSetupUtils.SetKeyword(material, "_Pulse", "_NM_PULSE", pulse != null);
             if (pulse != null)
@@ -302,6 +314,13 @@ namespace UayBalam.NeonMarimba.Editor.Art
                 SetVector(material, "_EqSlots", equalizer.Slots);
                 ScenarioSetupUtils.SetFloat(material, "_EqGain", equalizer.Gain);
             }
+
+            Color[] palette = equalizer?.Palette;
+            if (palette != null && palette.Length != 6) throw new InvalidOperationException($"[Setup] {spec.Name}: an equalizer palette has six colours.");
+            ScenarioSetupUtils.SetFloat(material, "_EqPalette", palette != null ? 1f : 0f);
+            for (int bar = 0; bar < 6; bar++) ScenarioSetupUtils.SetColor(material, $"_EqColor{bar}", palette?[bar] ?? Color.white);
+            SetVector(material, "_ScopeRect", equalizer?.ScopeRect ?? new Vector4(0f, 0f, 0f, 1f));
+            if (equalizer != null) ScenarioSetupUtils.SetColor(material, "_ScopeColor", equalizer.ScopeColor);
         }
 
         static void SetVector(Material material, string property, Vector4 value)

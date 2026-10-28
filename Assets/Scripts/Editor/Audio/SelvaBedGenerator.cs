@@ -154,7 +154,7 @@ namespace UayBalam.NeonMarimba.Editor.Audio
         }
 
         /// <summary>A Hann-shaped burst of band-passed noise, ringing down for <paramref name="ring"/> seconds after it.</summary>
-        static void Burst(float[] buffer, int start, float seconds, float low, float high, float ring, float gain, System.Random random)
+        internal static void Burst(float[] buffer, int start, float seconds, float low, float high, float ring, float gain, System.Random random)
         {
             int body = Mathf.RoundToInt(seconds * SampleRate);
             int tail = Mathf.RoundToInt(ring * SampleRate);
@@ -171,13 +171,13 @@ namespace UayBalam.NeonMarimba.Editor.Audio
             }
         }
 
-        static void Mix(float[] bed, float[] layer, float layerDb)
+        internal static void Mix(float[] bed, float[] layer, float layerDb)
         {
             float gain = Mathf.Pow(10f, layerDb / 20f);
             for (int n = 0; n < bed.Length; n++) bed[n] += layer[n] * gain;
         }
 
-        static void Normalize(float[] samples, float peakDbfs)
+        internal static void Normalize(float[] samples, float peakDbfs)
         {
             float peak = 0f;
             foreach (float s in samples) peak = Mathf.Max(peak, Mathf.Abs(s));
@@ -187,7 +187,8 @@ namespace UayBalam.NeonMarimba.Editor.Audio
             for (int n = 0; n < samples.Length; n++) samples[n] *= gain;
         }
 
-        sealed class OnePole
+        /// <summary>A one-pole low-pass (and its high-pass complement) at <see cref="SampleRate"/>.</summary>
+        internal sealed class OnePole
         {
             float _state;
 
@@ -201,11 +202,14 @@ namespace UayBalam.NeonMarimba.Editor.Audio
             public float HighPass(float x, float cutoff) => x - LowPass(x, cutoff);
         }
 
-        static void ApplyImportSettings()
+        static void ApplyImportSettings() => ApplyImportSettings(Path);
+
+        /// <summary>Mono, Compressed In Memory, Vorbis quality 60 (the beds, AUD-03).</summary>
+        internal static void ApplyImportSettings(string path)
         {
-            if (!(AssetImporter.GetAtPath(Path) is AudioImporter importer))
+            if (!(AssetImporter.GetAtPath(path) is AudioImporter importer))
             {
-                Debug.LogError($"[Setup] No AudioImporter for {Path}.");
+                Debug.LogError($"[Setup] No AudioImporter for {path}.");
                 return;
             }
 

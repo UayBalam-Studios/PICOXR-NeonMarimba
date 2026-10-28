@@ -100,8 +100,11 @@ namespace UayBalam.NeonMarimba.Editor.Art
 
         public static string SidecarPath(string area, string asset) => $"{ModelsFolder}/{area}/{asset}.json";
 
-        /// <summary>Bakes every module (and LOD1) of a kit's sidecar into Meshes/&lt;Area&gt;/, keyed by module name.</summary>
-        public static Dictionary<string, BakedModule> BakeKit(string area, string asset)
+        /// <summary>
+        /// Bakes every module (and LOD1) of a kit's sidecar into Meshes/&lt;Area&gt;/, keyed by module name; <c>channels</c>
+        /// gives the channel data Unity writes into a module's meshes, by module name (null: none).
+        /// </summary>
+        public static Dictionary<string, BakedModule> BakeKit(string area, string asset, Func<string, Action<Mesh>> channels = null)
         {
             string path = SidecarPath(area, asset);
             if (!System.IO.File.Exists(path))
@@ -125,8 +128,8 @@ namespace UayBalam.NeonMarimba.Editor.Art
                 baked[module.name] = new BakedModule
                 {
                     Name = module.name,
-                    Lod0 = Bake(area, module.mesh),
-                    Lod1 = string.IsNullOrEmpty(module.lod1) ? null : Bake(area, module.lod1),
+                    Lod0 = Bake(area, module.mesh, channels?.Invoke(module.name)),
+                    Lod1 = string.IsNullOrEmpty(module.lod1) ? null : Bake(area, module.lod1, channels?.Invoke(module.name)),
                     Budget = module.budget,
                     IsStatic = module.isStatic,
                     Anchors = anchors.ToArray(),

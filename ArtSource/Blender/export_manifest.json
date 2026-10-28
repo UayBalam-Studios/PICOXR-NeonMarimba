@@ -57,7 +57,7 @@
       ]
     },
     "Pakal/PakalConsole": {
-      "inputs": "39922df1f24993a5e9b6fe9ca28a3e8faa029e1b859ba0b43254ce0d6a028c0f",
+      "inputs": "18307fdbdea954de865cd11af6e54ef4575b83a78618b4afb59d695dc9453029",
       "outputs": [
         "Assets/Art/Models/Pakal/PakalConsole.json",
         "Assets/Art/Models/Pakal/PakalConsole_Console.fbx"
@@ -178,6 +178,17 @@
         "Assets/Art/Models/Pakal/PakalMask_Shell.fbx",
         "Assets/Art/Models/Pakal/PakalMask_Spools.fbx",
         "Assets/Art/Models/Pakal/PakalMask_Tiles.fbx"
+      ]
+    },
+    "Pakal/PakalMotion": {
+      "inputs": "c5ea82c22bba3f61d979e0bc96e9cbb85ff4ba5147bf290b3320f85e84845fce",
+      "outputs": [
+        "Assets/Art/Models/Pakal/PakalMotion.json",
+        "Assets/Art/Models/Pakal/PakalMotion_Ascent.fbx",
+        "Assets/Art/Models/Pakal/PakalMotion_BustScan.fbx",
+        "Assets/Art/Models/Pakal/PakalMotion_Motes.fbx",
+        "Assets/Art/Models/Pakal/PakalMotion_Smoke.fbx",
+        "Assets/Art/Models/Pakal/PakalMotion_SurgeBeams.fbx"
       ]
     },
     "Pakal/PakalRelics": {

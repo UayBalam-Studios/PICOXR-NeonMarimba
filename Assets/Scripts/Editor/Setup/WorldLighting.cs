@@ -18,8 +18,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
     /// meshes, placement and lightmap scale, what NM_Lit's Meta pass reads from their materials (keywords, albedo and
     /// emissive maps, the idle colours: <see cref="MetaPassVersion"/>), the lights, the probes, the ambient, the settings
     /// and the configs EditorGlobals reads; so a shader property the bake doesn't read doesn't stale every world. Before a
-    /// bake, EditorGlobals.PushIdle gives the Meta pass the idle emission. The GPU lightmapper needs a graphics device: in
-    /// batch mode run a world's BakeLightingBatch without -nographics.
+    /// bake, EditorGlobals.PushIdle gives the Meta pass the idle emission. After it, the baked reflection probes are rendered
+    /// again on their own (<see cref="RebakeReflectionProbes"/>). The GPU lightmapper needs a graphics device: in batch mode
+    /// run a world's BakeLightingBatch without -nographics.
     /// </summary>
     public static class WorldLighting
     {
@@ -210,6 +211,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 AssetDatabase.LoadAssetAtPath<ScenarioDefinition>(target.DefinitionPath));
             double start = EditorApplication.timeSinceStartup;
             if (!Lightmapping.Bake()) throw new InvalidOperationException($"[Lighting] The {target.Name} bake failed or was cancelled.");
+            RebakeReflectionProbes(scene, target);
             EditorSceneManager.SaveScene(scene);
 
             LightingStamp stamp = SetupUtils.EnsureAsset<LightingStamp>(target.StampPath);
@@ -219,6 +221,25 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             AssetDatabase.SaveAssets();
             Debug.Log($"[Lighting] Baked {target.Name} in {EditorApplication.timeSinceStartup - start:F0} s.");
             return true;
+        }
+
+        /// <summary>
+        /// Renders the scene's baked reflection probes again on their own, over what the full bake wrote. Phase 16: the crypt's
+        /// full GPU bake twice wrote its probe's +X face saturated (65504 in every texel), which washed every surface on the
+        /// device toward white; a probe baked alone after it, with the same globals and lightmaps, came out clean.
+        /// </summary>
+        static void RebakeReflectionProbes(Scene scene, Target target)
+        {
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                foreach (ReflectionProbe probe in root.GetComponentsInChildren<ReflectionProbe>(true))
+                {
+                    if (probe.mode != UnityEngine.Rendering.ReflectionProbeMode.Baked || probe.bakedTexture == null) continue;
+                    string path = AssetDatabase.GetAssetPath(probe.bakedTexture);
+                    if (!Lightmapping.BakeReflectionProbe(probe, path))
+                        throw new InvalidOperationException($"[Lighting] {target.Name}: re-baking {probe.name} failed.");
+                }
+            }
         }
 
         /// <summary>Batch entry (with a graphics device): bake if stale, then quit with 0, or 1 on failure.</summary>

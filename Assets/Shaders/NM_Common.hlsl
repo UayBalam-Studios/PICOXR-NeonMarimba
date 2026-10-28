@@ -17,6 +17,7 @@
 #define NM_SAFE_CHANNEL_COUNT 8
 #define NM_HARMONY 24          // not in _NM_Channels: the strongest pitch class (GM-30, the ninth lord)
 #define NM_POOL_COUNT 4
+#define NM_SCOPE_POINTS 64     // the console's scope (GM-30): the live waveform, downsampled
 
 float _NM_LaneEnergy[NM_LANE_COUNT];  // visible lane energy 0..1.5 (0–11 pitch classes, 12 Low, 13 Mid, 14 High, 15 Global)
 float4 _NM_LaneColor[NM_LANE_COUNT];  // 0–11 lane colors; 12–15 = KeyColor
@@ -47,6 +48,7 @@ float4 _NM_KeyLight;                               // xyz unit direction toward 
 float _NM_ScaleMask;                               // bit pc set when pitch class pc is in the highlighted scale
 float4 _NM_Pools[NM_POOL_COUNT];                   // the world's light pools (GM-30): xyz position (world), w range (m)
 float4 _NM_PoolColors[NM_POOL_COUNT];              // rgb colour × gain at full drive (linear), a the safe channel (-1 off)
+float _NM_Scope[NM_SCOPE_POINTS];                  // the live waveform (−1..1), triggered on a rising zero crossing (ScopeFeed)
 
 float _NM_BarGlow[NM_BAR_CAPACITY];      // GM-11 glow per bar index
 float _NM_BarHighlight[NM_BAR_CAPACITY]; // 1 = in scale or no highlight, 0 = out of scale (GM-28)
@@ -260,16 +262,18 @@ float NM_StrikeMatches(int i, int kind, float value)
 }
 
 // Kind 4 reads the vertex's own TEXCOORD3: a MIDI note (y >= 1) answers its note, a pitch-class channel (8–19) its pitch
-// class, a band channel (0–5) its band; anything else answers nothing (kind 6).
+// class, a band channel (0–5) its band; anything else answers nothing (kind 6). Kind 7 reads it the same way, but a
+// channel that is none of those (rms, onset, the harmony: the crypt's G7–G9) answers every strike.
 void NM_ResolveMatch(float match, float value, float2 channelData, out int kind, out float resolved)
 {
     kind = (int)round(match);
     resolved = value;
-    if (kind != 4) return;
+    if (kind != 4 && kind != 7) return;
+    bool orAny = kind == 7;
     if (channelData.y > 0.5) { kind = 3; resolved = channelData.y; }
     else if (channelData.x > 7.5 && channelData.x < 19.5) { kind = 2; resolved = channelData.x - 8.0; }
     else if (channelData.x > -0.5 && channelData.x < 5.5) { kind = 1; resolved = channelData.x; }
-    else { kind = 6; resolved = -1.0; }
+    else { kind = orAny ? 0 : 6; resolved = orAny ? 0.0 : -1.0; }
 }
 
 // A struck thing's response (GM-18): the sum over the last strikes that match of strength × e^(−age/τ) × sin(2π f age),

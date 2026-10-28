@@ -1,0 +1,59 @@
+{
+  "asset": "PakalMotion",
+  "set": "PakalMotion",
+  "modules": [
+    {
+      "name": "Motes",
+      "mesh": "PakalMotion_Motes",
+      "lod1": "",
+      "triangles": 3360,
+      "budget": 3400,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "Smoke",
+      "mesh": "PakalMotion_Smoke",
+      "lod1": "",
+      "triangles": 1472,
+      "budget": 1500,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "BustScan",
+      "mesh": "PakalMotion_BustScan",
+      "lod1": "",
+      "triangles": 144,
+      "budget": 150,
+      "isStatic": false,
+      "anchors": [
+        4.123,
+        0.95,
+        0.9869
+      ]
+    },
+    {
+      "name": "SurgeBeams",
+      "mesh": "PakalMotion_SurgeBeams",
+      "lod1": "",
+      "triangles": 338,
+      "budget": 400,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "Ascent",
+      "mesh": "PakalMotion_Ascent",
+      "lod1": "",
+      "triangles": 4,
+      "budget": 8,
+      "isStatic": false,
+      "anchors": [
+        0.0,
+        -0.45,
+        -8.3
+      ]
+    }
+  ]
+}

@@ -60,12 +60,13 @@ Material:
     - _EmissionPeak3: 2.5
     - _EmissionPeak4: 2.5
     - _EqGain: 4
+    - _EqPalette: 0
     - _Equalizer: 0
-    - _FillBase: 0
-    - _FillBoost: 0
-    - _FillHeight: 0
+    - _FillBase: 2.15
+    - _FillBoost: 1
+    - _FillHeight: 5
     - _FillIntensity: 1.5
-    - _FillSoft: 2
+    - _FillSoft: 0.8
     - _FillSwell: 0.3
     - _FogScale: 1
     - _Inlay: 0
@@ -94,6 +95,7 @@ Material:
     - _ReactMode: 0
     - _ReactTau: 0.5
     - _ReactValue: 0
+    - _ReactVertexAxis: 0
     - _ReactWave: 0
     - _RippleGain: 1
     - _Ripples: 0
@@ -118,10 +120,18 @@ Material:
     - _EmissionColor2: {r: 0.11764703, g: 0.96078426, b: 0.65882355, a: 1}
     - _EmissionColor3: {r: 0.11764703, g: 0.96078426, b: 0.65882355, a: 1}
     - _EmissionColor4: {r: 0.87059784, g: 0.10231855, b: 0.37746972, a: 1}
+    - _EqColor0: {r: 1, g: 1, b: 1, a: 1}
+    - _EqColor1: {r: 1, g: 1, b: 1, a: 1}
+    - _EqColor2: {r: 1, g: 1, b: 1, a: 1}
+    - _EqColor3: {r: 1, g: 1, b: 1, a: 1}
+    - _EqColor4: {r: 1, g: 1, b: 1, a: 1}
+    - _EqColor5: {r: 1, g: 1, b: 1, a: 1}
     - _EqRect: {r: 0, g: 1, b: 0, a: 1}
     - _EqSlots: {r: 1, g: 0, b: 0, a: 0}
     - _PulseSlots: {r: 1, g: 1, b: 1, a: 0}
-    - _SurgeFlood: {r: 0, g: 0, b: 0, a: 0}
+    - _ScopeColor: {r: 0.03, g: 0.9, b: 0.39999998, a: 1}
+    - _ScopeRect: {r: 0, g: 0, b: 0, a: 1}
+    - _SurgeFlood: {r: 1, g: 1, b: 1, a: 1}
     - _TintSlots: {r: 1, g: 1, b: 1, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

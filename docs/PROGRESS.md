@@ -36,7 +36,7 @@ PRD: docs/PRD.md (v2.1; v2.0 archived in docs/archive/PRD_v2.0.md, v1.1 in docs/
 | 13 — Platform services & store readiness | not started (waits for the human's PICO Developer Center items) |
 | 14 — Tumba de Pakal: two worlds and the gray box | done in the Editor and emulator (boots into the crypt); world switching with the simulated controllers pending (human) |
 | 15 — Tumba de Pakal: the crypt | done in the Editor (kit, materials, bake, render checks, tests, APK); the crypt in the emulator and play-driven checks pending (human) |
-| 16 — Tumba de Pakal: motion, Surge and polish | not started |
+| 16 — Tumba de Pakal: motion, Surge and polish | done in the Editor and emulator (motion, Surge, Idle, screens, bed, render checks, tests, dev APK); play-driven checks pending (human) |
 
 ## Phase 0 — Project setup
 
@@ -1497,3 +1497,50 @@ Human, with the emulator's simulated controllers:
 
 #### Deferred until Swan devkit
 - [ ] The crypt's look on the headset (no bloom: the emissives' strength); frame rate in the crypt.
+
+## Phase 16 — Tumba de Pakal: motion, Surge and polish
+
+The crypt moves with the music within XR-06, as the standalone does: the woofers pump, the mask floats, sways and breathes, the scanner sweeps, the bust's ring and the cinnabar's scan sheet travel, motes and copal smoke drift, the console shows the live spectrum and a scope; the Ascension Surge, Idle, and the crypt's own bed. Selva is unchanged: no rebake, no change to its meshes, scene or lightmaps.
+
+### Confirmed APIs
+- Unity: `AudioListener.GetOutputData(float[], int)` (the scope; a buffer made once, a power of two), `Shader.SetGlobalFloatArray`, `Mesh.SetUVs(int, List<Vector4>)` (the lords' TEXCOORD3), `Lightmapping.BakeReflectionProbe(ReflectionProbe, string)` (a probe rendered again after the GI bake). No new PICO SDK, XRI or bpy APIs (`PakalMotion.py` uses the kit's own `Part`).
+
+### Interpretations and deviations
+- **The standalone's tick, cut to XR-06.** crypt.js moves the mask (±8 cm at 0.6 rad/s, ±0.07 rad at 0.23 rad/s), the scanner (±0.24 rad at 0.55 rad/s), the bust's ring (0.55 m, 0.9 rad/s) and the scan sheet (the box's length, 0.45 rad/s). Phase 16 keeps them on reactive time (they hold still while paused), the scanner cut to ±6° at 0.05 Hz (1.9°/s) as GM-30 says. Plain C#: `MotionCurves` (a sine swing, a rise and fall, their peak speeds), `AscentModel`, `ScopeTrace`; thin components: `SinusoidSlide` (new), `SinusoidSweep` and `IdleScaleBreath` (Phase 4/10), `StairAscent` (a `SurgeSetPiece`), `ScopeFeed`. The numbers live in `PakalConfig`.
+- **The mask floats always**, as in the standalone (GM-30 lists it under Idle); in Idle it also breathes (3 % over 8 s). Its tiles, shell, spools and cone hang from `World/Mask/MaskPivot`, and the scanner's three parts from `World/Scaffold/ScannerPivot`.
+- **The scans are light, not bodies.** XR-06's 8 cm is for things that move with the music; the bust's ring rises 0.55 m and the scan sheet travels ±1.72 m, slowly (≤ 0.8 m/s), as in the standalone. The mask, a body here, floats 8 cm.
+- **The lords' cones pump on their own channels.** Each of the three Lords materials holds three lords, so the match is per vertex: Unity writes TEXCOORD3 when it bakes the Lords modules (`PakalWorldBuilder.LordChannels`: the nearest lord's channel from the table's AR_PakalLord rows, and the way that lord faces). NM_Lit's pump went toward the deck (Selva's speakers face it); `_ReactVertexAxis` pumps along TEXCOORD3.zw instead, since the lords face the vault's middle. G1–G6 answer strikes in their band; G7–G9 (rms, onset, the harmony) every strike, through a new match kind 7 (per vertex, or any): kind 4 is unchanged, so Selva's per-vertex reactions are too. 3 cm, a damped spring (Selva's speakers' 6 Hz and 0.22 s), a phase per lord (Blender's Motion).
+- **Drift: the mesh fills its volume.** The standalone sets the motes on the floor and lifts them in its shader; here `PakalMotion.py` stands each at its phase × the drift's height above its base (from its UV), so the renderer's bounds hold every place it drifts to (frustum culling) and the mesh at rest is the standalone's first frame. NM_Glow's `_Drift` lifts, wraps, sways and fades it on ambient time.
+- **The scope is the live mix** (`AudioListener.GetOutputData`): 1024 samples from the first rising zero crossing in 2048, 64 points each averaging its share, scaled by a peak that falls over 0.6 s and never below 0.05 (silence stays flat). The spectrum keeps `_NM_EQ`'s six bars of band energy, now in G1–G6's colours (`_EqPalette`); the standalone draws 32 bars from its analyser.
+- **The console has its own material** (`AR_PakalConsole`, SelvaTrim like `AR_PakalIndustrial`), so no other steel's display faces show a spectrum; its screens split SelvaTrim's display band at u 0.5 (the spectrum's, the scope's).
+- **The Ascension:** the lid's four zones and the lords' rings and horn strips flood with the KeyColor (`_SurgeFlood`); the lords' beams (`PakalMotion_SurgeBeams`: strips stepping up each wall's corbels, G9's up the near wall) fill with the envelope (NM_Glow `_SurgeRise`); a column climbs the stairway over the attack and hold (6.5 s) and waits at the landing while the Surge fades; the holo cone lifts × (1 + 2 × the envelope) (`_SurgeBoost`). Beams and column are `SurgeSetPiece`s, drawn only in a Surge.
+- **The lid's fill** is NM_Lit's (the temple's): from the maw (the pivot, y 2.15) a soft line rises 5 m with Intensity and the swell; the lid keeps its own colours (no note tint).
+- **The crypt bed** (`PakalBedGenerator`) shares Selva's DSP helpers (made `internal`; Selva's bed is unchanged). Phase 4 still assigns `PH_Amb_Pakal` first in Run All and Phase 16 puts the bed back, as Phase 10 does for Selva.
+- **Lighting:** Pakal re-baked (the Lords meshes' new TEXCOORD3, their keywords and PakalConfig's new fields change its stamp). Selva's stamp is unchanged: the shader edits add properties only, and the Meta pass is the same (MetaPassVersion stays 1).
+- **The first build was washed white (found in the emulator by the human).** The full GPU bake wrote the crypt's reflection probe with its +X face saturated (65504 in every texel). The Editor's render checks were right, but on the device every NM_Lit surface took a near-white reflection. A probe baked alone (`Lightmapping.BakeReflectionProbe`) right after came out clean, so `WorldLighting.Bake` now renders every baked probe again after the GI bake (Selva's next bake too). `EditorGlobals.PushIdle` also sets the new `_NM_Scope`, the console's scope guards against a non-finite sample, and `CryptEmissionTests.PushIdle_SetsEveryGlobalArray_NothingNonFinite` fills every global array NM_Common declares with NaN and checks PushIdle replaces them all.
+- **An APK build leaves the machine-local Android texture subtarget at Generic**, which changes every texture's import hash: the lighting stamps then read stale (Selva did, with nothing changed) and a bake made then stamps the wrong hashes. `SetupPhase0` sets ASTC again on every Run All, so the order is Run All, bake, tests, APK.
+- **Two glows merged for PERF-07** (41 transparent draws in the crypt's whole worst view, over the 40 cap): the mask's shell and ear spools share `AR_PakalMaskAccents` (their channels in UV1, their colours per vertex, the shell's × 0.875 for its lower range; `AR_PakalMaskShell` and `AR_PakalMaskSpools` are deleted), and the beams' and the scaffold's lamp cones are one renderer, `Pakal_Shafts`. Both merged meshes are written by `PakalWorldBuilder.MergedGlow` into `Assets/Art/Meshes/Pakal/Merged/`.
+- **The motes read as bright specks in the emulator**, without bloom; their strength (0.8 idle, 3 at full rms, as the standalone's) is worth judging on the headset.
+
+### Results
+- **EditMode:** **432/432 passed** in batch mode (421 before). New: `PakalMotionTests` ×10 (sweeps under 2°/s, bodies within 8 cm, nothing within 2.5 m moving; the mask's float, sway and breath; the lords' cones on their lords' channels toward the middle; match kind 7; the drift and its meshes' heights; the scope (crossing, peak, silence, no allocations); the console's colours and screens; the Ascension; the lid's fill; the crypt bed unpitched and assigned).
+- **Budgets:** the crypt's worst view 80,825 triangles and 60 draws (93,331 in all); with Bootstrap and the marimba 121,083 triangles, 108 draws, 39 transparent (41 before the two merges below). Textures: the crypt 44.9 MB, the build 215.4 MB, as before. Selva's worst view is unchanged (318,572 triangles, 98 draws, 34 transparent).
+- **Bake:** Pakal re-baked (11–18 s on the GPU), its reflection probe rendered again on its own after the GI bake; all six faces checked. Selva's lightmaps current, not re-baked.
+- **Render checks** from the player's eye, the console, the lords, the vault, the stairway and the mask, at rest, at a strike and in a Surge: the lords' beams step up the corbels, the column climbs the stairway behind the door, the lid and the rings flood with the key colour, the holo cone brightens, the console shows six bars in the lords' colours and the scope's trace, the motes and smoke stand through the air, the bust's ring circles the head; the mask with its merged accents renders as before.
+- **Setup:** Run All through Phase 16 builds the motion and assigns the bed; a second run settles the new glow materials' toggle keywords (as Phase 15's did); a third changes nothing (only `PH_Fade.mat` and `ProjectSettings.asset` flip, as before, and are restored).
+- **APK:** the dev build (`NM_DEV_BUILD=1`, so both grips force a Surge) built with 0 errors (165.6 MB) with the emulator stopped. In the Swan emulator the save's last world opens the crypt, lit as in Phase 15, the motes drifting; the Unity log shows no errors.
+- **Docs:** the PRD v2.1 (GM-30's motion, Surge, Idle, comfort and ambience as built; TECH-10; AUD-03; 5.2; 5.7; §6; Appendix B) and its external copy; the product PRD (the crypt's Ascension, dust and copal, soundscape, Surge and Idle per world, milestones 15–16); ART_PIPELINE.md's moving lights. The UI mockups needed no change (no interface changed).
+
+### Device acceptance (PICO Swan; PICO Emulator until hardware is available)
+Verified in the Editor:
+- [x] The motion within XR-06 and nothing within 2.5 m moving (EditMode); the Surge's and the screens' looks (render checks).
+
+Human, with the emulator's simulated controllers:
+- [ ] Phase 15's checks (the crypt lit; the lid, pulses and lords at a strike; the mask's tiles by pitch class; Selva as before).
+- [ ] While playing: the lords' cones pump on their bands; the console's left screen shows the bands in the lords' colours, the right the waveform of what you play.
+- [ ] A Surge (dev build: hold both grips 1 s): the lid and the lords' rings flood with the key colour, beams climb the corbels from the lords, a column of light climbs the stairway behind you, the holo cone brightens.
+- [ ] Idle (8 s without playing): the mask breathes; the motes and copal smoke keep drifting; then playing again fills the lid from the jaws upward.
+- [ ] The crypt's sound: the stone's hum, drips echoing in the vault, air down the stairway, the occasional hydraulic sigh; nothing that sounds like a note.
+
+#### Deferred until Swan devkit
+- [ ] The motion's comfort on the headset (the mask's sway, the scanner); the frame rate in the crypt during a Surge.

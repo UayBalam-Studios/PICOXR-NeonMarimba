@@ -121,3 +121,29 @@ MonoBehaviour:
   NearTexelsPerMeter: 12
   FarTexelsPerMeter: 4
   MaxLightmapSize: 2048
+  MaskFloat: 0.08
+  MaskFloatHz: 0.0955
+  MaskSwayDegrees: 4
+  MaskSwayHz: 0.0366
+  MaskBreathScale: 1.03
+  MaskBreathPeriod: 8
+  ScannerSweepDegrees: 6
+  ScannerSweepHz: 0.05
+  BustScanRise: 0.55
+  BustScanHz: 0.1432
+  ScanSheetTravel: 1.72
+  ScanSheetHz: 0.0716
+  ConePump: 0.03
+  ConePumpHz: 6
+  ConePumpTau: 0.22
+  MotesDrift: {x: 0.18, y: 9, z: 0.35}
+  SmokeDrift: {x: 0.2, y: 2.6, z: 0.14}
+  AscentSeconds: 6.5
+  HoloSurgeBoost: 2
+  SurgeGlowAlpha: 1
+  LidFillHeight: 5
+  LidFillSoft: 0.8
+  LidFillBoost: 1
+  ScopeWindow: 1024
+  ScopeTau: 0.6
+  ScopeFloor: 0.05

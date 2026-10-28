@@ -47,8 +47,10 @@ Material:
     - _SafeGain: 1
     - _Shape: 3
     - _Softness: 0.5
-    - _SurgeAlpha: 0.8
+    - _SurgeAlpha: 1
+    - _SurgeBoost: 0
     - _SurgeDrive: 0
+    - _SurgeRise: 0
     - _UseLaneEnergy: 0
     - _UseSafeRegister: 0
     - _VertexChannel: 1
@@ -56,6 +58,7 @@ Material:
     - _WaveCycles: 2
     - _WaveHz: 0.08
     m_Colors:
+    - _Drift: {r: 0, g: 0, b: 0, a: 0}
     - _Tint: {r: 0.11764706, g: 0.9607843, b: 0.65882355, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
