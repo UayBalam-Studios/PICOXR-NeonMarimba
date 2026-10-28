@@ -1,0 +1,24 @@
+{
+  "asset": "PakalDoor",
+  "set": "PakalStone",
+  "modules": [
+    {
+      "name": "Door",
+      "mesh": "PakalDoor_Door",
+      "lod1": "",
+      "triangles": 6,
+      "budget": 50,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Supports",
+      "mesh": "PakalDoor_Supports",
+      "lod1": "",
+      "triangles": 176,
+      "budget": 1200,
+      "isStatic": true,
+      "anchors": []
+    }
+  ]
+}

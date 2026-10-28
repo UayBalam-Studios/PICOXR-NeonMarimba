@@ -1,0 +1,15 @@
+{
+  "asset": "PakalIncensarios",
+  "set": "PakalClay",
+  "modules": [
+    {
+      "name": "Incensarios",
+      "mesh": "PakalIncensarios_Incensarios",
+      "lod1": "",
+      "triangles": 11792,
+      "budget": 14000,
+      "isStatic": true,
+      "anchors": []
+    }
+  ]
+}

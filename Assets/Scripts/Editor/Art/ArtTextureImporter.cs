@@ -9,9 +9,10 @@ namespace UayBalam.NeonMarimba.Editor.Art
     /// Import settings for the baked maps under Assets/Art/Textures (PRD 5.5, 5.7), by file suffix: _Albedo is sRGB
     /// colour; _AlbedoA the same with coverage in alpha (alpha-tested leaves and impostor cards: mipmaps keep their
     /// coverage); _Normal a normal map; _ORM (occlusion, roughness, metallic) and _Emissive (a mask) are linear data;
-    /// _Sky an equirectangular sky map (sRGB, no mipmaps: the sky samples mip 0, so the azimuth seam can't show). All
-    /// others mipmapped and repeat-wrapped, at their exported size, ASTC on Android: 4×4 for normals, emissive masks
-    /// (thin bright shapes show 6×6 blocks) and coverage, 6×6 for albedo, ORM and the sky.
+    /// _Sky an equirectangular sky map (sRGB, no mipmaps: the sky samples mip 0, so the azimuth seam can't show); _Zones
+    /// four emissive masks in r, g, b, a (linear data with alpha, NM_Lit _NM_ZONES, GM-30). All others mipmapped and
+    /// repeat-wrapped, at their exported size, ASTC on Android: 4×4 for normals, emissive masks and zones (thin bright
+    /// shapes show 6×6 blocks) and coverage, 6×6 for albedo, ORM and the sky.
     /// </summary>
     public sealed class ArtTextureImporter : AssetPostprocessor
     {
@@ -26,6 +27,7 @@ namespace UayBalam.NeonMarimba.Editor.Art
             Orm,
             Emissive,
             Sky,
+            Zones,
             Unknown,
         }
 
@@ -37,6 +39,7 @@ namespace UayBalam.NeonMarimba.Editor.Art
             if (name.EndsWith("_Sky", StringComparison.Ordinal)) return MapKind.Sky;
             if (name.EndsWith("_Normal", StringComparison.Ordinal)) return MapKind.Normal;
             if (name.EndsWith("_ORM", StringComparison.Ordinal)) return MapKind.Orm;
+            if (name.EndsWith("_Zones", StringComparison.Ordinal)) return MapKind.Zones;
             return name.EndsWith("_Emissive", StringComparison.Ordinal) ? MapKind.Emissive : MapKind.Unknown;
         }
 
@@ -47,14 +50,15 @@ namespace UayBalam.NeonMarimba.Editor.Art
             MapKind kind = KindOf(assetPath);
             if (kind == MapKind.Unknown)
             {
-                Debug.LogWarning($"[Art] {assetPath}: unknown map suffix (expected _Albedo, _AlbedoA, _Normal, _ORM, _Emissive or _Sky).");
+                Debug.LogWarning($"[Art] {assetPath}: unknown map suffix (expected _Albedo, _AlbedoA, _Normal, _ORM, _Emissive, _Zones or _Sky).");
                 return;
             }
 
             var importer = (TextureImporter)assetImporter;
             importer.textureType = kind == MapKind.Normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
             importer.sRGBTexture = kind == MapKind.Albedo || kind == MapKind.AlbedoAlpha || kind == MapKind.Sky;
-            importer.alphaSource = kind == MapKind.AlbedoAlpha ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
+            importer.alphaSource = kind == MapKind.AlbedoAlpha || kind == MapKind.Zones
+                ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
             importer.alphaIsTransparency = kind == MapKind.AlbedoAlpha;
             importer.mipmapEnabled = kind != MapKind.Sky;
             importer.mipMapsPreserveCoverage = kind == MapKind.AlbedoAlpha;
@@ -70,7 +74,7 @@ namespace UayBalam.NeonMarimba.Editor.Art
                 name = "Android",
                 overridden = true,
                 maxTextureSize = MaxSize,
-                format = kind == MapKind.Normal || kind == MapKind.Emissive || kind == MapKind.AlbedoAlpha
+                format = kind == MapKind.Normal || kind == MapKind.Emissive || kind == MapKind.AlbedoAlpha || kind == MapKind.Zones
                     ? TextureImporterFormat.ASTC_4x4 : TextureImporterFormat.ASTC_6x6,
                 compressionQuality = 50,
             });

@@ -6,9 +6,10 @@ namespace UayBalam.NeonMarimba.Reactive
     /// NM_Lit's reactive emission and motion in plain C# (Assets/Shaders/NM_LitEmission.hlsl, NM_Common.hlsl, GM-18, GM-15,
     /// GM-28), so EditMode tests can audit what a material shows and how far it moves: the demo's drive x = min(1,
     /// value)^1.4, strength = lerp(idle × the Intensity lift, peak × 0.45, x), safe channels × SafeMaxBoost for large
-    /// areas, a small slot's raw channel held up by its energy, pitch-class channels at 45 % outside the highlighted
-    /// scale; the strikes' damped bounce (NM_StrikeBounce) and travelling pulses (NM_Pulse). Keep it in step with the
-    /// shaders.
+    /// areas, a small slot's raw channel held up by its energy, the harmony (the strongest pitch class), pitch-class
+    /// channels at 45 % outside the highlighted scale; the strikes' damped bounce (NM_StrikeBounce), travelling pulses
+    /// (NM_Pulse), the zones (_NM_ZONES), the light pools (NM_PoolLight) and NM_Glow's pitch-class lean. Keep it in step
+    /// with the shaders.
     /// </summary>
     public static class ReactiveEmissionModel
     {
@@ -30,10 +31,38 @@ namespace UayBalam.NeonMarimba.Reactive
             float[] energy = null)
         {
             if (safeChannel >= 0) return safeChannel < channelsSafe.Length ? channelsSafe[safeChannel] * safeMaxBoost : 0f;
+            if (channel == ChannelState.Harmony) return Harmony(channels);
             float raw = channel >= 0 && channel < channels.Length ? channels[channel] : 0f;
             float held = energy != null && channel >= 0 && channel < energy.Length ? energy[channel] : 0f;
             return Mathf.Max(raw, held);
         }
+
+        /// <summary>The harmony (NM_Harmony): the strongest pitch class's level.</summary>
+        public static float Harmony(float[] channels)
+        {
+            float level = 0f;
+            for (int pc = 0; pc < 12; pc++) level = Mathf.Max(level, channels[ChannelState.PitchClassStart + pc]);
+            return level;
+        }
+
+        /// <summary>
+        /// A light pool's added diffuse light at <paramref name="position"/> (NM_PoolLight, the colour aside): the demo's
+        /// drive of its safe channel's value × (1 − d²/range²)² × N·L / (1 + d²).
+        /// </summary>
+        public static float PoolLight(Vector3 pool, float range, float safeValue, Vector3 position, Vector3 normal)
+        {
+            Vector3 toLight = pool - position;
+            float fall = Mathf.Clamp01(1f - toLight.sqrMagnitude / Mathf.Max(range * range, 1e-4f));
+            float nl = Mathf.Clamp01(Vector3.Dot(normal.normalized, toLight.normalized));
+            return Drive(safeValue) * fall * fall * nl / (1f + toLight.sqrMagnitude);
+        }
+
+        /// <summary>
+        /// NM_Glow's PitchLean colour: from <paramref name="rest"/> toward the pitch class's <paramref name="lane"/> colour by
+        /// 1.5 × the drive, at 45 % outside the highlighted scale (GM-28).
+        /// </summary>
+        public static Color PitchLean(Color rest, Color lane, float value, int channel, int scaleMask) =>
+            Color.Lerp(rest, lane, Mathf.Clamp01(1.5f * Drive(value))) * PitchClassDim(channel, scaleMask);
 
         /// <summary>The idle glow's lift while playing (NM_IdleLift): 1 + lift × Intensity.</summary>
         public static float IdleLift(float lift, float intensity) => 1f + lift * intensity;

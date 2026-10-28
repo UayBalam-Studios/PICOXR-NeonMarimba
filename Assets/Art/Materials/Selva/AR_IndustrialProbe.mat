@@ -49,13 +49,16 @@ Material:
     - _Channel: 3
     - _Channel2: 7
     - _Channel3: 6
+    - _Channel4: -1
     - _Cutoff: 0.5
     - _EmissionIdle: 1.4
     - _EmissionIdle2: 1.5
     - _EmissionIdle3: 3.5
+    - _EmissionIdle4: 0
     - _EmissionPeak: 4.5
     - _EmissionPeak2: 9
     - _EmissionPeak3: 8
+    - _EmissionPeak4: 0
     - _EqGain: 4
     - _Equalizer: 1
     - _FillBase: 0
@@ -74,6 +77,7 @@ Material:
     - _MetallicScale: 1
     - _NormalScale: 1
     - _OutOfScaleScale: 0.45
+    - _Pools: 0
     - _Pulse: 1
     - _PulseAxis: 1
     - _PulseGain: 2
@@ -97,6 +101,7 @@ Material:
     - _SafeChannel: -1
     - _SafeChannel2: -1
     - _SafeChannel3: -1
+    - _SafeChannel4: -1
     - _Slots: 1
     - _SwellLift: 0
     - _TintAmount: 0
@@ -104,6 +109,7 @@ Material:
     - _Wind: 0
     - _WindAmplitude: 0.05
     - _WindHz: 0.1
+    - _Zones: 0
     m_Colors:
     - _AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
     - _AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
@@ -111,6 +117,7 @@ Material:
     - _EmissionColor: {r: 1, g: 1, b: 1, a: 1}
     - _EmissionColor2: {r: 1, g: 0.6902292, b: 0.1252617, a: 1}
     - _EmissionColor3: {r: 1, g: 0.63528866, b: 0.2274192, a: 1}
+    - _EmissionColor4: {r: 1, g: 1, b: 1, a: 1}
     - _EqRect: {r: 0, g: 1, b: 0.28125, a: 0.34375}
     - _EqSlots: {r: 1, g: 0, b: 0, a: 0}
     - _PulseSlots: {r: 1, g: 1, b: 1, a: 0}

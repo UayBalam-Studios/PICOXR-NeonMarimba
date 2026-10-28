@@ -35,7 +35,7 @@ PRD: docs/PRD.md (v2.1; v2.0 archived in docs/archive/PRD_v2.0.md, v1.1 in docs/
 | 12 — Performance & comfort | done in the Editor and emulator (audits, settings, budgets, dev probes and experiments); frame-rate gate and experiments deferred until the Swan devkit |
 | 13 — Platform services & store readiness | not started (waits for the human's PICO Developer Center items) |
 | 14 — Tumba de Pakal: two worlds and the gray box | done in the Editor and emulator (boots into the crypt); world switching with the simulated controllers pending (human) |
-| 15 — Tumba de Pakal: the crypt | not started |
+| 15 — Tumba de Pakal: the crypt | done in the Editor (kit, materials, bake, render checks, tests, APK); the crypt in the emulator and play-driven checks pending (human) |
 | 16 — Tumba de Pakal: motion, Surge and polish | not started |
 
 ## Phase 0 — Project setup
@@ -1454,3 +1454,46 @@ Human, with the emulator's simulated controllers:
 #### Deferred until Swan devkit
 - [ ] The switch's fade and loading time on hardware.
 - Perf gate: none this phase (gray box).
+
+## Phase 15 — Tumba de Pakal: the crypt
+
+The crypt of GM-30 from the standalone, built by a Blender kit, lit by a bake on demand and reacting through its channels; it replaces Phase 14's gray box. Selva is unchanged: no rebake, no change to its meshes, scene or lightmaps.
+
+### Confirmed APIs
+- bpy (Blender Lab MCP's API reference): `BlendDataImages.load(filepath, check_existing)` (reading the lid's drawing), `Image.pixels.foreach_get`, `bmesh.ops.remove_doubles` (checked, not used), and the bake and decimation calls the Selva kit and `pakal_head.py` already use.
+- Unity: `TextMeshPro` (`textWrappingMode`, rich-text `<pos>`, `<size>`, `<color>`) for the plaque's and labels' words; `Shader.SetGlobalVectorArray` for the light pools. No new PICO SDK or XRI APIs.
+
+### Interpretations and deviations
+- **The bake's stamp reads what the bake reads (formula 2).** Adding the crypt's shader paths changes NM_Lit's import hash, and its new properties land in every Selva material, so the Phase 10 stamp would have called Selva's lightmaps stale. `WorldLighting` (shared by both worlds; `SelvaLighting` and `PakalLighting` are thin wrappers) now hashes, for NM_Lit materials, only what the Meta pass reads (keywords, albedo and emissive maps, the idle colours) plus `WorldLighting.MetaPassVersion`. Selva's stamp moved to formula 2 once, after checking it still matched its Phase 10 formula, before any shader change: no rebake. `LightingStamp` replaces `SelvaLightingStamp` (renamed with its .meta, so the asset keeps its script).
+- **The kit ports the standalone line by line.** `kit/Pakal/_pakal.py`'s `Part` is crypt.js's `Mesh` (the same primitives and transform stack, in the standalone's frame, written to Blender as (x, −z, y)), and `L_()` is its `LAYOUT` from `pakal_layout.json`. Sixteen scripts, as 5.7 lists them; each exports its parts in place (world space), one module per material, so Unity places them without merging. The moving pieces (the mask, the scanner, the scan sheet) and the head are built round their own pivots, with anchors. The flight cases moved into `PakalLayout` (and the layout file).
+- **Draw calls by material, not by element.** About 30 materials: the stone, floor, basalt, dais, frieze, lid, bands, panels and signs atlas; cinnabar; LED flows (trays, nosings, the duct: pulses along u in metres from the marimba) and lines; SelvaTrim's industrial trim for every steel part (Selva's texture set, shared); the lords on three slot materials (three lords each, rows with the standalone's colours and channels; G9 the harmony); the niches; jade, clay, the head and the sky; and eleven NM_Glow additives.
+- **The lid** is the drawing (public domain by the owner's ruling) through `lidFromDrawing` in numpy: strokes kept by connected components, each given the figure its pixels fall in, the lines upscaled at their own widths. Zones 0–2 (the maw, Pakal, the World Tree) glow jade on low, lowmid and mid; zone 3 (the frame and ground) rose at 80 % on presence; all safe channels (a large area).
+- **The niches** glow in their lords' colours from the floor up on rms's safe channel (one material; the standalone gives each its lord's channel, which a large area can't take raw). The rings and horn strips take the raw channels.
+- **The head** is `pakal_head.py` (copied into `kit/Pakal/head/`), decimated part by part to 18k: the single collapse the standalone uses kept the 54 parts' open edges and spent the cuts on the face. The grooved locks get three times the share, and their skirts under the skin are trimmed so the collapse can't fan them out through it. Its ambient occlusion is baked on itself, with smooth normals and a flat normal map, and it's probe-lit: its overlapping parts left lightmap texels inside one another, black.
+- **Light pools** carry the reactive part of the four channel-driven lights that light large areas (the cinnabar, the mask, the two violet washes); the lords' harmony light bakes only. The lights' colours are the standalone's normalised to their brightest channel and their intensity that channel over π (its shading is colour × N·L / (1 + d²), a baked Unity light's intensity × N·L / d²); the pools use its falloff.
+- **No bloom on the device** (PERF-04), so the emissives read thinner than in the standalone's renders; the lamps' light cones are fainter than its (0.05 instead of 0.12), since the nearest hang beside the dais.
+- **Budgets:** the stone and floor sheets went from 2048² to 1024² (the floor's traces stay 2048² in its emissive map), the lords' sheet too, and the signs' normal and ORM maps, to keep the build under 256 MB.
+- **Glow parts write white vertex colour.** NM_Glow multiplies by the corner colour, which the kit uses for emission slots: the first render check had the mask, halos and cones invisible.
+- **Out of this phase (Phase 16):** motion (the woofers' Motion UVs are in place), the console's live screens, the motes and the copal smoke, Surge and Idle.
+
+### Results
+- **EditMode: 421/421 passed** in batch mode (407 before). New: `PakalWorldTests` ×8 (kit contracts, the gray box replaced, the lid's four safe zones in jade and rose, the mask's 12 pitch classes C left to B right, the lords' channels and colours, large areas and pools on safe channels, twelve baked lights, lightmaps current), `PakalBudgetTests` ×2, `CryptEmissionTests` ×4 (the harmony, the pools, the pitch-class lean, the pools' globals). The table audit takes steady rows, the harmony and the zones' fourth slot.
+- **Budgets:** the crypt's worst view 75,511 triangles and 59 draws (88,013 in all); with Bootstrap and the marimba 115,769 triangles, 107 draws, 38 transparent. Textures: the crypt 44.9 MB, the build 215.4 MB. Selva's worst view is unchanged (318,572 triangles, 98 draws).
+- **Bake:** `PakalLighting` bakes in 12–17 s on the GPU; Selva's lightmaps stay current under formula 2.
+- **Render checks** from the standalone's nine views (player, marimba, lid, mask, lords, relics, bust, stairway, vault) and the player's eye, at rest and at a strike, compared with its renders: the vault, the glyph bands and panels, the lid's jade figures on rose, the mask's columns lighting by pitch class, the lords' rings and niches, the cinnabar bed's grid and scan sheet, the vitrines' jade, the day-sign ring, the psychoduct, the scaffold and scanner, the incensarios' embers and the stucco head on its plinth all read as in the standalone.
+- **Setup:** Run All through Phase 15 builds the kit's meshes, ~30 materials, 43 table rows and the crypt; a second run changes nothing (only `PH_Fade.mat` and `ProjectSettings.asset` flip, as before, and are restored). Selva's 23 materials gain the new shader properties at their defaults; its scene, meshes, stamp hash and lightmaps are unchanged.
+- **APK:** the release built with 0 errors (134.9 MB, 1325 s) with the emulator stopped. In the Swan emulator, the save's last world opens the crypt: lit, with its fog, the jade mask's hologram over the lid, the Long Count's words, the lamps' and scaffold's cones, the lords and the marimba on the dais; the Unity log shows no errors.
+
+### Device acceptance (PICO Swan; PICO Emulator until hardware is available)
+Verified in the Editor:
+- [x] The crypt renders lit, with fog and emissives, from the dais (render checks); no PH_ materials remain.
+- [x] Selva unchanged: its lightmaps current, its budgets as before.
+
+Human, with the emulator's simulated controllers:
+- [ ] Choose world › Tumba de Pakal (or B/Y): the crypt loads lit, with its fog; no pink or black materials.
+- [ ] Strikes: the lid's figures and frame answer their bands; pulses run out along the trays, the stair nosings and the psychoduct; the lords' rings flare on their channels.
+- [ ] The mask's tiles light in the struck notes' colours, C on the left to B on the right, and dim outside the highlighted scale (Options › Practice).
+- [ ] Back in Selva Lacandona, it looks as before.
+
+#### Deferred until Swan devkit
+- [ ] The crypt's look on the headset (no bloom: the emissives' strength); frame rate in the crypt.

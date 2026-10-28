@@ -1,0 +1,64 @@
+{
+  "asset": "PakalSarcophagus",
+  "set": "PakalCinnabar",
+  "modules": [
+    {
+      "name": "Tiers",
+      "mesh": "PakalSarcophagus_Tiers",
+      "lod1": "",
+      "triangles": 30,
+      "budget": 200,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Box",
+      "mesh": "PakalSarcophagus_Box",
+      "lod1": "",
+      "triangles": 32,
+      "budget": 300,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Bed",
+      "mesh": "PakalSarcophagus_Bed",
+      "lod1": "",
+      "triangles": 10,
+      "budget": 50,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Plaque",
+      "mesh": "PakalSarcophagus_Plaque",
+      "lod1": "",
+      "triangles": 2,
+      "budget": 10,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Neon",
+      "mesh": "PakalSarcophagus_Neon",
+      "lod1": "",
+      "triangles": 10,
+      "budget": 200,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "ScanSheet",
+      "mesh": "PakalSarcophagus_ScanSheet",
+      "lod1": "",
+      "triangles": 14,
+      "budget": 50,
+      "isStatic": false,
+      "anchors": [
+        0.0,
+        1.03,
+        8
+      ]
+    }
+  ]
+}

@@ -30,6 +30,8 @@ namespace UayBalam.NeonMarimba.Reactive
         public static readonly int Fog = Shader.PropertyToID("_NM_Fog");
         public static readonly int KeyLight = Shader.PropertyToID("_NM_KeyLight");
         public static readonly int ScaleMask = Shader.PropertyToID("_NM_ScaleMask");
+        public static readonly int Pools = Shader.PropertyToID("_NM_Pools");
+        public static readonly int PoolColors = Shader.PropertyToID("_NM_PoolColors");
 
         // Instrument globals (InstrumentGlobals).
         public static readonly int BarGlow = Shader.PropertyToID("_NM_BarGlow");

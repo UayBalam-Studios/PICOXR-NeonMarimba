@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Editor.Art;
+using UayBalam.NeonMarimba.Editor.Setup;
 using UayBalam.NeonMarimba.Reactive;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -138,9 +139,9 @@ namespace UayBalam.NeonMarimba.Tests
         public void LargeAreaMaterials_UseSafeChannels()
         {
             var table = AssetDatabase.LoadAssetAtPath<ReactiveMaterialTable>(TablePath);
-            Assert.AreEqual(92, table.Entries.Length,
-                "the demo's 81 reactive groups, the marimba kit's 5 frame lights and Phase 10's 6 (heliconia, liana fibre, banner, " +
-                "temple frieze, note beacon, ruins)");
+            Assert.AreEqual(92 + SetupPhase15.NewRows.Length, table.Entries.Length,
+                "the demo's 81 reactive groups, the marimba kit's 5 frame lights, Phase 10's 6 (heliconia, liana fibre, banner, " +
+                "temple frieze, note beacon, ruins) and the crypt's (Phase 15)");
             int large = 0;
             foreach (ReactiveMaterialTable.Entry entry in table.Entries)
             {
@@ -154,8 +155,10 @@ namespace UayBalam.NeonMarimba.Tests
                     Assert.AreEqual(-1, entry.SafeChannel, entry.Name);
                 }
 
-                Assert.AreEqual(entry.Note >= 0, entry.Channel < 0, $"{entry.Name}: a channel or a note");
-                Assert.That(entry.Channel, Is.InRange(-1, 19), entry.Name);
+                // A channel, a note, or neither: a steady glow (the crypt's lamps, sky and plain stone), never a large area.
+                Assert.IsFalse(entry.Note >= 0 && entry.Channel >= 0, $"{entry.Name}: a channel or a note");
+                if (entry.Note < 0 && entry.Channel < 0) Assert.IsFalse(entry.LargeArea, $"{entry.Name}: a steady row");
+                Assert.That(entry.Channel == ChannelState.Harmony || (entry.Channel >= -1 && entry.Channel <= 19), entry.Name);
             }
 
             Assert.Greater(large, 0);
@@ -164,7 +167,7 @@ namespace UayBalam.NeonMarimba.Tests
             // slot, Phase 10); a large-area slot reads only its safe channel. The marimba kit's materials (_NM_INLAY)
             // take their reactivity per vertex, from the frame-light rows (GM-11b); a per-vertex channel material's
             // row gives only its response, and must not be a large area.
-            string[] suffixes = { string.Empty, "2", "3" };
+            string[] suffixes = { string.Empty, "2", "3", "4" };
             foreach (string guid in AssetDatabase.FindAssets("t:Material", new[] { "Assets/Art/Materials" }))
             {
                 var material = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid));
@@ -176,7 +179,7 @@ namespace UayBalam.NeonMarimba.Tests
                 }
 
                 string[] rows = SelvaMaterials.RowsOf(material);
-                Assert.LessOrEqual(rows.Length, suffixes.Length, material.name);
+                Assert.LessOrEqual(rows.Length, material.IsKeywordEnabled("_NM_ZONES") ? 4 : 3, material.name);
                 bool perVertex = material.IsKeywordEnabled("_NM_VCHANNEL");
                 for (int slot = 0; slot < rows.Length; slot++)
                 {

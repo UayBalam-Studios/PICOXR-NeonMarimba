@@ -1,0 +1,51 @@
+{
+  "asset": "PakalGlyphs",
+  "set": "PakalSigns",
+  "modules": [
+    {
+      "name": "Bands",
+      "mesh": "PakalGlyphs_Bands",
+      "lod1": "",
+      "triangles": 8,
+      "budget": 200,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Panels",
+      "mesh": "PakalGlyphs_Panels",
+      "lod1": "",
+      "triangles": 6,
+      "budget": 50,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Ring",
+      "mesh": "PakalGlyphs_Ring",
+      "lod1": "",
+      "triangles": 40,
+      "budget": 200,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "RingLines",
+      "mesh": "PakalGlyphs_RingLines",
+      "lod1": "",
+      "triangles": 384,
+      "budget": 900,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Plaques",
+      "mesh": "PakalGlyphs_Plaques",
+      "lod1": "",
+      "triangles": 18,
+      "budget": 60,
+      "isStatic": true,
+      "anchors": []
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "asset": "PakalHead",
+  "set": "PakalHead",
+  "modules": [
+    {
+      "name": "Head",
+      "mesh": "PakalHead_Head",
+      "lod1": "",
+      "triangles": 17980,
+      "budget": 26000,
+      "isStatic": false,
+      "anchors": [
+        4.1711,
+        0.9616,
+        1.0102
+      ]
+    }
+  ]
+}

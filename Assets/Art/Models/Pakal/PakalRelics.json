@@ -1,0 +1,87 @@
+{
+  "asset": "PakalRelics",
+  "set": "PakalJade",
+  "modules": [
+    {
+      "name": "Jade",
+      "mesh": "PakalRelics_Jade",
+      "lod1": "",
+      "triangles": 14592,
+      "budget": 24000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Clay",
+      "mesh": "PakalRelics_Clay",
+      "lod1": "",
+      "triangles": 2016,
+      "budget": 3000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Pedestals",
+      "mesh": "PakalRelics_Pedestals",
+      "lod1": "",
+      "triangles": 1500,
+      "budget": 1500,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Metal",
+      "mesh": "PakalRelics_Metal",
+      "lod1": "",
+      "triangles": 388,
+      "budget": 4000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Cases",
+      "mesh": "PakalRelics_Cases",
+      "lod1": "",
+      "triangles": 1128,
+      "budget": 3000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Leds",
+      "mesh": "PakalRelics_Leds",
+      "lod1": "",
+      "triangles": 516,
+      "budget": 800,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Labels",
+      "mesh": "PakalRelics_Labels",
+      "lod1": "",
+      "triangles": 16,
+      "budget": 40,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Wall",
+      "mesh": "PakalRelics_Wall",
+      "lod1": "",
+      "triangles": 10,
+      "budget": 40,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Glass",
+      "mesh": "PakalRelics_Glass",
+      "lod1": "",
+      "triangles": 40,
+      "budget": 80,
+      "isStatic": false,
+      "anchors": []
+    }
+  ]
+}

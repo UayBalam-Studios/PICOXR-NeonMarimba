@@ -1,0 +1,33 @@
+{
+  "asset": "PakalDais",
+  "set": "PakalBasalt",
+  "modules": [
+    {
+      "name": "DaisTop",
+      "mesh": "PakalDais_DaisTop",
+      "lod1": "",
+      "triangles": 300,
+      "budget": 600,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "DaisFrieze",
+      "mesh": "PakalDais_DaisFrieze",
+      "lod1": "",
+      "triangles": 6,
+      "budget": 100,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "DaisEdges",
+      "mesh": "PakalDais_DaisEdges",
+      "lod1": "",
+      "triangles": 8,
+      "budget": 100,
+      "isStatic": true,
+      "anchors": []
+    }
+  ]
+}

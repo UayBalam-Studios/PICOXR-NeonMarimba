@@ -45,6 +45,231 @@
         "Assets/Art/Textures/Marimba/MarimbaWood_ORM.png"
       ]
     },
+    "Pakal/PakalBeams": {
+      "inputs": "58d8c45d87346d389dfde546422fd675dec03f52c86de95d6d4e3f3ffac3215e",
+      "outputs": [
+        "Assets/Art/Models/Pakal/PakalBeams.json",
+        "Assets/Art/Models/Pakal/PakalBeams_Halos.fbx",
+        "Assets/Art/Models/Pakal/PakalBeams_Leds.fbx",
+        "Assets/Art/Models/Pakal/PakalBeams_Shafts.fbx",
+        "Assets/Art/Models/Pakal/PakalBeams_Steel.fbx",
+        "Assets/Art/Models/Pakal/PakalBeams_Stone.fbx"
+      ]
+    },
+    "Pakal/PakalConsole": {
+      "inputs": "39922df1f24993a5e9b6fe9ca28a3e8faa029e1b859ba0b43254ce0d6a028c0f",
+      "outputs": [
+        "Assets/Art/Models/Pakal/PakalConsole.json",
+        "Assets/Art/Models/Pakal/PakalConsole_Console.fbx"
+      ]
+    },
+    "Pakal/PakalDais": {
+      "inputs": "2cf883b5c702a03f65d0586b2285f71291f05475522ee3eda9e0e446c94d1880",
+      "outputs": [
+        "Assets/Art/Models/Pakal/PakalDais.json",
+        "Assets/Art/Models/Pakal/PakalDais_DaisEdges.fbx",
+        "Assets/Art/Models/Pakal/PakalDais_DaisFrieze.fbx",
+        "Assets/Art/Models/Pakal/PakalDais_DaisTop.fbx",
+        "Assets/Art/Textures/Pakal/PakalBasalt_Albedo.png",
+        "Assets/Art/Textures/Pakal/PakalBasalt_Emissive.png",
+        "Assets/Art/Textures/Pakal/PakalBasalt_Normal.png",
+        "Assets/Art/Textures/Pakal/PakalBasalt_ORM.png",
+        "Assets/Art/Textures/Pakal/PakalFrieze_Albedo.png",
+        "Assets/Art/Textures/Pakal/PakalFrieze_Emissive.png",
+        "Assets/Art/Textures/Pakal/PakalFrieze_Normal.png",
+        "Assets/Art/Textures/Pakal/PakalFrieze_ORM.png"
+      ]
+    },
+    "Pakal/PakalDoor": {
+      "inputs": "1d7dc4d0df7f376fc8ea758856be634d2099e5eb9bb1b1f4a8fa786441514b00",
+      "outputs": [
+        "Assets/Art/Models/Pakal/PakalDoor.json",
+        "Assets/Art/Models/Pakal/PakalDoor_Door.fbx",
+        "Assets/Art/Models/Pakal/PakalDoor_Supports.fbx"
+      ]
+    },
+    "Pakal/PakalGlyphs": {
+      "inputs": "8d9611ade82d6c969fb27b31f707e27160997763679639918dc627fa63a1883c",
+      "outputs": [
+        "Assets/Art/Models/Pakal/PakalGlyphs.json",
+        "Assets/Art/Models/Pakal/PakalGlyphs_Bands.fbx",
+        "Assets/Art/Models/Pakal/PakalGlyphs_Panels.fbx",
+        "Assets/Art/Models/Pakal/PakalGlyphs_Plaques.fbx",
+        "Assets/Art/Models/Pakal/PakalGlyphs_Ring.fbx",
+        "Assets/Art/Models/Pakal/PakalGlyphs_RingLines.fbx",
+        "Assets/Art/Textures/Pakal/PakalBand_Albedo.png",
+        "Assets/Art/Textures/Pakal/PakalBand_Emissive.png",
+        "Assets/Art/Textures/Pakal/PakalBand_Normal.png",
+        "Assets/Art/Textures/Pakal/PakalBand_ORM.png",
+        "Assets/Art/Textures/Pakal/PakalBand_Zones.png",
+        "Assets/Art/Textures/Pakal/PakalPanels_Albedo.png",
+        "Assets/Art/Textures/Pakal/PakalPanels_Emissive.png",
+        "Assets/Art/Textures/Pakal/PakalPanels_Normal.png",
+        "Assets/Art/Textures/Pakal/PakalPanels_ORM.png",
+        "Assets/Art/Textures/Pakal/PakalPanels_Zones.png",
+        "Assets/Art/Textures/Pakal/PakalSigns_Albedo.png",
+        "Assets/Art/Textures/Pakal/PakalSigns_Emissive.png",
+        "Assets/Art/Textures/Pakal/PakalSigns_Normal.png",
+        "Assets/Art/Textures/Pakal/PakalSigns_ORM.png"
+      ]
+    },
+    "Pakal/PakalHead": {
+      "inputs": "9767c065f444248496d9f5c4bf7ca99abc9d4a4ebfebb7fa4a3bc117643402d4",
+      "outputs": [
+        "Assets/Art/Models/Pakal/PakalHead.json",
+        "Assets/Art/Models/Pakal/PakalHead_Head.fbx",
+        "Assets/Art/Textures/Pakal/PakalHead_Albedo.png",
+        "Assets/Art/Textures/Pakal/PakalHead_Emissive.png",
+        "Assets/Art/Textures/Pakal/PakalHead_Normal.png",
+        "Assets/Art/Textures/Pakal/PakalHead_ORM.png"
+      ]
+    },
+    "Pakal/PakalIncensarios": {
+      "inputs": "0f0aea677f83d3a197825cff27a22dac8edf888e95409707c9797ea2fdf694b8",
+      "outputs": [
+        "Assets/Art/Models/Pakal/PakalIncensarios.json",
+        "Assets/Art/Models/Pakal/PakalIncensarios_Incensarios.fbx",
+        "Assets/Art/Textures/Pakal/PakalClay_Albedo.png",
+        "Assets/Art/Textures/Pakal/PakalClay_Emissive.png",
+        "Assets/Art/Textures/Pakal/PakalClay_Normal.png",
+        "Assets/Art/Textures/Pakal/PakalClay_ORM.png"
+      ]
+    },
+    "Pakal/PakalLid": {
+      "inputs": "cc576e25c681b89e539cf552793614a6d80638e3f7525021b1436d84ec3f26e0",
+      "outputs": [
+        "Assets/Art/Models/Pakal/PakalLid.json",
+        "Assets/Art/Models/Pakal/PakalLid_Cradle.fbx",
+        "Assets/Art/Models/Pakal/PakalLid_Lid.fbx",
+        "Assets/Art/Models/Pakal/PakalLid_LidBody.fbx",
+        "Assets/Art/Textures/Pakal/PakalLid_Albedo.png",
+        "Assets/Art/Textures/Pakal/PakalLid_Emissive.png",
+        "Assets/Art/Textures/Pakal/PakalLid_Normal.png",
+        "Assets/Art/Textures/Pakal/PakalLid_ORM.png",
+        "Assets/Art/Textures/Pakal/PakalLid_Zones.png"
+      ]
+    },
+    "Pakal/PakalLords": {
+      "inputs": "29ce268f226696d66ed08db34505bba8e67c7ba150557c36cfe6ba2a08f921f4",
+      "outputs": [
+        "Assets/Art/Models/Pakal/PakalLords.json",
+        "Assets/Art/Models/Pakal/PakalLords_Friezes.fbx",
+        "Assets/Art/Models/Pakal/PakalLords_LordsA.fbx",
+        "Assets/Art/Models/Pakal/PakalLords_LordsB.fbx",
+        "Assets/Art/Models/Pakal/PakalLords_LordsC.fbx",
+        "Assets/Art/Models/Pakal/PakalLords_Niches.fbx",
+        "Assets/Art/Models/Pakal/PakalLords_Recesses.fbx",
+        "Assets/Art/Textures/Pakal/PakalLords_Albedo.png",
+        "Assets/Art/Textures/Pakal/PakalLords_Emissive.png",
+        "Assets/Art/Textures/Pakal/PakalLords_Normal.png",
+        "Assets/Art/Textures/Pakal/PakalLords_ORM.png",
+        "Assets/Art/Textures/Pakal/PakalNiches_Albedo.png",
+        "Assets/Art/Textures/Pakal/PakalNiches_Emissive.png",
+        "Assets/Art/Textures/Pakal/PakalNiches_Normal.png",
+        "Assets/Art/Textures/Pakal/PakalNiches_ORM.png"
+      ]
+    },
+    "Pakal/PakalMask": {
+      "inputs": "a04a566530699f3d7c178a60296c496e036a40564a9be44266807cd559e5faf7",
+      "outputs": [
+        "Assets/Art/Models/Pakal/PakalMask.json",
+        "Assets/Art/Models/Pakal/PakalMask_Holo.fbx",
+        "Assets/Art/Models/Pakal/PakalMask_Projector.fbx",
+        "Assets/Art/Models/Pakal/PakalMask_Shell.fbx",
+        "Assets/Art/Models/Pakal/PakalMask_Spools.fbx",
+        "Assets/Art/Models/Pakal/PakalMask_Tiles.fbx"
+      ]
+    },
+    "Pakal/PakalRelics": {
+      "inputs": "0c0a6bc820071a69a85bd2a9ff63f6398039a50baaa7f005757735ad4a6a548f",
+      "outputs": [
+        "Assets/Art/Models/Pakal/PakalRelics.json",
+        "Assets/Art/Models/Pakal/PakalRelics_Cases.fbx",
+        "Assets/Art/Models/Pakal/PakalRelics_Clay.fbx",
+        "Assets/Art/Models/Pakal/PakalRelics_Glass.fbx",
+        "Assets/Art/Models/Pakal/PakalRelics_Jade.fbx",
+        "Assets/Art/Models/Pakal/PakalRelics_Labels.fbx",
+        "Assets/Art/Models/Pakal/PakalRelics_Leds.fbx",
+        "Assets/Art/Models/Pakal/PakalRelics_Metal.fbx",
+        "Assets/Art/Models/Pakal/PakalRelics_Pedestals.fbx",
+        "Assets/Art/Models/Pakal/PakalRelics_Wall.fbx",
+        "Assets/Art/Textures/Pakal/PakalJade_Albedo.png",
+        "Assets/Art/Textures/Pakal/PakalJade_Emissive.png",
+        "Assets/Art/Textures/Pakal/PakalJade_Normal.png",
+        "Assets/Art/Textures/Pakal/PakalJade_ORM.png"
+      ]
+    },
+    "Pakal/PakalSarcophagus": {
+      "inputs": "eea8527b6278703ad6c8d0e798f6f3ef0f396cbc84e77109f60c1680586c2531",
+      "outputs": [
+        "Assets/Art/Models/Pakal/PakalSarcophagus.json",
+        "Assets/Art/Models/Pakal/PakalSarcophagus_Bed.fbx",
+        "Assets/Art/Models/Pakal/PakalSarcophagus_Box.fbx",
+        "Assets/Art/Models/Pakal/PakalSarcophagus_Neon.fbx",
+        "Assets/Art/Models/Pakal/PakalSarcophagus_Plaque.fbx",
+        "Assets/Art/Models/Pakal/PakalSarcophagus_ScanSheet.fbx",
+        "Assets/Art/Models/Pakal/PakalSarcophagus_Tiers.fbx",
+        "Assets/Art/Textures/Pakal/PakalCinnabar_Albedo.png",
+        "Assets/Art/Textures/Pakal/PakalCinnabar_Emissive.png",
+        "Assets/Art/Textures/Pakal/PakalCinnabar_Normal.png",
+        "Assets/Art/Textures/Pakal/PakalCinnabar_ORM.png"
+      ]
+    },
+    "Pakal/PakalScaffold": {
+      "inputs": "d8b30e8e7e2c2c8821b3a509990c340253a407191364cb5592bb0c786c059788",
+      "outputs": [
+        "Assets/Art/Models/Pakal/PakalScaffold.json",
+        "Assets/Art/Models/Pakal/PakalScaffold_Scaffold.fbx",
+        "Assets/Art/Models/Pakal/PakalScaffold_Scanner.fbx",
+        "Assets/Art/Models/Pakal/PakalScaffold_ScannerBeam.fbx",
+        "Assets/Art/Models/Pakal/PakalScaffold_ScannerLens.fbx",
+        "Assets/Art/Models/Pakal/PakalScaffold_Shafts.fbx"
+      ]
+    },
+    "Pakal/PakalSky": {
+      "inputs": "eac38cbb2234561c36e7199e3b75acf659f8cebd2c8abef834b7b75ab46fcf48",
+      "outputs": [
+        "Assets/Art/Models/Pakal/PakalSky.json",
+        "Assets/Art/Models/Pakal/PakalSky_MoonShaft.fbx",
+        "Assets/Art/Models/Pakal/PakalSky_Sky.fbx",
+        "Assets/Art/Textures/Pakal/PakalSky_Albedo.png",
+        "Assets/Art/Textures/Pakal/PakalSky_Emissive.png",
+        "Assets/Art/Textures/Pakal/PakalSky_Normal.png",
+        "Assets/Art/Textures/Pakal/PakalSky_ORM.png"
+      ]
+    },
+    "Pakal/PakalStair": {
+      "inputs": "dce78e20d9d841f495d0e59b804d663ce32b4744de66bf2f64a45cc975a1a2cf",
+      "outputs": [
+        "Assets/Art/Models/Pakal/PakalStair.json",
+        "Assets/Art/Models/Pakal/PakalStair_Duct.fbx",
+        "Assets/Art/Models/Pakal/PakalStair_DuctSteel.fbx",
+        "Assets/Art/Models/Pakal/PakalStair_Nosings.fbx",
+        "Assets/Art/Models/Pakal/PakalStair_Stone.fbx",
+        "Assets/Art/Textures/Pakal/PakalLeds_Albedo.png",
+        "Assets/Art/Textures/Pakal/PakalLeds_Emissive.png",
+        "Assets/Art/Textures/Pakal/PakalLeds_Normal.png",
+        "Assets/Art/Textures/Pakal/PakalLeds_ORM.png"
+      ]
+    },
+    "Pakal/PakalVault": {
+      "inputs": "44661cea61528a738bd8087cc3e3b73763133788bc27480d9a99e56d19a8f47f",
+      "outputs": [
+        "Assets/Art/Models/Pakal/PakalVault.json",
+        "Assets/Art/Models/Pakal/PakalVault_Floor.fbx",
+        "Assets/Art/Models/Pakal/PakalVault_TrayLeds.fbx",
+        "Assets/Art/Models/Pakal/PakalVault_Trays.fbx",
+        "Assets/Art/Models/Pakal/PakalVault_Walls.fbx",
+        "Assets/Art/Textures/Pakal/PakalFloor_Albedo.png",
+        "Assets/Art/Textures/Pakal/PakalFloor_Emissive.png",
+        "Assets/Art/Textures/Pakal/PakalFloor_Normal.png",
+        "Assets/Art/Textures/Pakal/PakalFloor_ORM.png",
+        "Assets/Art/Textures/Pakal/PakalStone_Albedo.png",
+        "Assets/Art/Textures/Pakal/PakalStone_Emissive.png",
+        "Assets/Art/Textures/Pakal/PakalStone_Normal.png",
+        "Assets/Art/Textures/Pakal/PakalStone_ORM.png"
+      ]
+    },
     "Selva/MayaStela": {
       "inputs": "bcb7c623f031374c001120bad46b23054eb1bb1f737d4c535381e296f61d2a72",
       "outputs": [

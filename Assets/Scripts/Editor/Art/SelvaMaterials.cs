@@ -17,6 +17,9 @@ namespace UayBalam.NeonMarimba.Editor.Art
 
         /// <summary>The channel per vertex (TEXCOORD3.x); the row gives the idle, peak and tint (_NM_VCHANNEL).</summary>
         VChannel,
+
+        /// <summary>Up to four rows, one per zone in the Zones map's r, g, b, a (_NM_ZONES, GM-30).</summary>
+        Zones,
     }
 
     /// <summary>Which strikes an audio reaction answers (NM_Lit _ReactMatch / _PulseMatch, NM_StrikeMatches).</summary>
@@ -97,10 +100,14 @@ namespace UayBalam.NeonMarimba.Editor.Art
         public float FillSwell = 0.3f;
     }
 
-    /// <summary>One Selva NM_Lit material (Phase 10): its texture set, emission mode, table rows and options.</summary>
+    /// <summary>
+    /// One world's NM_Lit material (Phase 10; by area since v2.1): its texture set (in its area's Textures folder, or
+    /// another area's as "Area/Set"), emission mode, table rows and options.
+    /// </summary>
     public sealed class SelvaMaterialSpec
     {
         public string Name;
+        public string Area = SelvaMaterials.SelvaArea;
         public string TextureSet;
         public EmissionMode Mode;
         public string[] Rows = Array.Empty<string>();
@@ -109,7 +116,10 @@ namespace UayBalam.NeonMarimba.Editor.Art
         public bool AlphaClip;
         public bool Ripples;
         public float FogScale = 1f;
-        public Vector3 SurgeFlood;
+        /// <summary>The KeyColor × Surge envelope per slot (xyz) or zone (xyzw).</summary>
+        public Vector4 SurgeFlood;
+        /// <summary>The world's light pools add to the diffuse (_NM_POOLS, GM-30).</summary>
+        public bool Pools;
         public float MetaEmissionScale = 1f;
         public ReactSpec React;
         public PulseSpec Pulse;
@@ -118,22 +128,37 @@ namespace UayBalam.NeonMarimba.Editor.Art
     }
 
     /// <summary>
-    /// Builds the Selva NM_Lit materials from their specs and the ReactiveMaterialTable (PRD 5.7, GM-18): the texture
-    /// set's maps, the keywords, each slot's channel, safe channel (large areas, GM-15), colour, idle and peak from its
-    /// row, and the row names in the material's <see cref="RowsTag"/> tag so tests can check every slot against its
-    /// row. Emissive materials contribute to the lightmap bake. Idempotent.
+    /// Builds a world's NM_Lit materials from their specs and the ReactiveMaterialTable (PRD 5.7, GM-18; Selva's in
+    /// Phase 10, the crypt's in Phase 15): the texture set's maps, the keywords, each slot's channel, safe channel (large
+    /// areas, GM-15), colour, idle and peak from its row, and the row names in the material's <see cref="RowsTag"/> tag
+    /// so tests can check every slot against its row. Emissive materials contribute to the lightmap bake. Idempotent.
     /// </summary>
     public static class SelvaMaterials
     {
-        /// <summary>XR-06: the largest audio motion any Selva material may make (m).</summary>
+        /// <summary>XR-06: the largest audio motion any world material may make (m).</summary>
         public const float MaxReactAmplitude = 0.08f;
 
+        public const string SelvaArea = "Selva";
         public const string Folder = "Assets/Art/Materials/Selva";
         public const string TexturesFolder = "Assets/Art/Textures/Selva";
         public const string RowsTag = "NMRows";
         const string LitShader = "NeonMarimba/NM_Lit";
+        static readonly string[] SlotSuffixes = { string.Empty, "2", "3", "4" };
 
         public static string MaterialPath(string name) => $"{Folder}/{name}.mat";
+
+        public static string FolderOf(string area) => $"Assets/Art/Materials/{area}";
+
+        public static string MaterialPath(string area, string name) => $"{FolderOf(area)}/{name}.mat";
+
+        /// <summary>A texture set's map: in <paramref name="area"/>'s Textures folder, or another area's for "Area/Set".</summary>
+        public static string MapPath(string area, string textureSet, string map)
+        {
+            int slash = textureSet.IndexOf('/');
+            return slash < 0
+                ? $"Assets/Art/Textures/{area}/{textureSet}_{map}.png"
+                : $"Assets/Art/Textures/{textureSet.Substring(0, slash)}/{textureSet.Substring(slash + 1)}_{map}.png";
+        }
 
         /// <summary>The table rows a material follows: its <see cref="RowsTag"/> list, else its own name.</summary>
         public static string[] RowsOf(Material material)
@@ -144,24 +169,25 @@ namespace UayBalam.NeonMarimba.Editor.Art
 
         public static Material Build(SelvaMaterialSpec spec, ReactiveMaterialTable table)
         {
-            SetupUtils.EnsureFolder(Folder);
-            Material material = SetupUtils.EnsureMaterial(MaterialPath(spec.Name), LitShader);
+            SetupUtils.EnsureFolder(FolderOf(spec.Area));
+            Material material = SetupUtils.EnsureMaterial(MaterialPath(spec.Area, spec.Name), LitShader);
+            bool zones = spec.Mode == EmissionMode.Zones;
             foreach ((string property, string map) in new[]
                      {
                          ("_BaseMap", spec.AlphaClip ? "AlbedoA" : "Albedo"), ("_NormalMap", "Normal"), ("_ORMMap", "ORM"),
-                         ("_EmissionMap", "Emissive"),
+                         ("_EmissionMap", zones ? "Zones" : "Emissive"),
                      })
             {
-                string path = $"{TexturesFolder}/{spec.TextureSet}_{map}.png";
+                string path = MapPath(spec.Area, spec.TextureSet, map);
                 var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
                 if (texture == null) throw new InvalidOperationException($"[Setup] Missing {path}. Build the art first (docs/ART_PIPELINE.md).");
                 if (material.GetTexture(property) != texture) material.SetTexture(property, texture);
             }
 
-            string[] suffixes = { string.Empty, "2", "3" };
-            for (int slot = 0; slot < suffixes.Length; slot++)
+            if (spec.Rows.Length > (zones ? 4 : 3)) throw new InvalidOperationException($"[Setup] {spec.Name}: too many rows.");
+            for (int slot = 0; slot < (zones ? 4 : 3); slot++)
             {
-                string suffix = suffixes[slot];
+                string suffix = SlotSuffixes[slot];
                 if (slot >= spec.Rows.Length)
                 {
                     ScenarioSetupUtils.SetFloat(material, "_Channel" + suffix, -1f);
@@ -197,14 +223,15 @@ namespace UayBalam.NeonMarimba.Editor.Art
             ScenarioSetupUtils.SetKeyword(material, "_Lightmapped", "_NM_LIGHTMAP", spec.Lightmapped);
             ScenarioSetupUtils.SetKeyword(material, "_Slots", "_NM_EMISSIVE_SLOTS", spec.Mode == EmissionMode.Slots);
             ScenarioSetupUtils.SetKeyword(material, "_VChannel", "_NM_VCHANNEL", spec.Mode == EmissionMode.VChannel);
+            ScenarioSetupUtils.SetKeyword(material, "_Zones", "_NM_ZONES", zones);
+            ScenarioSetupUtils.SetKeyword(material, "_Pools", "_NM_POOLS", spec.Pools);
             ScenarioSetupUtils.SetKeyword(material, "_Wind", "_NM_WIND", spec.Wind);
             ScenarioSetupUtils.SetKeyword(material, "_AlphaClip", "_NM_ALPHACLIP", spec.AlphaClip);
             ScenarioSetupUtils.SetKeyword(material, "_Ripples", "_NM_RIPPLES", spec.Ripples);
             ApplyReactive(material, spec);
             ScenarioSetupUtils.SetFloat(material, "_FogScale", spec.FogScale);
             ScenarioSetupUtils.SetFloat(material, "_MetaEmissionScale", spec.MetaEmissionScale);
-            Vector4 flood = new Vector4(spec.SurgeFlood.x, spec.SurgeFlood.y, spec.SurgeFlood.z, 0f);
-            if (material.GetVector("_SurgeFlood") != flood) material.SetVector("_SurgeFlood", flood);
+            if (material.GetVector("_SurgeFlood") != spec.SurgeFlood) material.SetVector("_SurgeFlood", spec.SurgeFlood);
 
             string rows = spec.Mode == EmissionMode.Single && spec.Rows.Length == 1 && spec.Rows[0] == spec.Name
                 ? string.Empty : string.Join(";", spec.Rows);

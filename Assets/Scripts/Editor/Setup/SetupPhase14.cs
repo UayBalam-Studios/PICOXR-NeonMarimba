@@ -20,7 +20,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
     /// Scenario_Pakal as the GM-30 gray box from PakalLayout (the vault's walls and corbel courses, the floor, the dais
     /// with ripples, the sarcophagus's tiers and box with its cinnabar bed, the lid tilted at 68°, the mask's twelve
     /// pitch-class columns, the Nine Lords as markers, the beams, the stairway and the night sky at its top), all PH_Pakal_
-    /// meshes and materials; then puts the scene in Build Settings. Phase 15's world replaces the gray box. Idempotent.
+    /// meshes and materials; then puts the scene in Build Settings. Phase 15's world replaces the gray box: once
+    /// ScenarioRoot/World exists, the gray box isn't built. Idempotent.
     /// </summary>
     public static class SetupPhase14
     {
@@ -275,6 +276,16 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
             GameObject root = SetupUtils.EnsureRootObject(scene, "ScenarioRoot");
             ScenarioRoot scenarioRoot = SetupUtils.EnsureComponent<ScenarioRoot>(root);
+            SetupUtils.Wire(scenarioRoot, "_definition", catalog.Get(ScenarioId.Pakal));
+            if (SetupPhase15.HasWorld(root))
+            {
+                Transform replaced = root.transform.Find("Generated");
+                if (replaced != null) Object.DestroyImmediate(replaced.gameObject);
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+                return;
+            }
+
             GameObject generated = SetupUtils.EnsureChild(root, "Generated");
             RemoveUnexpectedChildren(generated, new HashSet<string>(GrayBoxPieces));
 

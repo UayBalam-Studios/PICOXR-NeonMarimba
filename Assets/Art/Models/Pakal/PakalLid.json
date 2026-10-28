@@ -1,0 +1,33 @@
+{
+  "asset": "PakalLid",
+  "set": "PakalLid",
+  "modules": [
+    {
+      "name": "Lid",
+      "mesh": "PakalLid_Lid",
+      "lod1": "",
+      "triangles": 2,
+      "budget": 20,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "LidBody",
+      "mesh": "PakalLid_LidBody",
+      "lod1": "",
+      "triangles": 34,
+      "budget": 200,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Cradle",
+      "mesh": "PakalLid_Cradle",
+      "lod1": "",
+      "triangles": 588,
+      "budget": 3000,
+      "isStatic": true,
+      "anchors": []
+    }
+  ]
+}

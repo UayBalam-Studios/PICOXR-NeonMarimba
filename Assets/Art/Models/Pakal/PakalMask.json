@@ -1,0 +1,67 @@
+{
+  "asset": "PakalMask",
+  "set": "PakalMask",
+  "modules": [
+    {
+      "name": "Tiles",
+      "mesh": "PakalMask_Tiles",
+      "lod1": "",
+      "triangles": 1330,
+      "budget": 4000,
+      "isStatic": false,
+      "anchors": [
+        0,
+        9,
+        13.8
+      ]
+    },
+    {
+      "name": "Shell",
+      "mesh": "PakalMask_Shell",
+      "lod1": "",
+      "triangles": 160,
+      "budget": 400,
+      "isStatic": false,
+      "anchors": [
+        0,
+        9,
+        13.8
+      ]
+    },
+    {
+      "name": "Spools",
+      "mesh": "PakalMask_Spools",
+      "lod1": "",
+      "triangles": 288,
+      "budget": 600,
+      "isStatic": false,
+      "anchors": [
+        0,
+        9,
+        13.8
+      ]
+    },
+    {
+      "name": "Holo",
+      "mesh": "PakalMask_Holo",
+      "lod1": "",
+      "triangles": 64,
+      "budget": 200,
+      "isStatic": false,
+      "anchors": [
+        0,
+        9,
+        13.8
+      ]
+    },
+    {
+      "name": "Projector",
+      "mesh": "PakalMask_Projector",
+      "lod1": "",
+      "triangles": 112,
+      "budget": 400,
+      "isStatic": true,
+      "anchors": []
+    }
+  ]
+}

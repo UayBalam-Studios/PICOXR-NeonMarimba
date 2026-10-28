@@ -933,3 +933,433 @@ MonoBehaviour:
     EmissionPeak: 5
     AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
     AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalStone
+    Channel: -1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0
+    EmissionPeak: 0
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalFloor
+    Channel: 0
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 0
+    EmissionColor: {r: 0.012983031, g: 0.9130987, b: 0.39157256, a: 1}
+    EmissionIdle: 0.35
+    EmissionPeak: 2.4
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalDais
+    Channel: -1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0
+    EmissionPeak: 0
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalBasalt
+    Channel: -1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0
+    EmissionPeak: 0
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalFrieze
+    Channel: 1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 1
+    EmissionPeak: 4.5
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalLid_Maw
+    Channel: 0
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 0
+    EmissionColor: {r: 0.012983031, g: 0.9130987, b: 0.39157256, a: 1}
+    EmissionIdle: 0.4
+    EmissionPeak: 2.5
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalLid_Pakal
+    Channel: 1
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 1
+    EmissionColor: {r: 0.012983031, g: 0.9130987, b: 0.39157256, a: 1}
+    EmissionIdle: 0.4
+    EmissionPeak: 2.5
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalLid_Tree
+    Channel: 2
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 2
+    EmissionColor: {r: 0.012983031, g: 0.9130987, b: 0.39157256, a: 1}
+    EmissionIdle: 0.4
+    EmissionPeak: 2.5
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalLid_Frame
+    Channel: 3
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 3
+    EmissionColor: {r: 0.73047894, g: 0.010386425, b: 0.11762183, a: 1}
+    EmissionIdle: 0.4
+    EmissionPeak: 2.5
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalBand_Presence
+    Channel: 3
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 3
+    EmissionColor: {r: 1, g: 0.45078585, b: 0.06301003, a: 1}
+    EmissionIdle: 0.45
+    EmissionPeak: 4.5
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalBand_Brilliance
+    Channel: 4
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 4
+    EmissionColor: {r: 1, g: 0.45078585, b: 0.06301003, a: 1}
+    EmissionIdle: 0.45
+    EmissionPeak: 4.5
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalBand_Click
+    Channel: 5
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 5
+    EmissionColor: {r: 1, g: 0.45078585, b: 0.06301003, a: 1}
+    EmissionIdle: 0.45
+    EmissionPeak: 4.5
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalBand_Rms
+    Channel: 6
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 6
+    EmissionColor: {r: 1, g: 0.45078585, b: 0.06301003, a: 1}
+    EmissionIdle: 0.45
+    EmissionPeak: 4.5
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalPanels_LowMid
+    Channel: 1
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 1
+    EmissionColor: {r: 1, g: 0.45078585, b: 0.06301003, a: 1}
+    EmissionIdle: 0.4
+    EmissionPeak: 4
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalPanels_Mid
+    Channel: 2
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 2
+    EmissionColor: {r: 1, g: 0.45078585, b: 0.06301003, a: 1}
+    EmissionIdle: 0.4
+    EmissionPeak: 4
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalPanels_Presence
+    Channel: 3
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 3
+    EmissionColor: {r: 1, g: 0.45078585, b: 0.06301003, a: 1}
+    EmissionIdle: 0.4
+    EmissionPeak: 4
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalPanels_Brilliance
+    Channel: 4
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 4
+    EmissionColor: {r: 1, g: 0.45078585, b: 0.06301003, a: 1}
+    EmissionIdle: 0.4
+    EmissionPeak: 4
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalLongCount
+    Channel: 6
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 1.4
+    EmissionPeak: 3.5
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalDaySigns
+    Channel: 3
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0.7
+    EmissionPeak: 4
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalSteady
+    Channel: -1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 1.4
+    EmissionPeak: 1.4
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalCinnabar
+    Channel: 6
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 6
+    EmissionColor: {r: 1, g: 0.04231141, b: 0.013702081, a: 1}
+    EmissionIdle: 0.12
+    EmissionPeak: 0.7
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalTrays
+    Channel: 1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.012983031, g: 0.9130987, b: 0.39157256, a: 1}
+    EmissionIdle: 0.35
+    EmissionPeak: 2
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalStairDuct
+    Channel: 6
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.012983031, g: 0.9130987, b: 0.39157256, a: 1}
+    EmissionIdle: 0.35
+    EmissionPeak: 2.2
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalLinesMid
+    Channel: 2
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.012983031, g: 0.9130987, b: 0.39157256, a: 1}
+    EmissionIdle: 0.8
+    EmissionPeak: 4.5
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalNeon
+    Channel: 7
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.04231141, b: 0.013702081, a: 1}
+    EmissionIdle: 1.2
+    EmissionPeak: 5
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalWhiteLeds
+    Channel: -1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.73791057, g: 0.9301109, b: 1, a: 1}
+    EmissionIdle: 2.2
+    EmissionPeak: 2.2
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalLamps
+    Channel: -1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.62396044, b: 0.25415218, a: 1}
+    EmissionIdle: 4
+    EmissionPeak: 4
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalDisplays
+    Channel: 3
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0.5
+    EmissionPeak: 3
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalLord1
+    Channel: 0
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.04231141, b: 0.013702081, a: 1}
+    EmissionIdle: 1
+    EmissionPeak: 7
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalLord2
+    Channel: 1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.25415218, b: 0.013702081, a: 1}
+    EmissionIdle: 1
+    EmissionPeak: 7
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalLord3
+    Channel: 2
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.64447975, b: 0.049706563, a: 1}
+    EmissionIdle: 1
+    EmissionPeak: 7
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalLord4
+    Channel: 3
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.012983031, g: 0.9130987, b: 0.39157256, a: 1}
+    EmissionIdle: 1
+    EmissionPeak: 7
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalLord5
+    Channel: 4
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.049706563, g: 0.47932023, b: 1, a: 1}
+    EmissionIdle: 1
+    EmissionPeak: 7
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalLord6
+    Channel: 5
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.19461781, g: 0.07421358, b: 1, a: 1}
+    EmissionIdle: 1
+    EmissionPeak: 7
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalLord7
+    Channel: 6
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.8879232, g: 0.82278585, b: 0.68668544, a: 1}
+    EmissionIdle: 1
+    EmissionPeak: 7
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalLord8
+    Channel: 7
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.45078585, b: 0.06301003, a: 1}
+    EmissionIdle: 1
+    EmissionPeak: 7
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalLord9
+    Channel: 24
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.012983031, g: 0.9130987, b: 0.39157256, a: 1}
+    EmissionIdle: 1
+    EmissionPeak: 7
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalNiches
+    Channel: 6
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 6
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0.6
+    EmissionPeak: 2.4
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalJadeOffering
+    Channel: 3
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0.05
+    EmissionPeak: 0.6
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalJadeDisplay
+    Channel: 3
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0.4
+    EmissionPeak: 1.4
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalEmbers
+    Channel: 0
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 2
+    EmissionPeak: 6
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalHead
+    Channel: -1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0
+    EmissionPeak: 0
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_PakalSky
+    Channel: -1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 1.6
+    EmissionPeak: 1.6
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}

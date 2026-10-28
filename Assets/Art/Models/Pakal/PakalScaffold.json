@@ -1,0 +1,63 @@
+{
+  "asset": "PakalScaffold",
+  "set": "PakalScaffold",
+  "modules": [
+    {
+      "name": "Scaffold",
+      "mesh": "PakalScaffold_Scaffold",
+      "lod1": "",
+      "triangles": 836,
+      "budget": 9000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Shafts",
+      "mesh": "PakalScaffold_Shafts",
+      "lod1": "",
+      "triangles": 72,
+      "budget": 200,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "Scanner",
+      "mesh": "PakalScaffold_Scanner",
+      "lod1": "",
+      "triangles": 332,
+      "budget": 600,
+      "isStatic": false,
+      "anchors": [
+        -4.55,
+        6.55,
+        10.9
+      ]
+    },
+    {
+      "name": "ScannerLens",
+      "mesh": "PakalScaffold_ScannerLens",
+      "lod1": "",
+      "triangles": 48,
+      "budget": 100,
+      "isStatic": false,
+      "anchors": [
+        -4.55,
+        6.55,
+        10.9
+      ]
+    },
+    {
+      "name": "ScannerBeam",
+      "mesh": "PakalScaffold_ScannerBeam",
+      "lod1": "",
+      "triangles": 1,
+      "budget": 4,
+      "isStatic": false,
+      "anchors": [
+        -4.55,
+        6.55,
+        10.9
+      ]
+    }
+  ]
+}

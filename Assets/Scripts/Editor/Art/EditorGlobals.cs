@@ -107,6 +107,11 @@ namespace UayBalam.NeonMarimba.Editor.Art
             Shader.SetGlobalVector(ShaderIds.Fog, ReactiveGlobalsWriter.Fog(look, palette.SkyHorizon));
             Shader.SetGlobalVector(ShaderIds.KeyLight, ReactiveGlobalsWriter.KeyLight(look));
             Shader.SetGlobalFloat(ShaderIds.ScaleMask, ScaleMath.AllPitchClasses);
+            var pools = new Vector4[LightPools.Capacity];
+            var poolColors = new Vector4[LightPools.Capacity];
+            LightPools.Fill(world is PakalConfig pakal ? pakal.Pools : null, pools, poolColors);
+            Shader.SetGlobalVectorArray(ShaderIds.Pools, pools);
+            Shader.SetGlobalVectorArray(ShaderIds.PoolColors, poolColors);
         }
 
         /// <summary>
