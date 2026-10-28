@@ -82,6 +82,7 @@ Shader "NeonMarimba/NM_Lit"
         _FogScale ("Fog Scale (1 = full, 0.4 megastructure)", Float) = 1
         _MetaEmissionScale ("Emission Into The Bake", Float) = 1
         _RippleGain ("Ripple Gain", Float) = 1
+        _Ripples3D ("Ripples: Distance In 3D (0/1; the crypt's vault: rings spreading up the walls)", Float) = 0
         _WindAmplitude ("Wind Amplitude (m)", Float) = 0.05
         _WindHz ("Wind Frequency (Hz)", Float) = 0.1
         _Cutoff ("Alpha Cutoff", Range(0, 1)) = 0.5
@@ -180,6 +181,7 @@ Shader "NeonMarimba/NM_Lit"
             half _FogScale;
             half _MetaEmissionScale;
             half _RippleGain;
+            float _Ripples3D;
             float _WindAmplitude;
             float _WindHz;
             half _Cutoff;
@@ -550,7 +552,7 @@ Shader "NeonMarimba/NM_Lit"
                     emission *= 1.0h + _FillBoost * below * level;
                 }
                 #if defined(_NM_RIPPLES)
-                    emission += NM_Ripples(input.positionWS, 0.0).rgb * _RippleGain;
+                    emission += NM_Ripples(input.positionWS, _Ripples3D).rgb * _RippleGain;
                 #endif
                 #if defined(_NM_PULSE)
                     float along = _PulseAxis < 0.5 ? input.positionWS.y : (_PulseAxis < 1.5 ? input.uv.x : length(input.positionWS.xz));

@@ -144,6 +144,12 @@ MonoBehaviour:
   LidFillHeight: 5
   LidFillSoft: 0.8
   LidFillBoost: 1
+  StoneRippleGain: 2.5
+  RoomTintAmount: 0.6
+  RoomSwellLift: 0.6
+  PanelFillHeight: 5.4
+  PanelFillSoft: 0.8
+  PanelFillBoost: 1
   ScopeWindow: 1024
   ScopeTau: 0.6
   ScopeFloor: 0.05

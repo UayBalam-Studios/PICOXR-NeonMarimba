@@ -100,7 +100,8 @@ namespace UayBalam.NeonMarimba.Editor.Art
     public sealed class TintSpec
     {
         public float Amount = 0.6f;
-        public Vector3 Slots = Vector3.one;
+        /// <summary>The slots (xyz) or zones (xyzw) that lean; zone 4 (w) only when set.</summary>
+        public Vector4 Slots = new Vector4(1f, 1f, 1f, 0f);
         public float SwellLift = 0.6f;
         public float FillBase;
         public float FillHeight;
@@ -125,6 +126,10 @@ namespace UayBalam.NeonMarimba.Editor.Art
         public bool Wind;
         public bool AlphaClip;
         public bool Ripples;
+        /// <summary>The ripples' strength (_RippleGain): above 1 where they arrive faded (the crypt's walls, 8 m out).</summary>
+        public float RippleGain = 1f;
+        /// <summary>Ripples measured in 3D from the strike (thin arcs up walls) rather than across the floor (_Ripples3D).</summary>
+        public bool Ripples3D;
         public float FogScale = 1f;
         /// <summary>The KeyColor × Surge envelope per slot (xyz) or zone (xyzw).</summary>
         public Vector4 SurgeFlood;
@@ -238,6 +243,8 @@ namespace UayBalam.NeonMarimba.Editor.Art
             ScenarioSetupUtils.SetKeyword(material, "_Wind", "_NM_WIND", spec.Wind);
             ScenarioSetupUtils.SetKeyword(material, "_AlphaClip", "_NM_ALPHACLIP", spec.AlphaClip);
             ScenarioSetupUtils.SetKeyword(material, "_Ripples", "_NM_RIPPLES", spec.Ripples);
+            ScenarioSetupUtils.SetFloat(material, "_RippleGain", spec.RippleGain);
+            ScenarioSetupUtils.SetFloat(material, "_Ripples3D", spec.Ripples3D ? 1f : 0f);
             ApplyReactive(material, spec);
             ScenarioSetupUtils.SetFloat(material, "_FogScale", spec.FogScale);
             ScenarioSetupUtils.SetFloat(material, "_MetaEmissionScale", spec.MetaEmissionScale);
@@ -294,7 +301,7 @@ namespace UayBalam.NeonMarimba.Editor.Art
             // The note tint has no keyword: zero amount, lift and fill height turn it off.
             TintSpec tint = spec.Tint;
             ScenarioSetupUtils.SetFloat(material, "_TintAmount", tint?.Amount ?? 0f);
-            SetVector(material, "_TintSlots", tint?.Slots ?? Vector3.one);
+            SetVector(material, "_TintSlots", tint?.Slots ?? new Vector4(1f, 1f, 1f, 0f));
             ScenarioSetupUtils.SetFloat(material, "_SwellLift", tint?.SwellLift ?? 0f);
             ScenarioSetupUtils.SetFloat(material, "_FillHeight", tint?.FillHeight ?? 0f);
             if (tint != null)

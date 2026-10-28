@@ -109,6 +109,18 @@ namespace UayBalam.NeonMarimba.Config
         public float LidFillSoft = 0.8f;
         public float LidFillBoost = 1f;
 
+        [Header("The room's reactions (GM-30, after Phase 16)")]
+        [Tooltip("The strikes' ripples carry on from the floor up the vault's stone; this lifts them, faded by the time they reach the walls 8 m out.")]
+        public float StoneRippleGain = 2.5f;
+        [Tooltip("The glyph friezes, the panels, the floor's traces and the dais frieze lean toward the notes' hue by this much…")]
+        public float RoomTintAmount = 0.6f;
+        [Tooltip("…and lift by 1 + this × the swell while you play (NoteTint: slow, flash-safe on large areas).")]
+        public float RoomSwellLift = 0.6f;
+        [Tooltip("The inscription panels' emission lifts below a line rising from their foot as Intensity builds.")]
+        public float PanelFillHeight = 5.4f;
+        public float PanelFillSoft = 0.8f;
+        public float PanelFillBoost = 1f;
+
         [Header("The console's scope (GM-30)")]
         [Tooltip("Output samples the trace spans (a power of two: it reads twice as many, to find a rising zero crossing); its gain follows the peak, falling over ScopeTau s.")]
         public int ScopeWindow = 1024;

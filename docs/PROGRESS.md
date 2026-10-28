@@ -1544,3 +1544,11 @@ Human, with the emulator's simulated controllers:
 
 #### Deferred until Swan devkit
 - [ ] The motion's comfort on the headset (the mask's sway, the scanner); the frame rate in the crypt during a Surge.
+
+### Follow-up: the room answers every note (2026-10-28, at the human's request "make the room more audio-reactive")
+- **The strikes' ripples run on through the vault's stone** (`AR_PakalStone`: the walls, corbels, niches, beams, stairway, tiers, door): each is a sphere from the strike, so thin arcs in the note's colour climb the walls and the corbels and fade toward the capstone, meeting the floor's ring at the walls' feet. NM_Lit's `_Ripples3D` (new; Selva's materials take it at 0) measures them in 3D: measured across the floor, as the deck's are, they lit each corbel's whole face at once, thick blocks on the vault (a render check). `StoneRippleGain` 2.5 lifts them for the fade by the time they reach the walls 8 m out (in Calm, whose ripples live 2.5 s, they stop short of the side walls).
+- **The note tint** (Selva's) on the glyph friezes, the inscription panels (all four zones: `TintSpec.Slots` is now a Vector4, w for zone 4, defaulting to 0) and the floor's traces: they lean toward the notes just played (0.6) and swell (0.6). The lid, the niches and the dais frieze keep their own colours.
+- **The panels fill upward** from their foot (1.2 m) as Intensity builds, like the lid.
+- **Pulses on the LED lines** (`AR_PakalLines` slot 1: the beams' strips, the dais edges, the day-sign ring's lines) by the distance from the deck, since their strips are box-mapped: light runs out from the marimba with every strike.
+- All within GM-15: ripples and pulses are thin moving lines, the tint and the fill slow. Pakal re-baked (the stone's and the lines' keywords), its probe checked per face; `PakalMotionTests.Room_RipplesClimbTheStone_SurfacesTakeTheNotesColours_LinesPulse`; EditMode 433/433; render checks at rest and in play (two rings in flight, the tint at full swell).
+- Human, in the emulator: play and watch the rings climb the walls, the friezes and panels shift toward the notes' colours, the light run out along the beams.

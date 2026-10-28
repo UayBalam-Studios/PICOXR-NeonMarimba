@@ -333,6 +333,39 @@ namespace UayBalam.NeonMarimba.Tests
             });
         }
 
+        /// <summary>
+        /// The room answers every note (after Phase 16), within GM-15: ripples run on from the floor up the vault's stone, the
+        /// large emissive surfaces lean toward the notes' colours (all four zones) and swell, the panels fill as you play, and
+        /// light runs out along the LED lines.
+        /// </summary>
+        [Test]
+        public void Room_RipplesClimbTheStone_SurfacesTakeTheNotesColours_LinesPulse()
+        {
+            PakalConfig config = Config;
+            Material stone = Material("AR_PakalStone");
+            Assert.IsTrue(stone.IsKeywordEnabled("_NM_RIPPLES"), "the strikes' rings climb the walls and the vault");
+            Assert.AreEqual(config.StoneRippleGain, stone.GetFloat("_RippleGain"), 1e-5f);
+            Assert.Greater(config.StoneRippleGain, 1f, "lifted for the fade by the time they reach the walls");
+            Assert.AreEqual(1f, stone.GetFloat("_Ripples3D"), "spheres from the strike: thin arcs up the walls, not full-height curtains");
+            Assert.AreEqual(0f, Material("AR_PakalFloor").GetFloat("_Ripples3D"), "the floor keeps its rings");
+            foreach (string name in new[] { "AR_PakalBand", "AR_PakalPanels", "AR_PakalFloor" })
+            {
+                Material material = Material(name);
+                Assert.AreEqual(config.RoomTintAmount, material.GetFloat("_TintAmount"), 1e-5f, $"{name} takes the notes' colours");
+                Assert.AreEqual(config.RoomSwellLift, material.GetFloat("_SwellLift"), 1e-5f, $"{name} swells");
+            }
+
+            Assert.AreEqual(Vector4.one, Material("AR_PakalBand").GetVector("_TintSlots"), "every zone leans, the fourth too");
+            Material panels = Material("AR_PakalPanels");
+            Assert.AreEqual(1.2f, panels.GetFloat("_FillBase"), 1e-5f, "from the panels' foot");
+            Assert.AreEqual(config.PanelFillHeight, panels.GetFloat("_FillHeight"), 1e-5f);
+            Assert.AreEqual(0f, Material("AR_PakalLid").GetFloat("_TintAmount"), "the lid keeps its jade and rose");
+            Material lines = Material("AR_PakalLines");
+            Assert.IsTrue(lines.IsKeywordEnabled("_NM_PULSE"));
+            Assert.AreEqual((float)PulseSpec.PulseAxis.DistanceFromDeck, lines.GetFloat("_PulseAxis"), "outward from the marimba");
+            Assert.AreEqual(new Vector4(1f, 0f, 0f, 0f), lines.GetVector("_PulseSlots"), "the mid lines; the neon and the white LEDs stay");
+        }
+
         [Test]
         public void Idle_TheLidFillsFromTheMawToTheBird()
         {

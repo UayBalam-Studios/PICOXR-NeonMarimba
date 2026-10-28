@@ -12,5 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d6fa3864df6bebe41b2a0f4e604e0e7a, type: 3}
   m_Name: PakalLightingStamp
   m_EditorClassIdentifier: 
-  InputsHash: 7ed8bebce963a56c4326b27e3e8b9f4c
+  InputsHash: c98bf5a3f5567d08d560ece7dc5c032d
   Formula: 2

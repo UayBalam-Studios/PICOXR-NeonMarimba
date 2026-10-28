@@ -98,14 +98,15 @@ Material:
     - _ReactWave: 0
     - _RippleGain: 1
     - _Ripples: 1
+    - _Ripples3D: 0
     - _RoughnessScale: 1
     - _SafeChannel: 0
     - _SafeChannel2: -1
     - _SafeChannel3: -1
     - _SafeChannel4: -1
     - _Slots: 0
-    - _SwellLift: 0
-    - _TintAmount: 0
+    - _SwellLift: 0.6
+    - _TintAmount: 0.6
     - _VChannel: 0
     - _Wind: 0
     - _WindAmplitude: 0.05

@@ -14,6 +14,7 @@ Material:
   m_ValidKeywords:
   - _NM_LIGHTMAP
   - _NM_POOLS
+  - _NM_RIPPLES
   m_InvalidKeywords: []
   m_LightmapFlags: 2
   m_EnableInstancingVariants: 1
@@ -95,8 +96,9 @@ Material:
     - _ReactValue: 0
     - _ReactVertexAxis: 0
     - _ReactWave: 0
-    - _RippleGain: 1
-    - _Ripples: 0
+    - _RippleGain: 2.5
+    - _Ripples: 1
+    - _Ripples3D: 1
     - _RoughnessScale: 1
     - _SafeChannel: -1
     - _SafeChannel2: -1

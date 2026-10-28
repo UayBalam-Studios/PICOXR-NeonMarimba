@@ -108,6 +108,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
         // ---------------------------------------------------------------- materials
 
+        /// <summary>The inscription panels' foot on the far wall (GM-30: panels y 1.2–6.6).</summary>
+        const float PanelsFoot = 1.2f;
+
         /// <summary>SelvaTrim's display band (kit/Selva/_trim.py BANDS["display"]): the console's screens' v range.</summary>
         const float DisplayV0 = 0.28125f, DisplayV1 = 0.34375f;
 
@@ -118,10 +121,20 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 new() { Name = name, Area = Area, TextureSet = set, Rows = rows, Pools = true };
 
             var flowPulse = new PulseSpec { Axis = PulseSpec.PulseAxis.U, Match = StrikeMatch.Any, Gain = 3f, Slots = new Vector3(1f, 1f, 0f) };
-            yield return Spec("AR_PakalStone", "PakalStone", "AR_PakalStone");
+            // The room answers every note (GM-30, after Phase 16), within GM-15: each strike's ripple spreads on through the
+            // vault's stone as a sphere from the strike (thin arcs climbing the walls and corbels, meeting the floor's ring at
+            // the walls' feet, fading toward the capstone; lifted for the fade by the time they reach the walls), and the large
+            // emissive surfaces lean toward the notes' colours and swell as you play (the slow note tint), as Selva's world does.
+            var roomTint = new TintSpec { Amount = config.RoomTintAmount, SwellLift = config.RoomSwellLift };
+            SelvaMaterialSpec stone = Spec("AR_PakalStone", "PakalStone", "AR_PakalStone");
+            stone.Ripples = true;
+            stone.RippleGain = config.StoneRippleGain;
+            stone.Ripples3D = true;
+            yield return stone;
             yield return new SelvaMaterialSpec
             {
                 Name = "AR_PakalFloor", Area = Area, TextureSet = "PakalFloor", Rows = new[] { "AR_PakalFloor" }, Ripples = true, Pools = true,
+                Tint = roomTint,
             };
             yield return new SelvaMaterialSpec
             {
@@ -145,18 +158,30 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             {
                 Name = "AR_PakalBand", Area = Area, TextureSet = "PakalBand", Mode = EmissionMode.Zones, Pools = true,
                 Rows = new[] { "AR_PakalBand_Presence", "AR_PakalBand_Brilliance", "AR_PakalBand_Click", "AR_PakalBand_Rms" },
+                Tint = new TintSpec { Amount = config.RoomTintAmount, SwellLift = config.RoomSwellLift, Slots = Vector4.one },
             };
             yield return new SelvaMaterialSpec
             {
                 Name = "AR_PakalPanels", Area = Area, TextureSet = "PakalPanels", Mode = EmissionMode.Zones, Pools = true,
                 Rows = new[] { "AR_PakalPanels_LowMid", "AR_PakalPanels_Mid", "AR_PakalPanels_Presence", "AR_PakalPanels_Brilliance" },
+                // …and fill from their foot (1.2 m) toward their top as Intensity builds, like the lid.
+                Tint = new TintSpec
+                {
+                    Amount = config.RoomTintAmount, SwellLift = config.RoomSwellLift, Slots = Vector4.one, FillBase = PanelsFoot,
+                    FillHeight = config.PanelFillHeight, FillSoft = config.PanelFillSoft, FillBoost = config.PanelFillBoost,
+                },
             };
             yield return Slots("AR_PakalSigns", "PakalSigns", "AR_PakalLongCount", "AR_PakalDaySigns", "AR_PakalSteady");
             yield return Spec("AR_PakalCinnabar", "PakalCinnabar", "AR_PakalCinnabar");
             SelvaMaterialSpec flow = Slots("AR_PakalFlow", "PakalLeds", "AR_PakalTrays", "AR_PakalStairDuct");
             flow.Pulse = flowPulse;
             yield return flow;
-            yield return Slots("AR_PakalLines", "PakalLeds", "AR_PakalLinesMid", "AR_PakalNeon", "AR_PakalWhiteLeds");
+            // Light runs out from the marimba along the beams' LED strips, the dais edges and the day-sign ring's lines (slot 1) at
+            // every strike: by the distance from the deck, since their strips are box-mapped.
+            SelvaMaterialSpec lines = Slots("AR_PakalLines", "PakalLeds", "AR_PakalLinesMid", "AR_PakalNeon", "AR_PakalWhiteLeds");
+            lines.Pulse = new PulseSpec
+                { Axis = PulseSpec.PulseAxis.DistanceFromDeck, Match = StrikeMatch.Any, Gain = 3f, Slots = new Vector3(1f, 0f, 0f) };
+            yield return lines;
             yield return Slots("AR_PakalIndustrial", "Selva/SelvaTrim", "AR_PakalLamps", "AR_PakalDisplays");
             // The console: the spectrum in the lords' colours (G1–G6) on its left screen, the scope on its right (PakalConsole.py).
             SelvaMaterialSpec console = Slots("AR_PakalConsole", "Selva/SelvaTrim", "AR_PakalLamps", "AR_PakalDisplays");

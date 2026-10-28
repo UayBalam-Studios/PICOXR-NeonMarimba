@@ -96,6 +96,7 @@ Material:
     - _ReactWave: 0
     - _RippleGain: 1
     - _Ripples: 0
+    - _Ripples3D: 0
     - _RoughnessScale: 1
     - _SafeChannel: -1
     - _SafeChannel2: -1
