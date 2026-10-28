@@ -36,4 +36,6 @@ MonoBehaviour:
   CardTags:
   - "Notes \xB7 Jellyfish"
   - Hangar
+  World: {fileID: 0}
+  Eyebrow: "Bioluminescent Abyss \xB7 Hangar"
   Seed: 1007

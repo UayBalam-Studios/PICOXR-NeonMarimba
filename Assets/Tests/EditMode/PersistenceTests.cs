@@ -261,6 +261,18 @@ namespace UayBalam.NeonMarimba.Tests
         }
 
         [Test]
+        public void Pakal_RecordedAndKept()
+        {
+            Assert.AreEqual(System.Enum.GetValues(typeof(ScenarioId)).Length, ProgressService.ScenarioCount, "one bit per world");
+            var progress = new ProgressService(null);
+            progress.RecordScenario(ScenarioId.Pakal);
+
+            var reloaded = new ProgressService(progress.Data);
+            Assert.AreEqual(ScenarioId.Pakal, reloaded.LastScenario, "the last world survives the load's range checks");
+            Assert.IsTrue(reloaded.HasVisited(ScenarioId.Pakal));
+        }
+
+        [Test]
         public void TotalNotes_LiveOnly()
         {
             var progress = new ProgressService(null);

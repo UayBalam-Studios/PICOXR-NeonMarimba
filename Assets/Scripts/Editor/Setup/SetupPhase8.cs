@@ -372,32 +372,43 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
         // ---------------------------------------------------------------- Choose a world (UI-04, mockup "World select")
 
-        /// <summary>The cards' copy (mockup "World select"): a line about each world and its chips (what the notes light, the reverb).</summary>
-        static readonly (ScenarioId Id, string Description, string[] Tags)[] WorldCards =
+        /// <summary>
+        /// The cards' copy (mockup "World select"): a line about each world and its chips (what the notes light, the reverb),
+        /// and the pause menu's eyebrow in that world (UI-05).
+        /// </summary>
+        static readonly (ScenarioId Id, string Description, string[] Tags, string Eyebrow)[] WorldCards =
         {
-            (ScenarioId.Selva, "An artificial Lacandon jungle of steel ceibas, circuit-leaf palms and a glowing temple.", new[] { "Notes · Heliconias", "Forest" }),
-            (ScenarioId.SynthHorizon, "A retro neon grid under a striped sun, ringed by mountains.", new[] { "Notes · Mountains", "Auditorium" }),
-            (ScenarioId.Abyss, "A deep-sea floor with kelp and light shafts. Your marimba sounds deeper.", new[] { "Notes · Jellyfish", "Hangar" }),
-            (ScenarioId.CrystalCavern, "Inside a giant geode, where glowing veins run through the walls.", new[] { "Notes · Crystals", "Cave" }),
-            (ScenarioId.Celestial, "A floating platform in space, circled by ringed planets.", new[] { "Notes · Planets", "Concert hall" }),
+            (ScenarioId.Selva, "An artificial Lacandon jungle of steel ceibas, circuit-leaf palms and a glowing temple.", new[] { "Notes · Heliconias", "Forest" },
+                "Selva Lacandona · Forest"),
+            (ScenarioId.Pakal, "Pakal's crypt under the Temple of the Inscriptions, its lid lifted on hydraulics and glowing jade.",
+                new[] { "Notes · The mask", "Crypt" }, "Tumba de Pakal · Crypt"),
+            (ScenarioId.SynthHorizon, "A retro neon grid under a striped sun, ringed by mountains.", new[] { "Notes · Mountains", "Auditorium" },
+                "Synth Horizon · Auditorium"),
+            (ScenarioId.Abyss, "A deep-sea floor with kelp and light shafts. Your marimba sounds deeper.", new[] { "Notes · Jellyfish", "Hangar" },
+                "Bioluminescent Abyss · Hangar"),
+            (ScenarioId.CrystalCavern, "Inside a giant geode, where glowing veins run through the walls.", new[] { "Notes · Crystals", "Cave" },
+                "Crystal Cavern · Cave"),
+            (ScenarioId.Celestial, "A floating platform in space, circled by ringed planets.", new[] { "Notes · Planets", "Concert hall" },
+                "Celestial Observatory · Concert hall"),
         };
 
         static void EnsureWorldCards(ScenarioCatalog catalog)
         {
-            foreach ((ScenarioId id, string description, string[] tags) in WorldCards)
+            foreach ((ScenarioId id, string description, string[] tags, string eyebrow) in WorldCards)
             {
                 ScenarioDefinition definition = catalog.Get(id);
                 if (definition == null) continue;
 
                 definition.Description = description;
                 definition.CardTags = tags;
+                definition.Eyebrow = eyebrow;
                 EditorUtility.SetDirty(definition);
             }
         }
 
         /// <summary>
-        /// Choose a world: the title, a line, one card per shipping world (v1: Selva Lacandona alone; the five-card fan returns
-        /// when more worlds ship), and Close.
+        /// Choose a world: the title, a line, one card per shipping world (v2.1: Selva Lacandona and Tumba de Pakal; the cards
+        /// fan out as more worlds ship), and Close.
         /// </summary>
         static void BuildSelect(UiFactory f, GameObject root, ScenarioCatalog catalog)
         {
@@ -416,8 +427,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             }
 
             int count = shipping.Count;
-            string line = count == 1
-                ? "More worlds arrive in a later update. Every note you play changes the one you’re in."
+            string line = count == 1 ? "More worlds arrive in a later update. Every note you play changes the one you’re in."
+                : count == 2 ? "Both are open from the start. Every note you play changes the one you’re in."
                 : $"All {count} are open from the start. Every note you play changes the one you’re in.";
             f.Text(canvas, "Line", line, UiFont.Body, 20f, t.Soft, 0f, 86f, V(size.x, 26f), TextAlignmentOptions.Top);
 
@@ -553,7 +564,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             RectTransform canvas = f.CreateCanvas(root, "Canvas", size, c.CanvasScale, true);
 
             RectTransform face = f.Panel(canvas, "Menu", 0f, 0f, menu, 0.9f);
-            f.Text(face, "Eyebrow", "Selva Lacandona · Forest", UiFont.Mono, 15f, t.Label, 41f, 41f, V(478f, 20f), upper: true);
+            // The current world's eyebrow replaces this at runtime (PauseMenuView).
+            TextMeshProUGUI eyebrow = f.Text(face, "Eyebrow", "Selva Lacandona · Forest", UiFont.Mono, 15f, t.Label, 41f, 41f, V(478f, 20f),
+                upper: true);
             f.Text(face, "Title", "Paused", UiFont.Title, 50f, t.Ink, 41f, 69f, V(478f, 64f), upper: true);
 
             UiFactory.ButtonParts resume = f.Button(face, "Resume", UiButtonStyle.Primary, 41f, 157f, V(478f, 72f));
@@ -579,6 +592,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
             PauseMenuView view = SetupUtils.EnsureComponent<PauseMenuView>(root);
             WirePanel(view, canvas);
+            SetupUtils.Wire(view, "_eyebrow", eyebrow);
             SetupUtils.Wire(view, "_resume", resumeButton);
             SetupUtils.Wire(view, "_worlds", worlds);
             SetupUtils.Wire(view, "_worldsHint", worldsHint);

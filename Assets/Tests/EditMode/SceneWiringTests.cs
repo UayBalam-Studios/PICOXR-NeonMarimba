@@ -25,6 +25,7 @@ namespace UayBalam.NeonMarimba.Tests
         [TestCase("Assets/Scenes/Scenario_CrystalCavern.unity")]
         [TestCase("Assets/Scenes/Scenario_Selva.unity")]
         [TestCase("Assets/Scenes/Scenario_Celestial.unity")]
+        [TestCase("Assets/Scenes/Scenario_Pakal.unity")]
         public void ProjectComponents_HaveNoNullReferences(string scenePath)
         {
             Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive);

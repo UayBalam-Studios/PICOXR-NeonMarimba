@@ -36,4 +36,6 @@ MonoBehaviour:
   CardTags:
   - "Notes \xB7 Mountains"
   - Auditorium
+  World: {fileID: 0}
+  Eyebrow: "Synth Horizon \xB7 Auditorium"
   Seed: 7

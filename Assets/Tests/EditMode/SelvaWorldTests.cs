@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Editor.Art;
@@ -249,7 +250,7 @@ namespace UayBalam.NeonMarimba.Tests
         public void EverySweepInTheScenes_Under2DegreesPerSecond()
         {
             int sweeps = 0;
-            foreach (string path in new[] { "Assets/Scenes/Bootstrap.unity", "Assets/Scenes/Scenario_Selva.unity" })
+            foreach (string path in EditorBuildSettings.scenes.Select(s => s.path))
             {
                 Scene previous = SceneManager.GetActiveScene();
                 Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
@@ -283,7 +284,7 @@ namespace UayBalam.NeonMarimba.Tests
         [Test]
         public void NoShippedMaterialScrolls()
         {
-            foreach (string path in new[] { "Assets/Scenes/Bootstrap.unity", "Assets/Scenes/Scenario_Selva.unity" })
+            foreach (string path in EditorBuildSettings.scenes.Select(s => s.path))
             {
                 foreach (string dependency in AssetDatabase.GetDependencies(path, true))
                 {

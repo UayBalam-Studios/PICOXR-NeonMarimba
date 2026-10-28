@@ -37,4 +37,6 @@ MonoBehaviour:
   CardTags:
   - "Notes \xB7 Heliconias"
   - Forest
+  World: {fileID: 11400000, guid: 1cc450683e42b62428d7035b02a6f1eb, type: 2}
+  Eyebrow: "Selva Lacandona \xB7 Forest"
   Seed: 3007

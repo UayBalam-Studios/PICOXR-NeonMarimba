@@ -93,7 +93,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
         static void BuildScenarioDefinitions()
         {
-            // PRD v2.0: only Selva Lacandona ships (GM-19); the other worlds stay in the project, out of the build.
+            // PRD v2.1: Selva Lacandona and Tumba de Pakal ship (GM-19); the other worlds stay in the project, out of the build.
             Define(ScenarioId.SynthHorizon, "Synth Horizon", false, 0.3f, AudioReverbPreset.Auditorium,
                 "#0B0322", "#3A0CA3", "#07020F", "#7B2FF7", "#1A0633", "#FF5E7E", "#120318", "#FF2E97");
             Define(ScenarioId.Abyss, "Bioluminescent Abyss", false, 0f, AudioReverbPreset.Hangar,
@@ -104,9 +104,12 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 "#05070C", "#1A0B2E", "#070D13", "#39F5E0", "#0A0612", "#3A0F2E", "#0B1410", "#FF2E97");
             Define(ScenarioId.Celestial, "Celestial Observatory", false, 1.0f, AudioReverbPreset.Concerthall,
                 "#000000", "#10002B", "#0A0A1A", "#4CC9F0", "#03001C", "#3C096C", "#14102A", "#FFD60A");
+            // The crypt (GM-30): jade lines in minor, cinnabar in major, over the vault's dark stone; a few stars up the stairway.
+            Define(ScenarioId.Pakal, "Tumba de Pakal", true, 0.3f, AudioReverbPreset.Cave,
+                "#030807", "#0C1A17", "#0A0C0B", "#1EF5A8", "#08050A", "#2A0E0A", "#100A08", "#FF3A1F");
 
             var catalog = SetupUtils.EnsureAsset<ScenarioCatalog>(CatalogPath);
-            var scenarios = new ScenarioDefinition[5];
+            var scenarios = new ScenarioDefinition[Enum.GetValues(typeof(ScenarioId)).Length];
             foreach (ScenarioId id in Enum.GetValues(typeof(ScenarioId)))
             {
                 scenarios[(int)id] = AssetDatabase.LoadAssetAtPath<ScenarioDefinition>(DefinitionPath(id));

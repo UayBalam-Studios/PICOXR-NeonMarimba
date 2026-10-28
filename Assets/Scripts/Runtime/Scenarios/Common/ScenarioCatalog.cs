@@ -1,12 +1,13 @@
+using System;
 using UnityEngine;
 
 namespace UayBalam.NeonMarimba.Scenarios.Common
 {
-    /// <summary>The five ScenarioDefinitions in ScenarioId order (GM-19).</summary>
+    /// <summary>One ScenarioDefinition per ScenarioId, in id order (GM-19).</summary>
     [CreateAssetMenu(menuName = "NeonMarimba/Scenarios/Scenario Catalog", fileName = "ScenarioCatalog")]
     public sealed class ScenarioCatalog : ScriptableObject
     {
-        public ScenarioDefinition[] Scenarios = new ScenarioDefinition[5];
+        public ScenarioDefinition[] Scenarios = new ScenarioDefinition[Enum.GetValues(typeof(ScenarioId)).Length];
 
         public int Count => Scenarios.Length;
 

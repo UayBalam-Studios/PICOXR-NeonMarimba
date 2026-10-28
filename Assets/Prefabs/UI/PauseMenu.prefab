@@ -8642,6 +8642,7 @@ MonoBehaviour:
   _canvas: {fileID: 8357549715102301419}
   _raycaster: {fileID: 8365299439221901385}
   _group: {fileID: 8551934917579712827}
+  _eyebrow: {fileID: 1064199798973212442}
   _resume: {fileID: 2682405464084590977}
   _worlds: {fileID: 2002031954589716277}
   _worldsHint: {fileID: 7027634896914644647}

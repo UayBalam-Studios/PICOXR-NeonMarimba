@@ -1,8 +1,13 @@
 # Neon Marimba — Progress
 
-PRD: docs/PRD.md (v2.0; v1.1 archived in docs/archive/PRD_v1.1.md)
+PRD: docs/PRD.md (v2.1; v2.0 archived in docs/archive/PRD_v2.0.md, v1.1 in docs/archive/PRD_v1.1.md)
 
 ## PRD versions
+- **v2.1 (2026-10-28): Tumba de Pakal.** A second shipping world, Pakal's crypt under the Temple of the Inscriptions with a cyber twist, built from its reference standalone (`05_MarimbaSimulator/Reference/tumba_de_pakal_src`, `marimba_tumba_de_pakal_standalone.html`).
+  - The human's choices: Pause › Choose a world plus the B/Y quick switch (the first run still plays straight into Selva, and later runs reopen the last world); the crypt as Phases 14–16, with Phase 13 (store) keeping its number and waiting for the store items; the lid's line drawing as public-domain art, with no line-art fallback.
+  - New: 2.3, GM-30 (the crypt's elements, lighting, fog, playing, Surge, Idle, comfort), Phases 14–16, R24, R25. Changed: GM-19 (an enclosed world's sky), GM-25, XR-11, UI-04, UI-05, UI-09, AUD-02, TECH-03, TECH-10 (planned shader modes), TECH-11 (WORLD_TOUR waits for Phase 13), PERF-02/07 (per world), 5.2, 5.3, 5.4, 5.5, 5.7, §6, Q9.
+  - **Affected completed phases:** Phase 4 (switching active again), Phase 6 (the first-run world select removed), Phase 7 (Build Settings take the shipping scenes that exist), Phase 8 (two cards, a per-world eyebrow), Phase 10 (fog and key light come from the active world; Selva's look unchanged).
+  - The product PRD (`NeonMarimba_Product_PRD_v2.1.md`), the external copy (`NeonMarimba_PRD_v2.1.md`) and the UI mockups (World select's second card, the B/Y hints, the pause Controls' world row, the old worlds' banners; backup "(backup before Tumba de Pakal)") were updated to match.
 - **v2.0 (2026-10-22): Selva Lacandona.** v1 refocuses on one hand-crafted world, **Selva Lacandona**, in the art direction of the reference demo (`05_MarimbaSimulator/Reference/marimba_selva_lacandona_standalone.html`) and the V2 design language of the updated UI mockups.
   - One shipping world. Synth Horizon, Abyss, Crystal Cavern and Celestial stay in the repo, out of the build, for a later update. Selva Neón is replaced by Selva Lacandona (same ScenarioId and scene).
   - A lit, baked PBR-lite look within mobile budgets (PERF-02/03/09 revised), built with Blender and the official Blender Lab MCP (5.7).
@@ -28,7 +33,10 @@ PRD: docs/PRD.md (v2.0; v1.1 archived in docs/archive/PRD_v1.1.md)
 | 10 — Selva Lacandona | done in the emulator; play-driven checks with the simulated controllers pending (human); headset look deferred until the Swan devkit |
 | 11 — Looper & metronome | done in the emulator; looper and metronome checks with the simulated controllers pending (human) |
 | 12 — Performance & comfort | done in the Editor and emulator (audits, settings, budgets, dev probes and experiments); frame-rate gate and experiments deferred until the Swan devkit |
-| 13 — Platform services & store readiness | not started |
+| 13 — Platform services & store readiness | not started (waits for the human's PICO Developer Center items) |
+| 14 — Tumba de Pakal: two worlds and the gray box | done in the Editor and emulator (boots into the crypt); world switching with the simulated controllers pending (human) |
+| 15 — Tumba de Pakal: the crypt | not started |
+| 16 — Tumba de Pakal: motion, Surge and polish | not started |
 
 ## Phase 0 — Project setup
 
@@ -1384,3 +1392,65 @@ At the human's request from the emulator: the looper console was too far to reac
   - Run All (UIConfig reset to version 5, both prefabs rebuilt, the new stand imported).
   - Renders in the Editor (before the height change) in Selva at the default distance: turned right to the console, turned left to the RESONADOR, top-down, from behind, and the stand's base, which now shades evenly.
   - After the height change: Run All (UIConfig reset again, `StandHeight` migrated) and EditMode 395/395. The release APK built with 0 errors (116.2 MB, 1,711 s) and is installed in the Swan emulator; how it looks and feels is for the human to check with the simulated controllers.
+
+## Phase 14 — Tumba de Pakal: two worlds and the gray box
+
+PRD v2.1 (2026-10-28). The human asked to build the standalone's second world, Tumba de Pakal, in the project "as close as possible to the standalone", and chose:
+- Pause › Choose a world plus the B/Y quick switch;
+- Phases 14–16, with Phase 13 keeping its number;
+- the lid's line drawing as public-domain art, with no line-art fallback.
+
+### Confirmed APIs
+- No new PICO SDK, XRI or bpy APIs this phase. Unity: `FormerlySerializedAs` (renaming `ReactiveGlobals._selva` to `_defaultWorld` keeps Bootstrap's reference), `EditorBuildSettings`, and the `SerializedObject` wiring the setup already uses.
+
+### Interpretations and deviations
+- **A look per world without touching Selva's bake.** The fog and key light come from the active world's config.
+  - `WorldLook` reads them from `SelvaConfig` or `PakalConfig`, and `ScenarioDefinition.World` names the config.
+  - `SelvaConfig.cs` is unchanged: an interface on it could have changed the lighting stamp's inputs and made Selva's lightmaps stale. Its asset is unchanged too.
+  - `ReactiveGlobals` copies the look on every `ApplyScenario` (a struct, nothing allocated per frame) and falls back to its `_defaultWorld` (SelvaConfig) when a definition has none.
+- **No first-run world select.** The human's choice says the first run plays straight into Selva. `GameFlow.SelectPending` and the router's first-run branch are gone (they were only reached with more than one shipping world). Pause › Choose a world and B/Y are on, because two worlds ship (`OffersWorldSelect`).
+- **Setup order.** Phase 3 marks Pakal as shipping before Phase 14 has built its scene, so Phase 7's Build Settings take only the shipping scenes whose files exist. Phase 14 rewrites Build Settings once it has saved `Scenario_Pakal`.
+- **Coordinates.** `PakalLayout` is the standalone's `LAYOUT` with z negated (it looks down −Z; the player here faces +Z, toward the lid). `PakalLayoutTests` pins the conversion against the standalone's numbers.
+- **The crypt's bed.** It's `AmbienceGenerator`'s placeholder `PH_Amb_Pakal` this phase: the stone's hum, drips and air, all unpitched. The plan's `PakalBedGenerator` (its own bed) moves to Phase 16 with the rest of the sound. The other worlds' beds regenerate byte-identical.
+- **The gray box** uses the v1.1 unlit shaders, as Selva's did in Phase 7. So the crypt's fog shows only on the marimba until Phase 15's NM_Lit art.
+  - GM-19 is met by the gray box: the hex-tiled ripple dais, the sky card up the stairway, the mask's twelve pitch-class columns from C (left) to B (right).
+  - The Low/Mid/High reactors are the lid (safe low), the lords (safe global) and the mask (its lanes). Surge and Idle come in Phase 16.
+- **Budgets per world.** `PerformanceBudgetTests` takes the scenes from Build Settings: the worst view is each world in turn with Bootstrap, and particles are Bootstrap plus the busiest world. Textures stay a whole-build sum (PERF-09). The comfort audits (sweeps, scrolling) cover every built scene.
+- **`PH_Fade.mat`** flipped from 3000 to 4000 again in Run All (Phase 12's note). It's restored to the committed state, as is `ProjectSettings.asset` after each batch run.
+
+### Results
+- **EditMode: 407/407 passed** in batch mode (401 before). New tests:
+  - `ShippingTests`, rewritten: Selva and Pakal ship; Build Settings are Bootstrap, Selva, Pakal; their looks and eyebrows; the first run plays without a select.
+  - `WorldLookTests` ×3.
+  - `PakalLayoutTests` ×5: the z flip, the lid rising toward the mask, the lords facing the middle in channel order, moving elements outside 2.5 m, `LayoutJson_UpToDate`.
+  - `ScenarioSwitcherTests.TwoShippingWorlds_WrapBetweenSelvaAndPakal`, `ProgressServiceTests.Pakal_RecordedAndKept`.
+  - `SceneWiringTests` for `Scenario_Pakal`.
+  - `UiPrefabTests`: two cards, the eyebrow wired.
+- **Budgets:**
+  - Selva's worst view is unchanged at 318,572 triangles and 98 draws.
+  - Pakal's gray box: 41,676 triangles and 58 draws, 22 transparent.
+  - Textures: 170.7 MB for the build.
+- **Setup:** Run All through Phase 14: `PakalConfig`, `Pakal.asset` and its card, `ArtSource/pakal_layout.json`, 12 PH_Pakal_ meshes and 7 materials, and `Scenario_Pakal.unity` in Build Settings. `selva_layout.json` and Selva's scene and lightmaps are unchanged.
+- **Docs:**
+  - the PRD v2.1 (2.3, GM-30, Phases 14–16 and the rest; v2.0 archived), its external copy and `CLAUDE.md`'s summary line;
+  - the product PRD v2.1, with the milestone statuses brought up to date;
+  - the UI mockups (backup "(backup before Tumba de Pakal)"): World select's Tumba de Pakal card, its line for two worlds, the B/Y hints and the ray on the new card; the pause Controls' "Next / previous world · B · Y"; the old worlds' banners. Verified with headless Edge screenshots.
+  - In the standalone's notes, the lid drawing is no longer called a placeholder.
+- **APK:** the release built with 0 errors (116.4 MB, 886 s) with the emulator stopped.
+- **Swan emulator:** the build is installed. With the save's `LastScenario` set to 5, it boots straight into the Tumba de Pakal gray box (the vault, the lid at 68°, the mask's columns, the lords' markers, the sarcophagus) with the marimba on the dais; the log shows no managed exceptions.
+
+### Device acceptance (PICO Swan; PICO Emulator until hardware is available)
+Verified in the Editor and the emulator:
+- [x] Both worlds ship and are in Build Settings; the switcher wraps between them; the visited mask and last world include Pakal (EditMode).
+- [x] The build boots into the crypt's gray box from the save.
+
+Human, with the emulator's simulated controllers:
+- [ ] Pause › Choose world shows two cards, Selva Lacandona (NOW) and Tumba de Pakal; choosing Tumba de Pakal fades to the crypt with its title card.
+- [ ] B and Y step between the worlds while playing; the QuickSwitch haptic plays.
+- [ ] The pause eyebrow reads "TUMBA DE PAKAL · CRYPT" in the crypt and "SELVA LACANDONA · FOREST" in the jungle.
+- [ ] Switching back to Selva restores its fog and look.
+- [ ] After a relaunch, the last world played opens.
+
+#### Deferred until Swan devkit
+- [ ] The switch's fade and loading time on hardware.
+- Perf gate: none this phase (gray box).

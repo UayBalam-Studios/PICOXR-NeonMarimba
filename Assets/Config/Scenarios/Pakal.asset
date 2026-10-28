@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3903a3c171c844042928e55e06545006, type: 3}
+  m_Name: Pakal
+  m_EditorClassIdentifier: 
+  Id: 5
+  DisplayName: Tumba de Pakal
+  SceneName: Scenario_Pakal
+  Shipping: 1
+  MinorSkyTop: {r: 0.011764706, g: 0.03137255, b: 0.02745098, a: 1}
+  MinorSkyHorizon: {r: 0.047058824, g: 0.101960786, b: 0.09019608, a: 1}
+  MinorGround: {r: 0.039215688, g: 0.047058824, b: 0.043137256, a: 1}
+  MinorLine: {r: 0.11764706, g: 0.9607843, b: 0.65882355, a: 1}
+  MajorSkyTop: {r: 0.03137255, g: 0.019607844, b: 0.039215688, a: 1}
+  MajorSkyHorizon: {r: 0.16470589, g: 0.05490196, b: 0.039215688, a: 1}
+  MajorGround: {r: 0.0627451, g: 0.039215688, b: 0.03137255, a: 1}
+  MajorLine: {r: 1, g: 0.22745098, b: 0.12156863, a: 1}
+  KeyInfluence: 0.35
+  StarDensity: 0.3
+  ReverbPreset: 9
+  AmbienceClip: {fileID: 8300000, guid: b80e679160b185244a4b27b101d23987, type: 3}
+  AmbienceDb: -20
+  TileSwatch:
+  - {r: 0.047058824, g: 0.101960786, b: 0.09019608, a: 1}
+  - {r: 1, g: 0.22745098, b: 0.12156863, a: 1}
+  Description: Pakal's crypt under the Temple of the Inscriptions, its lid lifted
+    on hydraulics and glowing jade.
+  CardTags:
+  - "Notes \xB7 The mask"
+  - Crypt
+  World: {fileID: 11400000, guid: 05469a9081de730499673437ae0b360a, type: 2}
+  Eyebrow: "Tumba de Pakal \xB7 Crypt"
+  Seed: 5007

@@ -36,4 +36,6 @@ MonoBehaviour:
   CardTags:
   - "Notes \xB7 Crystals"
   - Cave
+  World: {fileID: 0}
+  Eyebrow: "Crystal Cavern \xB7 Cave"
   Seed: 2007

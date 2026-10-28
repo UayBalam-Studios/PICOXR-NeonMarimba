@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Instrument;
@@ -17,17 +18,26 @@ namespace UayBalam.NeonMarimba.Tests
     /// </summary>
     public class PerformanceBudgetTests
     {
-        static readonly string[] BuildScenes = { "Assets/Scenes/Bootstrap.unity", "Assets/Scenes/Scenario_Selva.unity" };
+        /// <summary>Bootstrap, then the shipping worlds (PRD v2.1: Selva Lacandona and Tumba de Pakal).</summary>
+        static string[] BuildScenes => EditorBuildSettings.scenes.Select(s => s.path).ToArray();
         static readonly string[] Panels = { "OptionsPanel", "ResonadorPanel", "LooperConsole", "Notice" };
 
+        /// <summary>Each world in turn with Bootstrap: only one world is ever loaded beside it.</summary>
         [Test]
         public void WholeWorstView_400k_150Draws_40Transparent()
         {
-            Scene selva = EditorSceneManager.OpenScene(BuildScenes[1], OpenSceneMode.Additive);
-            Scene bootstrap = EditorSceneManager.OpenScene(BuildScenes[0], OpenSceneMode.Additive);
+            string[] scenes = BuildScenes;
+            Assert.Greater(scenes.Length, 1, "Bootstrap and at least one world");
+            foreach (string world in scenes.Skip(1)) WorstView(scenes[0], world);
+        }
+
+        static void WorstView(string bootstrapPath, string worldPath)
+        {
+            Scene world = EditorSceneManager.OpenScene(worldPath, OpenSceneMode.Additive);
+            Scene bootstrap = EditorSceneManager.OpenScene(bootstrapPath, OpenSceneMode.Additive);
             try
             {
-                (long envTriangles, int envDraws, int envTransparent, float yaw) = SceneBudget.Worst(SceneBudget.Collect(selva, out _));
+                (long envTriangles, int envDraws, int envTransparent, float yaw) = SceneBudget.Worst(SceneBudget.Collect(world, out _));
 
                 // The marimba is in front of the player in every view: its built meshes, both mallets, the stand and rings
                 // (as MarimbaKitTests counts them), and every Bootstrap renderer's draws.
@@ -61,17 +71,17 @@ namespace UayBalam.NeonMarimba.Tests
                 long triangles = envTriangles + marimbaTriangles + uiTriangles;
                 int draws = envDraws + marimbaDraws + uiDraws;
                 int transparent = envTransparent + marimbaTransparent + uiDraws;
-                Debug.Log($"[Budget] Worst view: {triangles} triangles (world {envTriangles} at {yaw}°, marimba {marimbaTriangles}, UI {uiTriangles}); " +
+                Debug.Log($"[Budget] {world.name} worst view: {triangles} triangles (world {envTriangles} at {yaw}°, marimba {marimbaTriangles}, UI {uiTriangles}); " +
                           $"{draws} draws (world {envDraws}, Bootstrap {marimbaDraws}, UI {uiDraws}; UI without batching {uiRuns}); " +
                           $"{transparent} transparent.");
-                Assert.LessOrEqual(triangles, 400000, "PERF-02 triangles");
-                Assert.LessOrEqual(draws, 150, "PERF-02 draws");
-                Assert.LessOrEqual(transparent, 40, "PERF-07 transparent draws");
+                Assert.LessOrEqual(triangles, 400000, $"{world.name}: PERF-02 triangles");
+                Assert.LessOrEqual(draws, 150, $"{world.name}: PERF-02 draws");
+                Assert.LessOrEqual(transparent, 40, $"{world.name}: PERF-07 transparent draws");
             }
             finally
             {
                 EditorSceneManager.CloseScene(bootstrap, true);
-                EditorSceneManager.CloseScene(selva, true);
+                EditorSceneManager.CloseScene(world, true);
             }
         }
 
@@ -104,28 +114,35 @@ namespace UayBalam.NeonMarimba.Tests
             }
         }
 
+        /// <summary>Bootstrap's particles plus the most of any one world's (only one world is loaded at a time).</summary>
         [Test]
         public void Particles_Under800()
         {
+            string[] scenes = BuildScenes;
+            int bootstrap = Particles(scenes[0]);
+            int world = scenes.Skip(1).Select(Particles).DefaultIfEmpty(0).Max();
+            int particles = bootstrap + world;
+            TestContext.WriteLine($"{particles} particles at most ({bootstrap} in Bootstrap, {world} in the busiest world)");
+            Assert.LessOrEqual(particles, 800, "PERF-07");
+        }
+
+        static int Particles(string path)
+        {
             int particles = 0;
-            foreach (string path in BuildScenes)
+            Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+            try
             {
-                Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
-                try
+                foreach (GameObject root in scene.GetRootGameObjects())
                 {
-                    foreach (GameObject root in scene.GetRootGameObjects())
-                    {
-                        foreach (ParticleSystem system in root.GetComponentsInChildren<ParticleSystem>(true)) particles += system.main.maxParticles;
-                    }
-                }
-                finally
-                {
-                    EditorSceneManager.CloseScene(scene, true);
+                    foreach (ParticleSystem system in root.GetComponentsInChildren<ParticleSystem>(true)) particles += system.main.maxParticles;
                 }
             }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+            }
 
-            TestContext.WriteLine($"{particles} particles at most");
-            Assert.LessOrEqual(particles, 800, "PERF-07");
+            return particles;
         }
 
         /// <summary>Every texture the build scenes use (recursively), with its importer when it has one.</summary>

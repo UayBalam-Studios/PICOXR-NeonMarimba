@@ -141,16 +141,7 @@ namespace UayBalam.NeonMarimba.UI
 
         // ---------------------------------------------------------------- events
 
-        void OnFlowChanged(FlowState previous, FlowState next)
-        {
-            if (next == FlowState.Play && _flow.SelectPending)
-            {
-                _selectOpen = true;
-                _flow.ConsumeSelect();
-            }
-
-            Refresh();
-        }
+        void OnFlowChanged(FlowState previous, FlowState next) => Refresh();
 
         void OnSessionChanged(PauseReason previous, PauseReason next)
         {

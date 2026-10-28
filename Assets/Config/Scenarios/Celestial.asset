@@ -36,4 +36,6 @@ MonoBehaviour:
   CardTags:
   - "Notes \xB7 Planets"
   - Concert hall
+  World: {fileID: 0}
+  Eyebrow: "Celestial Observatory \xB7 Concert hall"
   Seed: 4007
