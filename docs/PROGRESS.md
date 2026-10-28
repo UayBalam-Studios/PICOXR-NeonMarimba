@@ -1477,12 +1477,12 @@ The crypt of GM-30 from the standalone, built by a Blender kit, lit by a bake on
 - **Out of this phase (Phase 16):** motion (the woofers' Motion UVs are in place), the console's live screens, the motes and the copal smoke, Surge and Idle.
 
 ### Results
-- **EditMode:** RESULT_TESTS. New: `PakalWorldTests` ×8 (kit contracts, the gray box replaced, the lid's four safe zones in jade and rose, the mask's 12 pitch classes C left to B right, the lords' channels and colours, large areas and pools on safe channels, twelve baked lights, lightmaps current), `PakalBudgetTests` ×2, `CryptEmissionTests` ×4 (the harmony, the pools, the pitch-class lean, the pools' globals). The table audit takes steady rows, the harmony and the zones' fourth slot.
+- **EditMode: 421/421 passed** in batch mode (407 before). New: `PakalWorldTests` ×8 (kit contracts, the gray box replaced, the lid's four safe zones in jade and rose, the mask's 12 pitch classes C left to B right, the lords' channels and colours, large areas and pools on safe channels, twelve baked lights, lightmaps current), `PakalBudgetTests` ×2, `CryptEmissionTests` ×4 (the harmony, the pools, the pitch-class lean, the pools' globals). The table audit takes steady rows, the harmony and the zones' fourth slot.
 - **Budgets:** the crypt's worst view 75,511 triangles and 59 draws (88,013 in all); with Bootstrap and the marimba 115,769 triangles, 107 draws, 38 transparent. Textures: the crypt 44.9 MB, the build 215.4 MB. Selva's worst view is unchanged (318,572 triangles, 98 draws).
 - **Bake:** `PakalLighting` bakes in 12–17 s on the GPU; Selva's lightmaps stay current under formula 2.
 - **Render checks** from the standalone's nine views (player, marimba, lid, mask, lords, relics, bust, stairway, vault) and the player's eye, at rest and at a strike, compared with its renders: the vault, the glyph bands and panels, the lid's jade figures on rose, the mask's columns lighting by pitch class, the lords' rings and niches, the cinnabar bed's grid and scan sheet, the vitrines' jade, the day-sign ring, the psychoduct, the scaffold and scanner, the incensarios' embers and the stucco head on its plinth all read as in the standalone.
-- **Setup:** RESULT_IDEMPOTENT
-- **APK:** RESULT_APK
+- **Setup:** Run All through Phase 15 builds the kit's meshes, ~30 materials, 43 table rows and the crypt; a second run changes nothing (only `PH_Fade.mat` and `ProjectSettings.asset` flip, as before, and are restored). Selva's 23 materials gain the new shader properties at their defaults; its scene, meshes, stamp hash and lightmaps are unchanged.
+- **APK:** the release built with 0 errors (134.9 MB, 1325 s) with the emulator stopped. In the Swan emulator, the save's last world opens the crypt: lit, with its fog, the jade mask's hologram over the lid, the Long Count's words, the lamps' and scaffold's cones, the lords and the marimba on the dais; the Unity log shows no errors.
 
 ### Device acceptance (PICO Swan; PICO Emulator until hardware is available)
 Verified in the Editor:
