@@ -147,6 +147,36 @@ namespace UayBalam.NeonMarimba.Scenarios.Pakal
             new Vector3(-3.2f, Floor, 4.2f), new Vector3(3.2f, Floor, 4.2f), new Vector3(-3.2f, Floor, 11.8f), new Vector3(3.2f, Floor, 11.8f),
         };
 
+        /// <summary>The dig's flight cases by the console (the standalone's yaws negated).</summary>
+        public static readonly FlightCase[] FlightCases =
+        {
+            new FlightCase(new Vector3(-4.85f, Floor, 0.95f), -14.32f, 1f, 0.6f, 0.6f),
+            new FlightCase(new Vector3(-4.85f, Floor + 0.6f, 0.95f), -20.05f, 0.7f, 0.42f, 0.5f),
+            new FlightCase(new Vector3(-5.25f, Floor, -1.5f), 17.19f, 0.9f, 0.7f, 0.55f),
+        };
+
+        /// <summary>A flight case: the middle of its base, its yaw and its size (m).</summary>
+        public readonly struct FlightCase
+        {
+            public readonly Vector3 Base;
+            public readonly float YawDegrees, Width, Height, Depth;
+
+            public FlightCase(Vector3 at, float yawDegrees, float width, float height, float depth)
+            {
+                Base = at;
+                YawDegrees = yawDegrees;
+                Width = width;
+                Height = height;
+                Depth = depth;
+            }
+        }
+
+        /// <summary>Where the scanner on the scaffold aims: 4.4 m up, a metre past the lid's pivot.</summary>
+        public static readonly Vector3 ScannerAim = new Vector3(0f, 4.4f, LidPivot.z + 1f);
+
+        /// <summary>The middle of the Long Count plaque on the box's front (1.6 × 0.8 m), facing the player.</summary>
+        public static Vector3 LongCountPlaqueCenter => new Vector3(0f, Box.z + 0.5f, SarcophagusZ - Box.y - 0.004f);
+
         /// <summary>The 1952 triangular door, propped open behind the player on the right.</summary>
         public static readonly Vector3 DoorPosition = new Vector3(4.2f, Floor, -5.8f);
 

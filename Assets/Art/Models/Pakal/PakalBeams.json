@@ -1,0 +1,51 @@
+{
+  "asset": "PakalBeams",
+  "set": "PakalStone",
+  "modules": [
+    {
+      "name": "Stone",
+      "mesh": "PakalBeams_Stone",
+      "lod1": "",
+      "triangles": 48,
+      "budget": 200,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Steel",
+      "mesh": "PakalBeams_Steel",
+      "lod1": "",
+      "triangles": 2088,
+      "budget": 6000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Leds",
+      "mesh": "PakalBeams_Leds",
+      "lod1": "",
+      "triangles": 8,
+      "budget": 100,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Halos",
+      "mesh": "PakalBeams_Halos",
+      "lod1": "",
+      "triangles": 160,
+      "budget": 200,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "Shafts",
+      "mesh": "PakalBeams_Shafts",
+      "lod1": "",
+      "triangles": 160,
+      "budget": 200,
+      "isStatic": false,
+      "anchors": []
+    }
+  ]
+}

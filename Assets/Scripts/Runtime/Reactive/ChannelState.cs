@@ -30,6 +30,11 @@ namespace UayBalam.NeonMarimba.Reactive
         public const int Mood = 22;
         public const int Intensity = 23;
         public const int ChannelCount = 24;
+        /// <summary>
+        /// The harmony (GM-30, the ninth lord): the strongest pitch class's level. Not in the channel array: the shaders take
+        /// it from the pitch classes (NM_HARMONY); a table row may name it as its channel.
+        /// </summary>
+        public const int Harmony = 24;
 
         /// <summary>The flash-limited channels (_NM_ChannelsSafe): the bands, rms and onset.</summary>
         public const int SafeCount = 8;

@@ -20,3 +20,104 @@ MonoBehaviour:
   AmbientSky: {r: 0.24313726, g: 0.2784314, b: 0.2784314, a: 1}
   AmbientGround: {r: 0.20784314, g: 0.18431373, b: 0.16078432, a: 1}
   AmbientIntensity: 1
+  PointLights:
+  - Name: Cinnabar
+    Position: {x: 0, y: 2.75, z: 8.8}
+    Color: {r: 1, g: 0.22745098, b: 0.12156863, a: 1}
+    Intensity: 0.95
+    Range: 12
+    AtBollards: 0
+  - Name: Mask
+    Position: {x: 0, y: 7.8, z: 12.3}
+    Color: {r: 0.11764706, g: 0.9607843, b: 0.65882355, a: 1}
+    Intensity: 2.86
+    Range: 18
+    AtBollards: 0
+  - Name: WorkA
+    Position: {x: -3.6, y: 5.6, z: 9.6}
+    Color: {r: 1, g: 0.89411765, b: 0.7294118, a: 1}
+    Intensity: 2.86
+    Range: 14
+    AtBollards: 0
+  - Name: WorkB
+    Position: {x: -3.4, y: 4, z: 7.4}
+    Color: {r: 1, g: 0.9019608, b: 0.7411765, a: 1}
+    Intensity: 1.59
+    Range: 12
+    AtBollards: 0
+  - Name: VioletL
+    Position: {x: -5.5, y: 2.4, z: 17}
+    Color: {r: 0.47843137, g: 0.3019608, b: 1, a: 1}
+    Intensity: 2.86
+    Range: 12
+    AtBollards: 0
+  - Name: VioletR
+    Position: {x: 5.5, y: 2.4, z: 17}
+    Color: {r: 0.47843137, g: 0.3019608, b: 1, a: 1}
+    Intensity: 2.86
+    Range: 12
+    AtBollards: 0
+  - Name: Key
+    Position: {x: 0.4, y: 3.2, z: -2.2}
+    Color: {r: 0.8901961, g: 0.9490196, b: 1, a: 1}
+    Intensity: 1.72
+    Range: 10
+    AtBollards: 0
+  - Name: Moon
+    Position: {x: 0, y: 6.5, z: -12}
+    Color: {r: 0.67058825, g: 0.77254903, b: 1, a: 1}
+    Intensity: 1.91
+    Range: 20
+    AtBollards: 0
+  - Name: LampA
+    Position: {x: -2.4, y: 6.3, z: 9}
+    Color: {r: 1, g: 0.8666667, b: 0.68235296, a: 1}
+    Intensity: 1.91
+    Range: 12
+    AtBollards: 0
+  - Name: LampB
+    Position: {x: 2.4, y: 6.3, z: 0}
+    Color: {r: 1, g: 0.8666667, b: 0.68235296, a: 1}
+    Intensity: 1.91
+    Range: 12
+    AtBollards: 0
+  - Name: Lords
+    Position: {x: 0, y: 3, z: 9}
+    Color: {r: 0.11764706, g: 0.9607843, b: 0.65882355, a: 1}
+    Intensity: 0.95
+    Range: 16
+    AtBollards: 0
+  - Name: Bust
+    Position: {x: 3.34, y: 2.35, z: 0.61}
+    Color: {r: 1, g: 0.92941177, b: 0.8352941, a: 1}
+    Intensity: 1.08
+    Range: 6
+    AtBollards: 0
+  Pools:
+  - Name: Cinnabar
+    Position: {x: 0, y: 2.75, z: 8.8}
+    Color: {r: 1, g: 0.22745098, b: 0.12156863, a: 1}
+    Gain: 1.15
+    Range: 14
+    SafeChannel: 6
+  - Name: Mask
+    Position: {x: 0, y: 7.8, z: 12.3}
+    Color: {r: 0.11764706, g: 0.9607843, b: 0.65882355, a: 1}
+    Gain: 5.16
+    Range: 18
+    SafeChannel: 2
+  - Name: VioletL
+    Position: {x: -5.5, y: 2.4, z: 17}
+    Color: {r: 0.47843137, g: 0.3019608, b: 1, a: 1}
+    Gain: 4.3
+    Range: 12
+    SafeChannel: 4
+  - Name: VioletR
+    Position: {x: 5.5, y: 2.4, z: 17}
+    Color: {r: 0.47843137, g: 0.3019608, b: 1, a: 1}
+    Gain: 4.3
+    Range: 12
+    SafeChannel: 4
+  NearTexelsPerMeter: 12
+  FarTexelsPerMeter: 4
+  MaxLightmapSize: 2048

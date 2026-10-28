@@ -260,6 +260,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
+            WorldLighting.MigrateStamp(scene, SelvaLighting.Target);
             if (SelvaLighting.IsStale(scene))
             {
                 Debug.LogWarning("[Setup] Scenario_Selva's lightmaps are stale: run Tools/NeonMarimba/Setup/Bake Selva Lighting " +

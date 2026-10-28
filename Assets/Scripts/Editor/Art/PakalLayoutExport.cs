@@ -64,6 +64,12 @@ namespace UayBalam.NeonMarimba.Editor.Art
             json.List("vitrines", Layout.Vitrines.Length, i => LayoutJsonWriter.Point(Layout.Vitrines[i], Layout.Vitrines[i].x < 0f ? 90f : -90f, 1f, i));
             json.List("incensarios", Layout.Incensarios.Length, i => LayoutJsonWriter.Point(Layout.Incensarios[i], 0f, 1f, i));
             json.Entry("door", LayoutJsonWriter.Point(Layout.DoorPosition, 0f, 1f, 0));
+            json.List("flightCases", Layout.FlightCases.Length, i =>
+            {
+                Layout.FlightCase c = Layout.FlightCases[i];
+                return LayoutJsonWriter.Fields(("x", c.Base.x), ("y", c.Base.y), ("z", c.Base.z), ("yaw", c.YawDegrees), ("width", c.Width),
+                    ("height", c.Height), ("depth", c.Depth));
+            });
             json.List("psychoduct", Layout.Psychoduct.Length, i => LayoutJsonWriter.Point(Layout.Psychoduct[i], 0f, 1f, 0), last: true);
             return json.Finish();
         }

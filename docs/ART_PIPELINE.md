@@ -49,7 +49,12 @@ ArtSource/Blender/
   kit/Selva/              the world (Phase 10): deck, terrain, sky, foliage, hardware, ceiba towers, impostors,
                           temple, calendar wheel, the industrial trim, machinery, drones and the stela, sharing
                           _selva.py and _trim.py
+  kit/Pakal/              Tumba de Pakal's crypt (Phase 15): vault, glyphs, dais, sarcophagus, lid, lords, beams,
+                          stairway and psychoduct, sky, scaffold, console, mask, relics, incensarios, door and the
+                          stucco head (head/pakal_head.py), sharing _pakal.py
 ArtSource/selva_layout.json  the world's layout, written by Unity (SelvaLayoutExport) for the Selva kit
+ArtSource/pakal_layout.json  the crypt's layout, written by Unity (PakalLayoutExport) for the Pakal kit
+ArtSource/Images/       source images a kit reads (the lid's line drawing, public domain by the owner's ruling)
   kit/UI/LineIcons.py     the UI-11 line icons (self-contained, so the build hash covers it)
   renders/                review renders (git-ignored)
 Assets/Art/
@@ -163,6 +168,26 @@ Then import in Unity: open the project (or run `Tools/NeonMarimba/Setup/Run All`
     tiers, the grips' woven figures on the speaker banners. Its table rows emit white, so the picture keeps its colours.
   - **Calendar day signs** follow Mark Pitts, *The Maya Days* (FAMSI): Manik', Ok, Eb and Men, which are heads and a
     hand, hold SAT seeds.
+- **The Pakal kit (Phase 15):**
+  - **A port of the standalone.** The crypt is the reference standalone's (`Reference/tumba_de_pakal_src/crypt.js`),
+    rebuilt part by part. `_pakal.py`'s `Part` is crypt.js's `Mesh` over `_selva.Builder`: the same primitives (face,
+    box, rbox, tube, cyl, ring, lathe, sphere, octa, extrude_z) and transform stack, in the standalone's frame, each
+    vertex written to Blender as (x, −z, y). `L_()` is its `LAYOUT`, read from `pakal_layout.json` (Unity's
+    `PakalLayout`, z negated back). So a part ports line by line, and its UVs too: v = 0 is a canvas's top row, and an
+    array's row index is v (maps painted canvas-style are saved as they are; line art in mm with y up is flipped first).
+  - **In place.** Each script exports its parts in world space, one module per material (`_pakal.export`), so Unity
+    places them without merging; moving pieces (the mask, the scanner, the scan sheet) and the head are built round
+    their pivots and carry anchors.
+  - **Materials by band.** Steel parts use SelvaTrim's bands (`Part.tbox`, `Part.band`); the lords and the flight cases
+    use `PakalLords`' bands; every LED uses `PakalLeds`' strip with u in metres from the marimba, for the pulses.
+    NM_Glow parts (`Part(glow=True)`) write white corner colour, since NM_Glow multiplies by it.
+  - **The lid's zones** come from its drawing as the standalone's `lidFromDrawing` makes them: the frame found, the
+    strokes kept by connected component and given the figure their pixels fall in, upscaled at their own widths, into
+    `PakalLid_Zones` (r, g, b: the maw, Pakal, the World Tree; a: the frame and ground), a `_Zones` map
+    (`ArtTextureImporter`: linear with alpha).
+  - **The head** (`head/pakal_head.py`, the standalone's, with `TRIM_SUNKEN`) is decimated part by part: one collapse
+    over the joined mesh keeps the 54 parts' open edges and flattens the face. Its AO is baked on itself and it's
+    probe-lit (its parts overlap: rays and lightmap texels land inside one another).
 - **UI icons:** `kit/UI/LineIcons.py` holds each icon as the mockups' 24 × 24 SVG path data (stroke 2, round caps and
   joins), flattens it with a small SVG path reader (M L H V C S A Z) and rasterizes the stroke's coverage at 96 px with
   `bpy.data.images` (white, alpha = coverage). Add an icon there and to `UiIcon`; the theme picks it up by name.

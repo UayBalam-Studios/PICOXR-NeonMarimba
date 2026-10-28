@@ -1,0 +1,42 @@
+{
+  "asset": "PakalStair",
+  "set": "PakalLeds",
+  "modules": [
+    {
+      "name": "Stone",
+      "mesh": "PakalStair_Stone",
+      "lod1": "",
+      "triangles": 1230,
+      "budget": 4000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Nosings",
+      "mesh": "PakalStair_Nosings",
+      "lod1": "",
+      "triangles": 80,
+      "budget": 200,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Duct",
+      "mesh": "PakalStair_Duct",
+      "lod1": "",
+      "triangles": 2520,
+      "budget": 12000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "DuctSteel",
+      "mesh": "PakalStair_DuctSteel",
+      "lod1": "",
+      "triangles": 536,
+      "budget": 2500,
+      "isStatic": true,
+      "anchors": []
+    }
+  ]
+}

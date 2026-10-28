@@ -8,12 +8,14 @@
 // _NM_Channels, or from the flash-limited _NM_ChannelsSafe × SafeMaxBoost with _ChannelSafe; _VertexChannel takes the
 // channel per vertex from TEXCOORD1.x instead (merged glow cards); colour source Channel lights in that channel's
 // colour. _Fog multiplies by the demo's fog factor (additive glows fade, they don't turn grey).
+// GM-30 (the crypt's jade mask): colour source PitchLean starts at _Tint and leans toward its pitch class's lane colour as
+// the channel rises (fully at 2/3 of the drive), at 45 % outside the highlighted scale (GM-28).
 Shader "NeonMarimba/NM_Glow"
 {
     Properties
     {
         [HDR] _Tint ("Tint", Color) = (1, 1, 1, 1)
-        [Enum(Tint, 0, KeyColor, 1, Line, 2, Channel, 3)] _ColorSource ("Color Source", Float) = 0
+        [Enum(Tint, 0, KeyColor, 1, Line, 2, Channel, 3, PitchLean, 4)] _ColorSource ("Color Source", Float) = 0
         [Enum(Strip, 0, Round, 1, Star, 2, Flat, 3, Ring, 4)] _Shape ("Shape", Float) = 0
         _Intensity ("Intensity", Float) = 1
         [Toggle] _UseLaneEnergy ("Scale By Lane Energy", Float) = 0
@@ -143,17 +145,16 @@ Shader "NeonMarimba/NM_Glow"
                 }
 
                 int channel = (int)round(_VertexChannel > 0.5 ? input.channelData.x : _Channel);
+                half x = 0.0h;
+                if (channel >= 0) x = pow(saturate(_ChannelSafe > 0.5 ? NM_SafeChannelBoost(channel) : NM_Channel(channel)), 1.4h);
                 int colorSource = (int)round(_ColorSource);
                 half3 source = colorSource == 1 ? _NM_KeyColor.rgb * _Tint.rgb
                     : colorSource == 2 ? _NM_LineColor.rgb * _Tint.rgb
                     : colorSource == 3 ? NM_ChannelColorFor(channel) * _Tint.rgb
+                    : colorSource == 4 ? lerp(_Tint.rgb, NM_ChannelColorFor(channel), saturate(1.5h * x)) * NM_PitchClassDim(channel)
                     : _Tint.rgb;
                 half scale = _Intensity;
-                if (channel >= 0)
-                {
-                    half value = _ChannelSafe > 0.5 ? NM_SafeChannelBoost(channel) : NM_Channel(channel);
-                    scale *= _ChannelBase + _ChannelGain * pow(saturate(value), 1.4h);
-                }
+                if (channel >= 0) scale *= _ChannelBase + _ChannelGain * x;
                 if (_UseLaneEnergy > 0.5) scale *= _LaneBase + NM_LaneEnergy((int)round(_Lane));
                 if (_UseSafeRegister > 0.5) scale *= _SafeBase + _SafeGain * NM_SafeBoost((int)round(_SafeChannel));
                 if (_SurgeDrive > 0.5) scale *= _NM_State.z * _SurgeAlpha;

@@ -1,0 +1,15 @@
+{
+  "asset": "PakalConsole",
+  "set": "PakalConsole",
+  "modules": [
+    {
+      "name": "Console",
+      "mesh": "PakalConsole_Console",
+      "lod1": "",
+      "triangles": 172,
+      "budget": 1500,
+      "isStatic": true,
+      "anchors": []
+    }
+  ]
+}

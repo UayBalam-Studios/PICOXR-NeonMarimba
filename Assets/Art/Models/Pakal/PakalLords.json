@@ -1,0 +1,60 @@
+{
+  "asset": "PakalLords",
+  "set": "PakalLords",
+  "modules": [
+    {
+      "name": "Niches",
+      "mesh": "PakalLords_Niches",
+      "lod1": "",
+      "triangles": 630,
+      "budget": 1500,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Recesses",
+      "mesh": "PakalLords_Recesses",
+      "lod1": "",
+      "triangles": 18,
+      "budget": 30,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "LordsA",
+      "mesh": "PakalLords_LordsA",
+      "lod1": "",
+      "triangles": 8490,
+      "budget": 14000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "LordsB",
+      "mesh": "PakalLords_LordsB",
+      "lod1": "",
+      "triangles": 8490,
+      "budget": 14000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "LordsC",
+      "mesh": "PakalLords_LordsC",
+      "lod1": "",
+      "triangles": 8490,
+      "budget": 14000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Friezes",
+      "mesh": "PakalLords_Friezes",
+      "lod1": "",
+      "triangles": 18,
+      "budget": 30,
+      "isStatic": true,
+      "anchors": []
+    }
+  ]
+}

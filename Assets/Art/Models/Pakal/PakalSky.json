@@ -1,0 +1,24 @@
+{
+  "asset": "PakalSky",
+  "set": "PakalSky",
+  "modules": [
+    {
+      "name": "Sky",
+      "mesh": "PakalSky_Sky",
+      "lod1": "",
+      "triangles": 2,
+      "budget": 2,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "MoonShaft",
+      "mesh": "PakalSky_MoonShaft",
+      "lod1": "",
+      "triangles": 2,
+      "budget": 2,
+      "isStatic": false,
+      "anchors": []
+    }
+  ]
+}

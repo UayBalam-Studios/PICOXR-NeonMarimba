@@ -5,12 +5,13 @@
 // ReactiveEmissionModel (EditMode tests). Needs NM_Common.hlsl and NM_Lit's UnityPerMaterial properties.
 
 // The demo's drive for one slot: x = min(1, value)^1.4 from the safe channel × SafeMaxBoost (large areas, GM-15) or,
-// for small areas, the raw channel held up by its energy (_NM_Energy: a band, rms or onset glows on while you play).
+// for small areas, the raw channel held up by its energy (_NM_Energy: a band, rms or onset glows on while you play), or
+// the harmony (NM_HARMONY: the strongest pitch class).
 half NM_SlotDrive(float channel, float safeChannel)
 {
     int safe = (int)round(safeChannel);
     int raw = (int)round(channel);
-    half value = safe >= 0 ? NM_SafeChannelBoost(safe) : max(NM_Channel(raw), NM_Energy(raw));
+    half value = safe >= 0 ? NM_SafeChannelBoost(safe) : (raw == NM_HARMONY ? NM_Harmony() : max(NM_Channel(raw), NM_Energy(raw)));
     return pow(saturate(value), 1.4h);
 }
 
@@ -32,6 +33,19 @@ half3 NM_SlotsEmission(half3 weights)
         + weights.g * NM_SlotEmission(_EmissionColor2.rgb, _EmissionIdle2, _EmissionPeak2, _Channel2, _SafeChannel2, _TintSlots.y)
         + weights.b * NM_SlotEmission(_EmissionColor3.rgb, _EmissionIdle3, _EmissionPeak3, _Channel3, _SafeChannel3, _TintSlots.z);
     half flood = dot(weights, _SurgeFlood.xyz) * NM_Channel(20);
+    return emission + _NM_KeyColor.rgb * flood;
+}
+
+// _NM_ZONES (GM-30: the lid, the glyph bands, the panels): four zones in the emissive map's r, g, b, a, each a slot
+// (slots 1–3 and slot 4's "4" properties) with its own channel, colour, idle and peak; _SurgeFlood.xyzw floods each zone
+// with the KeyColor × the Surge envelope.
+half3 NM_ZonesEmission(half4 zones)
+{
+    half3 emission = zones.r * NM_SlotEmission(_EmissionColor.rgb, _EmissionIdle, _EmissionPeak, _Channel, _SafeChannel, _TintSlots.x)
+        + zones.g * NM_SlotEmission(_EmissionColor2.rgb, _EmissionIdle2, _EmissionPeak2, _Channel2, _SafeChannel2, _TintSlots.y)
+        + zones.b * NM_SlotEmission(_EmissionColor3.rgb, _EmissionIdle3, _EmissionPeak3, _Channel3, _SafeChannel3, _TintSlots.z)
+        + zones.a * NM_SlotEmission(_EmissionColor4.rgb, _EmissionIdle4, _EmissionPeak4, _Channel4, _SafeChannel4, _TintSlots.w);
+    half flood = dot(zones, _SurgeFlood) * NM_Channel(20);
     return emission + _NM_KeyColor.rgb * flood;
 }
 

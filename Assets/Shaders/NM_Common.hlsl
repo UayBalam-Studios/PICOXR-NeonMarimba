@@ -15,6 +15,8 @@
 #define NM_BAR_CAPACITY 64
 #define NM_CHANNEL_COUNT 24
 #define NM_SAFE_CHANNEL_COUNT 8
+#define NM_HARMONY 24          // not in _NM_Channels: the strongest pitch class (GM-30, the ninth lord)
+#define NM_POOL_COUNT 4
 
 float _NM_LaneEnergy[NM_LANE_COUNT];  // visible lane energy 0..1.5 (0–11 pitch classes, 12 Low, 13 Mid, 14 High, 15 Global)
 float4 _NM_LaneColor[NM_LANE_COUNT];  // 0–11 lane colors; 12–15 = KeyColor
@@ -43,6 +45,8 @@ float _NM_Energy[NM_SAFE_CHANNEL_COUNT];           // energy: bands 0–5, 6 ove
 float4 _NM_Fog;                                    // rgb color, a = exponential density (per meter)
 float4 _NM_KeyLight;                               // xyz unit direction toward the key light (world), w intensity
 float _NM_ScaleMask;                               // bit pc set when pitch class pc is in the highlighted scale
+float4 _NM_Pools[NM_POOL_COUNT];                   // the world's light pools (GM-30): xyz position (world), w range (m)
+float4 _NM_PoolColors[NM_POOL_COUNT];              // rgb colour × gain at full drive (linear), a the safe channel (-1 off)
 
 float _NM_BarGlow[NM_BAR_CAPACITY];      // GM-11 glow per bar index
 float _NM_BarHighlight[NM_BAR_CAPACITY]; // 1 = in scale or no highlight, 0 = out of scale (GM-28)
@@ -79,6 +83,15 @@ float NM_SafeBoost(int channel)
 float NM_Channel(int channel)
 {
     return (channel >= 0 && channel < NM_CHANNEL_COUNT) ? _NM_Channels[channel] : 0.0;
+}
+
+// The harmony (GM-30): the strongest pitch class's level, 0..1.
+float NM_Harmony()
+{
+    float level = 0.0;
+    [unroll]
+    for (int pc = 0; pc < 12; pc++) level = max(level, _NM_Channels[8 + pc]);
+    return level;
 }
 
 // The musical envelope of the strikes (0–5 bands, 6 overall, 7 onsets): small areas and motion only.
@@ -143,6 +156,29 @@ half NM_FogFactor(float3 positionWS, float scale)
 {
     float d = distance(positionWS, _WorldSpaceCameraPos);
     return saturate(exp(-_NM_Fog.a * scale * d));
+}
+
+// The world's light pools (GM-30, 5.5): the reactive part of its channel-driven lights, which bake at their idle level.
+// Each adds colour × the demo's drive of its flash-limited channel (a safe channel × SafeMaxBoost: pools light large
+// areas, GM-15) × N·L / (1 + d²) (the standalone's falloff), windowed smoothly to its range. No Unity lights; diffuse
+// only.
+half3 NM_PoolLight(float3 positionWS, half3 normalWS)
+{
+    half3 sum = 0;
+    [unroll]
+    for (int i = 0; i < NM_POOL_COUNT; i++)
+    {
+        int channel = (int)round(_NM_PoolColors[i].a);
+        if (channel < 0) continue;
+        float3 toLight = _NM_Pools[i].xyz - positionWS;
+        float d2 = dot(toLight, toLight);
+        float range = max(_NM_Pools[i].w, 0.01);
+        float fall = saturate(1.0 - d2 / (range * range));
+        half drive = pow(saturate(NM_SafeChannelBoost(channel)), 1.4h);
+        half nl = saturate(dot(normalWS, toLight * rsqrt(max(d2, 1e-4))));
+        sum += _NM_PoolColors[i].rgb * (drive * fall * fall * nl / (1.0 + d2));
+    }
+    return sum;
 }
 
 // Fog toward _NM_Fog.rgb by the distance from the camera.

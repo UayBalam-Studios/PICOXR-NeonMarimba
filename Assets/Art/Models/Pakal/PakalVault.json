@@ -1,0 +1,42 @@
+{
+  "asset": "PakalVault",
+  "set": "PakalStone",
+  "modules": [
+    {
+      "name": "Walls",
+      "mesh": "PakalVault_Walls",
+      "lod1": "",
+      "triangles": 186,
+      "budget": 1600,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Floor",
+      "mesh": "PakalVault_Floor",
+      "lod1": "",
+      "triangles": 2,
+      "budget": 200,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Trays",
+      "mesh": "PakalVault_Trays",
+      "lod1": "",
+      "triangles": 72,
+      "budget": 600,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "TrayLeds",
+      "mesh": "PakalVault_TrayLeds",
+      "lod1": "",
+      "triangles": 52,
+      "budget": 200,
+      "isStatic": true,
+      "anchors": []
+    }
+  ]
+}

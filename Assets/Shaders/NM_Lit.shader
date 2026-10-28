@@ -17,6 +17,9 @@
 //   lane colour, or a band's) × _EmissionColor. Small areas only (merged heliconias, fibres). Note mode: a MIDI note in
 //   TEXCOORD3.y (≥ 1) lights by that note's bar instead (_NM_BarGlow, _NM_BarColor, from _NM_BarLowMidi): the note
 //   lanterns; the Meta pass bakes x's colour.
+// - _NM_ZONES (GM-30): four zones in the emissive map's r, g, b, a (a data map with alpha), each a slot: slots 1–3 and
+//   slot 4 (_EmissionColor4, _Channel4, _SafeChannel4, _EmissionIdle4, _EmissionPeak4); _SurgeFlood.xyzw per zone. The
+//   crypt's lid, glyph bands and panels: large areas, so safe channels.
 // - _NM_INLAY (the marimba kit, GM-11b): TEXCOORD1 = (bar index or glow slot, channel), TEXCOORD2 = (idle, peak),
 //   COLOR = (tint, mask). A bar index lights the masked faces in _NM_BarColor[i] with _NM_BarGlow[i] and dims the whole
 //   bar outside the highlighted scale (GM-28); otherwise a channel lights them in the tint. Never with _NM_LIGHTMAP:
@@ -35,6 +38,8 @@
 // - The note tint (no keyword; off at _TintAmount 0, _SwellLift 0): the slots _TintSlots weights lean toward the hue
 //   of the notes just played and lift with the swell (_NM_NoteTint, slow: GM-15); with _FillHeight > 0 the emission
 //   rises from _FillBase as you play (the temple: Intensity and the swell lift a soft line up its tiers).
+// - _NM_POOLS: the world's light pools (NM_PoolLight, GM-30): the reactive part of the crypt's channel-driven lights,
+//   added to the diffuse.
 Shader "NeonMarimba/NM_Lit"
 {
     Properties
@@ -62,6 +67,11 @@ Shader "NeonMarimba/NM_Lit"
         _SafeChannel3 ("Slot 3: Safe Channel", Float) = -1
         _EmissionIdle3 ("Slot 3: Emission Idle", Float) = 0
         _EmissionPeak3 ("Slot 3: Emission Peak", Float) = 0
+        [HDR] _EmissionColor4 ("Zone 4: Emission Color", Color) = (1, 1, 1, 1)
+        _Channel4 ("Zone 4: Channel", Float) = -1
+        _SafeChannel4 ("Zone 4: Safe Channel", Float) = -1
+        _EmissionIdle4 ("Zone 4: Emission Idle", Float) = 0
+        _EmissionPeak4 ("Zone 4: Emission Peak", Float) = 0
         _SurgeFlood ("Surge Flood per Slot (KeyColor × Surge envelope)", Vector) = (0, 0, 0, 0)
         _AlbedoIdle ("Albedo Idle", Color) = (1, 1, 1, 1)
         _AlbedoPeak ("Albedo Peak", Color) = (1, 1, 1, 1)
@@ -76,6 +86,8 @@ Shader "NeonMarimba/NM_Lit"
         [Toggle(_NM_EMISSIVE_SLOTS)] _Slots ("Emission Slots (COLOR.rgb weights)", Float) = 0
         [Toggle(_NM_VCHANNEL)] _VChannel ("Per-Vertex Channel (TEXCOORD3.x)", Float) = 0
         [Toggle(_NM_INLAY)] _Inlay ("Per-Vertex Reactive Emission (Marimba)", Float) = 0
+        [Toggle(_NM_ZONES)] _Zones ("Emission Zones (map rgba)", Float) = 0
+        [Toggle(_NM_POOLS)] _Pools ("Light Pools (GM-30)", Float) = 0
         [Toggle(_NM_WIND)] _Wind ("Idle Sway (COLOR.a weight)", Float) = 0
         [Toggle(_NM_ALPHACLIP)] _AlphaClip ("Alpha Clip", Float) = 0
         [Toggle(_NM_RIPPLES)] _Ripples ("Ripples (GM-16)", Float) = 0
@@ -143,6 +155,11 @@ Shader "NeonMarimba/NM_Lit"
             float _SafeChannel3;
             half _EmissionIdle3;
             half _EmissionPeak3;
+            half4 _EmissionColor4;
+            float _Channel4;
+            float _SafeChannel4;
+            half _EmissionIdle4;
+            half _EmissionPeak4;
             half4 _SurgeFlood;
             half4 _AlbedoIdle;
             half4 _AlbedoPeak;
@@ -205,13 +222,14 @@ Shader "NeonMarimba/NM_Lit"
             #pragma multi_compile_instancing
             #pragma multi_compile _ LIGHTMAP_ON
             #pragma shader_feature_local _NM_LIGHTMAP
-            #pragma shader_feature_local _ _NM_INLAY _NM_EMISSIVE_SLOTS _NM_VCHANNEL
+            #pragma shader_feature_local _ _NM_INLAY _NM_EMISSIVE_SLOTS _NM_VCHANNEL _NM_ZONES
             #pragma shader_feature_local _NM_WIND
             #pragma shader_feature_local _NM_ALPHACLIP
             #pragma shader_feature_local _NM_RIPPLES
             #pragma shader_feature_local _NM_REACT
             #pragma shader_feature_local _NM_PULSE
             #pragma shader_feature_local _NM_EQ
+            #pragma shader_feature_local _NM_POOLS
 
             #if defined(_NM_INLAY) && defined(_NM_LIGHTMAP)
                 #error "_NM_INLAY reads TEXCOORD1, the lightmap UV of _NM_LIGHTMAP: never enable both."
@@ -426,6 +444,9 @@ Shader "NeonMarimba/NM_Lit"
                 #endif
                 half3 diffuseColor = albedo * (1.0h - metallic);
                 half3 f0 = lerp(half3(0.04h, 0.04h, 0.04h), albedo, metallic);
+                #if defined(_NM_POOLS)
+                    gi += NM_PoolLight(input.positionWS, normalWS);
+                #endif
                 half3 color = diffuseColor * gi * occlusion;
 
                 // Specular: the reflection probe, plus GGX from the key light (URP's minimalist Cook-Torrance).
@@ -447,8 +468,12 @@ Shader "NeonMarimba/NM_Lit"
                 color += f0 * specular * nl * _NM_KeyLight.w * _KeyLightSpecular * _NM_LineColor.rgb * occlusion;
 
                 // Reactive emission (GM-18), per material or per vertex.
-                half3 emissionMap = SAMPLE_TEXTURE2D(_EmissionMap, sampler_BaseMap, input.uv).rgb;
-                #if defined(_NM_INLAY)
+                half4 emissionSample = SAMPLE_TEXTURE2D(_EmissionMap, sampler_BaseMap, input.uv);
+                half3 emissionMap = emissionSample.rgb;
+                #if defined(_NM_ZONES)
+                    half3 emission = NM_ZonesEmission(emissionSample);
+                    emissionMap = max(emissionMap, emissionSample.aaa);
+                #elif defined(_NM_INLAY)
                     half3 map = _InlayUseMap > 0.5h ? emissionMap : half3(1.0h, 1.0h, 1.0h);
                     half3 emission = map * input.emission.rgb;
                 #elif defined(NM_VERTEX_EMISSION)
@@ -498,9 +523,11 @@ Shader "NeonMarimba/NM_Lit"
             #pragma target 3.0
             #pragma vertex VertMeta
             #pragma fragment FragMeta
-            #pragma shader_feature_local _ _NM_INLAY _NM_EMISSIVE_SLOTS _NM_VCHANNEL
+            #pragma shader_feature_local _ _NM_INLAY _NM_EMISSIVE_SLOTS _NM_VCHANNEL _NM_ZONES
             #pragma shader_feature_local _NM_ALPHACLIP
 
+            // The bake reads this pass: when its output changes for materials that exist, bump WorldLighting.MetaPassVersion
+            // so every world's lightmaps go stale (a new mode no material uses yet needs no bump).
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/MetaInput.hlsl"
             #include "NM_Common.hlsl"
             #include "NM_LitEmission.hlsl"
@@ -550,7 +577,13 @@ Shader "NeonMarimba/NM_Lit"
                 #endif
                 MetaInput meta = (MetaInput)0;
                 meta.Albedo = baseSample.rgb * _BaseColor.rgb * _AlbedoIdle.rgb;
-                meta.Emission = SAMPLE_TEXTURE2D(_EmissionMap, sampler_BaseMap, input.uv).rgb * input.emission * _MetaEmissionScale;
+                #if defined(_NM_ZONES)
+                    half4 zones = SAMPLE_TEXTURE2D(_EmissionMap, sampler_BaseMap, input.uv);
+                    meta.Emission = (zones.r * _EmissionColor.rgb * _EmissionIdle + zones.g * _EmissionColor2.rgb * _EmissionIdle2
+                        + zones.b * _EmissionColor3.rgb * _EmissionIdle3 + zones.a * _EmissionColor4.rgb * _EmissionIdle4) * _MetaEmissionScale;
+                #else
+                    meta.Emission = SAMPLE_TEXTURE2D(_EmissionMap, sampler_BaseMap, input.uv).rgb * input.emission * _MetaEmissionScale;
+                #endif
                 return MetaFragment(meta);
             }
             ENDHLSL
