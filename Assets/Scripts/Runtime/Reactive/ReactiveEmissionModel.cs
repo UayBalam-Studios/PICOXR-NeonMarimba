@@ -8,8 +8,8 @@ namespace UayBalam.NeonMarimba.Reactive
     /// value)^1.4, strength = lerp(idle × the Intensity lift, peak × 0.45, x), safe channels × SafeMaxBoost for large
     /// areas, a small slot's raw channel held up by its energy, the harmony (the strongest pitch class), pitch-class
     /// channels at 45 % outside the highlighted scale; the strikes' damped bounce (NM_StrikeBounce), travelling pulses
-    /// (NM_Pulse), the zones (_NM_ZONES), the light pools (NM_PoolLight) and NM_Glow's pitch-class lean. Keep it in step
-    /// with the shaders.
+    /// (NM_Pulse), the zones (_NM_ZONES), the light pools (NM_PoolLight), NM_Glow's pitch-class lean and its drift (the
+    /// crypt's motes and smoke). Keep it in step with the shaders.
     /// </summary>
     public static class ReactiveEmissionModel
     {
@@ -20,6 +20,59 @@ namespace UayBalam.NeonMarimba.Reactive
 
         /// <summary>Strike match kinds (NM_StrikeMatches): any, band, pitch class, note, bands up to, none.</summary>
         public const int MatchAny = 0, MatchBand = 1, MatchPitchClass = 2, MatchNote = 3, MatchBandsUpTo = 5, MatchNone = 6;
+
+        /// <summary>Material match kinds resolved per vertex (NM_ResolveMatch): the vertex's TEXCOORD3, or that or any strike.</summary>
+        public const int MatchPerVertex = 4, MatchPerVertexOrAny = 7;
+
+        /// <summary>
+        /// A material's match with the vertex's TEXCOORD3 (NM_ResolveMatch): per vertex, a MIDI note (y ≥ 1) answers its note,
+        /// a pitch-class channel its pitch class, a band channel its band, anything else nothing; PerVertexOrAny answers
+        /// every strike for anything else (rms, onset, the harmony).
+        /// </summary>
+        public static void ResolveMatch(int match, float value, Vector2 channelData, out int kind, out float resolved)
+        {
+            kind = match;
+            resolved = value;
+            if (match != MatchPerVertex && match != MatchPerVertexOrAny) return;
+            bool orAny = match == MatchPerVertexOrAny;
+            if (channelData.y > 0.5f)
+            {
+                kind = MatchNote;
+                resolved = channelData.y;
+            }
+            else if (channelData.x > 7.5f && channelData.x < 19.5f)
+            {
+                kind = MatchPitchClass;
+                resolved = channelData.x - 8f;
+            }
+            else if (channelData.x > -0.5f && channelData.x < 5.5f)
+            {
+                kind = MatchBand;
+                resolved = channelData.x;
+            }
+            else
+            {
+                kind = orAny ? MatchAny : MatchNone;
+                resolved = orAny ? 0f : -1f;
+            }
+        }
+
+        /// <summary>
+        /// NM_Glow's drift (_Drift = speed, height, sway): a mote with UV0 = (phase, speed) stands phase × height above its
+        /// base at rest and rises at speed × (0.5 + its speed) m/s, wrapping after height metres.
+        /// </summary>
+        public static float DriftHeight(float phase, float moteSpeed, float time, float speed, float height) =>
+            Mod(phase * height + time * speed * (0.5f + moteSpeed), height);
+
+        /// <summary>The drift's fade: in over the first 12 % of the height, out over the last 20 %.</summary>
+        public static float DriftFade(float driftHeight, float height) =>
+            Mathf.SmoothStep(0f, 1f, driftHeight / (0.12f * height)) * (1f - Mathf.SmoothStep(0f, 1f, (driftHeight - 0.8f * height) / (0.2f * height)));
+
+        /// <summary>The drift's sideways sway (x, z) at a time: ±sway on each axis.</summary>
+        public static Vector2 DriftSway(float phase, float time, float sway) =>
+            new Vector2(Mathf.Sin(time * 0.6f + phase * 41f), Mathf.Cos(time * 0.45f + phase * 27f)) * sway;
+
+        static float Mod(float x, float m) => x - m * Mathf.Floor(x / m);
 
         public static float Drive(float value) => Mathf.Pow(Mathf.Clamp01(value), DrivePower);
 

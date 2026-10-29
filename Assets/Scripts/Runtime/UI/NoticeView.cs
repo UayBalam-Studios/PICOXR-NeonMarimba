@@ -107,6 +107,9 @@ namespace UayBalam.NeonMarimba.UI
                 case NoticeKind.Calibrated:
                     _text.SetText("Calibrated");
                     break;
+                case NoticeKind.DemoSong:
+                    _text.SetText("Demo song · La Cucaracha (traditional)");
+                    break;
             }
         }
 

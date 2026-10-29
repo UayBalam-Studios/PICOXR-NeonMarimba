@@ -49,7 +49,7 @@ namespace UayBalam.NeonMarimba.Audio
 
         void OnStruck(StrikeEvent strike)
         {
-            if (!strike.FromLoop) _stats.Detected(Time.frameCount);
+            if (strike.IsPlayer) _stats.Detected(Time.frameCount);
         }
 
         void OnPlayed()

@@ -68,5 +68,56 @@ namespace UayBalam.NeonMarimba.Tests
             LightPools.Clear(positions, colors);
             Assert.AreEqual(-1f, colors[0].w);
         }
+
+        /// <summary>
+        /// The bake renders with EditorGlobals.PushIdle's globals (the Meta pass, and the reflection probe, which captures every
+        /// static surface): it must set every global array NM_Common declares. Phase 16's first probe bake read an unset
+        /// _NM_Scope on the console's screen, and its non-finite values filled the whole cubemap.
+        /// </summary>
+        [Test]
+        public void PushIdle_SetsEveryGlobalArray_NothingNonFinite()
+        {
+            string common = System.IO.File.ReadAllText("Assets/Shaders/NM_Common.hlsl");
+            var sizes = new System.Collections.Generic.Dictionary<string, int>();
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(common, @"#define (NM_\w+) (\d+)"))
+                sizes[m.Groups[1].Value] = int.Parse(m.Groups[2].Value);
+            var arrays = System.Text.RegularExpressions.Regex.Matches(common, @"^(float4?) (_NM_\w+)\[(NM_\w+)\];",
+                System.Text.RegularExpressions.RegexOptions.Multiline);
+            Assert.Greater(arrays.Count, 10);
+            foreach (System.Text.RegularExpressions.Match m in arrays)
+            {
+                int length = sizes[m.Groups[3].Value];
+                if (m.Groups[1].Value == "float4")
+                {
+                    var poison = new Vector4[length];
+                    for (int i = 0; i < length; i++) poison[i] = new Vector4(float.NaN, float.NaN, float.NaN, float.NaN);
+                    Shader.SetGlobalVectorArray(m.Groups[2].Value, poison);
+                }
+                else
+                {
+                    var poison = new float[length];
+                    for (int i = 0; i < length; i++) poison[i] = float.NaN;
+                    Shader.SetGlobalFloatArray(m.Groups[2].Value, poison);
+                }
+            }
+
+            var reactive = UnityEditor.AssetDatabase.LoadAssetAtPath<ReactiveConfig>("Assets/Config/ReactiveConfig.asset");
+            var pakal = UnityEditor.AssetDatabase.LoadAssetAtPath<PakalConfig>("Assets/Config/PakalConfig.asset");
+            var definition = UnityEditor.AssetDatabase.LoadAssetAtPath<Scenarios.Common.ScenarioDefinition>("Assets/Config/Scenarios/Pakal.asset");
+            Editor.Art.EditorGlobals.PushIdle(reactive, pakal, definition);
+            foreach (System.Text.RegularExpressions.Match m in arrays)
+            {
+                string name = m.Groups[2].Value;
+                if (m.Groups[1].Value == "float4")
+                {
+                    foreach (Vector4 v in Shader.GetGlobalVectorArray(name))
+                        Assert.IsTrue(float.IsFinite(v.x) && float.IsFinite(v.y) && float.IsFinite(v.z) && float.IsFinite(v.w), $"{name} left unset");
+                }
+                else
+                {
+                    foreach (float v in Shader.GetGlobalFloatArray(name)) Assert.IsTrue(float.IsFinite(v), $"{name} left unset");
+                }
+            }
+        }
     }
 }

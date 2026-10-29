@@ -551,13 +551,27 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             { "Bring marimba back", "Click left stick" },
             { "Record · overdub", "A" },
             { "Undo · clear loop", "Tap X · hold X" },
+            { "Stop the demo song", "Strike a bar" },
             { "Menus", "Point + trigger" },
         };
+
+        /// <summary>
+        /// Both pause panels' height (mockup "Pause menu", v2.1 GM-31): Play demo song added a menu row (the last, Quit, at
+        /// y 577, 72 tall, 55 below it) and a Controls row.
+        /// </summary>
+        const float PauseHeight = 704f;
 
         static void BuildPause(UiFactory f, GameObject root)
         {
             UITheme t = f.Theme;
             UIConfig c = f.Config;
+            if (c.PauseSize.y < PauseHeight || c.ControlsSize.y < PauseHeight)
+            {
+                c.PauseSize.y = PauseHeight;
+                c.ControlsSize.y = PauseHeight;
+                EditorUtility.SetDirty(c);
+            }
+
             Vector2 menu = c.PauseSize;
             Vector2 controls = c.ControlsSize;
             var size = new Vector2(menu.x + c.PauseGap + controls.x, Mathf.Max(menu.y, controls.y));
@@ -579,7 +593,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 out TextMeshProUGUI worldsHint);
             UiButton adjust = MenuRow(f, face, "Adjust", UiButtonStyle.Secondary, 325f, UiIcon.Adjust, "Adjust instrument", "Redo height setup", out _);
             UiButton options = MenuRow(f, face, "Options", UiButtonStyle.Secondary, 409f, UiIcon.Options, "Options", "Practice, sound, comfort", out _);
-            UiButton quit = MenuRow(f, face, "Quit", UiButtonStyle.Ghost, 493f, UiIcon.Quit, "Quit", null, out _);
+            UiButton demo = MenuRow(f, face, "Demo", UiButtonStyle.Secondary, 493f, UiIcon.Sound, "Play demo song", "La Cucaracha · hands-free",
+                out _);
+            UiButton quit = MenuRow(f, face, "Quit", UiButtonStyle.Ghost, 577f, UiIcon.Quit, "Quit", null, out _);
 
             float x = menu.x + c.PauseGap;
             RectTransform panel = f.Panel(canvas, "Controls", x, 0f, controls, 0.82f, 0.18f);
@@ -598,6 +614,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             SetupUtils.Wire(view, "_worldsHint", worldsHint);
             SetupUtils.Wire(view, "_adjust", adjust);
             SetupUtils.Wire(view, "_options", options);
+            SetupUtils.Wire(view, "_demo", demo);
             SetupUtils.Wire(view, "_quit", quit);
         }
 

@@ -127,7 +127,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             Debug.Log($"[Setup] ReactiveMaterialTable: {rows.Count} rows.");
         }
 
-        static void BuildWorld()
+        internal static void BuildWorld()
         {
             Scene scene = SetupUtils.OpenOrCreateScene(SetupPhase14.PakalScenePath);
             SceneManager.SetActiveScene(scene);

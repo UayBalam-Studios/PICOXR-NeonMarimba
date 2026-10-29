@@ -100,6 +100,13 @@ namespace UayBalam.NeonMarimba.UI
 
         public void Resume() => _session.Resume();
 
+        /// <summary>Pause › Play demo song (GM-31): resumes, then the demo plays the marimba hands-free.</summary>
+        public void PlayDemo()
+        {
+            if (!_session.Resume()) return;
+            if (GameServices.Registry.TryGet(out Demo.DemoService demo)) demo.Play();
+        }
+
         /// <summary>Pause → Worlds: resumes (the instrument stays playable) and opens the world-select panel.</summary>
         public void OpenWorlds()
         {

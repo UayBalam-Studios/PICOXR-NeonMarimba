@@ -6,7 +6,8 @@ namespace UayBalam.NeonMarimba.Config
     /// <summary>
     /// Tumba de Pakal's world tunables (GM-30): the crypt's fog, the key light for dynamic objects, the ambient, the twelve
     /// baked lights, the light pools that carry the channel-driven lights' reactive part, and the lightmap densities, from
-    /// the reference standalone (Reference/tumba_de_pakal_src: app.js's environment, crypt.js's lights).
+    /// the reference standalone (Reference/tumba_de_pakal_src: app.js's environment, crypt.js's lights); and (Phase 16) its
+    /// motion (crypt.js's tick, within XR-06), the drift, the Ascension Surge, the lid's fill and the console's scope.
     /// </summary>
     [CreateAssetMenu(menuName = "NeonMarimba/Config/Pakal Config", fileName = "PakalConfig")]
     public sealed class PakalConfig : ScriptableObject
@@ -66,6 +67,66 @@ namespace UayBalam.NeonMarimba.Config
         public float NearTexelsPerMeter = 12f;
         public float FarTexelsPerMeter = 4f;
         public int MaxLightmapSize = 2048;
+
+        [Header("Motion (GM-30, XR-06; Phase 16): the standalone's tick, its sweep cut to ≤ 2°/s")]
+        [Tooltip("The mask floats ± this (m) at MaskFloatHz (the standalone's 0.08 sin 0.6t).")]
+        public float MaskFloat = 0.08f;
+        public float MaskFloatHz = 0.0955f;
+        [Tooltip("The mask sways ± this about the vertical at MaskSwayHz (the standalone's 0.07 rad at 0.23 rad/s).")]
+        public float MaskSwayDegrees = 4f;
+        public float MaskSwayHz = 0.0366f;
+        [Tooltip("In Idle the mask breathes to this scale over MaskBreathPeriod seconds.")]
+        public float MaskBreathScale = 1.03f;
+        public float MaskBreathPeriod = 8f;
+        [Tooltip("The scanner sweeps ± this at ScannerSweepHz (the standalone's ±13.8° at 0.088 Hz, cut for XR-06).")]
+        public float ScannerSweepDegrees = 6f;
+        public float ScannerSweepHz = 0.05f;
+        [Tooltip("The bust's scan ring rises this far (m) and falls back at BustScanHz (the standalone's 0.55 (1 − cos 0.9t) / 2).")]
+        public float BustScanRise = 0.55f;
+        public float BustScanHz = 0.1432f;
+        [Tooltip("The scan sheet travels ± this along the cinnabar bed (m: the box's inside less 10 cm) at ScanSheetHz.")]
+        public float ScanSheetTravel = 1.72f;
+        public float ScanSheetHz = 0.0716f;
+        [Tooltip("The lords' cones pump this far (m) toward the vault's middle on each strike of their channel (XR-06: 3 cm).")]
+        public float ConePump = 0.03f;
+        public float ConePumpHz = 6f;
+        public float ConePumpTau = 0.22f;
+        [Tooltip("NM_Glow _Drift (speed m/s, height m, sway m): the motes over the sarcophagus and the copal smoke.")]
+        public Vector3 MotesDrift = new Vector3(0.18f, 9f, 0.35f);
+        public Vector3 SmokeDrift = new Vector3(0.2f, 2.6f, 0.14f);
+
+        [Header("Surge \"Ascension\" (GM-30)")]
+        [Tooltip("The column of light climbs the stairway over this many seconds (the Surge's attack and hold).")]
+        public float AscentSeconds = 6.5f;
+        [Tooltip("The holo cone lifts by 1 + this × the Surge envelope.")]
+        public float HoloSurgeBoost = 2f;
+        [Tooltip("The lords' beams and the column: NM_Glow's Surge alpha.")]
+        public float SurgeGlowAlpha = 1f;
+
+        [Header("The lid's fill (GM-30 Idle)")]
+        [Tooltip("As Intensity builds, the lid's emission lifts below a soft line rising from the maw (its pivot) to the bird.")]
+        public float LidFillHeight = 5f;
+        public float LidFillSoft = 0.8f;
+        public float LidFillBoost = 1f;
+
+        [Header("The room's reactions (GM-30, after Phase 16)")]
+        [Tooltip("The strikes' ripples carry on from the floor up the vault's stone; this lifts them, faded by the time they reach the walls 8 m out.")]
+        public float StoneRippleGain = 2.5f;
+        [Tooltip("The glyph friezes, the panels, the floor's traces and the dais frieze lean toward the notes' hue by this much…")]
+        public float RoomTintAmount = 0.6f;
+        [Tooltip("…and lift by 1 + this × the swell while you play (NoteTint: slow, flash-safe on large areas).")]
+        public float RoomSwellLift = 0.6f;
+        [Tooltip("The inscription panels' emission lifts below a line rising from their foot as Intensity builds.")]
+        public float PanelFillHeight = 5.4f;
+        public float PanelFillSoft = 0.8f;
+        public float PanelFillBoost = 1f;
+
+        [Header("The console's scope (GM-30)")]
+        [Tooltip("Output samples the trace spans (a power of two: it reads twice as many, to find a rising zero crossing); its gain follows the peak, falling over ScopeTau s.")]
+        public int ScopeWindow = 1024;
+        public float ScopeTau = 0.6f;
+        [Tooltip("The smallest peak the gain scales up to full height.")]
+        public float ScopeFloor = 0.05f;
     }
 
     /// <summary>

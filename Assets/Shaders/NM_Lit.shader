@@ -29,12 +29,15 @@
 // - _NM_REACT: motion from the strikes, weighted per vertex by TEXCOORD2 (x weight, y phase 0..1). _ReactMode 0 bounce
 //   (up and a nod toward the deck: a damped spring per matching strike, NM_StrikeBounce), 1 pump (toward the deck, level), 2
 //   flutter (up, signed by the weight, on the matched band's energy). _ReactMatch picks the strikes: 0 any, 1 band, 2
-//   pitch class, 3 note, 4 the vertex's own TEXCOORD3 (note, pitch class or band), 5 bands up to _ReactValue; with
+//   pitch class, 3 note, 4 the vertex's own TEXCOORD3 (note, pitch class or band), 5 bands up to _ReactValue, 7 as 4
+//   but any strike for another channel (the crypt's lords on rms, onset and the harmony); with
 //   _ReactWave a strike's motion waits for its ripple. Amplitudes stay small (XR-06): motion is never flashing.
 // - _NM_PULSE: light running along an axis (0 world height, 1 UV0.x, 2 distance from the deck) from each matching
 //   strike (NM_Pulse), on the emissive map's lit parts weighted by _PulseSlots on slot materials, or everywhere with
 //   _PulseUseMap 0 (thin geometry: cables). A thin moving line: flash-safe on large areas.
-// - _NM_EQ: a live spectrum (six bars of band energy, in LED cells) inside _EqRect on the faces _EqSlots weights.
+// - _NM_EQ: a live spectrum (six bars of band energy, in LED cells) inside _EqRect on the faces _EqSlots weights, in the
+//   band colours or, with _EqPalette, the material's _EqColor0–5 (the crypt's lords); and a scope inside _ScopeRect (the
+//   live waveform, _NM_Scope, GM-30) in _ScopeColor, over a faint grid. A zero-width rect is off.
 // - The note tint (no keyword; off at _TintAmount 0, _SwellLift 0): the slots _TintSlots weights lean toward the hue
 //   of the notes just played and lift with the swell (_NM_NoteTint, slow: GM-15); with _FillHeight > 0 the emission
 //   rises from _FillBase as you play (the temple: Intensity and the swell lift a soft line up its tiers).
@@ -79,6 +82,7 @@ Shader "NeonMarimba/NM_Lit"
         _FogScale ("Fog Scale (1 = full, 0.4 megastructure)", Float) = 1
         _MetaEmissionScale ("Emission Into The Bake", Float) = 1
         _RippleGain ("Ripple Gain", Float) = 1
+        _Ripples3D ("Ripples: Distance In 3D (0/1; the crypt's vault: rings spreading up the walls)", Float) = 0
         _WindAmplitude ("Wind Amplitude (m)", Float) = 0.05
         _WindHz ("Wind Frequency (Hz)", Float) = 0.1
         _Cutoff ("Alpha Cutoff", Range(0, 1)) = 0.5
@@ -93,13 +97,14 @@ Shader "NeonMarimba/NM_Lit"
         [Toggle(_NM_RIPPLES)] _Ripples ("Ripples (GM-16)", Float) = 0
         [Toggle(_NM_REACT)] _React ("Audio Motion (TEXCOORD2 = weight, phase)", Float) = 0
         _ReactMode ("Motion Mode: 0 Bounce, 1 Pump, 2 Flutter", Float) = 0
-        _ReactMatch ("Motion Match: 0 Any, 1 Band, 2 Pitch Class, 3 Note, 4 Per Vertex, 5 Bands Up To", Float) = 0
+        _ReactMatch ("Motion Match: 0 Any, 1 Band, 2 Pitch Class, 3 Note, 4 Per Vertex, 5 Bands Up To, 7 Per Vertex Or Any", Float) = 0
         _ReactValue ("Motion Match Value", Float) = 0
         _ReactAmplitude ("Motion Amplitude (m)", Float) = 0.05
         _ReactHz ("Motion Frequency (Hz)", Float) = 2.5
         _ReactTau ("Motion Decay (s)", Float) = 0.5
         _ReactLag ("Motion Lag Per Phase (s)", Float) = 0.1
         _ReactWave ("Motion Waits For The Ripple (0/1)", Float) = 0
+        _ReactVertexAxis ("Pump Along TEXCOORD3.zw (xz) (0/1)", Float) = 0
         [Toggle(_NM_PULSE)] _Pulse ("Travelling Pulses", Float) = 0
         _PulseAxis ("Pulse Axis: 0 Height, 1 UV0.x, 2 Distance From Deck", Float) = 0
         _PulseMatch ("Pulse Match (as Motion Match)", Float) = 0
@@ -113,6 +118,15 @@ Shader "NeonMarimba/NM_Lit"
         _EqRect ("Equalizer Rect (u0, u1, v0, v1)", Vector) = (0, 1, 0, 1)
         _EqSlots ("Equalizer Slot Weights (rgb)", Vector) = (1, 0, 0, 0)
         _EqGain ("Equalizer Gain", Float) = 4
+        [Toggle] _EqPalette ("Equalizer: Own Bar Colours", Float) = 0
+        _EqColor0 ("Equalizer Bar 1 Colour", Color) = (1, 1, 1, 1)
+        _EqColor1 ("Equalizer Bar 2 Colour", Color) = (1, 1, 1, 1)
+        _EqColor2 ("Equalizer Bar 3 Colour", Color) = (1, 1, 1, 1)
+        _EqColor3 ("Equalizer Bar 4 Colour", Color) = (1, 1, 1, 1)
+        _EqColor4 ("Equalizer Bar 5 Colour", Color) = (1, 1, 1, 1)
+        _EqColor5 ("Equalizer Bar 6 Colour", Color) = (1, 1, 1, 1)
+        _ScopeRect ("Scope Rect (u0, u1, v0, v1; zero width = off)", Vector) = (0, 0, 0, 1)
+        _ScopeColor ("Scope Colour", Color) = (0.03, 0.9, 0.4, 1)
         _TintAmount ("Note Tint: Amount", Range(0, 1)) = 0
         _TintSlots ("Note Tint: Slot Weights (rgb)", Vector) = (1, 1, 1, 0)
         _SwellLift ("Note Tint: Lift With The Swell", Float) = 0
@@ -167,6 +181,7 @@ Shader "NeonMarimba/NM_Lit"
             half _FogScale;
             half _MetaEmissionScale;
             half _RippleGain;
+            float _Ripples3D;
             float _WindAmplitude;
             float _WindHz;
             half _Cutoff;
@@ -181,6 +196,7 @@ Shader "NeonMarimba/NM_Lit"
             float _ReactTau;
             float _ReactLag;
             float _ReactWave;
+            float _ReactVertexAxis;
             float _PulseAxis;
             float _PulseMatch;
             float _PulseValue;
@@ -192,6 +208,15 @@ Shader "NeonMarimba/NM_Lit"
             float4 _EqRect;
             half4 _EqSlots;
             half _EqGain;
+            half _EqPalette;
+            half4 _EqColor0;
+            half4 _EqColor1;
+            half4 _EqColor2;
+            half4 _EqColor3;
+            half4 _EqColor4;
+            half4 _EqColor5;
+            float4 _ScopeRect;
+            half4 _ScopeColor;
             half _TintAmount;
             half4 _TintSlots;
             half _SwellLift;
@@ -265,7 +290,7 @@ Shader "NeonMarimba/NM_Lit"
                     float2 motion : TEXCOORD2; // x = weight, y = phase 0..1
                 #endif
                 #if defined(NM_CHANNEL_DATA)
-                    float2 channelData : TEXCOORD3; // x = channel index, y = MIDI note (note mode) or 0
+                    float4 channelData : TEXCOORD3; // x = channel index, y = MIDI note (note mode) or 0; zw a pump axis (xz)
                 #endif
                 #if defined(NM_VERTEX_COLOR)
                     half4 color : COLOR;
@@ -294,11 +319,11 @@ Shader "NeonMarimba/NM_Lit"
             // Audio motion (GM-18): bounce up with a nod toward the deck, pump toward the deck (the speakers face it; an
             // offset from the position alone keeps split vertices together), or flutter on the band's energy; weighted per
             // vertex (TEXCOORD2.x) and delayed by its phase (TEXCOORD2.y × _ReactLag).
-            float3 ReactOffset(float3 positionWS, float2 motion, float2 channelData)
+            float3 ReactOffset(float3 positionWS, float2 motion, float4 channelData)
             {
                 int kind;
                 float value;
-                NM_ResolveMatch(_ReactMatch, _ReactValue, channelData, kind, value);
+                NM_ResolveMatch(_ReactMatch, _ReactValue, channelData.xy, kind, value);
                 int mode = (int)round(_ReactMode);
                 if (mode == 2)
                 {
@@ -311,16 +336,49 @@ Shader "NeonMarimba/NM_Lit"
                 float2 toDeck = -positionWS.xz;
                 float distanceToDeck = length(toDeck);
                 float2 nod = distanceToDeck > 1e-3 ? toDeck / distanceToDeck : float2(0.0, 0.0);
-                if (mode == 1) return float3(nod.x, 0.0, nod.y) * (_ReactAmplitude * motion.x * bounce);
+                if (mode == 1)
+                {
+                    float2 axis = _ReactVertexAxis > 0.5 ? channelData.zw : nod; // the crypt's lords face the vault's middle
+                    return float3(axis.x, 0.0, axis.y) * (_ReactAmplitude * motion.x * bounce);
+                }
                 return float3(0.35 * nod.x, 1.0, 0.35 * nod.y) * (0.9438798 * _ReactAmplitude * motion.x * bounce); // unit length
             }
             #endif
 
             #if defined(_NM_EQ)
+            // The scope (GM-30) inside _ScopeRect: the live waveform as a thin trace (±0.42 of the height round the middle),
+            // over a faint grid of eight divisions. a = 1 inside the rect.
+            half4 Scope(float2 uv)
+            {
+                if (_ScopeRect.y <= _ScopeRect.x) return 0;
+                float u = (uv.x - _ScopeRect.x) / (_ScopeRect.y - _ScopeRect.x);
+                float v = (uv.y - _ScopeRect.z) / max(_ScopeRect.w - _ScopeRect.z, 1e-4);
+                if (u < 0.0 || u > 1.0 || v < 0.0 || v > 1.0) return 0;
+                float x = u * (NM_SCOPE_POINTS - 1);
+                int i = min((int)floor(x), NM_SCOPE_POINTS - 2);
+                float level = lerp(_NM_Scope[i], _NM_Scope[i + 1], x - i);
+                if (!(abs(level) <= 1.0)) level = 0.0; // NaN or out of range: a flat line, never a non-finite emission
+                float distance = abs(v - (0.5 + 0.42 * level));
+                float aa = max(fwidth(v), 1e-4);
+                half trace = 1.0h - smoothstep(0.012, 0.012 + 1.5 * aa, distance);
+                half grid = step(frac(u * 8.0 + 0.01), 0.02) * step(frac(v * 12.0), 0.5) * 0.12h;
+                return half4(_ScopeColor.rgb * (0.01h + grid + trace) * _EqGain, 1.0h);
+            }
+
+            half3 EqualizerColor(int bar)
+            {
+                if (_EqPalette < 0.5h) return NM_ChannelColor(bar);
+                return bar == 0 ? _EqColor0.rgb : bar == 1 ? _EqColor1.rgb : bar == 2 ? _EqColor2.rgb
+                    : bar == 3 ? _EqColor3.rgb : bar == 4 ? _EqColor4.rgb : _EqColor5.rgb;
+            }
+
             // A live spectrum (GM-18) inside _EqRect: six bars of band energy (the raw channel's jump on top) in the band
-            // colours, as rows of LED cells, the top cell brighter; unlit cells glow faintly. a = 1 inside the rect.
+            // colours (or the material's), as rows of LED cells, the top cell brighter; unlit cells glow faintly. a = 1 inside
+            // the rect. The scope's rect wins where they overlap.
             half4 Equalizer(float2 uv)
             {
+                half4 scope = Scope(uv);
+                if (scope.a > 0.5h) return scope;
                 float u = (uv.x - _EqRect.x) / max(_EqRect.y - _EqRect.x, 1e-4);
                 float v = (uv.y - _EqRect.z) / max(_EqRect.w - _EqRect.z, 1e-4);
                 bool tiles = _EqRect.y - _EqRect.x > 0.999;
@@ -335,7 +393,7 @@ Shader "NeonMarimba/NM_Lit"
                 half cell = step(0.12, cellU) * step(cellU, 0.88) * step(0.14, cellV) * step(cellV, 0.9);
                 half lit = step((row + 0.5) / rows, level);
                 half top = lit * step(level - 1.0 / rows, (row + 0.5) / rows);
-                half3 color = NM_ChannelColor(bar);
+                half3 color = EqualizerColor(bar);
                 return half4(color * cell * (0.06h + lit * (1.0h + top)) * _EqGain, 1.0h);
             }
             #endif
@@ -398,7 +456,7 @@ Shader "NeonMarimba/NM_Lit"
                 #if defined(_NM_PULSE)
                     int pulseKind;
                     float pulseValue;
-                    NM_ResolveMatch(_PulseMatch, _PulseValue, input.channelData, pulseKind, pulseValue);
+                    NM_ResolveMatch(_PulseMatch, _PulseValue, input.channelData.xy, pulseKind, pulseValue);
                     output.react.xy = float2(pulseKind, pulseValue);
                     #if defined(_NM_EMISSIVE_SLOTS)
                         output.react.z = _PulseUseMap > 0.5 ? dot(input.color.rgb, _PulseSlots.rgb) : 1.0h; // unmasked: everywhere
@@ -494,7 +552,7 @@ Shader "NeonMarimba/NM_Lit"
                     emission *= 1.0h + _FillBoost * below * level;
                 }
                 #if defined(_NM_RIPPLES)
-                    emission += NM_Ripples(input.positionWS, 0.0).rgb * _RippleGain;
+                    emission += NM_Ripples(input.positionWS, _Ripples3D).rgb * _RippleGain;
                 #endif
                 #if defined(_NM_PULSE)
                     float along = _PulseAxis < 0.5 ? input.positionWS.y : (_PulseAxis < 1.5 ? input.uv.x : length(input.positionWS.xz));
