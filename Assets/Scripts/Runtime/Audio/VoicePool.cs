@@ -256,7 +256,7 @@ namespace UayBalam.NeonMarimba.Audio
 
         void OnStruck(StrikeEvent strike)
         {
-            if (!strike.FromLoop) Play(strike.Midi, strike.Velocity01, strike.WorldPos);
+            if (strike.IsPlayer) Play(strike.Midi, strike.Velocity01, strike.WorldPos); // loop and demo notes are scheduled
         }
 
         void OnDamped(DampEvent damp) => Damp(damp.Midi);

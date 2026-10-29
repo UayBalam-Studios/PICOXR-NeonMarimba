@@ -158,7 +158,7 @@ namespace UayBalam.NeonMarimba.XR
 
         void OnStruck(StrikeEvent strike)
         {
-            if (!strike.FromLoop) Play(_config.Strike, strike.Hand, strike.Velocity01);
+            if (strike.IsPlayer) Play(_config.Strike, strike.Hand, strike.Velocity01);
         }
 
         void OnDamped(DampEvent damp) => Play(_config.DeadStroke, damp.Hand);

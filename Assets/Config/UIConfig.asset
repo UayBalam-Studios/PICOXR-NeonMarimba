@@ -36,8 +36,8 @@ MonoBehaviour:
   SelectHeight: 0.05
   TileSize: {x: 268, y: 430}
   TileGap: 22
-  PauseSize: {x: 560, y: 620}
-  ControlsSize: {x: 380, y: 620}
+  PauseSize: {x: 560, y: 704}
+  ControlsSize: {x: 380, y: 704}
   PauseGap: 24
   PauseDistance: 1.2
   PauseHeightBelowEye: 0.15

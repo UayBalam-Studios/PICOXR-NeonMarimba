@@ -1,0 +1,2073 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16e4f6b1e4332a54e9212d1e67a4e151, type: 3}
+  m_Name: DemoSong
+  m_EditorClassIdentifier: 
+  Title: La Cucaracha
+  Credit: Traditional (Mexico); arranged for marimba by Uay Balam Studios
+  Bpm: 132
+  Notes:
+  - Beat: 0
+    Midi: 48
+    Velocity: 0.52016795
+  - Beat: 1
+    Midi: 60
+    Velocity: 0.37929904
+  - Beat: 1
+    Midi: 64
+    Velocity: 0.37989697
+  - Beat: 2
+    Midi: 55
+    Velocity: 0.5174218
+  - Beat: 3
+    Midi: 60
+    Velocity: 0.39104247
+  - Beat: 3
+    Midi: 64
+    Velocity: 0.36831024
+  - Beat: 4
+    Midi: 48
+    Velocity: 0.522232
+  - Beat: 5
+    Midi: 60
+    Velocity: 0.38020763
+  - Beat: 5
+    Midi: 64
+    Velocity: 0.383174
+  - Beat: 6
+    Midi: 55
+    Velocity: 0.54448295
+  - Beat: 7
+    Midi: 60
+    Velocity: 0.39808348
+  - Beat: 7
+    Midi: 64
+    Velocity: 0.373066
+  - Beat: 8
+    Midi: 53
+    Velocity: 0.5783234
+  - Beat: 9
+    Midi: 57
+    Velocity: 0.42204663
+  - Beat: 9
+    Midi: 60
+    Velocity: 0.44494784
+  - Beat: 10
+    Midi: 48
+    Velocity: 0.6269116
+  - Beat: 11
+    Midi: 57
+    Velocity: 0.42951816
+  - Beat: 11
+    Midi: 60
+    Velocity: 0.4054829
+  - Beat: 12
+    Midi: 55
+    Velocity: 0.62651724
+  - Beat: 13
+    Midi: 59
+    Velocity: 0.40934473
+  - Beat: 13
+    Midi: 65
+    Velocity: 0.40170366
+  - Beat: 14
+    Midi: 50
+    Velocity: 0.5886496
+  - Beat: 14.5
+    Midi: 67
+    Velocity: 0.7027603
+  - Beat: 15
+    Midi: 59
+    Velocity: 0.40770793
+  - Beat: 15
+    Midi: 65
+    Velocity: 0.4246239
+  - Beat: 15
+    Midi: 67
+    Velocity: 0.70216286
+  - Beat: 15.5
+    Midi: 67
+    Velocity: 0.72509104
+  - Beat: 16
+    Midi: 48
+    Velocity: 0.6192014
+  - Beat: 16
+    Midi: 72
+    Velocity: 0.7494526
+  - Beat: 17
+    Midi: 60
+    Velocity: 0.41554222
+  - Beat: 17
+    Midi: 64
+    Velocity: 0.4419374
+  - Beat: 17
+    Midi: 76
+    Velocity: 0.72414535
+  - Beat: 18
+    Midi: 55
+    Velocity: 0.59136075
+  - Beat: 18.5
+    Midi: 67
+    Velocity: 0.73335487
+  - Beat: 19
+    Midi: 60
+    Velocity: 0.4035897
+  - Beat: 19
+    Midi: 64
+    Velocity: 0.43739864
+  - Beat: 19
+    Midi: 67
+    Velocity: 0.69066226
+  - Beat: 19.5
+    Midi: 67
+    Velocity: 0.71761554
+  - Beat: 20
+    Midi: 48
+    Velocity: 0.6014647
+  - Beat: 20
+    Midi: 72
+    Velocity: 0.71043694
+  - Beat: 21
+    Midi: 60
+    Velocity: 0.4140955
+  - Beat: 21
+    Midi: 64
+    Velocity: 0.4007901
+  - Beat: 21
+    Midi: 76
+    Velocity: 0.6888291
+  - Beat: 22
+    Midi: 55
+    Velocity: 0.61101955
+  - Beat: 23
+    Midi: 60
+    Velocity: 0.41296178
+  - Beat: 23
+    Midi: 64
+    Velocity: 0.4349449
+  - Beat: 23
+    Midi: 72
+    Velocity: 0.70197606
+  - Beat: 23.5
+    Midi: 72
+    Velocity: 0.6775757
+  - Beat: 24
+    Midi: 55
+    Velocity: 0.5968143
+  - Beat: 24
+    Midi: 71
+    Velocity: 0.7577347
+  - Beat: 24.5
+    Midi: 71
+    Velocity: 0.70510733
+  - Beat: 25
+    Midi: 59
+    Velocity: 0.4407394
+  - Beat: 25
+    Midi: 65
+    Velocity: 0.4237671
+  - Beat: 25
+    Midi: 69
+    Velocity: 0.7386704
+  - Beat: 25.5
+    Midi: 69
+    Velocity: 0.7584294
+  - Beat: 26
+    Midi: 50
+    Velocity: 0.5641122
+  - Beat: 26
+    Midi: 67
+    Velocity: 0.72591865
+  - Beat: 27
+    Midi: 59
+    Velocity: 0.43428496
+  - Beat: 27
+    Midi: 65
+    Velocity: 0.41736406
+  - Beat: 28
+    Midi: 55
+    Velocity: 0.60640794
+  - Beat: 29
+    Midi: 59
+    Velocity: 0.41653758
+  - Beat: 29
+    Midi: 65
+    Velocity: 0.40963197
+  - Beat: 30
+    Midi: 50
+    Velocity: 0.60731083
+  - Beat: 30.5
+    Midi: 67
+    Velocity: 0.7156222
+  - Beat: 31
+    Midi: 59
+    Velocity: 0.44473097
+  - Beat: 31
+    Midi: 65
+    Velocity: 0.40852523
+  - Beat: 31
+    Midi: 67
+    Velocity: 0.6807955
+  - Beat: 31.5
+    Midi: 67
+    Velocity: 0.73476535
+  - Beat: 32
+    Midi: 55
+    Velocity: 0.61035913
+  - Beat: 32
+    Midi: 71
+    Velocity: 0.7095196
+  - Beat: 33
+    Midi: 59
+    Velocity: 0.44058675
+  - Beat: 33
+    Midi: 65
+    Velocity: 0.40451267
+  - Beat: 33
+    Midi: 74
+    Velocity: 0.7338859
+  - Beat: 34
+    Midi: 50
+    Velocity: 0.57591033
+  - Beat: 34.5
+    Midi: 67
+    Velocity: 0.7500279
+  - Beat: 35
+    Midi: 59
+    Velocity: 0.44202262
+  - Beat: 35
+    Midi: 65
+    Velocity: 0.41687837
+  - Beat: 35
+    Midi: 67
+    Velocity: 0.7320463
+  - Beat: 35.5
+    Midi: 67
+    Velocity: 0.6945716
+  - Beat: 36
+    Midi: 55
+    Velocity: 0.6036251
+  - Beat: 36
+    Midi: 71
+    Velocity: 0.680078
+  - Beat: 37
+    Midi: 59
+    Velocity: 0.43261418
+  - Beat: 37
+    Midi: 65
+    Velocity: 0.4343569
+  - Beat: 37
+    Midi: 74
+    Velocity: 0.7339454
+  - Beat: 38
+    Midi: 50
+    Velocity: 0.6295936
+  - Beat: 39
+    Midi: 59
+    Velocity: 0.42619208
+  - Beat: 39
+    Midi: 65
+    Velocity: 0.40743932
+  - Beat: 39
+    Midi: 77
+    Velocity: 0.70282006
+  - Beat: 39.5
+    Midi: 77
+    Velocity: 0.71442235
+  - Beat: 40
+    Midi: 55
+    Velocity: 0.61635834
+  - Beat: 40
+    Midi: 76
+    Velocity: 0.7554766
+  - Beat: 40.5
+    Midi: 76
+    Velocity: 0.7423696
+  - Beat: 41
+    Midi: 59
+    Velocity: 0.40205798
+  - Beat: 41
+    Midi: 65
+    Velocity: 0.40699732
+  - Beat: 41
+    Midi: 74
+    Velocity: 0.75454223
+  - Beat: 41.5
+    Midi: 74
+    Velocity: 0.7309018
+  - Beat: 42
+    Midi: 48
+    Velocity: 0.60367626
+  - Beat: 42
+    Midi: 72
+    Velocity: 0.6959093
+  - Beat: 43
+    Midi: 60
+    Velocity: 0.44218278
+  - Beat: 43
+    Midi: 64
+    Velocity: 0.40135923
+  - Beat: 44
+    Midi: 48
+    Velocity: 0.6258366
+  - Beat: 45
+    Midi: 60
+    Velocity: 0.42067632
+  - Beat: 45
+    Midi: 64
+    Velocity: 0.43230176
+  - Beat: 46
+    Midi: 55
+    Velocity: 0.56976616
+  - Beat: 47
+    Midi: 60
+    Velocity: 0.42197785
+  - Beat: 47
+    Midi: 64
+    Velocity: 0.42943966
+  - Beat: 48
+    Midi: 53
+    Velocity: 0.6282417
+  - Beat: 48
+    Midi: 69
+    Velocity: 0.65970445
+  - Beat: 48.5
+    Midi: 72
+    Velocity: 0.52693015
+  - Beat: 49
+    Midi: 57
+    Velocity: 0.4391086
+  - Beat: 49
+    Midi: 60
+    Velocity: 0.4305569
+  - Beat: 49
+    Midi: 77
+    Velocity: 0.57385665
+  - Beat: 49.5
+    Midi: 81
+    Velocity: 0.5558062
+  - Beat: 50
+    Midi: 48
+    Velocity: 0.6103252
+  - Beat: 50
+    Midi: 84
+    Velocity: 0.57327276
+  - Beat: 50.5
+    Midi: 81
+    Velocity: 0.53238016
+  - Beat: 51
+    Midi: 57
+    Velocity: 0.41309738
+  - Beat: 51
+    Midi: 60
+    Velocity: 0.39962384
+  - Beat: 51
+    Midi: 77
+    Velocity: 0.55754477
+  - Beat: 51.5
+    Midi: 72
+    Velocity: 0.5574252
+  - Beat: 52
+    Midi: 48
+    Velocity: 0.59381163
+  - Beat: 52
+    Midi: 67
+    Velocity: 0.6643814
+  - Beat: 52.5
+    Midi: 72
+    Velocity: 0.58972657
+  - Beat: 53
+    Midi: 60
+    Velocity: 0.4205838
+  - Beat: 53
+    Midi: 64
+    Velocity: 0.39803004
+  - Beat: 53
+    Midi: 76
+    Velocity: 0.576242
+  - Beat: 53.5
+    Midi: 79
+    Velocity: 0.60919714
+  - Beat: 54
+    Midi: 55
+    Velocity: 0.6298121
+  - Beat: 54
+    Midi: 84
+    Velocity: 0.5894097
+  - Beat: 54.5
+    Midi: 79
+    Velocity: 0.58069867
+  - Beat: 55
+    Midi: 60
+    Velocity: 0.42997107
+  - Beat: 55
+    Midi: 64
+    Velocity: 0.43856475
+  - Beat: 55
+    Midi: 76
+    Velocity: 0.6143243
+  - Beat: 55.5
+    Midi: 72
+    Velocity: 0.6050062
+  - Beat: 56
+    Midi: 55
+    Velocity: 0.566661
+  - Beat: 56
+    Midi: 67
+    Velocity: 0.70449483
+  - Beat: 56.5
+    Midi: 71
+    Velocity: 0.5787207
+  - Beat: 57
+    Midi: 59
+    Velocity: 0.4139681
+  - Beat: 57
+    Midi: 65
+    Velocity: 0.41453645
+  - Beat: 57
+    Midi: 74
+    Velocity: 0.5782053
+  - Beat: 57.5
+    Midi: 77
+    Velocity: 0.6362818
+  - Beat: 58
+    Midi: 50
+    Velocity: 0.598467
+  - Beat: 58
+    Midi: 79
+    Velocity: 0.57971627
+  - Beat: 58.5
+    Midi: 77
+    Velocity: 0.642979
+  - Beat: 59
+    Midi: 59
+    Velocity: 0.41409314
+  - Beat: 59
+    Midi: 65
+    Velocity: 0.4308648
+  - Beat: 59
+    Midi: 74
+    Velocity: 0.57680225
+  - Beat: 59.5
+    Midi: 71
+    Velocity: 0.5901073
+  - Beat: 60
+    Midi: 48
+    Velocity: 0.62154615
+  - Beat: 60
+    Midi: 72
+    Velocity: 0.77437514
+  - Beat: 61
+    Midi: 60
+    Velocity: 0.43445507
+  - Beat: 61
+    Midi: 64
+    Velocity: 0.44382194
+  - Beat: 61
+    Midi: 76
+    Velocity: 0.74189913
+  - Beat: 62
+    Midi: 55
+    Velocity: 0.58268917
+  - Beat: 62
+    Midi: 79
+    Velocity: 0.73103344
+  - Beat: 63
+    Midi: 60
+    Velocity: 0.41615072
+  - Beat: 63
+    Midi: 64
+    Velocity: 0.3972647
+  - Beat: 63
+    Midi: 84
+    Velocity: 0.7572999
+  - Beat: 63.166668
+    Midi: 79
+    Velocity: 0.51374424
+  - Beat: 63.333332
+    Midi: 84
+    Velocity: 0.54928464
+  - Beat: 63.5
+    Midi: 79
+    Velocity: 0.55917853
+  - Beat: 63.666668
+    Midi: 84
+    Velocity: 0.5169756
+  - Beat: 63.833332
+    Midi: 79
+    Velocity: 0.5134529
+  - Beat: 64
+    Midi: 53
+    Velocity: 0.6330941
+  - Beat: 64
+    Midi: 72
+    Velocity: 0.7591667
+  - Beat: 64.5
+    Midi: 77
+    Velocity: 0.6464954
+  - Beat: 65
+    Midi: 57
+    Velocity: 0.43779144
+  - Beat: 65
+    Midi: 60
+    Velocity: 0.39996836
+  - Beat: 65
+    Midi: 81
+    Velocity: 0.6668662
+  - Beat: 65.5
+    Midi: 84
+    Velocity: 0.69815874
+  - Beat: 66
+    Midi: 48
+    Velocity: 0.5693471
+  - Beat: 66
+    Midi: 81
+    Velocity: 0.702059
+  - Beat: 66.5
+    Midi: 77
+    Velocity: 0.6440403
+  - Beat: 67
+    Midi: 57
+    Velocity: 0.43336263
+  - Beat: 67
+    Midi: 60
+    Velocity: 0.40052035
+  - Beat: 67
+    Midi: 72
+    Velocity: 0.65724564
+  - Beat: 67.5
+    Midi: 69
+    Velocity: 0.69801223
+  - Beat: 68
+    Midi: 48
+    Velocity: 0.6109831
+  - Beat: 68
+    Midi: 72
+    Velocity: 0.76989776
+  - Beat: 68.5
+    Midi: 76
+    Velocity: 0.6691462
+  - Beat: 69
+    Midi: 60
+    Velocity: 0.4324642
+  - Beat: 69
+    Midi: 64
+    Velocity: 0.4362222
+  - Beat: 69
+    Midi: 79
+    Velocity: 0.7136533
+  - Beat: 69.5
+    Midi: 84
+    Velocity: 0.66525877
+  - Beat: 70
+    Midi: 55
+    Velocity: 0.6344016
+  - Beat: 70
+    Midi: 79
+    Velocity: 0.73731804
+  - Beat: 70.5
+    Midi: 76
+    Velocity: 0.7396629
+  - Beat: 71
+    Midi: 60
+    Velocity: 0.39884982
+  - Beat: 71
+    Midi: 64
+    Velocity: 0.43716115
+  - Beat: 71
+    Midi: 72
+    Velocity: 0.70130795
+  - Beat: 71.5
+    Midi: 67
+    Velocity: 0.66469336
+  - Beat: 72
+    Midi: 55
+    Velocity: 0.613356
+  - Beat: 72
+    Midi: 71
+    Velocity: 0.7907583
+  - Beat: 72.5
+    Midi: 74
+    Velocity: 0.75494635
+  - Beat: 73
+    Midi: 59
+    Velocity: 0.42629847
+  - Beat: 73
+    Midi: 65
+    Velocity: 0.43527094
+  - Beat: 73
+    Midi: 77
+    Velocity: 0.70663565
+  - Beat: 73.5
+    Midi: 79
+    Velocity: 0.7604837
+  - Beat: 74
+    Midi: 50
+    Velocity: 0.5776541
+  - Beat: 74
+    Midi: 77
+    Velocity: 0.7108461
+  - Beat: 74.5
+    Midi: 74
+    Velocity: 0.6962515
+  - Beat: 75
+    Midi: 59
+    Velocity: 0.40401763
+  - Beat: 75
+    Midi: 65
+    Velocity: 0.43891454
+  - Beat: 75
+    Midi: 71
+    Velocity: 0.72268504
+  - Beat: 75.5
+    Midi: 67
+    Velocity: 0.690748
+  - Beat: 76
+    Midi: 48
+    Velocity: 0.58745646
+  - Beat: 76
+    Midi: 60
+    Velocity: 0.72070456
+  - Beat: 76.25
+    Midi: 64
+    Velocity: 0.71822953
+  - Beat: 76.5
+    Midi: 67
+    Velocity: 0.6961906
+  - Beat: 76.75
+    Midi: 72
+    Velocity: 0.7366208
+  - Beat: 77
+    Midi: 60
+    Velocity: 0.42125404
+  - Beat: 77
+    Midi: 64
+    Velocity: 0.43873796
+  - Beat: 77
+    Midi: 76
+    Velocity: 0.7279068
+  - Beat: 77.25
+    Midi: 79
+    Velocity: 0.69260776
+  - Beat: 78
+    Midi: 55
+    Velocity: 0.5728146
+  - Beat: 78.5
+    Midi: 64
+    Velocity: 0.66908544
+  - Beat: 78.5
+    Midi: 67
+    Velocity: 0.84133494
+  - Beat: 79
+    Midi: 60
+    Velocity: 0.42230552
+  - Beat: 79
+    Midi: 64
+    Velocity: 0.6442495
+  - Beat: 79
+    Midi: 67
+    Velocity: 0.84536016
+  - Beat: 79.5
+    Midi: 64
+    Velocity: 0.668156
+  - Beat: 79.5
+    Midi: 67
+    Velocity: 0.78996235
+  - Beat: 80
+    Midi: 48
+    Velocity: 0.6118552
+  - Beat: 80
+    Midi: 69
+    Velocity: 0.6689112
+  - Beat: 80
+    Midi: 72
+    Velocity: 0.8468475
+  - Beat: 81
+    Midi: 60
+    Velocity: 0.45018017
+  - Beat: 81
+    Midi: 64
+    Velocity: 0.46955582
+  - Beat: 81
+    Midi: 76
+    Velocity: 0.7539236
+  - Beat: 81.166664
+    Midi: 72
+    Velocity: 0.6016857
+  - Beat: 81.333336
+    Midi: 76
+    Velocity: 0.5556137
+  - Beat: 81.5
+    Midi: 72
+    Velocity: 0.5473709
+  - Beat: 81.666664
+    Midi: 76
+    Velocity: 0.56677395
+  - Beat: 81.833336
+    Midi: 72
+    Velocity: 0.5936486
+  - Beat: 82
+    Midi: 55
+    Velocity: 0.67550176
+  - Beat: 82
+    Midi: 76
+    Velocity: 0.6084777
+  - Beat: 82.166664
+    Midi: 72
+    Velocity: 0.5797099
+  - Beat: 82.333336
+    Midi: 76
+    Velocity: 0.5785154
+  - Beat: 82.5
+    Midi: 64
+    Velocity: 0.6111984
+  - Beat: 82.5
+    Midi: 67
+    Velocity: 0.8034805
+  - Beat: 83
+    Midi: 60
+    Velocity: 0.43634227
+  - Beat: 83
+    Midi: 64
+    Velocity: 0.6478145
+  - Beat: 83
+    Midi: 67
+    Velocity: 0.7734404
+  - Beat: 83.5
+    Midi: 64
+    Velocity: 0.6395943
+  - Beat: 83.5
+    Midi: 67
+    Velocity: 0.79648095
+  - Beat: 84
+    Midi: 48
+    Velocity: 0.6576383
+  - Beat: 84
+    Midi: 69
+    Velocity: 0.6176985
+  - Beat: 84
+    Midi: 72
+    Velocity: 0.77867115
+  - Beat: 85
+    Midi: 60
+    Velocity: 0.4562096
+  - Beat: 85
+    Midi: 64
+    Velocity: 0.44251743
+  - Beat: 85
+    Midi: 76
+    Velocity: 0.75700414
+  - Beat: 85.166664
+    Midi: 72
+    Velocity: 0.57246065
+  - Beat: 85.333336
+    Midi: 76
+    Velocity: 0.5629074
+  - Beat: 85.5
+    Midi: 72
+    Velocity: 0.5832406
+  - Beat: 85.666664
+    Midi: 76
+    Velocity: 0.5934533
+  - Beat: 85.833336
+    Midi: 72
+    Velocity: 0.58588105
+  - Beat: 86
+    Midi: 55
+    Velocity: 0.63463974
+  - Beat: 86
+    Midi: 76
+    Velocity: 0.5505915
+  - Beat: 86.166664
+    Midi: 72
+    Velocity: 0.5549131
+  - Beat: 86.333336
+    Midi: 76
+    Velocity: 0.56540835
+  - Beat: 86.5
+    Midi: 72
+    Velocity: 0.6044791
+  - Beat: 86.666664
+    Midi: 76
+    Velocity: 0.572854
+  - Beat: 86.833336
+    Midi: 72
+    Velocity: 0.6102822
+  - Beat: 87
+    Midi: 60
+    Velocity: 0.43999934
+  - Beat: 87
+    Midi: 64
+    Velocity: 0.43292788
+  - Beat: 87
+    Midi: 69
+    Velocity: 0.624146
+  - Beat: 87
+    Midi: 72
+    Velocity: 0.7692473
+  - Beat: 87.5
+    Midi: 69
+    Velocity: 0.66172653
+  - Beat: 87.5
+    Midi: 72
+    Velocity: 0.76199895
+  - Beat: 88
+    Midi: 55
+    Velocity: 0.6885498
+  - Beat: 88
+    Midi: 67
+    Velocity: 0.621493
+  - Beat: 88
+    Midi: 71
+    Velocity: 0.84683615
+  - Beat: 88.5
+    Midi: 67
+    Velocity: 0.62169355
+  - Beat: 88.5
+    Midi: 71
+    Velocity: 0.8001383
+  - Beat: 89
+    Midi: 59
+    Velocity: 0.46823522
+  - Beat: 89
+    Midi: 65
+    Velocity: 0.6109599
+  - Beat: 89
+    Midi: 69
+    Velocity: 0.8099742
+  - Beat: 89.5
+    Midi: 65
+    Velocity: 0.6126245
+  - Beat: 89.5
+    Midi: 69
+    Velocity: 0.8251024
+  - Beat: 90
+    Midi: 50
+    Velocity: 0.6473538
+  - Beat: 90
+    Midi: 67
+    Velocity: 0.8457047
+  - Beat: 90.166664
+    Midi: 64
+    Velocity: 0.57724494
+  - Beat: 90.333336
+    Midi: 67
+    Velocity: 0.56638587
+  - Beat: 90.5
+    Midi: 64
+    Velocity: 0.5624631
+  - Beat: 90.666664
+    Midi: 67
+    Velocity: 0.5866596
+  - Beat: 90.833336
+    Midi: 64
+    Velocity: 0.57447374
+  - Beat: 91
+    Midi: 59
+    Velocity: 0.46835062
+  - Beat: 91
+    Midi: 65
+    Velocity: 0.47680277
+  - Beat: 91
+    Midi: 67
+    Velocity: 0.5737349
+  - Beat: 91.166664
+    Midi: 64
+    Velocity: 0.567982
+  - Beat: 91.333336
+    Midi: 67
+    Velocity: 0.58945614
+  - Beat: 91.5
+    Midi: 64
+    Velocity: 0.5653359
+  - Beat: 91.666664
+    Midi: 67
+    Velocity: 0.56516993
+  - Beat: 91.833336
+    Midi: 64
+    Velocity: 0.5703198
+  - Beat: 92
+    Midi: 55
+    Velocity: 0.6531606
+  - Beat: 92
+    Midi: 67
+    Velocity: 0.58826286
+  - Beat: 92.166664
+    Midi: 64
+    Velocity: 0.5602195
+  - Beat: 92.333336
+    Midi: 67
+    Velocity: 0.5599318
+  - Beat: 92.5
+    Midi: 64
+    Velocity: 0.5572447
+  - Beat: 92.666664
+    Midi: 67
+    Velocity: 0.5464622
+  - Beat: 92.833336
+    Midi: 64
+    Velocity: 0.60301787
+  - Beat: 93
+    Midi: 59
+    Velocity: 0.45085055
+  - Beat: 93
+    Midi: 65
+    Velocity: 0.43504462
+  - Beat: 93
+    Midi: 67
+    Velocity: 0.5428057
+  - Beat: 93.166664
+    Midi: 64
+    Velocity: 0.5997296
+  - Beat: 93.333336
+    Midi: 67
+    Velocity: 0.57706374
+  - Beat: 93.5
+    Midi: 64
+    Velocity: 0.57998776
+  - Beat: 93.666664
+    Midi: 67
+    Velocity: 0.5660974
+  - Beat: 93.833336
+    Midi: 64
+    Velocity: 0.55821466
+  - Beat: 94
+    Midi: 50
+    Velocity: 0.6863175
+  - Beat: 94
+    Midi: 67
+    Velocity: 0.54287934
+  - Beat: 94.166664
+    Midi: 64
+    Velocity: 0.57188326
+  - Beat: 94.333336
+    Midi: 67
+    Velocity: 0.58387107
+  - Beat: 94.5
+    Midi: 64
+    Velocity: 0.6778837
+  - Beat: 94.5
+    Midi: 67
+    Velocity: 0.7716148
+  - Beat: 95
+    Midi: 59
+    Velocity: 0.4717572
+  - Beat: 95
+    Midi: 64
+    Velocity: 0.64811915
+  - Beat: 95
+    Midi: 65
+    Velocity: 0.45719028
+  - Beat: 95
+    Midi: 67
+    Velocity: 0.7535542
+  - Beat: 95.5
+    Midi: 64
+    Velocity: 0.6543855
+  - Beat: 95.5
+    Midi: 67
+    Velocity: 0.84130436
+  - Beat: 96
+    Midi: 55
+    Velocity: 0.65479946
+  - Beat: 96
+    Midi: 67
+    Velocity: 0.64988136
+  - Beat: 96
+    Midi: 71
+    Velocity: 0.76803523
+  - Beat: 97
+    Midi: 59
+    Velocity: 0.45098323
+  - Beat: 97
+    Midi: 65
+    Velocity: 0.47370568
+  - Beat: 97
+    Midi: 74
+    Velocity: 0.77451164
+  - Beat: 97.166664
+    Midi: 71
+    Velocity: 0.5609352
+  - Beat: 97.333336
+    Midi: 74
+    Velocity: 0.5986884
+  - Beat: 97.5
+    Midi: 71
+    Velocity: 0.5788135
+  - Beat: 97.666664
+    Midi: 74
+    Velocity: 0.60149467
+  - Beat: 97.833336
+    Midi: 71
+    Velocity: 0.5721842
+  - Beat: 98
+    Midi: 50
+    Velocity: 0.61665326
+  - Beat: 98
+    Midi: 74
+    Velocity: 0.546312
+  - Beat: 98.166664
+    Midi: 71
+    Velocity: 0.56226605
+  - Beat: 98.333336
+    Midi: 74
+    Velocity: 0.5990822
+  - Beat: 98.5
+    Midi: 64
+    Velocity: 0.6543106
+  - Beat: 98.5
+    Midi: 67
+    Velocity: 0.8432242
+  - Beat: 99
+    Midi: 59
+    Velocity: 0.4458927
+  - Beat: 99
+    Midi: 64
+    Velocity: 0.6566029
+  - Beat: 99
+    Midi: 65
+    Velocity: 0.48057905
+  - Beat: 99
+    Midi: 67
+    Velocity: 0.76212645
+  - Beat: 99.5
+    Midi: 64
+    Velocity: 0.62254995
+  - Beat: 99.5
+    Midi: 67
+    Velocity: 0.8471832
+  - Beat: 100
+    Midi: 55
+    Velocity: 0.66832924
+  - Beat: 100
+    Midi: 67
+    Velocity: 0.6563596
+  - Beat: 100
+    Midi: 71
+    Velocity: 0.77014166
+  - Beat: 101
+    Midi: 59
+    Velocity: 0.48070404
+  - Beat: 101
+    Midi: 65
+    Velocity: 0.46979067
+  - Beat: 101
+    Midi: 74
+    Velocity: 0.7618031
+  - Beat: 101.166664
+    Midi: 71
+    Velocity: 0.60490423
+  - Beat: 101.333336
+    Midi: 74
+    Velocity: 0.58485836
+  - Beat: 101.5
+    Midi: 71
+    Velocity: 0.57035965
+  - Beat: 101.666664
+    Midi: 74
+    Velocity: 0.55258757
+  - Beat: 101.833336
+    Midi: 71
+    Velocity: 0.5496112
+  - Beat: 102
+    Midi: 50
+    Velocity: 0.6647426
+  - Beat: 102
+    Midi: 74
+    Velocity: 0.56102383
+  - Beat: 102.166664
+    Midi: 71
+    Velocity: 0.55621636
+  - Beat: 102.333336
+    Midi: 74
+    Velocity: 0.60116273
+  - Beat: 102.5
+    Midi: 71
+    Velocity: 0.5596123
+  - Beat: 102.666664
+    Midi: 74
+    Velocity: 0.5684468
+  - Beat: 102.833336
+    Midi: 71
+    Velocity: 0.58833706
+  - Beat: 103
+    Midi: 59
+    Velocity: 0.47489208
+  - Beat: 103
+    Midi: 65
+    Velocity: 0.4429367
+  - Beat: 103
+    Midi: 74
+    Velocity: 0.6333231
+  - Beat: 103
+    Midi: 77
+    Velocity: 0.8230398
+  - Beat: 103.5
+    Midi: 74
+    Velocity: 0.6407972
+  - Beat: 103.5
+    Midi: 77
+    Velocity: 0.822129
+  - Beat: 104
+    Midi: 55
+    Velocity: 0.6400979
+  - Beat: 104
+    Midi: 72
+    Velocity: 0.6041371
+  - Beat: 104
+    Midi: 76
+    Velocity: 0.81373096
+  - Beat: 104.5
+    Midi: 72
+    Velocity: 0.6203709
+  - Beat: 104.5
+    Midi: 76
+    Velocity: 0.84287435
+  - Beat: 105
+    Midi: 59
+    Velocity: 0.45318142
+  - Beat: 105
+    Midi: 65
+    Velocity: 0.46535778
+  - Beat: 105
+    Midi: 71
+    Velocity: 0.61319005
+  - Beat: 105
+    Midi: 74
+    Velocity: 0.7856172
+  - Beat: 105.5
+    Midi: 71
+    Velocity: 0.6357687
+  - Beat: 105.5
+    Midi: 74
+    Velocity: 0.79025745
+  - Beat: 106
+    Midi: 48
+    Velocity: 0.6490947
+  - Beat: 106
+    Midi: 72
+    Velocity: 0.77661353
+  - Beat: 106.166664
+    Midi: 69
+    Velocity: 0.57757527
+  - Beat: 106.333336
+    Midi: 72
+    Velocity: 0.5616532
+  - Beat: 106.5
+    Midi: 69
+    Velocity: 0.5645599
+  - Beat: 106.666664
+    Midi: 72
+    Velocity: 0.56459224
+  - Beat: 106.833336
+    Midi: 69
+    Velocity: 0.6034885
+  - Beat: 107
+    Midi: 60
+    Velocity: 0.45591813
+  - Beat: 107
+    Midi: 64
+    Velocity: 0.43389282
+  - Beat: 107
+    Midi: 72
+    Velocity: 0.55615073
+  - Beat: 107.166664
+    Midi: 69
+    Velocity: 0.5912404
+  - Beat: 107.333336
+    Midi: 72
+    Velocity: 0.5986171
+  - Beat: 107.5
+    Midi: 69
+    Velocity: 0.60314363
+  - Beat: 107.666664
+    Midi: 72
+    Velocity: 0.598681
+  - Beat: 107.833336
+    Midi: 69
+    Velocity: 0.59460276
+  - Beat: 108
+    Midi: 48
+    Velocity: 0.6523215
+  - Beat: 108
+    Midi: 72
+    Velocity: 0.5786871
+  - Beat: 108.166664
+    Midi: 69
+    Velocity: 0.5559736
+  - Beat: 108.333336
+    Midi: 72
+    Velocity: 0.54650086
+  - Beat: 108.5
+    Midi: 69
+    Velocity: 0.552764
+  - Beat: 108.666664
+    Midi: 72
+    Velocity: 0.57910466
+  - Beat: 108.833336
+    Midi: 69
+    Velocity: 0.5640372
+  - Beat: 109
+    Midi: 60
+    Velocity: 0.476685
+  - Beat: 109
+    Midi: 64
+    Velocity: 0.45113063
+  - Beat: 109
+    Midi: 72
+    Velocity: 0.54177195
+  - Beat: 109.166664
+    Midi: 69
+    Velocity: 0.554012
+  - Beat: 109.333336
+    Midi: 72
+    Velocity: 0.5884252
+  - Beat: 109.5
+    Midi: 69
+    Velocity: 0.58448905
+  - Beat: 109.666664
+    Midi: 72
+    Velocity: 0.54793346
+  - Beat: 109.833336
+    Midi: 69
+    Velocity: 0.5785707
+  - Beat: 110
+    Midi: 55
+    Velocity: 0.6152434
+  - Beat: 110
+    Midi: 72
+    Velocity: 0.60750663
+  - Beat: 110.166664
+    Midi: 69
+    Velocity: 0.58257365
+  - Beat: 110.333336
+    Midi: 72
+    Velocity: 0.54649633
+  - Beat: 111
+    Midi: 60
+    Velocity: 0.47561452
+  - Beat: 111
+    Midi: 64
+    Velocity: 0.43204993
+  - Beat: 112
+    Midi: 48
+    Velocity: 0.7385103
+  - Beat: 112.5
+    Midi: 84
+    Velocity: 0.5385277
+  - Beat: 113
+    Midi: 52
+    Velocity: 0.7373433
+  - Beat: 113.5
+    Midi: 79
+    Velocity: 0.5409472
+  - Beat: 114
+    Midi: 55
+    Velocity: 0.7379011
+  - Beat: 114.5
+    Midi: 76
+    Velocity: 0.5512975
+  - Beat: 115
+    Midi: 57
+    Velocity: 0.6733933
+  - Beat: 115.5
+    Midi: 79
+    Velocity: 0.52769244
+  - Beat: 116
+    Midi: 53
+    Velocity: 0.71163297
+  - Beat: 116.5
+    Midi: 81
+    Velocity: 0.6234563
+  - Beat: 117
+    Midi: 57
+    Velocity: 0.7377027
+  - Beat: 117.5
+    Midi: 77
+    Velocity: 0.62727517
+  - Beat: 118
+    Midi: 60
+    Velocity: 0.73917353
+  - Beat: 118.5
+    Midi: 72
+    Velocity: 0.56760573
+  - Beat: 119
+    Midi: 57
+    Velocity: 0.71429944
+  - Beat: 119.5
+    Midi: 77
+    Velocity: 0.62529165
+  - Beat: 120
+    Midi: 55
+    Velocity: 0.7291728
+  - Beat: 120.5
+    Midi: 83
+    Velocity: 0.65662396
+  - Beat: 121
+    Midi: 59
+    Velocity: 0.7387554
+  - Beat: 121.5
+    Midi: 79
+    Velocity: 0.6867774
+  - Beat: 122
+    Midi: 62
+    Velocity: 0.6943522
+  - Beat: 122.5
+    Midi: 74
+    Velocity: 0.68586576
+  - Beat: 123
+    Midi: 65
+    Velocity: 0.7237532
+  - Beat: 123.5
+    Midi: 77
+    Velocity: 0.6655607
+  - Beat: 124
+    Midi: 55
+    Velocity: 0.6599532
+  - Beat: 124
+    Midi: 67
+    Velocity: 0.6096174
+  - Beat: 124.25
+    Midi: 69
+    Velocity: 0.6345354
+  - Beat: 124.5
+    Midi: 71
+    Velocity: 0.7008279
+  - Beat: 124.75
+    Midi: 72
+    Velocity: 0.7095165
+  - Beat: 125
+    Midi: 50
+    Velocity: 0.67027324
+  - Beat: 125
+    Midi: 74
+    Velocity: 0.78187454
+  - Beat: 125.25
+    Midi: 76
+    Velocity: 0.8311558
+  - Beat: 125.5
+    Midi: 77
+    Velocity: 0.81524074
+  - Beat: 125.75
+    Midi: 79
+    Velocity: 0.86883956
+  - Beat: 126
+    Midi: 55
+    Velocity: 0.6761968
+  - Beat: 126.5
+    Midi: 64
+    Velocity: 0.7542694
+  - Beat: 126.5
+    Midi: 67
+    Velocity: 0.8793867
+  - Beat: 127
+    Midi: 59
+    Velocity: 0.7222719
+  - Beat: 127
+    Midi: 64
+    Velocity: 0.7401842
+  - Beat: 127
+    Midi: 67
+    Velocity: 0.88229865
+  - Beat: 127.5
+    Midi: 64
+    Velocity: 0.7570845
+  - Beat: 127.5
+    Midi: 67
+    Velocity: 0.9327154
+  - Beat: 128
+    Midi: 48
+    Velocity: 0.75306106
+  - Beat: 128
+    Midi: 60
+    Velocity: 0.5780644
+  - Beat: 128
+    Midi: 69
+    Velocity: 0.70121264
+  - Beat: 128
+    Midi: 72
+    Velocity: 0.8723826
+  - Beat: 129
+    Midi: 60
+    Velocity: 0.495268
+  - Beat: 129
+    Midi: 64
+    Velocity: 0.47667873
+  - Beat: 129
+    Midi: 76
+    Velocity: 0.8468333
+  - Beat: 129.16667
+    Midi: 72
+    Velocity: 0.6290175
+  - Beat: 129.33333
+    Midi: 76
+    Velocity: 0.6459434
+  - Beat: 129.5
+    Midi: 72
+    Velocity: 0.6167928
+  - Beat: 129.66667
+    Midi: 76
+    Velocity: 0.62013435
+  - Beat: 129.83333
+    Midi: 72
+    Velocity: 0.6685627
+  - Beat: 130
+    Midi: 55
+    Velocity: 0.75256723
+  - Beat: 130
+    Midi: 67
+    Velocity: 0.55868393
+  - Beat: 130
+    Midi: 76
+    Velocity: 0.66335243
+  - Beat: 130.16667
+    Midi: 72
+    Velocity: 0.6260878
+  - Beat: 130.33333
+    Midi: 76
+    Velocity: 0.660636
+  - Beat: 130.5
+    Midi: 64
+    Velocity: 0.6791714
+  - Beat: 130.5
+    Midi: 67
+    Velocity: 0.9179711
+  - Beat: 131
+    Midi: 60
+    Velocity: 0.50005245
+  - Beat: 131
+    Midi: 64
+    Velocity: 0.69286746
+  - Beat: 131
+    Midi: 67
+    Velocity: 0.8748968
+  - Beat: 131.5
+    Midi: 64
+    Velocity: 0.7595419
+  - Beat: 131.5
+    Midi: 67
+    Velocity: 0.8484532
+  - Beat: 132
+    Midi: 48
+    Velocity: 0.7283008
+  - Beat: 132
+    Midi: 60
+    Velocity: 0.5724131
+  - Beat: 132
+    Midi: 69
+    Velocity: 0.71352035
+  - Beat: 132
+    Midi: 72
+    Velocity: 0.9043172
+  - Beat: 133
+    Midi: 60
+    Velocity: 0.47433645
+  - Beat: 133
+    Midi: 64
+    Velocity: 0.5204229
+  - Beat: 133
+    Midi: 76
+    Velocity: 0.88175213
+  - Beat: 133.16667
+    Midi: 72
+    Velocity: 0.61900705
+  - Beat: 133.33333
+    Midi: 76
+    Velocity: 0.6585866
+  - Beat: 133.5
+    Midi: 72
+    Velocity: 0.6686413
+  - Beat: 133.66667
+    Midi: 76
+    Velocity: 0.6618703
+  - Beat: 133.83333
+    Midi: 72
+    Velocity: 0.6763573
+  - Beat: 134
+    Midi: 55
+    Velocity: 0.68012214
+  - Beat: 134
+    Midi: 67
+    Velocity: 0.55055046
+  - Beat: 134
+    Midi: 76
+    Velocity: 0.632448
+  - Beat: 134.16667
+    Midi: 72
+    Velocity: 0.6229003
+  - Beat: 134.33333
+    Midi: 76
+    Velocity: 0.6151484
+  - Beat: 134.5
+    Midi: 72
+    Velocity: 0.6298049
+  - Beat: 134.66667
+    Midi: 76
+    Velocity: 0.6255291
+  - Beat: 134.83333
+    Midi: 72
+    Velocity: 0.66734076
+  - Beat: 135
+    Midi: 60
+    Velocity: 0.48867732
+  - Beat: 135
+    Midi: 64
+    Velocity: 0.5313533
+  - Beat: 135
+    Midi: 69
+    Velocity: 0.68190724
+  - Beat: 135
+    Midi: 72
+    Velocity: 0.8483758
+  - Beat: 135.5
+    Midi: 69
+    Velocity: 0.72507083
+  - Beat: 135.5
+    Midi: 72
+    Velocity: 0.87332153
+  - Beat: 136
+    Midi: 55
+    Velocity: 0.7627206
+  - Beat: 136
+    Midi: 67
+    Velocity: 0.6861776
+  - Beat: 136
+    Midi: 71
+    Velocity: 0.856979
+  - Beat: 136.5
+    Midi: 67
+    Velocity: 0.7443804
+  - Beat: 136.5
+    Midi: 71
+    Velocity: 0.94625294
+  - Beat: 137
+    Midi: 59
+    Velocity: 0.5066249
+  - Beat: 137
+    Midi: 65
+    Velocity: 0.719649
+  - Beat: 137
+    Midi: 69
+    Velocity: 0.9272419
+  - Beat: 137.5
+    Midi: 65
+    Velocity: 0.7091488
+  - Beat: 137.5
+    Midi: 69
+    Velocity: 0.8919911
+  - Beat: 138
+    Midi: 50
+    Velocity: 0.7321296
+  - Beat: 138
+    Midi: 62
+    Velocity: 0.610466
+  - Beat: 138
+    Midi: 67
+    Velocity: 0.92464995
+  - Beat: 138.16667
+    Midi: 64
+    Velocity: 0.6305048
+  - Beat: 138.33333
+    Midi: 67
+    Velocity: 0.67548263
+  - Beat: 138.5
+    Midi: 64
+    Velocity: 0.6244885
+  - Beat: 138.66667
+    Midi: 67
+    Velocity: 0.68687594
+  - Beat: 138.83333
+    Midi: 64
+    Velocity: 0.67443293
+  - Beat: 139
+    Midi: 59
+    Velocity: 0.49429807
+  - Beat: 139
+    Midi: 65
+    Velocity: 0.52245206
+  - Beat: 139
+    Midi: 67
+    Velocity: 0.6313921
+  - Beat: 139.16667
+    Midi: 64
+    Velocity: 0.68213475
+  - Beat: 139.33333
+    Midi: 67
+    Velocity: 0.67102665
+  - Beat: 139.5
+    Midi: 64
+    Velocity: 0.63311744
+  - Beat: 139.66667
+    Midi: 67
+    Velocity: 0.6458136
+  - Beat: 139.83333
+    Midi: 64
+    Velocity: 0.671489
+  - Beat: 140
+    Midi: 55
+    Velocity: 0.7029818
+  - Beat: 140
+    Midi: 67
+    Velocity: 0.65640885
+  - Beat: 140.16667
+    Midi: 64
+    Velocity: 0.6493301
+  - Beat: 140.33333
+    Midi: 67
+    Velocity: 0.6347297
+  - Beat: 140.5
+    Midi: 64
+    Velocity: 0.63954014
+  - Beat: 140.66667
+    Midi: 67
+    Velocity: 0.62261534
+  - Beat: 140.83333
+    Midi: 64
+    Velocity: 0.6807725
+  - Beat: 141
+    Midi: 59
+    Velocity: 0.47802612
+  - Beat: 141
+    Midi: 65
+    Velocity: 0.5082444
+  - Beat: 141
+    Midi: 67
+    Velocity: 0.6141059
+  - Beat: 141.16667
+    Midi: 64
+    Velocity: 0.64787775
+  - Beat: 141.33333
+    Midi: 67
+    Velocity: 0.64694333
+  - Beat: 141.5
+    Midi: 64
+    Velocity: 0.645627
+  - Beat: 141.66667
+    Midi: 67
+    Velocity: 0.6589254
+  - Beat: 141.83333
+    Midi: 64
+    Velocity: 0.6563426
+  - Beat: 142
+    Midi: 50
+    Velocity: 0.7224565
+  - Beat: 142
+    Midi: 62
+    Velocity: 0.55593055
+  - Beat: 142
+    Midi: 67
+    Velocity: 0.66934276
+  - Beat: 142.16667
+    Midi: 64
+    Velocity: 0.66424197
+  - Beat: 142.33333
+    Midi: 67
+    Velocity: 0.6156758
+  - Beat: 142.5
+    Midi: 64
+    Velocity: 0.6793395
+  - Beat: 142.5
+    Midi: 67
+    Velocity: 0.94473124
+  - Beat: 143
+    Midi: 59
+    Velocity: 0.48216483
+  - Beat: 143
+    Midi: 64
+    Velocity: 0.73492676
+  - Beat: 143
+    Midi: 65
+    Velocity: 0.48233685
+  - Beat: 143
+    Midi: 67
+    Velocity: 0.92784166
+  - Beat: 143.5
+    Midi: 64
+    Velocity: 0.7373927
+  - Beat: 143.5
+    Midi: 67
+    Velocity: 0.9361908
+  - Beat: 144
+    Midi: 55
+    Velocity: 0.74554914
+  - Beat: 144
+    Midi: 67
+    Velocity: 0.6800148
+  - Beat: 144
+    Midi: 71
+    Velocity: 0.8742675
+  - Beat: 145
+    Midi: 59
+    Velocity: 0.51657903
+  - Beat: 145
+    Midi: 65
+    Velocity: 0.5168155
+  - Beat: 145
+    Midi: 74
+    Velocity: 0.88956326
+  - Beat: 145.16667
+    Midi: 71
+    Velocity: 0.6099947
+  - Beat: 145.33333
+    Midi: 74
+    Velocity: 0.61707956
+  - Beat: 145.5
+    Midi: 71
+    Velocity: 0.6229044
+  - Beat: 145.66667
+    Midi: 74
+    Velocity: 0.62759554
+  - Beat: 145.83333
+    Midi: 71
+    Velocity: 0.68529284
+  - Beat: 146
+    Midi: 50
+    Velocity: 0.760489
+  - Beat: 146
+    Midi: 62
+    Velocity: 0.5633808
+  - Beat: 146
+    Midi: 74
+    Velocity: 0.63027436
+  - Beat: 146.16667
+    Midi: 71
+    Velocity: 0.68319416
+  - Beat: 146.33333
+    Midi: 74
+    Velocity: 0.6645931
+  - Beat: 146.5
+    Midi: 64
+    Velocity: 0.71575826
+  - Beat: 146.5
+    Midi: 67
+    Velocity: 0.9094208
+  - Beat: 147
+    Midi: 59
+    Velocity: 0.5110086
+  - Beat: 147
+    Midi: 64
+    Velocity: 0.7273053
+  - Beat: 147
+    Midi: 65
+    Velocity: 0.49701488
+  - Beat: 147
+    Midi: 67
+    Velocity: 0.94865954
+  - Beat: 147.5
+    Midi: 64
+    Velocity: 0.7232022
+  - Beat: 147.5
+    Midi: 67
+    Velocity: 0.930153
+  - Beat: 148
+    Midi: 55
+    Velocity: 0.72216755
+  - Beat: 148
+    Midi: 67
+    Velocity: 0.7485797
+  - Beat: 148
+    Midi: 71
+    Velocity: 0.91173196
+  - Beat: 149
+    Midi: 59
+    Velocity: 0.48027128
+  - Beat: 149
+    Midi: 65
+    Velocity: 0.4788901
+  - Beat: 149
+    Midi: 74
+    Velocity: 0.8926365
+  - Beat: 149.16667
+    Midi: 71
+    Velocity: 0.6812358
+  - Beat: 149.33333
+    Midi: 74
+    Velocity: 0.6781707
+  - Beat: 149.5
+    Midi: 71
+    Velocity: 0.629241
+  - Beat: 149.66667
+    Midi: 74
+    Velocity: 0.65845937
+  - Beat: 149.83333
+    Midi: 71
+    Velocity: 0.62826
+  - Beat: 150
+    Midi: 50
+    Velocity: 0.6857357
+  - Beat: 150
+    Midi: 62
+    Velocity: 0.58119416
+  - Beat: 150
+    Midi: 74
+    Velocity: 0.6420257
+  - Beat: 150.16667
+    Midi: 71
+    Velocity: 0.631754
+  - Beat: 150.33333
+    Midi: 74
+    Velocity: 0.6678771
+  - Beat: 150.5
+    Midi: 71
+    Velocity: 0.63806564
+  - Beat: 150.66667
+    Midi: 74
+    Velocity: 0.67984915
+  - Beat: 150.83333
+    Midi: 71
+    Velocity: 0.6121006
+  - Beat: 151
+    Midi: 59
+    Velocity: 0.51945937
+  - Beat: 151
+    Midi: 65
+    Velocity: 0.5258957
+  - Beat: 151
+    Midi: 74
+    Velocity: 0.73181796
+  - Beat: 151
+    Midi: 77
+    Velocity: 0.91467124
+  - Beat: 151.5
+    Midi: 74
+    Velocity: 0.7067291
+  - Beat: 151.5
+    Midi: 77
+    Velocity: 0.8568827
+  - Beat: 152
+    Midi: 55
+    Velocity: 0.6925418
+  - Beat: 152
+    Midi: 67
+    Velocity: 0.5969416
+  - Beat: 152
+    Midi: 72
+    Velocity: 0.7568045
+  - Beat: 152
+    Midi: 76
+    Velocity: 0.8978288
+  - Beat: 152.5
+    Midi: 72
+    Velocity: 0.68295085
+  - Beat: 152.5
+    Midi: 76
+    Velocity: 0.8870353
+  - Beat: 153
+    Midi: 59
+    Velocity: 0.49699718
+  - Beat: 153
+    Midi: 65
+    Velocity: 0.480791
+  - Beat: 153
+    Midi: 71
+    Velocity: 0.74821144
+  - Beat: 153
+    Midi: 74
+    Velocity: 0.9263723
+  - Beat: 153.5
+    Midi: 71
+    Velocity: 0.695321
+  - Beat: 153.5
+    Midi: 74
+    Velocity: 0.90203464
+  - Beat: 154
+    Midi: 48
+    Velocity: 0.6927107
+  - Beat: 154
+    Midi: 60
+    Velocity: 0.5591163
+  - Beat: 154
+    Midi: 72
+    Velocity: 0.9018234
+  - Beat: 154.16667
+    Midi: 69
+    Velocity: 0.6812123
+  - Beat: 154.33333
+    Midi: 72
+    Velocity: 0.6106796
+  - Beat: 154.5
+    Midi: 69
+    Velocity: 0.63428026
+  - Beat: 154.66667
+    Midi: 72
+    Velocity: 0.66808707
+  - Beat: 154.83333
+    Midi: 69
+    Velocity: 0.647981
+  - Beat: 155
+    Midi: 60
+    Velocity: 0.52522326
+  - Beat: 155
+    Midi: 64
+    Velocity: 0.51232105
+  - Beat: 155
+    Midi: 72
+    Velocity: 0.6196163
+  - Beat: 155.16667
+    Midi: 69
+    Velocity: 0.6474036
+  - Beat: 155.33333
+    Midi: 72
+    Velocity: 0.62071896
+  - Beat: 155.5
+    Midi: 69
+    Velocity: 0.6745924
+  - Beat: 155.66667
+    Midi: 72
+    Velocity: 0.6404791
+  - Beat: 155.83333
+    Midi: 69
+    Velocity: 0.66929764
+  - Beat: 156
+    Midi: 48
+    Velocity: 0.69324034
+  - Beat: 156
+    Midi: 60
+    Velocity: 0.54640573
+  - Beat: 156
+    Midi: 72
+    Velocity: 0.638182
+  - Beat: 156.16667
+    Midi: 69
+    Velocity: 0.66965234
+  - Beat: 156.33333
+    Midi: 72
+    Velocity: 0.6689062
+  - Beat: 156.5
+    Midi: 69
+    Velocity: 0.6686147
+  - Beat: 156.66667
+    Midi: 72
+    Velocity: 0.66193384
+  - Beat: 156.83333
+    Midi: 69
+    Velocity: 0.67803043
+  - Beat: 157
+    Midi: 60
+    Velocity: 0.5051992
+  - Beat: 157
+    Midi: 64
+    Velocity: 0.48737326
+  - Beat: 157
+    Midi: 72
+    Velocity: 0.64659846
+  - Beat: 157.16667
+    Midi: 69
+    Velocity: 0.6563472
+  - Beat: 157.33333
+    Midi: 72
+    Velocity: 0.63730526
+  - Beat: 157.5
+    Midi: 69
+    Velocity: 0.6802135
+  - Beat: 157.66667
+    Midi: 72
+    Velocity: 0.6151498
+  - Beat: 157.83333
+    Midi: 69
+    Velocity: 0.6830268
+  - Beat: 158
+    Midi: 55
+    Velocity: 0.7585731
+  - Beat: 158
+    Midi: 67
+    Velocity: 0.6062407
+  - Beat: 158
+    Midi: 72
+    Velocity: 0.63634694
+  - Beat: 158.16667
+    Midi: 69
+    Velocity: 0.6560987
+  - Beat: 158.33333
+    Midi: 72
+    Velocity: 0.617258
+  - Beat: 159
+    Midi: 60
+    Velocity: 0.4899391
+  - Beat: 159
+    Midi: 64
+    Velocity: 0.47532618
+  - Beat: 160
+    Midi: 48
+    Velocity: 0.67755085
+  - Beat: 160.25
+    Midi: 52
+    Velocity: 0.6520198
+  - Beat: 160.5
+    Midi: 55
+    Velocity: 0.7131898
+  - Beat: 160.75
+    Midi: 60
+    Velocity: 0.7032896
+  - Beat: 161
+    Midi: 64
+    Velocity: 0.7797295
+  - Beat: 161.25
+    Midi: 67
+    Velocity: 0.7912232
+  - Beat: 161.5
+    Midi: 72
+    Velocity: 0.8472939
+  - Beat: 161.75
+    Midi: 76
+    Velocity: 0.88496137
+  - Beat: 162
+    Midi: 79
+    Velocity: 0.9121498
+  - Beat: 162.25
+    Midi: 84
+    Velocity: 0.8897598
+  - Beat: 162.5
+    Midi: 76
+    Velocity: 0.80916
+  - Beat: 162.66667
+    Midi: 72
+    Velocity: 0.61440545
+  - Beat: 162.83333
+    Midi: 76
+    Velocity: 0.5940708
+  - Beat: 163
+    Midi: 72
+    Velocity: 0.59270436
+  - Beat: 163.16667
+    Midi: 76
+    Velocity: 0.60592306
+  - Beat: 163.33333
+    Midi: 72
+    Velocity: 0.6405805
+  - Beat: 163.5
+    Midi: 76
+    Velocity: 0.6335815
+  - Beat: 163.66667
+    Midi: 72
+    Velocity: 0.59242845
+  - Beat: 163.83333
+    Midi: 76
+    Velocity: 0.59928584
+  - Beat: 164
+    Midi: 48
+    Velocity: 1
+  - Beat: 164
+    Midi: 60
+    Velocity: 1
+  - Beat: 164
+    Midi: 64
+    Velocity: 0.9588548
+  - Beat: 164
+    Midi: 67
+    Velocity: 1
+  - Beat: 164
+    Midi: 72
+    Velocity: 0.98704004
+  - Beat: 164
+    Midi: 84
+    Velocity: 1

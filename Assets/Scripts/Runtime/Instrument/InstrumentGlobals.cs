@@ -94,7 +94,7 @@ namespace UayBalam.NeonMarimba.Instrument
         void OnStruck(StrikeEvent strike)
         {
             _glow.Strike(strike.BarIndex, strike.Velocity01, strike.FromLoop ? _loopVisualScale : 1f);
-            if (strike.FromLoop) return; // loop notes don't flash the mallets
+            if (!strike.IsPlayer) return; // loop and demo notes don't flash the mallets
 
             Color color = PitchColorMap.NoteColor(strike.Midi).linear;
             if (strike.Hand == Hand.Left)

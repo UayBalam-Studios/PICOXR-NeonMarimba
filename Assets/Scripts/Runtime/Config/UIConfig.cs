@@ -62,9 +62,9 @@ namespace UayBalam.NeonMarimba.Config
         public float TileGap = 22f;
 
         [Header("Pause and Options (UI-05, UI-06)")]
-        public Vector2 PauseSize = new Vector2(560f, 620f);
+        public Vector2 PauseSize = new Vector2(560f, 704f);
         [Tooltip("The Controls panel to the right of the pause menu.")]
-        public Vector2 ControlsSize = new Vector2(380f, 620f);
+        public Vector2 ControlsSize = new Vector2(380f, 704f);
         public float PauseGap = 24f;
         public float PauseDistance = 1.2f;
         [Tooltip("Center this far below eye height (m).")]

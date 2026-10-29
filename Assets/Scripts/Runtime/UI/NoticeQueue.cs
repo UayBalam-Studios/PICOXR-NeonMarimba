@@ -25,6 +25,9 @@ namespace UayBalam.NeonMarimba.UI
 
         /// <summary>"Calibrated".</summary>
         Calibrated,
+
+        /// <summary>"Demo song · La Cucaracha (traditional)" (GM-31).</summary>
+        DemoSong,
     }
 
     /// <summary>

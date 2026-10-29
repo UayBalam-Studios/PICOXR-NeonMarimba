@@ -1552,3 +1552,24 @@ Human, with the emulator's simulated controllers:
 - **Pulses on the LED lines** (`AR_PakalLines` slot 1: the beams' strips, the dais edges, the day-sign ring's lines) by the distance from the deck, since their strips are box-mapped: light runs out from the marimba with every strike.
 - All within GM-15: ripples and pulses are thin moving lines, the tint and the fill slow. Pakal re-baked (the stone's and the lines' keywords), its probe checked per face; `PakalMotionTests.Room_RipplesClimbTheStone_SurfacesTakeTheNotesColours_LinesPulse`; EditMode 433/433; render checks at rest and in play (two rings in flight, the tint at full swell).
 - Human, in the emulator: play and watch the rings climb the walls, the friezes and panels shift toward the notes' colours, the light run out along the beams.
+
+### Follow-up: the demo song (GM-31, 2026-10-29, the client's request: "a sample song which autoplays the marimba so that it can be observed how the environment reacts when a song is played")
+The human chose a traditional tune, both a menu item and an attract mode, and reactions as strong as live playing.
+- **The song:** La Cucaracha, the traditional Mexican tune (an anonymous folk melody in the public domain), in our own arrangement (`DemoSongBuilder`, Editor code; its output `Assets/Config/Demo/DemoSong.asset`): C major, 4/4 at 132 bpm, 74.5 s, every note within C3–C6 (Compact's range, so it shows on every size).
+  - The sections: an intro of bass and offbeat chords; the tune; our variation in arpeggios from A4 up to C6 and back (every band, so every lord); the tune in thirds with its long notes in tremolo (six strokes a beat, the Chiapas marimba's way); a walking-bass bridge under high sparkles; the tune again, louder, the bass doubled; a closing roll and chord.
+  - Velocities vary a little (seeded). Where two parts would strike one bar at once (an accompaniment's dyad and the tune's third), it is struck once, at the louder.
+  - Fed through the Surge meter it fires twice (16.4 and 59.2 s).
+- **Playing it:** `DemoPlayer` (plain C#, allocation-free) schedules the notes on the DSP clock within a 0.12 s lookahead, as the looper does (`ILoopSink`), so the song keeps time whatever the frame rate. `DemoService` (Bootstrap's Demo root) sounds them through `VoicePool.PlayScheduled` and, when each is heard, puts it on the StrikeBus with `StrikeEvent.FromDemo`. The bars light and the world answers as to live playing, the Surge included.
+- **What a demo note isn't:** the player's (`StrikeEvent.IsPlayer`). The voice pool doesn't start it again, and it brings no haptics, no mallet flash, no looper recording (`LooperService`), no note count (`ProgressService`) and no latency sample.
+- **Starting it:** Pause › Play demo song ("La Cucaracha · hands-free", above Quit; disabled outside Play) resumes and plays it. The attract mode (`AttractTimer`) starts it after 30 s in Play without a strike while no loop plays or records, and again 30 s after each song.
+- **Stopping it:** a strike of the player's own stops it, as does a pause or its end. A notice names it ("Demo song · La Cucaracha (traditional)").
+- **The pause menu:** grew a row; both its panels are 704 units tall (620 before). `SetupPhase8` brings the UIConfig asset up to that once. The Controls panel gains "Stop the demo song · Strike a bar". The UI mockup's pause page is updated to match (backup "(backup before the demo song)"); the PRD (GM-31, UI-05, §6), its external copy and the product PRD describe it.
+- **Setup:** the pause row changes the UI's sprite atlas, and Phase 12's repack hung a `-nographics` Run All. Run with a graphics device, it completes.
+- **Tests:** `DemoSongTests` ×7 (scheduling ahead and firing when due, stopping and dropping after a hitch with no allocations, the attract timer, the song's range, length, order and credit, the Surge filling, demo notes as not the player's, the wiring). EditMode 440/440.
+- **APK:** the dev build (both grips force a Surge) built with 0 errors (165.6 MB). In the Swan emulator the crypt loaded and, 30 s later with nobody playing, the attract mode started La Cucaracha: the struck bars glow, the lid, the friezes and panels, the lords and the mask answer it; the Unity log shows no errors.
+
+Human, with the emulator's simulated controllers:
+- [ ] Pause › Play demo song: the menu closes and La Cucaracha plays on the marimba; the bars light, the world answers (rings, lords, mask, friezes), and a Surge comes about 16 s in and again near the end.
+- [ ] Strike any bar while it plays: it stops at once.
+- [ ] Leave the controllers still for 30 s in Play: the song starts by itself, with its notice.
+- [ ] No vibration from the demo's notes; the looper doesn't record them.

@@ -38,7 +38,7 @@ namespace UayBalam.NeonMarimba.Persistence
         /// <summary>Counts live strikes only; loop playback doesn't add notes.</summary>
         public void RecordStrike(in StrikeEvent strike)
         {
-            if (!strike.FromLoop) _data.TotalNotes++;
+            if (strike.IsPlayer) _data.TotalNotes++;
         }
 
         public void RecordScenario(ScenarioId id)

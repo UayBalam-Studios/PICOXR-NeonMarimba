@@ -156,7 +156,7 @@ namespace UayBalam.NeonMarimba.Looper
 
         void OnStruck(StrikeEvent strike)
         {
-            if (strike.FromLoop) return;
+            if (!strike.IsPlayer) return; // the demo song isn't recorded
 
             Handle(_engine.OnLiveStrike(strike.Midi, strike.Velocity01), null);
         }
