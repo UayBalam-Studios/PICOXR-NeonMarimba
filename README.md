@@ -79,7 +79,7 @@ the world's reactions (`PitchColorMap`).
 
 Full guide: [`docs/SETUP.md`](docs/SETUP.md). In short, on Windows:
 
-1. Install Git, **Unity 6000.0.73f1** with Android Build Support (OpenJDK, Android SDK & NDK), Node.js and `npm install -g @picoxr/pico-cli`; Android Studio for the PICO Emulator.
+1. Install Git, **Unity 6000.3.25f1** with Android Build Support (OpenJDK, Android SDK & NDK), Node.js and `npm install -g @picoxr/pico-cli`; Android Studio for the PICO Emulator.
 2. Clone, then `git config core.autocrlf true`.
 3. Open the project in Unity Hub (packages resolve from GitHub on first open).
 4. `powershell -ExecutionPolicy Bypass -File scripts/create-dev-keystore.ps1` (PICO blocks unsigned builds; see [`docs/SIGNING.md`](docs/SIGNING.md)).
@@ -89,7 +89,7 @@ The Editor opens on the Bootstrap scene, and Play always starts from it.
 
 ## Tech
 
-Unity 6000.0.73f1 · URP 17.0.4 · PICO Unity SDK `com.bytedance.pico.xr` 6.1.1 · XR Interaction Toolkit 3.4.0 · Input System 1.20.0 · uGUI + TextMeshPro · Android (IL2CPP, ARM64, Vulkan). Art from Phase 7: Blender 5.2 LTS with the official Blender Lab MCP server.
+Unity 6000.3.25f1 · URP 17.3.0 · PICO Unity SDK `com.bytedance.pico.xr` 6.1.1 · XR Interaction Toolkit 3.4.0 · Input System 1.20.0 · uGUI + TextMeshPro · Android (IL2CPP, ARM64, Vulkan). Art from Phase 7: Blender 5.2 LTS with the official Blender Lab MCP server.
 
 ## Repository layout
 

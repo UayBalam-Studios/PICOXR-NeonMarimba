@@ -293,8 +293,8 @@ Requirements marked **(as built)** are unchanged from v1.1 and implemented; thei
 ### 5.1 Stack & versions (recorded in Phase 0)
 | Component | Version | Notes |
 |---|---|---|
-| Unity | 6000.0.73f1 | R14 fallback taken; PICO MCP Extensions need ≥ 6000.0.73f1 |
-| URP | 17.0.4 | Mobile URP asset |
+| Unity | 6000.3.25f1 | Migrated from 6000.0.73f1 (the R14 fallback) on 2026-11-18; PICO MCP Extensions need ≥ 6000.0.73f1 |
+| URP | 17.3.0 | Mobile URP asset |
 | PICO Unity SDK | `com.bytedance.pico.xr` 6.1.1, git `Pico-Developer/PICO-Unity-SDK?path=/XR#main` | Pinned by packages-lock; confirm the platform APIs in Phase 13 |
 | XR Plug-in Management | 4.6.1 | |
 | XR Interaction Toolkit | 3.4.0 | Starter Assets sample |
@@ -520,7 +520,7 @@ Placeholders keep the PH_ prefix; final Blender art doesn't.
 |---|---|---|---|
 | R1–R11, R13 | As v1.1 | — | As v1.1 |
 | R12 | 90 Hz unsustainable in Selva Lacandona (foliage, overdraw, lightmaps) | P10, P12 | Halve the understory, more impostors, drop LOD0 distances, 72 Hz logged |
-| R14 | Unity 6.3 compatibility | — | Taken: Unity 6000.0.73f1 |
+| R14 | Unity 6.3 compatibility | — | Closed: 6000.0.73f1 at first, migrated to 6000.3.25f1 (2026-11-18) |
 | R15 | Platform API differences in PICO SDK 6.1.1 | P13 | Entitlement only; achievements in a later PRD |
 | R16, R17 | Swan specs; Emulator vs hardware | All | As v1.1; the emulator can't judge the look's performance (2–3 FPS) |
 | R18 | The Blender Lab MCP runs unguarded LLM Python in Blender | P7–P13 | Localhost, auto-start off, scripts reviewed in git; fall back to the batch build without the MCP |
@@ -543,8 +543,8 @@ Placeholders keep the PH_ prefix; final Blender art doesn't.
 
 ## Appendix A — CLAUDE.md
 Project: Neon Marimba. A VR marimba for PICO Swan (not on the market yet; test in the PICO Emulator until hardware is available): play a real, tuned Chiapas-style marimba with two tracked mallets in two audio-reactive worlds, Selva Lacandona (an industrial jungle) and Tumba de Pakal (Pakal's crypt); a looper lets you layer over yourself. Full spec: docs/PRD.md. Progress: docs/PROGRESS.md. Art pipeline: docs/ART_PIPELINE.md.
-Stack: Unity 6000.0.73f1 · PICO Unity SDK com.bytedance.pico.xr 6.1.1 (git, Pico-Developer/PICO-Unity-SDK#main) · XRI 3.4.0 · XR Core Utils 2.5.3 · XR Management 4.6.1 · URP 17.0.4 · Input System 1.20.0 · uGUI 2.0.0 (TextMeshPro included) · Test Framework 1.6.0 · Blender 5.2 LTS + Blender Lab MCP (art)
-Unity editor path: C:\Program Files\Unity\Hub\Editor\6000.0.73f1\Editor\Unity.exe
+Stack: Unity 6000.3.25f1 · PICO Unity SDK com.bytedance.pico.xr 6.1.1 (git, Pico-Developer/PICO-Unity-SDK#main) · XRI 3.4.0 · XR Core Utils 2.6.0 · XR Management 4.6.1 · URP 17.3.0 · Input System 1.20.0 · uGUI 2.0.0 (TextMeshPro included) · Test Framework 1.6.0 · Blender 5.2 LTS + Blender Lab MCP (art)
+Unity editor path: C:\Program Files\Unity\Hub\Editor\6000.3.25f1\Editor\Unity.exe
 Blender path: <recorded in Phase 7>
 
 Commands:
@@ -577,6 +577,7 @@ v1.0 — Initial PRD.
 v1.1 — Target device PICO 4 Ultra → PICO Swan; device acceptance in the PICO Emulator until hardware; XR-12 queries refresh rates; R16, R17.
 v2.0 — Refocus v1 on one hand-crafted world, **Selva Lacandona**, in the art direction of the reference demo and the V2 design language of the UI mockups. Changes: one shipping world (the other four kept out of the build; Selva Neón removed); a lit, baked PBR-lite look within mobile budgets (PERF-02/03/09 revised); Blender + the official Blender Lab MCP as the art pipeline (5.7, TECH-13); reactive channels from the demo (GM-13b, GM-18); chromatic note colours (GM-12); charleo (GM-10); the marimba kit (GM-11b); the Selva Lacandona world (GM-20); V2 UI (UI-02, UI-03, UI-05, UI-06, UI-08, UI-11, UI-12); achievements (TECH-11); stack and as-built decisions recorded (2.1, 5.1). Phases 7–13 replace v1.1's 7–9. Completed phases affected (no rework of finished work, but later phases replace parts of it): Phase 2 (colours, samples, bar visuals), Phases 3–5 (worlds out of the build, Selva Neón removed), Phase 6 (every panel restyled; calibration becomes the height setup; the select panel hidden).
 v2.1 — (2026-10-28, with the human's choices: Pause › Choose a world plus B/Y, Phases 14–16 with Phase 13 kept postponed, the lid's drawing as public-domain art) A second shipping world, **Tumba de Pakal** (2.3, GM-30), built from its reference standalone: world switching active again (GM-25, UI-04, UI-05, XR-11, 5.4), no first-run world select, a look per world (fog and key light from `ScenarioDefinition.World`, GM-18), the pause eyebrow and title card per world (UI-05, UI-09), an enclosed world's sky (GM-19), the crypt's reverb and placeholder bed (AUD-02, AUD-03), PERF-02/07 counted per world, the Pakal kit and the lid's drawing (5.7), its shaders planned (TECH-10), the inventory (§6), Phases 14–16, R24, R25, Q9. Completed phases affected: Phase 4 (switching active again), Phase 6 (the first-run world select removed), Phase 7 (Build Settings take the shipping scenes that exist), Phase 8 (two cards, per-world eyebrow), Phase 10 (fog and key light no longer Selva-only; Selva's look unchanged).
+  - Revision (2026-11-18, at the human's request to migrate the project to Unity 6000.3.25f1): Unity 6000.0.73f1 → 6000.3.25f1, with URP 17.0.4 → 17.3.0 and XR Core Utils 2.5.3 → 2.6.0 resolved by the new editor. Unity's upgrade re-serializes the import settings and the URP assets (asset version 13, global settings 10); 6.3 drops Auto Generate lighting, so the bake no longer sets it. The PICO SDK 6.1.1 is unchanged (it declares Unity 2022.3.15f1 or later and carries Unity 6.3 code paths). R14 is closed.
   - Revision (2026-10-29, after Phase 16, the client's request, with the human's choices: a traditional tune, both the menu item and the attract mode, live-strength reactions): GM-31 the demo song (La Cucaracha, traditional; our arrangement); UI-05's Play demo song row and Controls row, both panels 704 units tall; §6's demo song.
   - Revision (2026-10-28, after Phase 16, at the human's request "make the room more audio-reactive"): GM-30's room reactions (the strikes' ripples through the vault's stone as spheres, the note tint on the friezes, panels and floor, the panels' fill, pulses on the LED lines); TECH-10's `_Ripples3D` and the tint's fourth zone.
   - Revision (2026-10-28, Phase 16 as built): GM-30's motion, Surge, Idle, comfort and ambience as built (the mask floats always, as in the standalone; the scans are light, not bodies; the console's scope reads the live mix); TECH-10's drift, Surge rise and boost, the equaliser's own colours and scope, the pump along a vertex axis and match kind 7; AUD-03's crypt bed; 5.7's PakalMotion; §6's ambience; for PERF-07's 40 transparent draws, the mask's shell and ear spools share one glow material (their channels and colours per vertex) and the lamps' cones one renderer; 5.2: after a world's GI bake its baked reflection probes are rendered again on their own (the crypt's full bake wrote a saturated face).

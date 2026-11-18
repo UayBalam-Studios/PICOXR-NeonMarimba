@@ -61,7 +61,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
             settings.bakedGI = true;
             settings.realtimeGI = false;
-            settings.autoGenerate = false;
             settings.lightmapper = LightingSettings.Lightmapper.ProgressiveGPU;
             settings.lightmapResolution = texelsPerMeter;
             settings.lightmapMaxSize = maxLightmapSize;

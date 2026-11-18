@@ -1573,3 +1573,26 @@ Human, with the emulator's simulated controllers:
 - [ ] Strike any bar while it plays: it stops at once.
 - [ ] Leave the controllers still for 30 s in Play: the song starts by itself, with its notice.
 - [ ] No vibration from the demo's notes; the looper doesn't record them.
+
+## Unity 6000.3.25f1 migration (2026-11-18, at the human's request)
+The human opened the project in Unity 6000.3.25f1. This records the upgrade on branch `unity-6000.3-migration`.
+- **Packages the new editor resolved:**
+  - URP and Shader Graph 17.0.4 → 17.3.0, render-pipelines.core 17.3.0.
+  - XR Core Utils 2.5.3 → 2.6.0.
+  - Minor bumps: Burst 1.8.30, Collections 2.6.8, Mathematics 1.3.3, Newtonsoft Json 3.2.2, Searcher 4.9.5, Test Framework Performance 3.5.0, XR Legacy Input Helpers 2.1.13, Multiplayer Center 1.0.1.
+  - Built-in modules: Adaptive Performance and Vector Graphics added; `rendering.light-transport` dropped.
+  - Unchanged: the PICO SDK (6.1.1, the same locked commit), PICO MCP Extensions, XRI 3.4.0, XR Management 4.6.1 and Input System 1.20.0.
+- **Re-serialized by the upgrade, no hand edits:**
+  - The URP assets (asset version 12 → 13, global settings 8 → 10). Phase 0's `AlignUrpAssetVersions` clamps only above the installed URP's latest, so on 17.3 it does nothing.
+  - The model and texture import settings (FBX importer 22200 → 24300; textures gain a WebGL platform entry; sprite name tables).
+  - `ProjectSettings.asset` (new 6.3 fields) and XRI's interaction layers ("Teleport").
+- **Code:** Unity 6.3 deprecates `LightingSettings.autoGenerate` because it no longer supports Auto Generate lighting. `WorldLighting` stops setting it to false, which was already the only mode.
+- **Not part of the migration, left uncommitted:**
+  - The paused pause-menu session's edits (`UIConfig`, `UiPrefabTests`, its PRD lines).
+  - `PXR_ProjectSetting.asset`: viewing the PICO Manager inspector copied the scene's `foveationLevel` (None) into the project setting. PERF-04 wants Med, and Phase 12's setup restores it on the next Run All.
+- **Docs:** CLAUDE.md, README, SETUP, `.pico-cli/config.json`, the PRD (§5.1, R14 closed, the stack lines, a revision), its external copy and the product PRD.
+- **Verification:** the project compiles in the open 6000.3.25f1 Editor, with no script errors or warnings from our code. EditMode tests and an APK on 6.3 are pending: the Editor was open, so batch runs were blocked, and the Unity MCP bridge refuses to start a test run.
+
+Human:
+- [ ] Test Runner › EditMode › Run All in 6000.3.25f1, or close the Editor so the batch run can go. Expect all to pass: 440 on main, plus the pause-menu session's test while its edits sit uncommitted in the folder.
+- [ ] Build the APK on 6.3 (`BuildScript.BuildAndroid`) and check that the app starts on the Swan: the crypt loads and the marimba plays.
