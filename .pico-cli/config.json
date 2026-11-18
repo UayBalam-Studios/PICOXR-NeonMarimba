@@ -1,7 +1,7 @@
 {
   "project_name": "PICOXR-NeonMarimba",
   "mode": "picoxr",
-  "unity_version": "6000.0.73f1",
+  "unity_version": "6000.3.25f1",
   "platform": "android",
   "devices": [
     "pico swan"
