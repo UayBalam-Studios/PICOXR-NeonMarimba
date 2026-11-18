@@ -15,7 +15,7 @@ powershell -ExecutionPolicy Bypass -File scripts/check-setup.ps1
 | Windows | 10 or 11, x64, virtualization on | The tools and scripts are Windows-only; the PICO Emulator needs Windows virtualization | BIOS virtualization + Windows Hypervisor Platform |
 | RAM / disk | 16 GB+ RAM, ~40 GB free | Unity, IL2CPP builds and the emulator run together | — |
 | Git for Windows | Any recent | Unity resolves the PICO SDK and other packages from GitHub | `git config core.autocrlf true` (the repo was made with it) |
-| Unity Hub + Unity | **6000.0.73f1** exactly | The project's editor | Unity Hub → Installs → 6000.0.73f1 with **Android Build Support**, **OpenJDK** and **Android SDK & NDK Tools** |
+| Unity Hub + Unity | **6000.3.25f1** exactly | The project's editor | Unity Hub → Installs → 6000.3.25f1 with **Android Build Support**, **OpenJDK** and **Android SDK & NDK Tools** |
 | Node.js | LTS (tested 24.21) | Runs pico-cli and the pico-dev-knowledge MCP server | nodejs.org installer |
 | pico-cli | Tested 0.6.0 | PICO emulator, app install/launch, screenshots, logs, the PICO agent plugin | `npm install -g @picoxr/pico-cli` |
 | Android Studio | Any recent | Android SDK Platform 35, platform-tools (`adb`) and the emulator runtime for the PICO Emulator | Install, then let `pico-cli emulator setup` list anything missing |
@@ -37,7 +37,7 @@ Accounts and access:
    cd PICOXR-NeonMarimba
    git config core.autocrlf true
    ```
-2. **Open in Unity.** Add the folder in Unity Hub and open it with 6000.0.73f1. The first open resolves the git packages (PICO SDK, PICO MCP Extensions and others; it needs Git and GitHub access) and imports everything, which takes a while. The project is Android-only: if Unity asks, switch the build target to Android.
+2. **Open in Unity.** Add the folder in Unity Hub and open it with 6000.3.25f1. The first open resolves the git packages (PICO SDK, PICO MCP Extensions and others; it needs Git and GitHub access) and imports everything, which takes a while. The project is Android-only: if Unity asks, switch the build target to Android.
 3. **Create your dev signing key** (PICO blocks unsigned Android builds; details in `docs/SIGNING.md`):
    ```powershell
    powershell -ExecutionPolicy Bypass -File scripts/create-dev-keystore.ps1
@@ -45,13 +45,13 @@ Accounts and access:
 4. **Look around.** The Editor opens on `Assets/Scenes/Bootstrap.unity`, and Play always starts from Bootstrap, which loads the shipping world (`Assets/Scripts/Editor/BootstrapSceneStartup.cs`). Everything the setup scripts generate (meshes, prefabs, samples, ambience, sprites, the label atlas) is committed, so a fresh clone is ready.
 5. **Rebuild generated content when setup scripts change:** **Tools → NeonMarimba → Setup → Run All**, or in batch mode with the Editor closed:
    ```powershell
-   & "C:\Program Files\Unity\Hub\Editor\6000.0.73f1\Editor\Unity.exe" -batchmode -nographics -quit -projectPath . -executeMethod UayBalam.NeonMarimba.Editor.Setup.SetupRunner.RunAll -logFile -
+   & "C:\Program Files\Unity\Hub\Editor\6000.3.25f1\Editor\Unity.exe" -batchmode -nographics -quit -projectPath . -executeMethod UayBalam.NeonMarimba.Editor.Setup.SetupRunner.RunAll -logFile -
    ```
    Every setup script is idempotent: a second run leaves git clean.
 
 ## 3. Daily commands
 
-Batch commands need the Editor **closed** (Unity refuses a second instance on the same project). `<UNITY>` is `C:\Program Files\Unity\Hub\Editor\6000.0.73f1\Editor\Unity.exe`.
+Batch commands need the Editor **closed** (Unity refuses a second instance on the same project). `<UNITY>` is `C:\Program Files\Unity\Hub\Editor\6000.3.25f1\Editor\Unity.exe`.
 
 | Task | Command |
 |---|---|
