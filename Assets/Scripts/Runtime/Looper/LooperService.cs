@@ -1,3 +1,4 @@
+using System;
 using UayBalam.NeonMarimba.Audio;
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Core;
@@ -14,7 +15,9 @@ namespace UayBalam.NeonMarimba.Looper
     /// it; loop notes play through <see cref="VoicePool.PlayScheduled"/> at their bar (sound for every note, the nearest
     /// end bar when the range no longer has it) and, when each is heard, go back on the StrikeBus with FromLoop set for
     /// the bar glow, world and RESONADOR (only bars in range). Metronome clicks alternate between two 2D sources at
-    /// Master × Clicks. Commands (from <see cref="LooperInputRouter"/> and the console) work only in Play while not
+    /// Master × Clicks; a drum loop's hits (GM-34) take turns on the drum sources at Master × Clicks × the kit's level ×
+    /// the sound's gain × the hit's velocity, and each is raised as <see cref="DrumHeard"/> when it sounds, for the
+    /// world. Choosing a beat turns the metronome on; a song or a lesson turns it off (<see cref="StopMetronome"/>). Commands (from <see cref="LooperInputRouter"/> and the console) work only in Play while not
     /// paused; the loop keeps playing everywhere else, and a pause stops and later continues it. Each command posts its
     /// notice and, from a controller button, the LooperToggle haptic on that hand. Registered for the console.
     /// </summary>
@@ -29,6 +32,19 @@ namespace UayBalam.NeonMarimba.Looper
         [SerializeField] AudioSource[] _clickSources = new AudioSource[0];
         [SerializeField] AudioClip _click;
         [SerializeField] AudioClip _clickAccent;
+        [Header("Drum loops (GM-34)")]
+        [SerializeField, OptionalReference] DrumConfig _drums;
+        [Tooltip("2D sources the drum hits take turns on.")]
+        [SerializeField] AudioSource[] _drumSources = new AudioSource[0];
+
+        const int HitQueue = 64;
+        readonly double[] _hitTimes = new double[HitQueue];
+        readonly DrumVoice[] _hitVoices = new DrumVoice[HitQueue];
+        readonly float[] _hitVelocities = new float[HitQueue];
+        double[] _drumStarts = Array.Empty<double>();
+        int _hitHead;
+        int _hitCount;
+        int _nextDrum;
 
         LooperEngine _engine;
         StrikeBus _bus;
@@ -44,6 +60,12 @@ namespace UayBalam.NeonMarimba.Looper
 
         public LooperConfig Config => _config;
 
+        /// <summary>The drum loops' kit and grooves (null when the setup gave none).</summary>
+        public DrumConfig Drums => _drums;
+
+        /// <summary>A drum hit as it sounds (GM-34): its sound and velocity, for the world.</summary>
+        public event Action<DrumVoice, float> DrumHeard;
+
         /// <summary>GM-26: commands only in Play while not paused.</summary>
         public bool InputActive => _session != null && !_session.IsPaused && (_flow == null || _flow.AllowsPlayInput);
 
@@ -52,7 +74,8 @@ namespace UayBalam.NeonMarimba.Looper
 
         void Awake()
         {
-            _engine = new LooperEngine(_config, new AudioDspClock(), this, this);
+            _engine = new LooperEngine(_config, new AudioDspClock(), this, this, _drums != null ? _drums.Grooves : null);
+            _drumStarts = new double[_drumSources.Length];
         }
 
         void OnEnable()
@@ -98,6 +121,16 @@ namespace UayBalam.NeonMarimba.Looper
         void Update()
         {
             if (_engine.Tick() == LoopAction.Closed) Handle(LoopAction.Closed, null);
+
+            double now = _engine.Now;
+            while (_hitCount > 0 && _hitTimes[_hitHead] <= now)
+            {
+                DrumVoice voice = _hitVoices[_hitHead];
+                float velocity = _hitVelocities[_hitHead];
+                _hitHead = (_hitHead + 1) % HitQueue;
+                _hitCount--;
+                DrumHeard?.Invoke(voice, velocity);
+            }
         }
 
         // ---------------------------------------------------------------- commands
@@ -115,6 +148,18 @@ namespace UayBalam.NeonMarimba.Looper
         {
             if (InputActive) _engine.SetMetronome(on);
         }
+
+        /// <summary>The console's beat row (GM-34): Click (0) or a groove; it turns the metronome on.</summary>
+        public void SelectBeat(int beat)
+        {
+            if (!InputActive) return;
+
+            _engine.SelectBeat(beat);
+            if (!_engine.Metronome.IsOn) _engine.SetMetronome(true);
+        }
+
+        /// <summary>A song or a lesson starts (GM-34): the metronome stops, from any state.</summary>
+        public void StopMetronome() => _engine.SetMetronome(false);
 
         /// <summary>BPM − / + (GM-27): one BpmStep, saved as BpmLast.</summary>
         public void StepBpm(int direction)
@@ -201,15 +246,52 @@ namespace UayBalam.NeonMarimba.Looper
             AudioSource source = _clickSources[_nextClick];
             _nextClick = (_nextClick + 1) % _clickSources.Length;
             source.clip = accent ? _clickAccent : _click;
-            source.volume = _settings != null
-                ? AudioGain.StepGain(_settings.MasterStep) * AudioGain.StepGain(_settings.ClicksStep)
-                : AudioGain.StepGain(_audio.DefaultMasterStep) * AudioGain.StepGain(_audio.DefaultClicksStep);
+            source.volume = ClicksGain();
             source.PlayScheduled(dspTime);
         }
 
+        public void ScheduleHit(double dspTime, DrumVoice voice, float velocity01)
+        {
+            DrumSound sound = _drums != null ? _drums.Sound(voice) : null;
+            if (sound == null || sound.Clip == null || _drumSources.Length == 0) return;
+
+            int index = _nextDrum;
+            _nextDrum = (_nextDrum + 1) % _drumSources.Length;
+            AudioSource source = _drumSources[index];
+            source.clip = sound.Clip;
+            source.volume = ClicksGain() * _drums.Level * sound.Gain * velocity01;
+            source.PlayScheduled(dspTime);
+            _drumStarts[index] = dspTime;
+
+            if (_hitCount == HitQueue)
+            {
+                _hitHead = (_hitHead + 1) % HitQueue; // full: the oldest goes unheard by the world
+                _hitCount--;
+            }
+
+            int tail = (_hitHead + _hitCount) % HitQueue;
+            _hitTimes[tail] = dspTime;
+            _hitVoices[tail] = voice;
+            _hitVelocities[tail] = velocity01;
+            _hitCount++;
+        }
+
+        /// <summary>Stops the clicks and the hits not yet heard; a drum already sounding rings out.</summary>
         public void CancelClicks()
         {
             for (int i = 0; i < _clickSources.Length; i++) _clickSources[i].Stop();
+
+            double now = _engine != null ? _engine.Now : AudioSettings.dspTime;
+            for (int i = 0; i < _drumSources.Length; i++)
+            {
+                if (_drumStarts[i] > now) _drumSources[i].Stop();
+            }
+
+            while (_hitCount > 0 && _hitTimes[(_hitHead + _hitCount - 1) % HitQueue] > now) _hitCount--;
         }
+
+        float ClicksGain() => _settings != null
+            ? AudioGain.StepGain(_settings.MasterStep) * AudioGain.StepGain(_settings.ClicksStep)
+            : AudioGain.StepGain(_audio.DefaultMasterStep) * AudioGain.StepGain(_audio.DefaultClicksStep);
     }
 }

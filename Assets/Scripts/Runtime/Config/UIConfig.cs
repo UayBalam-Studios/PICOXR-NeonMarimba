@@ -12,9 +12,10 @@ namespace UayBalam.NeonMarimba.Config
     {
         /// <summary>
         /// The layout the asset's values belong to; SetupPhase8 resets older assets to the defaults. 5: the RESONADOR and
-        /// the looper console beside the player, at the UI-01 scale. 6: the pause menu lowered (UI-05).
+        /// the looper console beside the player, at the UI-01 scale. 6: the pause menu lowered (UI-05). 7: the looper console
+        /// a row taller for its BEAT row (GM-34).
         /// </summary>
-        public const int CurrentVersion = 6;
+        public const int CurrentVersion = 7;
 
         [Tooltip("Setup migration marker (CurrentVersion).")]
         public int Version;
@@ -110,7 +111,8 @@ namespace UayBalam.NeonMarimba.Config
         public float ResonadorRefreshHz = 30f;
 
         [Header("Looper console (UI-08)")]
-        public Vector2 LooperSize = new Vector2(560f, 360f);
+        [Tooltip("560 × 430 units (700 × 537.5 mm); 360 tall before GM-34's BEAT row.")]
+        public Vector2 LooperSize = new Vector2(560f, 430f);
         [Tooltip("m per canvas unit, UI-01's: 560 units = 700 mm, so a 54-unit target is 67.5 mm.")]
         public float LooperScale = 0.00125f;
         [Tooltip("Beside the player on the dominant side (SidePanelPose.BesidePlayer): from where they stand to the console's center, horizontally (m). Straight out to the side, so they turn to it.")]

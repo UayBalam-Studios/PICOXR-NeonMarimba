@@ -105,6 +105,18 @@ namespace UayBalam.NeonMarimba.Reactive
             Scale();
         }
 
+        /// <summary>
+        /// A drum loop's hit (GM-34), gently: it raises the six bands by <paramref name="amount"/> × its
+        /// <paramref name="bands"/> and the onset to <paramref name="onset"/>; not the energy envelope or the pitch classes,
+        /// so drums alone never build the world up.
+        /// </summary>
+        public void Hit(float[] bands, float amount, float onset)
+        {
+            for (int b = 0; b < BandCount && b < bands.Length; b++) Raise(b, bands[b] * amount);
+            Raise(Onset, onset);
+            Scale();
+        }
+
         public void Tick(float dt)
         {
             if (dt <= 0f) return;

@@ -1735,3 +1735,40 @@ Human, on the Swan devkit (needs an APK built from this branch):
 - [ ] A later launch (not the first) opens on the pause menu once the world has faded in, with the world's name on it. Resume and MENU start playing, and the menu's top edge sits just above eye level, standing and seated.
 - [ ] Clear the save and launch: safety notice → height setup → warm-up, with no menu in between.
 - [ ] Report the SDK bug to PICO (the handler logging through `PLog.d` off the main thread on `XR_TYPE_EVENT_LOG_LEVEL_CHANGE`).
+
+## Feature: Drum loops (2026-11-19, the client's request "Add some drum loop I can play along to")
+A feature after the Launch fixes, not a numbered phase, on branch `feature/drum-loops` (from `main` with the Songs feature and the Launch fixes merged). No APK (as for the last two features; the human builds it when ready). The human chose: four grooves (Cumbia, Pop, Vals, Son), a BEAT row of buttons on the looper console, the world pulsing gently, and the existing Metronome slider for the drums' level.
+
+- **Grooves (GM-34):** `DrumGrooveBuilder` writes `Assets/Config/Drums/Groove_{Cumbia, Pop, Vals, Son}.asset` from our own patterns, in steps (sixteenths in 4/4 and 3/4, eighths in 6/8), each two bars:
+  | Groove | Meter | Hits |
+  |---|---|---|
+  | Cumbia | 4/4 (4 beats × 4 steps) | the guacharaca's long scrape on each beat and two short ones after it, the kick on 1 and 3, a rim click on 2 and 4, the conga's "dum-dum" into the next bar |
+  | Pop | 4/4 | eighth-note hi-hats, the snare on 2 and 4, the kick on 1, 3 and the "and" of 3, a push before 3 in the second bar |
+  | Vals | 3/4 (3 × 4) | the kick on 1, snare and hi-hat on 2 and 3, a shaker between, a conga pickup |
+  | Son | 6/8 (2 dotted quarters × 3 eighths) | a shaker on every eighth, bar 1 accented in two and bar 2 in three (the sesquialtera), the kick on the accents, a rim click between |
+- **The kit (AUD-05):** `DrumSampleGenerator` synthesizes `Assets/Audio/Placeholder/Drums/PH_Drum{Kick, Snare, Rim, Hat, Shaker, Scrape, ScrapeShort, Conga}.wav` (seeded noise through RBJ biquads, swept sines, six square waves for the hi-hat), mono 48 kHz PCM, peaks −3 to −10 dBFS. Nothing is licensed.
+- **Playing them:** `Metronome` plays the click or a groove on its `BeatGrid`, step by step within the looper's lookahead (`GroovePattern` indexes a groove's hits by step, so it allocates nothing). Choosing another beat while it plays waits for the next bar line. A groove's bar sets the grid, so loops snap to its bars (3 beats in a vals, 2 dotted quarters in a son). A BPM change keeps the step that's due. `IClickSink.ScheduleHit` is new; `LooperService` plays the hits round-robin on ten 2D sources at Master × Metronome × `DrumConfig.Level` × the sound's gain × velocity, and raises `DrumHeard` as each hit sounds. Cancelling (a pause, PLAY's realignment, off) stops only the hits not yet heard, so a drum already sounding rings out.
+- **The world:** `ReactiveGlobals` passes each heard hit to `ChannelState.Hit`: the six bands by the sound's weights × velocity × `WorldScale` 0.4 and the onset by velocity × 0.25. No bars, ripples, energy, density, Surge or Idle reset.
+- **Songs and lessons:** `DemoService.Play` and `LessonService.Begin` turn the metronome off (`LooperService.StopMetronome`, from any state, paused included); the attract mode waits while it's on.
+- **UI (UI-08):** the console is 430 units tall (`UIConfig.CurrentVersion` 7, so SetupPhase8 reset the asset; only `LooperSize` and `Version` changed). Under a hairline at y 340: the mono label BEAT and five 86 × 54 option cards (a `UiSegmented`) named from the grooves, with their meters. Choosing one calls `LooperService.SelectBeat`, which turns the metronome on. The beat dots show the beats of the bar playing (4, 3 or 2), centred where the four sat.
+- **Setup:** `SetupDrums` (Run All runs it after `SetupSongs`) makes the kit if missing, writes the grooves and `Assets/Config/DrumConfig.asset` (created once with its defaults; the grooves and clips wired every run, tuned values kept), and adds the Looper root's ten drum sources and their wiring to Bootstrap. SetupPhase11 builds the BEAT row with the console, asking `SetupDrums.EnsureDrumConfig` for the names. Running SetupPhase8, SetupPhase11 and SetupDrums twice gives byte-identical files; the console prefab keeps all 407 objects it had and adds the row's 166.
+
+### Interpretations and deviations
+- **The chosen beat isn't saved:** each session starts on Click with the metronome off, as GM-27's metronome does. Only the BPM is saved.
+- **A song or a lesson turns the drums off** rather than playing over them at another tempo. The warm-up leaves them alone.
+- **6/8's BPM counts dotted quarters** (two to a bar), as Jarabe Tapatío's tempo does, so Son at 100 BPM is quicker than Cumbia at 100.
+- **Ten drum sources** at priority 32, like the clicks: 32 marimba voices, two clicks and ten drums come to 44 of the 48 real voices before the ambience and UI sounds; if everything rang at once, Unity would drop the quietest.
+
+### Results
+- Compiles in the open 6000.3.25f1 Editor with no errors or warnings from our code.
+- **EditMode: 494/496**, run in the open Editor through the Test Runner API (484 + 12 new). The two failures are still `SelvaWorldTests` and `PakalWorldTests.Lightmaps_BakedFromTheCurrentWorld` (stale since the 6.3 migration; they need a re-bake).
+- New: `DrumLoopTests` ×12 (the grooves and kit as built, a groove's steps over both bars, the bar-line switch, a vals' and a son's bars, a BPM change, a groove chosen while off and PLAY's realignment, the click alone, no allocations, a hit's gentle push on the bands, the BEAT row and Bootstrap's sources). `UiPrefabTests` counts the console's 12 controls, each at least 54 units. `PerformanceBudgetTests` pass with the taller console.
+- Docs: the PRD (§1, §3, GM-27, GM-34, UI-08, AUD-04, AUD-05, §6, "Feature — Drum loops", a revision), its external copy, the product PRD (a try-it step, §8, the scope, Sound, the features table, a revision) and the UI mockups ("Looper console" with a `beat` prop and the BEAT row, "Looper console · states" and the board frames 70 units taller; backup "(backup before drum loops)").
+
+Human, in the emulator or on the Swan devkit (needs an APK built from this branch):
+- [ ] On the looper console, BEAT › Cumbia: the metronome turns on and the cumbia starts on the next bar. Pop, Vals and Son each sound right and switch on a bar line.
+- [ ] The beat dots show 4 beats for Click, Cumbia and Pop, 3 for Vals and 2 for Son; − and + change the tempo without a stumble.
+- [ ] Record a loop over Vals: it lands on whole bars and stays with the drums for a couple of minutes; PLAY after STOP keeps them together.
+- [ ] Options › Sound › Metronome sets the drums' level; the drums sit well under the marimba at the defaults.
+- [ ] Selva's speakers and the crypt's lords pulse with the kick and hi-hat while the bars stay dark; drums alone never start a Surge.
+- [ ] Pause and Resume: the drums stop and carry on. Pause › Songs › Listen and Learn turn them off; the attract mode doesn't start while they play.

@@ -108,7 +108,8 @@ namespace UayBalam.NeonMarimba.Editor.Audio
             return samples;
         }
 
-        static void ApplyImportSettings(string path)
+        /// <summary>Mono, decompressed on load, uncompressed PCM (the UI sounds and the drum kit).</summary>
+        public static void ApplyImportSettings(string path)
         {
             if (!(AssetImporter.GetAtPath(path) is AudioImporter importer))
             {

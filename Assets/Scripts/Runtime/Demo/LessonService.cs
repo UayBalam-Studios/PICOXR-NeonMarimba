@@ -1,6 +1,7 @@
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Core;
 using UayBalam.NeonMarimba.Instrument;
+using UayBalam.NeonMarimba.Looper;
 using UayBalam.NeonMarimba.Persistence;
 using UayBalam.NeonMarimba.Reactive;
 using UayBalam.NeonMarimba.UI;
@@ -41,6 +42,7 @@ namespace UayBalam.NeonMarimba.Demo
         ProgressService _progress;
         NoticeView _notices;
         WarmupService _warmup;
+        LooperService _looper;
         float _clock;
         float _hintWait;
         LessonState _shownState = (LessonState)(-1);
@@ -84,6 +86,7 @@ namespace UayBalam.NeonMarimba.Demo
             GameServices.Registry.TryGet(out _progress);
             GameServices.Registry.TryGet(out _notices);
             GameServices.Registry.TryGet(out _warmup);
+            GameServices.Registry.TryGet(out _looper);
 
             _stand.HearAgainPressed += OnHearAgain;
             _stand.RestartPressed += OnRestart;
@@ -118,6 +121,7 @@ namespace UayBalam.NeonMarimba.Demo
 
             _demo?.Stop();
             _warmup?.End();
+            _looper?.StopMetronome(); // GM-34: the phrases keep their own tempo
             StopPhrase();
             DemoSong song = _config.Songs[index];
             song.MelodyRange(out int low, out int high);
