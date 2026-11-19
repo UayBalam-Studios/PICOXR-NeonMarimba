@@ -6,7 +6,7 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.Editor.Setup
 {
     /// <summary>
-    /// The app icon in the Player Settings (store art rendered by AppIconRenderer into Assets/Art/Store): the 1024 px master is the
+    /// The app icon in the Player Settings (store art, exported by kit/Store/AppIcon.py into Assets/Art/Store): the 1024 px master is the
     /// default icon, and every slot of Android's adaptive icon gets the export drawn at that slot's size (the background
     /// on layer 0, the foreground on layer 1). Android only: Unity 6.3 deprecates the legacy and round icon kinds in
     /// favour of the adaptive one, which every device the app runs on uses (API 26+; the app's minimum is 29).
@@ -34,7 +34,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             var master = AssetDatabase.LoadAssetAtPath<Texture2D>(MasterPath);
             if (master == null)
             {
-                Debug.LogError($"[Setup] {MasterPath} is missing: render it first (Tools/NeonMarimba/Art/Render App Icon).");
+                Debug.LogError($"[Setup] {MasterPath} is missing: build the art first (ArtSource/Blender/build_all.py --only AppIcon).");
                 return;
             }
 

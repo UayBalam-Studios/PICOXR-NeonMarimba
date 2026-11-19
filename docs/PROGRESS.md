@@ -1577,33 +1577,55 @@ Human, with the emulator's simulated controllers:
 
 ### Follow-up: the app icon (2026-11-18 and 19, at the human's request "create a custom app icon for Neon Marimba")
 Made ahead of Phase 13's store art; Phase 13 keeps the cover art and the store's own icon sizes. No APK was built for this follow-up (the human's call).
-- **First version, rejected:** a 2D brocade emblem, drawn with numpy by a Blender script (`kit/Store/AppIcon.py`). The human wanted it "more inspired in the art inside the 3D", to feel like the actual VR experience. The script, its manifest entry and its exports are gone.
-- **The candidates:** eight shots rendered from the game, four in Selva and four in Pakal (player view, low angle, three-quarter, the mallets close up). The human picked Selva's low angle.
-- **The icon:** from just behind the marimba.
-  - In front: the brocade frieze with its PEJEL emblem, and both mallets resting on bars just struck (A4 and E5, either side of the emblem).
-  - Ahead: the temple under its calendar wheel, between the speaker towers and the heliconias.
-  - The phrase before the strike (B4, C5) keeps the world's note tint in its own teal and magenta. A first pass sounded E twice, and its pink tinted the whole world.
-- **`AppIconRenderer`** (Tools › NeonMarimba › Art › Render App Icon; Editor code):
-  - Opens Bootstrap with Selva as the game loads it: the world is the active scene, and the light probes are rebuilt.
-  - Hides what play never shows: the menus, the debug panel, the contact rings, and XRI's stock controller models and pointer visuals.
-  - Builds the marimba into `InstrumentView` and places it as a first run does (`PlacementConfig`, eye at 1.65 m), and poses the mallets.
-  - Pushes the reactive state through `EditorGlobals` and draws the drones.
-  - Renders with 8× MSAA, supersampled to about 1.7k px and box-filtered in linear light.
-- **The outputs:**
-  - The 1024 px master.
-  - The adaptive background at 432 … 81 px, with the view widened (tan × 1.5) so the master's frame fills the shown middle 72 of 108 dp.
-  - The adaptive foreground: clear.
-  - A review sheet with circle and rounded-square masks and the 48 px size confirms that the wheel and both mallet heads sit inside the 66 dp safe circle.
-- **Android:** Unity 6.3 deprecates the legacy and round icon kinds (CS0618). `AppIconSetup` fills only the adaptive icon (API 26+; the app's minimum is 29) and the default icon.
-- **Tests:** `AppIconTests` ×6:
-  - The default icon is the opaque master.
-  - Every adaptive slot holds the export of its size.
-  - The 13 exports import uncompressed at their size.
-  - The background is opaque, and the foreground clear.
-  - The widened view puts the master's frame in the shown middle.
 
-  The project compiles in 6000.3.25f1 with no errors or warnings. The EditMode run is still pending, at the human's call.
-- **Docs:** the PRD (§5.3, §6, Phase 13's cover art, the revision) and its external copy, the product PRD's revision, and ART_PIPELINE. No interface changed, so the mockups are unchanged.
+**Two earlier versions, rejected:**
+- A flat 2D brocade emblem, drawn with numpy. The human said it "was going in the right direction, but it felt too flat".
+- A render of the Selva scene. The human: "the icon shouldn't be a render, but feel similar [to] the aesthetics of the game", with the marimba and the mallets in it, looking like the app's own. Renders could be combined with 2D assets.
+
+**The icon:**
+- PEJEL, the Chiapas brocade rhombus, as a neon window onto the game's own marimba.
+  - The frame is Presence teal outside and Low magenta inside, with SAT seeds at its corners.
+  - In the window, two bars are just struck: B4, whose note colour is cyan, and E5, magenta. Ripples spread from them in those colours.
+- The game's brocade-gripped mallets break out of the window toward the player.
+- All of it sits on the night's brocade lattice, with a magenta haze from below.
+
+**Unity: `AppIconRenderer`** (Tools › NeonMarimba › Art › Render App Icon Layers; Editor code):
+- Opens Bootstrap with Selva lighting it.
+- Builds the marimba into `InstrumentView` and places it as a first run does.
+- Poses the mallets on the struck bars and pushes the reactive state through `EditorGlobals`.
+- Draws only the marimba and the mallets (moved to an unused layer), on a clear background, with 8× MSAA at 2048 px.
+- Hides what play never shows: the menus, the debug panel, the contact rings, and XRI's stock controller models.
+- Writes `ArtSource/Images/AppIcon/`:
+  - `Marimba.png`: the marimba with the mallets.
+  - `Mallets.png`: the mallets alone, for the break-out.
+  - `Strikes.json`: where the heads land in the image, with the ripple ellipses' radii and the notes' colours.
+
+**Blender: `kit/Store/AppIcon.py`** (its `INPUTS` are those three files):
+- `_icon.py` (numpy) is built on the first version's canvas, distance fields and glows.
+- The window: the marimba render inside it, darkened toward the frame, with its LED lines blooming.
+- The ripples, then the frame. The frame's glow is kept off the marimba: spilling inward, it had washed the wood grey.
+- Last, the mallets, over a soft shadow outside the window.
+- The 2D art is drawn at every size; the renders are filtered down to it.
+- Exports:
+  - The 1024 px master.
+  - The adaptive icon at 432 … 81 px: the night as the background, the emblem as the foreground, scaled 0.616 into the 66 dp safe zone. At every size its solid parts stay within 1 px of the safe circle (132.5 at 432 px against 132), and nothing past the shown 72 dp is above alpha 2.
+- A second build changes nothing.
+
+**Android:** Unity 6.3 deprecates the legacy and round icon kinds (CS0618). `AppIconSetup` fills only the adaptive icon (API 26+; the app's minimum is 29) and the default icon.
+
+**Removed:** the scene-render version (its review sheet and its adaptive field-of-view widening), and the Round and Legacy PNGs.
+
+**Tests:** `AppIconTests` ×6:
+- The default icon is the opaque master.
+- Every adaptive slot holds the export of its size.
+- The 13 exports import uncompressed at their size.
+- The background is opaque.
+- The foreground's solid parts stay inside the safe zone.
+- The rendered layers are present.
+
+The project compiles with no errors or warnings. The safe-zone checks pass on every export, applied with the test's own criteria outside Unity. The EditMode run is still pending, at the human's call.
+
+**Docs:** the PRD (§5.3, §6, Phase 13's cover art, the revision) and its external copy, the product PRD's revision, and ART_PIPELINE. No interface changed, so the mockups are unchanged.
 
 Human:
 - [ ] Look at `Assets/Art/Store/AppIcon.png`: approve it or say what to change.

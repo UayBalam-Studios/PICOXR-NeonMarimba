@@ -54,15 +54,17 @@ ArtSource/Blender/
                           stucco head (head/pakal_head.py) and its moving lights (PakalMotion), sharing _pakal.py
 ArtSource/selva_layout.json  the world's layout, written by Unity (SelvaLayoutExport) for the Selva kit
 ArtSource/pakal_layout.json  the crypt's layout, written by Unity (PakalLayoutExport) for the Pakal kit
-ArtSource/Images/       source images a kit reads (the lid's line drawing, public domain by the owner's ruling)
+ArtSource/Images/       source images a kit reads (the lid's line drawing, public domain by the owner's ruling;
+                        AppIcon/: the icon's marimba and mallets, rendered by Unity's AppIconRenderer)
   kit/UI/LineIcons.py     the UI-11 line icons (self-contained, so the build hash covers it)
+  kit/Store/AppIcon.py    the app icon: _icon.py composites the game's renders into its brocade art
   renders/                review renders (git-ignored)
 Assets/Art/
   Models/<Area>/<Asset>.fbx         exported meshes (never edit)
   Textures/<Area>/<Asset>_<Map>.png albedo, normal, ORM, emissive (never edit)
   Meshes/<Area>/<Asset>.asset       baked by ArtMeshBaker with the reactive channel data (never edit)
   UI/Icons/<Icon>.png               96 px white line icons, imported as sprites by ArtIconImporter (never edit)
-  Store/AppIcon.png                 the app icon's 1024 px master, rendered by AppIconRenderer (Unity's default icon; never edit)
+  Store/AppIcon.png                 the app icon's 1024 px master (store art; Unity's default icon; never edit)
   Store/Android/Adaptive{Back,Fore}_<px>.png  the adaptive icon's layers at every Android size, imported by ArtStoreImporter (never edit)
 ```
 
@@ -201,15 +203,19 @@ Then import in Unity: open the project (or run `Tools/NeonMarimba/Setup/Run All`
 - **UI icons:** `kit/UI/LineIcons.py` holds each icon as the mockups' 24 × 24 SVG path data (stroke 2, round caps and
   joins), flattens it with a small SVG path reader (M L H V C S A Z) and rasterizes the stroke's coverage at 96 px with
   `bpy.data.images` (white, alpha = coverage). Add an icon there and to `UiIcon`; the theme picks it up by name.
-- **The app icon (`AppIconRenderer`, Tools › NeonMarimba › Art › Render App Icon):** the one piece of art not drawn in
-  Blender. It is rendered from the game, the Blender-built world and marimba in Unity's own shaders, so it shows what
-  the player sees. The renderer opens Bootstrap with Selva as the game loads it, builds and places the marimba as a
-  first run does, rests both mallets on bars just struck and pushes the reactive state through the game's own code
-  (`EditorGlobals`), then renders the shot (8× MSAA, supersampled and filtered in linear light): the 1024 px master
-  and the adaptive icon's background at 432 … 81 px, its view widened so the master's frame fills the shown middle
-  72 of 108 dp (the foreground layer is clear; the wheel and the mallet heads sit inside the 66 dp safe circle).
-  `ArtStoreImporter` keeps them at their exported size, uncompressed; `AppIconSetup` (Phase 0) assigns them.
-  Re-render after the world, the marimba or their shaders change.
+- **The app icon (`kit/Store/AppIcon.py`):** the game's own marimba and mallets in 2D brocade art. Unity renders
+  them (`AppIconRenderer`, Tools › NeonMarimba › Art › Render App Icon Layers): Bootstrap with Selva lighting them,
+  the marimba built and placed as a first run finds it, both mallets on bars just struck (B4 cyan, E5 magenta) and
+  the reactive state pushed through the game's own code (`EditorGlobals`); only they are drawn, on a clear background
+  (8× MSAA, 2048 px): `ArtSource/Images/AppIcon/Marimba.png` (with the mallets), `Mallets.png` (alone) and
+  `Strikes.json` (where the heads land, for the ripples). `_icon.py` (numpy) lays out PEJEL as a window onto the
+  marimba (vignetted at its edge, its LED lines blooming), ripples spreading from the strikes in their notes'
+  colours, the window's neon frame (Presence teal outside, Low magenta inside, SAT seeds at its corners; its glow
+  kept off the marimba), and the mallets breaking out of the window over a soft shadow, on the night's brocade
+  lattice. The 2D art is drawn at every size; the renders are filtered down to it. It exports the 1024 px master and
+  the adaptive icon at 432 … 81 px: the night as the background, the emblem as the foreground, scaled into the 66 dp
+  safe zone. `ArtStoreImporter` keeps them at their exported size, uncompressed; `AppIconSetup` (Phase 0) assigns
+  them. Re-render the layers after the marimba, the mallets or their shaders change, then build.
 - **Names:** final art has no `PH_` prefix; placeholders keep it.
 - **Licensing:** everything is made by our scripts; no downloaded models, textures or HDRIs. The reference demo is
   reference only.
