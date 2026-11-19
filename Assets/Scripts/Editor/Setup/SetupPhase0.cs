@@ -19,8 +19,9 @@ using UnityEngine.XR.Management;
 namespace UayBalam.NeonMarimba.Editor.Setup
 {
     /// <summary>
-    /// Phase 0: PlayerSettings (5.2), ASTC, audio (AUD-06), PICO loader, URP Android asset (PERF-04),
-    /// and the Bootstrap scene with an XR Origin (Floor, PXR_Manager, head-tracked camera) and PH_Cube. Idempotent.
+    /// Phase 0: PlayerSettings (5.2) and the app icon (AppIconSetup), ASTC, audio (AUD-06), PICO loader, URP Android
+    /// asset (PERF-04), and the Bootstrap scene with an XR Origin (Floor, PXR_Manager, head-tracked camera) and PH_Cube.
+    /// Idempotent.
     /// </summary>
     public static class SetupPhase0
     {
@@ -35,6 +36,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         public static void Run()
         {
             ApplyPlayerSettings();
+            AppIconSetup.Apply();
             ApplyAudioSettings();
             AssignPicoLoader();
             AlignUrpAssetVersions();

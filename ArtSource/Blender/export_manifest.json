@@ -481,6 +481,24 @@
         "Assets/Art/Textures/Selva/SelvaTrim_ORM.png"
       ]
     },
+    "Store/AppIcon": {
+      "inputs": "ed39cd318faa80efc1a36ca80df3f2e13bd5555d800b7153827f000046f1dd9e",
+      "outputs": [
+        "Assets/Art/Store/Android/AdaptiveBack_108.png",
+        "Assets/Art/Store/Android/AdaptiveBack_162.png",
+        "Assets/Art/Store/Android/AdaptiveBack_216.png",
+        "Assets/Art/Store/Android/AdaptiveBack_324.png",
+        "Assets/Art/Store/Android/AdaptiveBack_432.png",
+        "Assets/Art/Store/Android/AdaptiveBack_81.png",
+        "Assets/Art/Store/Android/AdaptiveFore_108.png",
+        "Assets/Art/Store/Android/AdaptiveFore_162.png",
+        "Assets/Art/Store/Android/AdaptiveFore_216.png",
+        "Assets/Art/Store/Android/AdaptiveFore_324.png",
+        "Assets/Art/Store/Android/AdaptiveFore_432.png",
+        "Assets/Art/Store/Android/AdaptiveFore_81.png",
+        "Assets/Art/Store/AppIcon.png"
+      ]
+    },
     "UI/LineIcons": {
       "inputs": "d6e024da88dce7b878063071efb8abc84afc441949379ff1e7ce29a7a5a2bc2c",
       "outputs": [
