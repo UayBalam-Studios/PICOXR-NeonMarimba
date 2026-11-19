@@ -26,23 +26,34 @@ namespace UayBalam.NeonMarimba.UI
         /// <summary>"Calibrated".</summary>
         Calibrated,
 
-        /// <summary>"Demo song · La Cucaracha (traditional)" (GM-31).</summary>
-        DemoSong,
+        /// <summary>"Now playing · La Golondrina" (GM-31; value: the song's index).</summary>
+        NowPlaying,
+
+        /// <summary>"Learnt · La Golondrina" (GM-32; value: the song's index).</summary>
+        Learnt,
+
+        /// <summary>"Learn a song · Pause › Songs" (GM-32, once).</summary>
+        SongsHint,
+
+        /// <summary>"Warm-up done" (GM-33).</summary>
+        WarmupDone,
     }
 
     /// <summary>
     /// The notice slot (UI-07), plain C#: one notice at a time, the newest replaces the current one; each lives
-    /// NoticeSeconds in all, fading in and out over FadeSeconds at either end. A notice is a kind and a value, so
-    /// posting one allocates nothing.
+    /// NoticeSeconds in all (or its own time), fading in and out over FadeSeconds at either end. A notice is a kind and a
+    /// value, so posting one allocates nothing.
     /// </summary>
     public sealed class NoticeQueue
     {
-        readonly float _seconds;
+        readonly float _defaultSeconds;
         readonly float _fadeSeconds;
+        float _seconds;
         float _age = -1f;
 
         public NoticeQueue(float seconds, float fadeSeconds)
         {
+            _defaultSeconds = seconds;
             _seconds = seconds;
             _fadeSeconds = fadeSeconds;
         }
@@ -66,11 +77,13 @@ namespace UayBalam.NeonMarimba.UI
             }
         }
 
-        public void Post(NoticeKind kind, float value = 0f)
+        /// <param name="seconds">How long this notice stays; NoticeSeconds when not positive.</param>
+        public void Post(NoticeKind kind, float value = 0f, float seconds = 0f)
         {
             Kind = kind;
             Value = value;
             Version++;
+            _seconds = seconds > 0f ? seconds : _defaultSeconds;
             _age = 0f;
         }
 

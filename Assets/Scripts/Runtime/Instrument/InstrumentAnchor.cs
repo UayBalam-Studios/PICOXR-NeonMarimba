@@ -50,6 +50,12 @@ namespace UayBalam.NeonMarimba.Instrument
         public float SlideOffset => _slideOffset;
         public bool IsPlaced => _placed;
 
+        /// <summary>Where the slide is going (SlideOffset once it has eased there): its sign tells a slide's direction.</summary>
+        public float SlideTarget => _slideElapsed >= 0f ? _slideTo : _slideOffset;
+
+        /// <summary>Whether the marimba can slide at all at its size (GM-33's slide step is skipped otherwise).</summary>
+        public bool CanSlide => _placement != null && _view != null && _view.Layout != null && _placement.MaxSlide(TotalWidth) > 0f;
+
         public float TotalWidth => _view.Layout.TotalWidth;
 
         public float OctaveWidth => _view.Layout.OctaveWidth;

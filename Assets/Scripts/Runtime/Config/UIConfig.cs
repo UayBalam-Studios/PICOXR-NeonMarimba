@@ -125,5 +125,25 @@ namespace UayBalam.NeonMarimba.Config
         public float LooperDashWidth = 8f;
         [Tooltip("The smallest poke and ray target on the console (canvas units; 54 × LooperScale = 67.5 mm, at least UI-01's 50 mm).")]
         public float ConsoleMinButtonUnits = 54f;
+
+        [Header("Songs (UI-13)")]
+        [Tooltip("Replaces the pause menu at its pose, as Options does.")]
+        public Vector2 SongsSize = new Vector2(1040f, 760f);
+
+        [Header("Lesson stand and cue (UI-14)")]
+        [Tooltip("The stand: canvas units at CanvasScale (600 × 300 = 750 × 375 mm).")]
+        public Vector2 LessonStandSize = new Vector2(600f, 300f);
+        [Tooltip("Past the bars' far edge, centred on the player, like a music stand (m).")]
+        public float LessonStandBeyond = 0.12f;
+        [Tooltip("Its center above the naturals' top (m).")]
+        public float LessonStandHeight = 0.42f;
+        [Tooltip("Tilted back (degrees).")]
+        public float LessonStandTilt = 12f;
+        [Tooltip("The cue chip, its pointer included (canvas units at CanvasScale).")]
+        public Vector2 CueSize = new Vector2(84f, 66f);
+        [Tooltip("The chip's pointer tip this far over the next bar's top (m).")]
+        public float CueHeight = 0.09f;
+        [Tooltip("How fast the chip glides to the next bar (1/s).")]
+        public float CueFollowRate = 14f;
     }
 }

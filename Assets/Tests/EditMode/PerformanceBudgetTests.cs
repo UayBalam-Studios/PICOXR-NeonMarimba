@@ -11,8 +11,9 @@ using UnityEngine.SceneManagement;
 namespace UayBalam.NeonMarimba.Tests
 {
     /// <summary>
-    /// Phase 12's whole-build budgets: PERF-02's worst view (the world's worst heading + the Standard marimba + the Options
-    /// panel, RESONADOR, looper console and notice) ≤ 400k triangles and ≤ 150 draws; PERF-07's ≤ 800 particles and
+    /// Phase 12's whole-build budgets: PERF-02's worst view (the world's worst heading + the Standard marimba + the costliest
+    /// front panel — Options, Songs, or the lesson stand with its cue — and the RESONADOR, looper console and notice)
+    /// ≤ 400k triangles and ≤ 150 draws; PERF-07's ≤ 800 particles and
     /// ≤ 40 transparent draws in that view; PERF-09's ≤ 256 MB of textures for everything the build scenes use, and their
     /// Android formats.
     /// </summary>
@@ -20,7 +21,10 @@ namespace UayBalam.NeonMarimba.Tests
     {
         /// <summary>Bootstrap, then the shipping worlds (PRD v2.1: Selva Lacandona and Tumba de Pakal).</summary>
         static string[] BuildScenes => EditorBuildSettings.scenes.Select(s => s.path).ToArray();
-        static readonly string[] Panels = { "OptionsPanel", "ResonadorPanel", "LooperConsole", "Notice" };
+        static readonly string[] SidePanels = { "ResonadorPanel", "LooperConsole", "Notice" };
+
+        /// <summary>The front panels, one at a time: Options, Songs (UI-13), or the lesson stand with its cue (UI-14).</summary>
+        static readonly string[][] FrontPanels = { new[] { "OptionsPanel" }, new[] { "SongsPanel" }, new[] { "LessonStand", "LessonCue" } };
 
         /// <summary>Each world in turn with Bootstrap: only one world is ever loaded beside it.</summary>
         [Test]
@@ -29,6 +33,25 @@ namespace UayBalam.NeonMarimba.Tests
             string[] scenes = BuildScenes;
             Assert.Greater(scenes.Length, 1, "Bootstrap and at least one world");
             foreach (string world in scenes.Skip(1)) WorstView(scenes[0], world);
+        }
+
+        /// <summary>The panels' UI draws (one per distinct material and texture on each canvas), unbatched runs and triangles.</summary>
+        static (int draws, int runs, long triangles) UiCost(string[] panels)
+        {
+            int draws = 0, runs = 0;
+            long triangles = 0;
+            foreach (string panel in panels)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Prefabs/UI/{panel}.prefab");
+                Assert.IsNotNull(prefab, panel);
+                (int panelDraws, long panelTriangles) = SceneBudget.Ui(prefab, out int panelRuns);
+                TestContext.WriteLine($"{panel}: {panelDraws} draws ({panelRuns} without batching), {panelTriangles} triangles");
+                draws += panelDraws;
+                runs += panelRuns;
+                triangles += panelTriangles;
+            }
+
+            return (draws, runs, triangles);
         }
 
         static void WorstView(string bootstrapPath, string worldPath)
@@ -56,17 +79,18 @@ namespace UayBalam.NeonMarimba.Tests
                     }
                 }
 
-                int uiDraws = 0, uiRuns = 0;
-                long uiTriangles = 0;
-                foreach (string panel in Panels)
+                (int uiDraws, int uiRuns, long uiTriangles) = UiCost(SidePanels);
+                (int frontDraws, int frontRuns, long frontTriangles) = (0, 0, 0L);
+                foreach (string[] front in FrontPanels)
                 {
-                    var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Prefabs/UI/{panel}.prefab");
-                    (int panelDraws, long panelTriangles) = SceneBudget.Ui(prefab, out int runs);
-                    TestContext.WriteLine($"{panel}: {panelDraws} draws ({runs} without batching), {panelTriangles} triangles");
-                    uiDraws += panelDraws;
-                    uiRuns += runs;
-                    uiTriangles += panelTriangles;
+                    (int draws, int runs, long triangles) cost = UiCost(front);
+                    if (cost.draws < frontDraws || (cost.draws == frontDraws && cost.triangles <= frontTriangles)) continue;
+                    (frontDraws, frontRuns, frontTriangles) = cost;
                 }
+
+                uiDraws += frontDraws;
+                uiRuns += frontRuns;
+                uiTriangles += frontTriangles;
 
                 long triangles = envTriangles + marimbaTriangles + uiTriangles;
                 int draws = envDraws + marimbaDraws + uiDraws;

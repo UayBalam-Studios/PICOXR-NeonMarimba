@@ -10,10 +10,13 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 16e4f6b1e4332a54e9212d1e67a4e151, type: 3}
-  m_Name: DemoSong
+  m_Name: Song_LaCucaracha
   m_EditorClassIdentifier: 
   Title: La Cucaracha
   Credit: Traditional (Mexico); arranged for marimba by Uay Balam Studios
+  Line: "Traditional \xB7 Mexican folk song"
+  Level: 0
+  Meter: 4/4
   Bpm: 132
   Notes:
   - Beat: 0
@@ -2071,3 +2074,108 @@ MonoBehaviour:
   - Beat: 164
     Midi: 84
     Velocity: 1
+  Melody:
+  - Beat: 2.5
+    Midi: 67
+    Velocity: 0.75
+  - Beat: 3
+    Midi: 67
+    Velocity: 0.75
+  - Beat: 3.5
+    Midi: 67
+    Velocity: 0.75
+  - Beat: 4
+    Midi: 72
+    Velocity: 0.75
+  - Beat: 5
+    Midi: 76
+    Velocity: 0.75
+  - Beat: 6.5
+    Midi: 67
+    Velocity: 0.75
+  - Beat: 7
+    Midi: 67
+    Velocity: 0.75
+  - Beat: 7.5
+    Midi: 67
+    Velocity: 0.75
+  - Beat: 8
+    Midi: 72
+    Velocity: 0.75
+  - Beat: 9
+    Midi: 76
+    Velocity: 0.75
+  - Beat: 11
+    Midi: 72
+    Velocity: 0.75
+  - Beat: 11.5
+    Midi: 72
+    Velocity: 0.75
+  - Beat: 12
+    Midi: 71
+    Velocity: 0.75
+  - Beat: 12.5
+    Midi: 71
+    Velocity: 0.75
+  - Beat: 13
+    Midi: 69
+    Velocity: 0.75
+  - Beat: 13.5
+    Midi: 69
+    Velocity: 0.75
+  - Beat: 14
+    Midi: 67
+    Velocity: 0.75
+  - Beat: 18.5
+    Midi: 67
+    Velocity: 0.75
+  - Beat: 19
+    Midi: 67
+    Velocity: 0.75
+  - Beat: 19.5
+    Midi: 67
+    Velocity: 0.75
+  - Beat: 20
+    Midi: 71
+    Velocity: 0.75
+  - Beat: 21
+    Midi: 74
+    Velocity: 0.75
+  - Beat: 22.5
+    Midi: 67
+    Velocity: 0.75
+  - Beat: 23
+    Midi: 67
+    Velocity: 0.75
+  - Beat: 23.5
+    Midi: 67
+    Velocity: 0.75
+  - Beat: 24
+    Midi: 71
+    Velocity: 0.75
+  - Beat: 25
+    Midi: 74
+    Velocity: 0.75
+  - Beat: 27
+    Midi: 77
+    Velocity: 0.75
+  - Beat: 27.5
+    Midi: 77
+    Velocity: 0.75
+  - Beat: 28
+    Midi: 76
+    Velocity: 0.75
+  - Beat: 28.5
+    Midi: 76
+    Velocity: 0.75
+  - Beat: 29
+    Midi: 74
+    Velocity: 0.75
+  - Beat: 29.5
+    Midi: 74
+    Velocity: 0.75
+  - Beat: 30
+    Midi: 72
+    Velocity: 0.75
+  PhraseStarts: 000000000c000000110000001d000000
+  LessonBpm: 100

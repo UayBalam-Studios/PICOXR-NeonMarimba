@@ -13,12 +13,15 @@ namespace UayBalam.NeonMarimba.UI
         None,
         Pause,
         Options,
+
+        /// <summary>UI-13 (GM-32): replaces the pause menu at its pose, as Options does.</summary>
+        Songs,
     }
 
     /// <summary>
-    /// Which panel is up (UI-02 – UI-06, UI-12): one primary panel per <see cref="GameFlow"/> state (Safety: the safety
+    /// Which panel is up (UI-02 – UI-06, UI-12, UI-13): one primary panel per <see cref="GameFlow"/> state (Safety: the safety
     /// notice; HeightSetup: the height setup; Play: the world-select panel when open), and while paused the pause menu
-    /// with its Controls panel over anything (Options replaces it at the same pose). In Safety and HeightSetup strikes
+    /// with its Controls panel over anything (Options or Songs replaces it at the same pose). In Safety and HeightSetup strikes
     /// are off and the instrument, the RESONADOR and the looper console are hidden (the height setup shows ghost bars
     /// instead). Panels are placed yaw-only in front of the head when shown, waiting until the head is tracked.
     /// Registered for the views' buttons.
@@ -40,11 +43,13 @@ namespace UayBalam.NeonMarimba.UI
         [SerializeField] OptionsPanelView _options;
         [SerializeField] ResonadorPanelView _resonador;
         [SerializeField, OptionalReference] LooperConsoleView _looper;
+        [SerializeField, OptionalReference] SongsPanelView _songs;
 
         GameFlow _flow;
         SessionState _session;
         SaveService _save;
         PanelOverlay _overlay;
+        PanelOverlay _nextPauseOverlay = PanelOverlay.Pause;
         Pose _overlayPose;
         bool _overlayPlaced;
         bool _selectOpen;
@@ -100,11 +105,55 @@ namespace UayBalam.NeonMarimba.UI
 
         public void Resume() => _session.Resume();
 
-        /// <summary>Pause › Play demo song (GM-31): resumes, then the demo plays the marimba hands-free.</summary>
-        public void PlayDemo()
+        /// <summary>Pause › Songs (UI-13): the Songs panel, at the pause menu's pose.</summary>
+        public void OpenSongs()
+        {
+            if (_songs == null) return;
+            _overlay = PanelOverlay.Songs;
+            Refresh();
+        }
+
+        /// <summary>
+        /// The warm-up's Learn a song (GM-33): pauses straight into the Songs panel. While already paused it just opens it.
+        /// </summary>
+        public void PauseIntoSongs()
+        {
+            if (_songs == null) return;
+            if (_session.IsPaused)
+            {
+                OpenSongs();
+                return;
+            }
+
+            _nextPauseOverlay = PanelOverlay.Songs;
+            _session.ToggleUserMenu();
+        }
+
+        /// <summary>Songs › Listen (GM-31): resumes, then the song plays the marimba hands-free.</summary>
+        public void Listen(int song)
         {
             if (!_session.Resume()) return;
-            if (GameServices.Registry.TryGet(out Demo.DemoService demo)) demo.Play();
+            if (GameServices.Registry.TryGet(out Demo.LessonService lessons)) lessons.End();
+            if (GameServices.Registry.TryGet(out Demo.WarmupService warmup)) warmup.End();
+            if (GameServices.Registry.TryGet(out Demo.DemoService demo)) demo.Play(song);
+        }
+
+        /// <summary>Songs › Learn (GM-32): resumes into the song's lesson.</summary>
+        public void Learn(int song)
+        {
+            if (!_session.Resume()) return;
+            if (GameServices.Registry.TryGet(out Demo.DemoService demo)) demo.Stop();
+            if (GameServices.Registry.TryGet(out Demo.WarmupService warmup)) warmup.End();
+            if (GameServices.Registry.TryGet(out Demo.LessonService lessons)) lessons.Begin(song);
+        }
+
+        /// <summary>Songs › Warm-up (GM-33): resumes into the warm-up again.</summary>
+        public void ReplayWarmup()
+        {
+            if (!_session.Resume()) return;
+            if (GameServices.Registry.TryGet(out Demo.DemoService demo)) demo.Stop();
+            if (GameServices.Registry.TryGet(out Demo.LessonService lessons)) lessons.End();
+            if (GameServices.Registry.TryGet(out Demo.WarmupService warmup)) warmup.Begin();
         }
 
         /// <summary>Pause → Worlds: resumes (the instrument stays playable) and opens the world-select panel.</summary>
@@ -126,7 +175,7 @@ namespace UayBalam.NeonMarimba.UI
             Refresh();
         }
 
-        /// <summary>Options → Done: the pause menu again, at the same pose.</summary>
+        /// <summary>Options → Done, Songs → Back: the pause menu again, at the same pose.</summary>
         public void Back()
         {
             _overlay = PanelOverlay.Pause;
@@ -158,7 +207,7 @@ namespace UayBalam.NeonMarimba.UI
             }
             else if (previous == PauseReason.None)
             {
-                _overlay = PanelOverlay.Pause;
+                _overlay = _nextPauseOverlay;
                 _overlayPlaced = false;
             }
             else if ((previous & Blocking) != 0 && (next & Blocking) == 0)
@@ -167,7 +216,10 @@ namespace UayBalam.NeonMarimba.UI
                 _overlayPlaced = false;
                 _pause.Hide();
                 _options.Hide();
+                if (_songs != null) _songs.Hide();
             }
+
+            _nextPauseOverlay = PanelOverlay.Pause;
 
             Refresh();
         }
@@ -189,6 +241,7 @@ namespace UayBalam.NeonMarimba.UI
 
             SetOverlay(_pause, paused && _overlay == PanelOverlay.Pause);
             SetOverlay(_options, paused && _overlay == PanelOverlay.Options);
+            if (_songs != null) SetOverlay(_songs, paused && _overlay == PanelOverlay.Songs);
             SetPanel(_safety, !paused && state == FlowState.Safety);
             SetPanel(_heightSetup, !paused && state == FlowState.HeightSetup);
             SetPanel(_select, !paused && state == FlowState.Play && _selectOpen);

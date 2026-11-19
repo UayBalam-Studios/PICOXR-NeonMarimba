@@ -23,7 +23,7 @@ namespace UayBalam.NeonMarimba.Tests
         static readonly string[] Panels =
         {
             "SafetyPanel", "HeightSetupPanel", "ScenarioSelectPanel", "PauseMenu", "OptionsPanel", "Notice", "TitleCard", "ResonadorPanel",
-            "LooperConsole",
+            "LooperConsole", "SongsPanel", "LessonStand", "LessonCue",
         };
 
         static GameObject Load(string name)
@@ -153,6 +153,44 @@ namespace UayBalam.NeonMarimba.Tests
                     if (!char.IsWhiteSpace(c)) Assert.IsTrue(chip.font.HasCharacter(c, true), $"'{c}' (U+{(int)c:X4}) in {chip.font.name}");
                 }
             }
+        }
+
+        /// <summary>UI-14: the stand's buttons are 64 units tall (80 mm), at least UI-01's minimum; the cue takes no ray.</summary>
+        [Test]
+        public void LessonStand_ButtonsAtLeast64Units_CueRayTransparent()
+        {
+            var ui = AssetDatabase.LoadAssetAtPath<UIConfig>("Assets/Config/UIConfig.asset");
+            GameObject stand = Load("LessonStand");
+            UiButton[] buttons = stand.GetComponentsInChildren<UiButton>(true);
+            Assert.AreEqual(12, buttons.Length, "Hear again, Restart, End lesson; Not now, Start; Play again, Listen, Done; Skip step, End warm-up; Play freely, Learn a song");
+            foreach (UiButton button in buttons)
+            {
+                Vector2 size = ((RectTransform)button.transform).sizeDelta;
+                Assert.GreaterOrEqual(size.y, 64f, button.name);
+                Assert.GreaterOrEqual(size.y * ui.CanvasScale * 1000f, ui.MinButtonSizeMm - 0.01f, button.name);
+            }
+
+            Assert.AreEqual(750f, ui.LessonStandSize.x * ui.CanvasScale * 1000f, 1f, "the stand is 750 mm wide (UI-14)");
+            Assert.IsNull(Load("LessonCue").GetComponentInChildren<UnityEngine.EventSystems.BaseRaycaster>(true), "the cue is ray-transparent");
+            Assert.IsNotNull(stand.GetComponentInChildren<UnityEngine.EventSystems.BaseRaycaster>(true), "the stand is poked and pointed at");
+        }
+
+        [Test]
+        public void SongsPanel_OneRowPerSong_WarmupAndBack()
+        {
+            var config = AssetDatabase.LoadAssetAtPath<DemoConfig>("Assets/Config/Demo/DemoConfig.asset");
+            var view = new SerializedObject(Load("SongsPanel").GetComponent<SongsPanelView>());
+            Assert.AreEqual(config.Songs.Length, view.FindProperty("_listen").arraySize);
+            Assert.AreEqual(config.Songs.Length, view.FindProperty("_learn").arraySize);
+            Assert.AreEqual(config.Songs.Length, view.FindProperty("_learntTags").arraySize);
+            Transform face = Load("SongsPanel").transform.Find("Canvas/Face");
+            for (int i = 0; i < config.Songs.Length; i++)
+            {
+                Assert.AreEqual(config.Songs[i].Title, face.Find($"Row{i}/Title").GetComponent<TMP_Text>().text, "in DemoConfig's order");
+                Assert.IsFalse(face.Find($"Row{i}/Learnt").gameObject.activeSelf, "LEARNT shows only once its lesson was played");
+            }
+
+            Assert.IsNull(face.Find($"Row{config.Songs.Length}"));
         }
 
         [Test]

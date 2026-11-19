@@ -63,6 +63,18 @@ namespace UayBalam.NeonMarimba.Persistence
         public int MaxLoopLayers;
         public ScenarioId LastScenario = ScenarioId.SynthHorizon;
 
+        /// <summary>GM-32: one bit per song (DemoConfig.Songs order) whose lesson was played through.</summary>
+        public int LearntMask;
+
+        /// <summary>GM-32: the lessons' how-to card was shown (or the warm-up taught it).</summary>
+        public bool LessonIntroSeen;
+
+        /// <summary>GM-32: the notice "Learn a song · Pause › Songs" was shown (or the warm-up pointed there).</summary>
+        public bool SongsHintSeen;
+
+        /// <summary>GM-33: the first-run warm-up was finished, ended or skipped.</summary>
+        public bool WarmupDone;
+
         public ProgressData Clone() => (ProgressData)MemberwiseClone();
     }
 }

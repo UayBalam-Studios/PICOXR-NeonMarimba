@@ -21,14 +21,14 @@ namespace UayBalam.NeonMarimba.Editor.Setup
     /// - The crypt's motion, drift, Surge and screens are part of the world <see cref="PakalWorldBuilder"/> builds (Phase 15's
     ///   BuildWorld): the mask's pivot, the scanner's, the slides, the motes and smoke, the lords' pump, the Ascension, the
     ///   scope. Run alone, this phase rebuilds the world when the scene doesn't have them yet.
-    /// - GM-31 (the client's request after Phase 16): the demo song (<see cref="DemoSongBuilder"/>: La Cucaracha, traditional,
-    ///   our arrangement), its DemoConfig, and Bootstrap's Demo root with the <see cref="DemoService"/> (the pause menu's
-    ///   Play demo song row is SetupPhase8's).
+    /// - GM-31 (the client's request after Phase 16): the songs (<see cref="DemoSongBuilder"/>, through SetupSongs), their
+    ///   DemoConfig, and Bootstrap's Demo root with the <see cref="DemoService"/> (the pause menu's Songs row is SetupPhase8's;
+    ///   the Songs panel, the lessons and the warm-up are the Songs feature's, SetupSongs).
     /// </summary>
     public static class SetupPhase16
     {
         public const string DefinitionPath = "Assets/Config/Scenarios/Pakal.asset";
-        public const string DemoConfigPath = DemoSongBuilder.Folder + "/DemoConfig.asset";
+        public const string DemoConfigPath = SetupSongs.DemoConfigPath;
 
         /// <summary>The Ascension's column: present once the world has Phase 16's pieces.</summary>
         const string MotionMarker = SetupPhase15.WorldRoot + "/Stair/PakalMotion_Ascent";
@@ -45,18 +45,10 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             Debug.Log("[Setup] Phase 16 complete.");
         }
 
-        /// <summary>GM-31: the demo song, its config, and the DemoService on Bootstrap's Demo root.</summary>
+        /// <summary>GM-31: the songs, their config, and the DemoService on Bootstrap's Demo root.</summary>
         static void BuildDemo()
         {
-            DemoSong song = DemoSongBuilder.Build();
-            var config = SetupUtils.EnsureAsset<DemoConfig>(DemoConfigPath);
-            if (config.Song != song)
-            {
-                config.Song = song;
-                EditorUtility.SetDirty(config);
-            }
-
-            AssetDatabase.SaveAssets();
+            DemoConfig config = SetupSongs.EnsureDemoConfig();
             Scene scene = SetupUtils.OpenOrCreateScene(SetupPhase0.BootstrapScenePath);
             // Opening a scene in Single mode unloads unreferenced assets: load the config again before wiring it.
             config = AssetDatabase.LoadAssetAtPath<DemoConfig>(DemoConfigPath);
