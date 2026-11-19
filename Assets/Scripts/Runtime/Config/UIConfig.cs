@@ -12,9 +12,9 @@ namespace UayBalam.NeonMarimba.Config
     {
         /// <summary>
         /// The layout the asset's values belong to; SetupPhase8 resets older assets to the defaults. 5: the RESONADOR and
-        /// the looper console beside the player, at the UI-01 scale.
+        /// the looper console beside the player, at the UI-01 scale. 6: the pause menu lowered (UI-05).
         /// </summary>
-        public const int CurrentVersion = 5;
+        public const int CurrentVersion = 6;
 
         [Tooltip("Setup migration marker (CurrentVersion).")]
         public int Version;
@@ -67,8 +67,8 @@ namespace UayBalam.NeonMarimba.Config
         public Vector2 ControlsSize = new Vector2(380f, 704f);
         public float PauseGap = 24f;
         public float PauseDistance = 1.2f;
-        [Tooltip("Center this far below eye height (m).")]
-        public float PauseHeightBelowEye = 0.15f;
+        [Tooltip("Center this far below eye height (m). 0.35 puts the 880 mm menu's top edge just above the eyes (+0.09) and its center about 16° below the horizon at PauseDistance; Options and Songs share the pose.")]
+        public float PauseHeightBelowEye = 0.35f;
         public Vector2 OptionsSize = new Vector2(1240f, 760f);
 
         [Header("Controls (UI-11)")]

@@ -33,8 +33,14 @@ namespace UayBalam.NeonMarimba.XR
         /// <summary>Left Menu: pauses, or resumes through <see cref="Resume"/> when the menu pause is already up.</summary>
         public void ToggleUserMenu()
         {
-            if ((Reasons & PauseReason.UserMenu) == 0) Apply(Reasons | PauseReason.UserMenu);
+            if ((Reasons & PauseReason.UserMenu) == 0) OpenUserMenu();
             else Resume();
+        }
+
+        /// <summary>Pauses into the menu; does nothing when the menu pause is already up (UI-05: the menu at launch).</summary>
+        public void OpenUserMenu()
+        {
+            if ((Reasons & PauseReason.UserMenu) == 0) Apply(Reasons | PauseReason.UserMenu);
         }
 
         /// <summary>Clears the menu pause. Returns false while focus is lost or the HMD is off.</summary>

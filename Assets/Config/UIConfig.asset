@@ -11,8 +11,8 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5553ee0cd4565cc4cb5d570edb350f87, type: 3}
   m_Name: UIConfig
-  m_EditorClassIdentifier: 
-  Version: 5
+  m_EditorClassIdentifier: NeonMarimba.Runtime::UayBalam.NeonMarimba.Config.UIConfig
+  Version: 6
   CanvasScale: 0.00125
   MinButtonSizeMm: 80
   PokeDepthMm: 10
@@ -40,7 +40,7 @@ MonoBehaviour:
   ControlsSize: {x: 380, y: 704}
   PauseGap: 24
   PauseDistance: 1.2
-  PauseHeightBelowEye: 0.15
+  PauseHeightBelowEye: 0.35
   OptionsSize: {x: 1240, y: 760}
   ToggleSize: {x: 76, y: 44}
   ToggleKnob: 31
@@ -71,3 +71,11 @@ MonoBehaviour:
   LooperTilt: 20
   LooperDashWidth: 8
   ConsoleMinButtonUnits: 54
+  SongsSize: {x: 1040, y: 760}
+  LessonStandSize: {x: 600, y: 300}
+  LessonStandBeyond: 0.12
+  LessonStandHeight: 0.42
+  LessonStandTilt: 12
+  CueSize: {x: 84, y: 66}
+  CueHeight: 0.09
+  CueFollowRate: 14

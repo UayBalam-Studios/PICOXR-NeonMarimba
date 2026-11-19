@@ -2,6 +2,7 @@ using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Core;
 using UayBalam.NeonMarimba.Instrument;
 using UayBalam.NeonMarimba.Persistence;
+using UayBalam.NeonMarimba.Scenarios.Common;
 using UayBalam.NeonMarimba.XR;
 using UnityEngine;
 
@@ -23,7 +24,8 @@ namespace UayBalam.NeonMarimba.UI
     /// notice; HeightSetup: the height setup; Play: the world-select panel when open), and while paused the pause menu
     /// with its Controls panel over anything (Options or Songs replaces it at the same pose). In Safety and HeightSetup strikes
     /// are off and the instrument, the RESONADOR and the looper console are hidden (the height setup shows ghost bars
-    /// instead). Panels are placed yaw-only in front of the head when shown, waiting until the head is tracked.
+    /// instead). Panels are placed yaw-only in front of the head when shown, waiting until the head is tracked. A launch
+    /// that starts in Play pauses into the menu once its boot world has loaded (<see cref="GameFlow.MenuAtLaunch"/>, UI-05).
     /// Registered for the views' buttons.
     /// </summary>
     public sealed class PanelRouter : MonoBehaviour
@@ -48,6 +50,7 @@ namespace UayBalam.NeonMarimba.UI
         GameFlow _flow;
         SessionState _session;
         SaveService _save;
+        ScenarioService _bootScenarios;
         PanelOverlay _overlay;
         PanelOverlay _nextPauseOverlay = PanelOverlay.Pause;
         Pose _overlayPose;
@@ -86,6 +89,7 @@ namespace UayBalam.NeonMarimba.UI
             _flow.StateChanged += OnFlowChanged;
             _session.Changed += OnSessionChanged;
             if (_session.IsPaused) _overlay = PanelOverlay.Pause;
+            if (_flow.MenuAtLaunch) OpenMenuOnceBooted();
             Refresh();
         }
 
@@ -93,6 +97,27 @@ namespace UayBalam.NeonMarimba.UI
         {
             if (_flow != null) _flow.StateChanged -= OnFlowChanged;
             if (_session != null) _session.Changed -= OnSessionChanged;
+            if (_bootScenarios != null) _bootScenarios.ScenarioChanged -= OnBootScenarioLoaded;
+        }
+
+        /// <summary>UI-05: the menu at launch, once the boot world is loaded, so the menu names it.</summary>
+        void OpenMenuOnceBooted()
+        {
+            if (GameServices.Registry.TryGet(out ScenarioService scenarios) && scenarios.Current == null)
+            {
+                _bootScenarios = scenarios;
+                _bootScenarios.ScenarioChanged += OnBootScenarioLoaded;
+                return;
+            }
+
+            _session.OpenUserMenu();
+        }
+
+        void OnBootScenarioLoaded(ScenarioDefinition definition)
+        {
+            _bootScenarios.ScenarioChanged -= OnBootScenarioLoaded;
+            _bootScenarios = null;
+            _session.OpenUserMenu();
         }
 
         void Update()

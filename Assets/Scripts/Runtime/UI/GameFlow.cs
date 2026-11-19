@@ -19,9 +19,9 @@ namespace UayBalam.NeonMarimba.UI
 
     /// <summary>
     /// The session flow, plain C#: Safety → HeightSetup → Play on the first launch; later launches start in Play in the
-    /// last world (GM-25). The first run plays straight into Selva Lacandona: the worlds are chosen from Pause › Choose a
-    /// world and with B/Y (PRD v2.1), never as a first-run step. The first state is known at construction, so views can
-    /// read it in Start in any order.
+    /// last world (GM-25), with the pause menu up (<see cref="MenuAtLaunch"/>, UI-05). The first run plays straight into
+    /// Selva Lacandona: the worlds are chosen from Pause › Choose a world and with B/Y (PRD v2.1), never as a first-run
+    /// step. The first state is known at construction, so views can read it in Start in any order.
     /// </summary>
     public sealed class GameFlow
     {
@@ -36,12 +36,19 @@ namespace UayBalam.NeonMarimba.UI
             State = !settings.SafetyNoticeSeen ? FlowState.Safety
                 : !settings.CalibrationDone ? FlowState.HeightSetup
                 : FlowState.Play;
+            MenuAtLaunch = State == FlowState.Play;
         }
 
         /// <summary>Raised with the old and new state.</summary>
         public event Action<FlowState, FlowState> StateChanged;
 
         public FlowState State { get; private set; }
+
+        /// <summary>
+        /// UI-05: this launch opens with the pause menu up, once the boot world has loaded. True when it starts in Play (every
+        /// launch after the first). A first launch goes through the safety notice and the height setup into GM-33's warm-up.
+        /// </summary>
+        public bool MenuAtLaunch { get; }
 
         /// <summary>More than one world ships, so the select panel and world switching exist.</summary>
         public bool OffersWorldSelect { get; }

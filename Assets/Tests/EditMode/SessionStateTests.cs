@@ -57,5 +57,23 @@ namespace UayBalam.NeonMarimba.Tests
 
             Assert.AreEqual(3, raised);
         }
+
+        [Test]
+        public void OpenUserMenu_PausesOnce_AndNeverResumes()
+        {
+            var state = new SessionState();
+            int raised = 0;
+            state.Changed += (previous, next) => raised++;
+
+            state.OpenUserMenu();
+            state.OpenUserMenu();
+            Assert.AreEqual(PauseReason.UserMenu, state.Reasons);
+            Assert.AreEqual(1, raised);
+
+            state.SetFocusLost(true);
+            state.OpenUserMenu();
+            Assert.AreEqual(PauseReason.FocusLost | PauseReason.UserMenu, state.Reasons, "already up behind the system menu");
+            Assert.AreEqual(2, raised);
+        }
     }
 }

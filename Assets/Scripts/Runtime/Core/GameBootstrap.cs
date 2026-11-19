@@ -11,7 +11,7 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.Core
 {
     /// <summary>
-    /// Boot (TECH-03 – TECH-05, TECH-08): builds the service registry; registers the configs, the XR Origin,
+    /// Boot (TECH-03 – TECH-05, TECH-08): re-registers the PICO event guard (TECH-14); builds the service registry; registers the configs, the XR Origin,
     /// SessionState and StrikeBus; loads the save into SettingsModel and ProgressService (registered with SaveService
     /// and GameFlow), all in Awake, before any other component's Awake reads them; requests the display refresh rate
     /// (XR-12), logs the audio configuration (AUD-06), and boots the last world through ScenarioService.
@@ -36,6 +36,9 @@ namespace UayBalam.NeonMarimba.Core
 
         void Awake()
         {
+            // TECH-14: again here in case XR initialized after the guard's own install.
+            PicoEventGuard.Install();
+
             ServiceRegistry registry = GameServices.Reset();
             registry.Register(_comfort);
             registry.Register(_performance);
