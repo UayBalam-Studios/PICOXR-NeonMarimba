@@ -5,10 +5,16 @@ using UnityEngine;
 
 namespace UayBalam.NeonMarimba.Editor.Setup
 {
-    /// <summary>Runs every existing SetupPhaseN.Run in phase order (TECH-06).</summary>
+    /// <summary>Runs every existing SetupPhaseN.Run in phase order, then the features' setups (TECH-06).</summary>
     public static class SetupRunner
     {
         const int MaxPhase = 16;
+
+        /// <summary>Features built after the phases (not numbered phases), in order.</summary>
+        static readonly Action[] Features =
+        {
+            SetupSongs.Run,
+        };
 
         [MenuItem("Tools/NeonMarimba/Setup/Run All")]
         public static void RunAll()
@@ -28,6 +34,12 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
                 Debug.Log($"[Setup] Running SetupPhase{phase}");
                 run.Invoke(null, null);
+            }
+
+            foreach (Action feature in Features)
+            {
+                Debug.Log($"[Setup] Running {feature.Method.DeclaringType?.Name}");
+                feature();
             }
         }
     }

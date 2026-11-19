@@ -86,6 +86,7 @@ MonoBehaviour:
   _canvas: {fileID: 8312954091724234382}
   _group: {fileID: 1718634711586719517}
   _text: {fileID: 8810409176381151412}
+  _demo: {fileID: 0}
 --- !u!1 &4506640253094702822
 GameObject:
   m_ObjectHideFlags: 0

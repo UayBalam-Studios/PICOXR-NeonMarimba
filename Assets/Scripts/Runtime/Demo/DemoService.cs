@@ -10,12 +10,13 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.Demo
 {
     /// <summary>
-    /// The demo song (GM-31): plays the marimba hands-free so the world's reactions can be watched. It starts from the pause
-    /// menu (<see cref="Play"/>) or by itself after DemoConfig.AttractIdleSeconds in Play without a strike, with no loop
-    /// sounding (the attract mode); it stops when the player strikes a bar, at a pause, or at its end. Its notes sound on
-    /// the DSP clock (<see cref="VoicePool.PlayScheduled"/>, the nearest end bar's place when the range doesn't have one) and,
-    /// when each is heard, go on the StrikeBus with FromDemo set: the bars light and the world answers as to live playing,
-    /// the Surge included, without haptics, the mallets' flash, recording or the note count. Registered for the menu.
+    /// The songs played hands-free (GM-31): a song plays the marimba so the world's reactions can be watched. It starts from
+    /// Pause › Songs › Listen (<see cref="Play"/>) or by itself after DemoConfig.AttractIdleSeconds in Play without a strike,
+    /// with no loop sounding and no lesson or warm-up on (the attract mode, which plays the songs in turn); it stops when the
+    /// player strikes a bar, at a pause, or at its end. Its notes sound on the DSP clock (<see cref="VoicePool.PlayScheduled"/>,
+    /// the nearest end bar's place when the range doesn't have one) and, when each is heard, go on the StrikeBus with FromDemo
+    /// set: the bars light and the world answers as to live playing, the Surge included, without haptics, the mallets' flash,
+    /// recording or the note count. It is also the sink the lessons' phrases play through. Registered for the menus.
     /// </summary>
     public sealed class DemoService : MonoBehaviour, ILoopSink
     {
@@ -30,12 +31,26 @@ namespace UayBalam.NeonMarimba.Demo
         GameFlow _flow;
         LooperService _looper;
         NoticeView _notices;
+        LessonService _lessons;
+        WarmupService _warmup;
+        int _nextAttract;
 
         public bool IsPlaying => _player != null && _player.IsPlaying;
 
+        /// <summary>The song playing (index in DemoConfig.Songs), or −1.</summary>
+        public int Playing { get; private set; } = -1;
+
+        public DemoConfig Config => _config;
+
         void Awake()
         {
-            _player = new DemoPlayer(_config.Song, _config.LookaheadSeconds);
+            int capacity = 1;
+            foreach (DemoSong song in _config.Songs)
+            {
+                if (song != null) capacity = Mathf.Max(capacity, song.Notes.Length);
+            }
+
+            _player = new DemoPlayer(capacity, _config.LookaheadSeconds);
             _attract = new AttractTimer(_config.AttractIdleSeconds);
         }
 
@@ -61,21 +76,27 @@ namespace UayBalam.NeonMarimba.Demo
             GameServices.Registry.TryGet(out _flow);
             GameServices.Registry.TryGet(out _looper);
             GameServices.Registry.TryGet(out _notices);
+            GameServices.Registry.TryGet(out _lessons);
+            GameServices.Registry.TryGet(out _warmup);
         }
 
-        /// <summary>Plays the song from its start (after a short lead-in), unless it is already playing.</summary>
-        public void Play()
+        /// <summary>Plays song <paramref name="index"/> from its start (after a short lead-in), stopping any song playing.</summary>
+        public void Play(int index)
         {
-            if (IsPlaying) return;
+            if (index < 0 || index >= _config.Songs.Length || _config.Songs[index] == null) return;
 
-            _player.Play(AudioSettings.dspTime + _config.LeadInSeconds);
+            Stop();
+            _player.Play(_config.Songs[index], AudioSettings.dspTime + _config.LeadInSeconds);
+            Playing = index;
+            _nextAttract = (index + 1) % _config.Songs.Length;
             _attract.Reset();
-            _notices?.Post(NoticeKind.DemoSong);
+            _notices?.Post(NoticeKind.NowPlaying, index);
         }
 
         public void Stop()
         {
             _player.Stop(AudioSettings.dspTime, this);
+            Playing = -1;
             _attract.Reset();
         }
 
@@ -84,6 +105,7 @@ namespace UayBalam.NeonMarimba.Demo
             if (IsPlaying)
             {
                 _player.Tick(AudioSettings.dspTime, this);
+                if (!IsPlaying) Playing = -1;
                 return;
             }
 
@@ -91,7 +113,8 @@ namespace UayBalam.NeonMarimba.Demo
             bool paused = _session != null && _session.IsPaused;
             LoopState loop = _looper != null ? _looper.Engine.State : LoopState.Empty;
             bool loopQuiet = loop == LoopState.Empty || loop == LoopState.Stopped;
-            if (_attract.Tick(Time.unscaledDeltaTime, inPlay && !paused && loopQuiet)) Play();
+            bool guided = (_lessons != null && _lessons.IsActive) || (_warmup != null && _warmup.IsActive);
+            if (_attract.Tick(Time.unscaledDeltaTime, inPlay && !paused && loopQuiet && !guided && _config.Songs.Length > 0)) Play(_nextAttract);
         }
 
         void OnStruck(StrikeEvent strike)

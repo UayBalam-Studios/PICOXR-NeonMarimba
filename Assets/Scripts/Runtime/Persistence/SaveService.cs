@@ -4,7 +4,8 @@ namespace UayBalam.NeonMarimba.Persistence
 {
     /// <summary>
     /// When the save is written (§5.6), plain C#:
-    /// - a settings change, once no further change has come for the debounce time (stepper presses become one write);
+    /// - a settings change or a song flag (GM-32, GM-33), once no further change has come for the debounce time (stepper
+    ///   presses become one write);
     /// - a scenario switch, at once;
     /// - a pause, at once (on Android the app is suspended right after);
     /// - every period while playing, only if TotalNotes changed since the last write;
@@ -33,6 +34,7 @@ namespace UayBalam.NeonMarimba.Persistence
             _snapshot = new SaveData { Settings = settings.Data, Progress = progress.Data };
             _savedNotes = progress.TotalNotes;
             _settings.Changed += OnSettingChanged;
+            _progress.Changed += OnProgressChanged;
         }
 
         public int WriteCount { get; private set; }
@@ -83,5 +85,8 @@ namespace UayBalam.NeonMarimba.Persistence
         }
 
         void OnSettingChanged(SettingField field) => _sinceChange = 0f;
+
+        /// <summary>A song flag (GM-32, GM-33): written after the same debounce as a settings change.</summary>
+        void OnProgressChanged() => _sinceChange = 0f;
     }
 }

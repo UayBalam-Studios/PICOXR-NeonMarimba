@@ -21,16 +21,31 @@ namespace UayBalam.NeonMarimba.UI
         [SerializeField] Canvas _canvas;
         [SerializeField] CanvasGroup _group;
         [SerializeField] TMP_Text _text;
+        [Tooltip("The songs, for their notices (GM-31, GM-32); wired in Bootstrap.")]
+        [SerializeField, OptionalReference] DemoConfig _demo;
 
         NoticeQueue _queue;
         int _shownVersion;
         Transform _camera;
         InstrumentAnchor _anchor;
+        string[] _nowPlaying = System.Array.Empty<string>();
+        string[] _learnt = System.Array.Empty<string>();
 
         void Awake()
         {
             _queue = new NoticeQueue(_config.NoticeSeconds, _config.NoticeFadeSeconds);
             _canvas.enabled = false;
+
+            // The songs' notices are built once, so posting one allocates nothing.
+            if (_demo == null) return;
+            _nowPlaying = new string[_demo.Songs.Length];
+            _learnt = new string[_demo.Songs.Length];
+            for (int i = 0; i < _demo.Songs.Length; i++)
+            {
+                string title = _demo.Songs[i] != null ? _demo.Songs[i].Title : string.Empty;
+                _nowPlaying[i] = "Now playing · " + title;
+                _learnt[i] = "Learnt · " + title;
+            }
         }
 
         void OnEnable()
@@ -58,7 +73,8 @@ namespace UayBalam.NeonMarimba.UI
             if (_anchor != null) _anchor.Adjusted -= OnAdjusted;
         }
 
-        public void Post(NoticeKind kind, float value = 0f) => _queue.Post(kind, value);
+        /// <param name="seconds">How long it stays; NoticeSeconds when not positive.</param>
+        public void Post(NoticeKind kind, float value = 0f, float seconds = 0f) => _queue.Post(kind, value, seconds);
 
         void LateUpdate()
         {
@@ -107,10 +123,25 @@ namespace UayBalam.NeonMarimba.UI
                 case NoticeKind.Calibrated:
                     _text.SetText("Calibrated");
                     break;
-                case NoticeKind.DemoSong:
-                    _text.SetText("Demo song · La Cucaracha (traditional)");
+                case NoticeKind.NowPlaying:
+                    _text.SetText(SongText(_nowPlaying, value));
+                    break;
+                case NoticeKind.Learnt:
+                    _text.SetText(SongText(_learnt, value));
+                    break;
+                case NoticeKind.SongsHint:
+                    _text.SetText("Learn a song · Pause › Songs");
+                    break;
+                case NoticeKind.WarmupDone:
+                    _text.SetText("Warm-up done");
                     break;
             }
+        }
+
+        static string SongText(string[] texts, float value)
+        {
+            int index = Mathf.RoundToInt(value);
+            return index >= 0 && index < texts.Length ? texts[index] : string.Empty;
         }
 
         void OnAdjusted(InstrumentAdjustment adjustment)

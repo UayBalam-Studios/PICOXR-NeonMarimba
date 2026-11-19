@@ -10,7 +10,9 @@ namespace UayBalam.NeonMarimba.Instrument
     /// Pushes the instrument shader globals (GM-11, GM-11b, GM-18, GM-28): _NM_BarGlow, _NM_BarColor, _NM_BarHighlight
     /// (from the scale-highlight settings), _NM_Mallet and the mallet colors. The mallet rims (GM-11b) use two glow slots
     /// past the bars: each frame their glow is the hand's flash and their colour moves from the rim's teal to the struck
-    /// note's colour with it. Array globals are set once at full length in Awake, before anything draws.
+    /// note's colour with it. Array globals are set once at full length in Awake, before anything draws. While a lesson or the
+    /// warm-up shows its cue (GM-32, GM-33: <see cref="SetLessonFocus"/>, every frame), the focus replaces the scale
+    /// highlight and the next bar's glow breathes.
     /// </summary>
     [DefaultExecutionOrder(1000)]
     public sealed class InstrumentGlobals : MonoBehaviour
@@ -30,6 +32,11 @@ namespace UayBalam.NeonMarimba.Instrument
         StrikeBus _bus;
         SettingsModel _settings;
         InstrumentLayout _layout;
+        Demo.LessonFocus _focus = Demo.LessonFocus.None;
+        float _focusLookAhead;
+        float _focusRest;
+        int _focusFrame = -1;
+        bool _focusShown;
 
         void Awake()
         {
@@ -67,6 +74,19 @@ namespace UayBalam.NeonMarimba.Instrument
             if (_settings != null) _settings.Changed -= OnSettingChanged;
         }
 
+        /// <summary>
+        /// GM-32, GM-33: this frame's lesson focus — the next bar lit and breathing, the look-ahead at
+        /// <paramref name="lookAhead"/>, every other bar dimmed to <paramref name="rest"/> (labels included). Written every
+        /// frame while a lesson or the warm-up shows its cue; when it stops, the scale highlight comes back.
+        /// </summary>
+        public void SetLessonFocus(in Demo.LessonFocus focus, float lookAhead, float rest)
+        {
+            _focus = focus;
+            _focusLookAhead = lookAhead;
+            _focusRest = rest;
+            _focusFrame = Time.frameCount;
+        }
+
         void LateUpdate()
         {
             float dt = Time.unscaledDeltaTime;
@@ -77,6 +97,7 @@ namespace UayBalam.NeonMarimba.Instrument
 
             WriteRim(_visual.RimSlotLeft, _flashLeft, _colorLeft);
             WriteRim(_visual.RimSlotRight, _flashRight, _colorRight);
+            ApplyFocus();
             Shader.SetGlobalFloatArray(ShaderIds.BarGlow, _glow.Values);
             Shader.SetGlobalVectorArray(ShaderIds.BarColor, _barColors);
             Shader.SetGlobalVector(ShaderIds.Mallet, new Vector4(_flashLeft, _flashRight, 0f, 0f));
@@ -132,13 +153,42 @@ namespace UayBalam.NeonMarimba.Instrument
             if (field == SettingField.ScaleHighlight || field == SettingField.ScaleRoot || field == SettingField.ScaleType) UpdateHighlight();
         }
 
-        /// <summary>GM-28: _NM_BarHighlight from the scale settings (all 1 when highlighting is off).</summary>
+        /// <summary>GM-28: _NM_BarHighlight from the scale settings (all 1 when highlighting is off), unless a lesson focus shows.</summary>
         void UpdateHighlight()
         {
-            if (_settings == null) return;
+            if (_settings == null || _focusShown) return;
 
             ScaleMath.FillHighlight(_layout, _settings.ScaleHighlight, _settings.ScaleRoot, _settings.ScaleType, _highlight);
             Shader.SetGlobalFloatArray(ShaderIds.BarHighlight, _highlight);
+        }
+
+        /// <summary>The lesson focus set this frame (or last, before this LateUpdate) replaces the scale highlight.</summary>
+        void ApplyFocus()
+        {
+            bool active = _focus.IsActive && _focusFrame >= Time.frameCount - 1 && _layout != null;
+            if (!active)
+            {
+                if (!_focusShown) return;
+
+                _focusShown = false;
+                UpdateHighlight();
+                if (_settings == null)
+                {
+                    for (int i = 0; i < _highlight.Length; i++) _highlight[i] = 1f;
+                    Shader.SetGlobalFloatArray(ShaderIds.BarHighlight, _highlight);
+                }
+
+                return;
+            }
+
+            _focusShown = true;
+            Demo.LessonCue.FillHighlight(_layout.BarCount, _focus, _focusLookAhead, _focusRest, _highlight);
+            Shader.SetGlobalFloatArray(ShaderIds.BarHighlight, _highlight);
+            if (_focus.Next >= 0 && _focus.Next < _layout.BarCount)
+            {
+                float[] glow = _glow.Values;
+                glow[_focus.Next] = Mathf.Max(glow[_focus.Next], _focus.Glow);
+            }
         }
     }
 }

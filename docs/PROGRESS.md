@@ -1655,3 +1655,58 @@ The human opened the project in Unity 6000.3.25f1. This records the upgrade on b
 Human:
 - [ ] Test Runner › EditMode › Run All in 6000.3.25f1, or close the Editor so the batch run can go. Expect all to pass: 440 on main, plus the pause-menu session's test while its edits sit uncommitted in the folder.
 - [ ] Build the APK on 6.3 (`BuildScript.BuildAndroid`) and check that the app starts on the Swan: the crypt loads and the marimba plays.
+
+## Feature: Songs, lessons and the warm-up (2026-11-19, the client's request: an onboarding that teaches how to play, and at least two more copyright-free Mexican classics)
+A feature after Phase 16, not a numbered phase (the human's choice). The human chose: an onboarding of "basics, then songs" (a first-run warm-up, then song lessons); "follow the lights" lessons; La Golondrina, Sobre las Olas and Jarabe Tapatío beside La Cucaracha; Pause › Songs. A first build on 2026-11-18 was lost with its worktree before it was committed; this is a rebuild in the main checkout, on branch `feature/songs`. No APK for this feature (the human's call).
+
+- **The songs (GM-31):** one `SongArrangement` per song (Editor code, on a shared `SongScore`); `DemoSongBuilder` writes `Assets/Config/Demo/Song_<Name>.asset` with the notes, the lesson tune and its phrases. GM-31's `DemoSong.asset` is moved to `Song_LaCucaracha.asset` with `AssetDatabase.MoveAsset`, so its id (and every reference) stays. Every note sits in C3–C6 (Compact's range).
+  | Song | Melody source | Ours | Length, Surges |
+  |---|---|---|---|
+  | La Cucaracha | Traditional | As GM-31 built it (the same notes, now in `LaCucarachaArrangement`) | 74.5 s; 16.4, 59.2 s |
+  | La Golondrina | Narciso Serradell (d. 1910): its verse read from the 1883 Galveston edition (Levy collection 058.032, scans and PDF) and checked bar for bar against Nigel Gatherer's transcription; F → C, the dotted rhythms evened to eighths | 4/4, 80 bpm: music-box arpeggios, the verse over an oom-pah, the verse in thirds with tremolo, a roll and chord | 63.0 s; 16.5, 58.3 s |
+  | Sobre las Olas | Juventino Rosas (d. 1894): themes A and B from John Chambers's ABC (trillian.mit.edu); G → C | 3/4, 168 bpm: vamp, A, A in thirds with tremolo, B, A louder with the tune an octave below, a roll and chord | 73.9 s; 10.9, 55.4 s |
+  | Jarabe Tapatío | Traditional (after González Rubio, d. 1874): both strains from The Session's tune 25950 (its JSON API); G → C | 6/8, 116 dotted quarters: vamp, A twice, B, A, B in thirds, A in thirds with tremolo, a roll and chord | 52.8 s; 6.0, 46.0 s |
+  - The ABC was parsed by a small script into note lists, not copied by hand; only the melodies are used, the arrangements are ours.
+- **Playing them:** `DemoPlayer` now plays a run of notes at a tempo, moved by octaves (a whole song, or a lesson's phrase). `DemoService` holds DemoConfig's `Songs`, plays one by index (Songs › Listen, the notice "Now playing · <song>"), and its attract mode plays them in turn. It waits while a lesson or the warm-up is on.
+- **Lessons (GM-32):** `LessonModel` (plain C#, allocation-free) runs the how-to card, hear-then-play, wrong notes that just sound, "Well played!", learnt, Hear again and Restart. `LessonCue` holds the octave fit, the breathing glow and the highlight. `LessonService` (Bootstrap's Demo root) plays each phrase at the song's `LessonBpm` through the DemoService. It calls `InstrumentGlobals.SetLessonFocus` every frame: the next bar lit and breathing (0.18–0.55 at 1.1 Hz), the next two at 0.55, every other bar at GM-28's dimming. When it stops calling, the scale highlight comes back. It also fills the stand, keeps `LearntMask` and `LessonIntroSeen`, and posts the once-only hint "Learn a song · Pause › Songs" after 12 s in Play.
+- **The warm-up (GM-33):** `WarmupModel` (plain C#, allocation-free) runs six steps:
+  1. Strike C4.
+  2. Follow C E G E C with the lesson's cue.
+  3. A strike on G4 in the Soft sample layer and one in the Hard layer, by `VoiceAllocator.SelectLayer` with the mallet setting.
+  4. Six strokes on E4 alternating hands, within 0.3 s of each other.
+  5. A slide each way, skipped when `InstrumentAnchor.CanSlide` is false.
+  6. A loop played back in full.
+
+  "Nice!" comes between steps, then the end card. `WarmupService` begins it on the Safety → height setup → Play path, only when `WarmupDone` is false. Finishing, ending or skipping it sets `WarmupDone`, `LessonIntroSeen` and `SongsHintSeen`. Pause › Songs › Warm-up replays it, and Learn a song pauses straight into the Songs panel.
+- **UI:**
+  - The pause menu's row is now Songs ("Listen or learn · 4 songs"), and the Controls row is "Stop a song".
+  - `SongsPanelView` (UI-13) replaces the pause menu at its pose: four rows built from the song assets, each with Listen, Learn and a LEARNT tag, plus Warm-up and Back.
+  - `LessonStandView` (UI-14) is a child of the InstrumentAnchor over the bars' far edge, poked or pointed at. Its modes are the lesson, the how-to card, the learnt card, a warm-up step and the end card.
+  - `LessonCueView` (UI-14) is ray-transparent and glides over the next bar.
+  - New notices: "Now playing", "Learnt", the hint (4 s) and "Warm-up done".
+- **Persistence (§5.6):** four progress fields (`LearntMask`, `LessonIntroSeen`, `SongsHintSeen`, `WarmupDone`). A change asks `SaveService` for a debounced write. The save version stays 1, and an old save loads with them off.
+- **Setup:** `SetupSongs` builds the songs and DemoConfig, the SongsPanel, LessonStand and LessonCue prefabs, and the Bootstrap wiring: the panel and cue under UI, the stand under the anchor, and the LessonService and WarmupService beside the DemoService. `SetupRunner.RunAll` runs the features' setups after the phases. `SetupPhase8` builds the Songs row and removes the old Demo row. `SetupPhase16` gets its songs from `SetupSongs.EnsureDemoConfig`. Run twice, the second run changes nothing (checked by file hashes).
+
+### Interpretations and deviations
+- **No new line icons** (they come from the Blender build): Warm-up uses Practice; Learn, Start, Skip step and Learn a song use Resume; Restart and Play again use Undo; End, Not now and Play freely use Quit; Done uses Check.
+- **Soft and Loud are words that turn Mid when done**, rather than tick marks: the UI fonts have no ✓ glyph.
+- **PERF-07:** with the stand and the cue up, the crypt's worst view came to 42 transparent draws. Their square rects now draw from the atlased White sprite, so the stand and the cue cost 6 UI draws together (Options alone costs 5). The budget test takes the costliest front panel: Options, Songs, or the stand with its cue.
+- **The surge comes earlier** than the arrangement comments first said (in the first verse or strain, not the thirds section). The PRD only asks that it fill after the intro, and the comments were corrected.
+- **Jarabe Tapatío's beat** is a dotted quarter (two beats a bar); its eighths are thirds of a beat.
+- **Left alone:** the pause menu's 0.25 m height (the GitHub Desktop stash on main, with its `UIConfig` and test edits) is not part of this branch. The repo's PRD keeps main's UI-05 pose line; the external PRD copy has the stash's.
+
+### Results
+- Compiles in the open 6000.3.25f1 Editor with no errors or warnings from our code.
+- EditMode 473/475, run in the open Editor through the Test Runner API. The two failures are `SelvaWorldTests` and `PakalWorldTests.Lightmaps_BakedFromTheCurrentWorld`. The lighting stamp hashes the lighting settings and the meshes' and materials' import hashes, and the Unity 6.3 migration changed those. This feature touches none of them, so the worlds need a re-bake on 6.3.
+- New tests: `LessonTests` ×12, `WarmupTests` ×9, `DemoSongTests` ×10 (four songs, the phrase player, the lesson tunes, the Surge after each intro, the wiring), and `UiPrefabTests` (three new panels, the stand's 64-unit buttons, the Songs rows). `PerformanceBudgetTests` now counts the costliest front panel.
+- Docs: the PRD (GM-31–GM-33, UI-03/05/07/13/14, PERF-02, §5.6, §6, the feature's section, a revision), its external copy, the product PRD, and the UI mockup (a "12c · Warm-up" page and the Songs page's Warm-up button; backup "(backup before the warm-up)").
+
+Human, in the emulator or on the Swan devkit (needs an APK built from this branch):
+- [ ] Clear the save and launch: after the safety notice and the height setup, the warm-up's stand appears over the marimba. Step 1's bar glows and the others dim; the cue chip floats over it.
+- [ ] Steps 2–6: the tune's bars light in turn; a gentle tap ticks Soft and a hard swing ticks Loud; alternating mallets fill the six roll dots; the marimba slides both ways (Standard); a recorded loop plays back. Then "Warm-up done" and the end card.
+- [ ] Skip step and End warm-up work. Quit and relaunch: the warm-up doesn't come back. Pause › Songs › Warm-up replays it.
+- [ ] Pause › Songs lists the four songs. Listen plays each hands-free with the world answering; a strike stops it.
+- [ ] Learn on a song: the first time (without the warm-up) the how-to card shows. A phrase is heard, then the next bar glows and breathes, the next two are dimmer and the rest dim. The right bar moves on; a wrong one just sounds.
+- [ ] Hear again, Restart and End lesson work. Pausing hides the stand and the cue and brings back the scale highlight. After the last phrase: the learnt card, the notice, and the LEARNT tag in Songs.
+- [ ] Leave the controllers still for 30 s: the songs start by themselves, one after another.
+- [ ] Listen to La Golondrina, Sobre las Olas and Jarabe Tapatío and check that the melodies sound right.

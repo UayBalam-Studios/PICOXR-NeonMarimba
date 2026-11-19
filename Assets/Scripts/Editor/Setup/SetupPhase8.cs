@@ -551,15 +551,18 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             { "Bring marimba back", "Click left stick" },
             { "Record · overdub", "A" },
             { "Undo · clear loop", "Tap X · hold X" },
-            { "Stop the demo song", "Strike a bar" },
+            { "Stop a song", "Strike a bar" },
             { "Menus", "Point + trigger" },
         };
 
         /// <summary>
-        /// Both pause panels' height (mockup "Pause menu", v2.1 GM-31): Play demo song added a menu row (the last, Quit, at
-        /// y 577, 72 tall, 55 below it) and a Controls row.
+        /// Both pause panels' height (mockup "Pause menu", v2.1 GM-31): the songs' row (GM-31's Play demo song, Songs since
+        /// GM-32) added a menu row (the last, Quit, at y 577, 72 tall, 55 below it) and a Controls row.
         /// </summary>
         const float PauseHeight = 704f;
+
+        /// <summary>The songs' row hint (GM-32): how many songs Pause › Songs lists.</summary>
+        const string SongsHint = "Listen or learn · 4 songs";
 
         static void BuildPause(UiFactory f, GameObject root)
         {
@@ -593,8 +596,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 out TextMeshProUGUI worldsHint);
             UiButton adjust = MenuRow(f, face, "Adjust", UiButtonStyle.Secondary, 325f, UiIcon.Adjust, "Adjust instrument", "Redo height setup", out _);
             UiButton options = MenuRow(f, face, "Options", UiButtonStyle.Secondary, 409f, UiIcon.Options, "Options", "Practice, sound, comfort", out _);
-            UiButton demo = MenuRow(f, face, "Demo", UiButtonStyle.Secondary, 493f, UiIcon.Sound, "Play demo song", "La Cucaracha · hands-free",
-                out _);
+            Transform legacyDemo = face.Find("Demo"); // GM-31's Play demo song row, replaced by Songs (GM-32)
+            if (legacyDemo != null) Object.DestroyImmediate(legacyDemo.gameObject);
+            UiButton songs = MenuRow(f, face, "Songs", UiButtonStyle.Secondary, 493f, UiIcon.Sound, "Songs", SongsHint, out _);
             UiButton quit = MenuRow(f, face, "Quit", UiButtonStyle.Ghost, 577f, UiIcon.Quit, "Quit", null, out _);
 
             float x = menu.x + c.PauseGap;
@@ -614,7 +618,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             SetupUtils.Wire(view, "_worldsHint", worldsHint);
             SetupUtils.Wire(view, "_adjust", adjust);
             SetupUtils.Wire(view, "_options", options);
-            SetupUtils.Wire(view, "_demo", demo);
+            SetupUtils.Wire(view, "_songs", songs);
             SetupUtils.Wire(view, "_quit", quit);
         }
 
