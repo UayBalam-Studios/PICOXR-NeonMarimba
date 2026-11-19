@@ -12,7 +12,8 @@ namespace UayBalam.NeonMarimba.Demo
     /// <summary>
     /// The songs played hands-free (GM-31): a song plays the marimba so the world's reactions can be watched. It starts from
     /// Pause › Songs › Listen (<see cref="Play"/>) or by itself after DemoConfig.AttractIdleSeconds in Play without a strike,
-    /// with no loop sounding and no lesson or warm-up on (the attract mode, which plays the songs in turn); it stops when the
+    /// with no loop sounding, the metronome off and no lesson or warm-up on (the attract mode, which plays the songs in turn).
+    /// A song turns the metronome and its drum loop off (GM-34), so they don't clash. It stops when the
     /// player strikes a bar, at a pause, or at its end. Its notes sound on the DSP clock (<see cref="VoicePool.PlayScheduled"/>,
     /// the nearest end bar's place when the range doesn't have one) and, when each is heard, go on the StrikeBus with FromDemo
     /// set: the bars light and the world answers as to live playing, the Surge included, without haptics, the mallets' flash,
@@ -86,6 +87,7 @@ namespace UayBalam.NeonMarimba.Demo
             if (index < 0 || index >= _config.Songs.Length || _config.Songs[index] == null) return;
 
             Stop();
+            _looper?.StopMetronome();
             _player.Play(_config.Songs[index], AudioSettings.dspTime + _config.LeadInSeconds);
             Playing = index;
             _nextAttract = (index + 1) % _config.Songs.Length;
@@ -112,7 +114,7 @@ namespace UayBalam.NeonMarimba.Demo
             bool inPlay = _flow == null || _flow.State == FlowState.Play;
             bool paused = _session != null && _session.IsPaused;
             LoopState loop = _looper != null ? _looper.Engine.State : LoopState.Empty;
-            bool loopQuiet = loop == LoopState.Empty || loop == LoopState.Stopped;
+            bool loopQuiet = (loop == LoopState.Empty || loop == LoopState.Stopped) && (_looper == null || !_looper.Engine.Metronome.IsOn);
             bool guided = (_lessons != null && _lessons.IsActive) || (_warmup != null && _warmup.IsActive);
             if (_attract.Tick(Time.unscaledDeltaTime, inPlay && !paused && loopQuiet && !guided && _config.Songs.Length > 0)) Play(_nextAttract);
         }

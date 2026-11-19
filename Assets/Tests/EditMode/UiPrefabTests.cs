@@ -110,7 +110,7 @@ namespace UayBalam.NeonMarimba.Tests
             {
                 Transform canvas = instance.transform.Find("Canvas");
                 Selectable[] controls = instance.GetComponentsInChildren<Selectable>(true);
-                Assert.AreEqual(7, controls.Length, "REC, UNDO, CLEAR, PLAY/STOP, the metronome toggle, BPM − and +");
+                Assert.AreEqual(12, controls.Length, "REC, UNDO, CLEAR, PLAY/STOP, the metronome toggle, BPM − and +, and BEAT's five");
                 var corners = new Vector3[4];
                 foreach (Selectable control in controls)
                 {

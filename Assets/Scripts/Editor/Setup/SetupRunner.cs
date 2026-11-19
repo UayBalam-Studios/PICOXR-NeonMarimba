@@ -14,6 +14,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         static readonly Action[] Features =
         {
             SetupSongs.Run,
+            SetupDrums.Run,
         };
 
         [MenuItem("Tools/NeonMarimba/Setup/Run All")]

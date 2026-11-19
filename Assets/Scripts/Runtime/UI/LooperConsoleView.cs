@@ -18,13 +18,14 @@ namespace UayBalam.NeonMarimba.UI
     /// dominant side, clear of the marimba (SidePanelPose.BesidePlayer), poked with a mallet tip or pointed at with the
     /// ray. Header LOOPER, the status chip and the time; lanes L1–L4 with each note's dash and a playhead; REC (round),
     /// UNDO, CLEAR (hold, with a fill that X's hold also drives) and PLAY/STOP; the metronome's toggle, BPM − value +,
-    /// beat dots and caption. It reads the <see cref="LooperService"/> each frame and changes only what changed, without
+    /// beat dots (one per beat of the bar playing) and caption; the BEAT row (GM-34: Click and the drum loops). It reads the <see cref="LooperService"/> each frame and changes only what changed, without
     /// allocating. Shown in Play (PanelRouter); it takes input only while the looper does (not paused).
     /// </summary>
     public sealed class LooperConsoleView : MonoBehaviour
     {
         const int LaneCount = 4;
         const int BeatCount = 4;
+        const float BeatSpacing = 20f;
 
         [SerializeField] UIConfig _config;
         [SerializeField] UITheme _theme;
@@ -73,6 +74,8 @@ namespace UayBalam.NeonMarimba.UI
         [SerializeField] TMP_Text _bpm;
         [SerializeField] Image[] _beats = Array.Empty<Image>();
         [SerializeField] TMP_Text _snap;
+        [Tooltip("BEAT: Click, then the drum loops in DrumConfig's order (GM-34).")]
+        [SerializeField] UiSegmented _beatRow;
 
         readonly char[] _timeChars = new char[LooperFormat.TimeLength];
         readonly int[] _laneCounts = new int[LaneCount];
@@ -92,6 +95,9 @@ namespace UayBalam.NeonMarimba.UI
         int _bpmShown = -1;
         int _beatShown = -2;
         int _metronomeShown = -1;
+        int _selectedShown = -1;
+        int _barShown = -1;
+        float _firstBeatX;
         int _headsShown = -1;
         float _clearShown = -1f;
 
@@ -125,6 +131,8 @@ namespace UayBalam.NeonMarimba.UI
             _slower.onClick.AddListener(OnSlower);
             _faster.onClick.AddListener(OnFaster);
             _metronome.Changed += OnMetronome;
+            if (_beatRow != null) _beatRow.Changed += OnBeat;
+            if (_beats.Length > 0) _firstBeatX = _beats[0].rectTransform.anchoredPosition.x;
             ApplyPose();
         }
 
@@ -133,6 +141,7 @@ namespace UayBalam.NeonMarimba.UI
             if (_settings != null) _settings.Changed -= OnSettingChanged;
             if (_anchor != null) _anchor.Moved -= ApplyPose;
             if (_metronome != null) _metronome.Changed -= OnMetronome;
+            if (_beatRow != null) _beatRow.Changed -= OnBeat;
         }
 
         public bool IsVisible => _visible;
@@ -145,7 +154,7 @@ namespace UayBalam.NeonMarimba.UI
             _visible = visible;
             _version = -1; // redraw everything
             _state = (LoopState)(-1);
-            _timeShown = _bpmShown = _metronomeShown = _headsShown = -1;
+            _timeShown = _bpmShown = _metronomeShown = _headsShown = _selectedShown = _barShown = -1;
             _beatShown = -2;
             _clearShown = -1f;
             SetCanvas(visible, _interactive);
@@ -349,11 +358,33 @@ namespace UayBalam.NeonMarimba.UI
                 _bpm.SetText("{0:0}", _bpmShown);
             }
 
+            if (_beatRow != null && metronome.Selected != _selectedShown)
+            {
+                _selectedShown = metronome.Selected;
+                _beatRow.Select(_selectedShown, false);
+            }
+
+            // One dot per beat of the bar playing (4, 3 for a vals, 2 for a son), centered where the four sit.
+            int bar = Mathf.Clamp(metronome.BeatsPerBar, 1, BeatCount);
+            if (bar != _barShown)
+            {
+                _barShown = bar;
+                _beatShown = -2;
+                float first = _firstBeatX + (BeatCount - bar) * BeatSpacing * 0.5f;
+                for (int i = 0; i < _beats.Length && i < BeatCount; i++)
+                {
+                    bool shown = i < bar;
+                    if (_beats[i].gameObject.activeSelf != shown) _beats[i].gameObject.SetActive(shown);
+                    RectTransform dot = _beats[i].rectTransform;
+                    dot.anchoredPosition = new Vector2(first + i * BeatSpacing, dot.anchoredPosition.y);
+                }
+            }
+
             int beat = metronome.BeatInBar(now);
             if (beat == _beatShown) return;
 
             _beatShown = beat;
-            for (int i = 0; i < _beats.Length && i < BeatCount; i++)
+            for (int i = 0; i < _beats.Length && i < bar; i++)
             {
                 float alpha = !metronome.IsOn ? _theme.BeatOffAlpha : i == beat ? 1f : _theme.BeatOnAlpha;
                 _beats[i].color = UITheme.Fade(_theme.Presence, alpha);
@@ -385,6 +416,12 @@ namespace UayBalam.NeonMarimba.UI
         void OnFaster() => _looper.StepBpm(+1);
 
         void OnMetronome(bool on) => _looper.SetMetronome(on);
+
+        void OnBeat(int beat)
+        {
+            _looper.SelectBeat(beat);
+            _selectedShown = -1; // if the looper refused (not in Play), show its choice again
+        }
 
         // ---------------------------------------------------------------- layout
 

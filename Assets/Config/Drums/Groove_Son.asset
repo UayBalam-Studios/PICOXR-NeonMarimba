@@ -1,0 +1,86 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b46db3837b899b349b86df48a90c9f3c, type: 3}
+  m_Name: Groove_Son
+  m_EditorClassIdentifier: NeonMarimba.Runtime::UayBalam.NeonMarimba.Config.DrumGroove
+  Title: Son
+  Meter: 6/8
+  BeatsPerBar: 2
+  StepsPerBeat: 3
+  Bars: 2
+  Hits:
+  - Step: 0
+    Voice: 0
+    Velocity: 0.9
+  - Step: 0
+    Voice: 4
+    Velocity: 0.6
+  - Step: 1
+    Voice: 4
+    Velocity: 0.38
+  - Step: 2
+    Voice: 2
+    Velocity: 0.55
+  - Step: 2
+    Voice: 4
+    Velocity: 0.38
+  - Step: 3
+    Voice: 0
+    Velocity: 0.7
+  - Step: 3
+    Voice: 4
+    Velocity: 0.6
+  - Step: 4
+    Voice: 4
+    Velocity: 0.38
+  - Step: 4
+    Voice: 7
+    Velocity: 0.45
+  - Step: 5
+    Voice: 2
+    Velocity: 0.6
+  - Step: 5
+    Voice: 4
+    Velocity: 0.38
+  - Step: 6
+    Voice: 0
+    Velocity: 0.9
+  - Step: 6
+    Voice: 4
+    Velocity: 0.6
+  - Step: 7
+    Voice: 4
+    Velocity: 0.38
+  - Step: 8
+    Voice: 0
+    Velocity: 0.6
+  - Step: 8
+    Voice: 4
+    Velocity: 0.6
+  - Step: 9
+    Voice: 2
+    Velocity: 0.5
+  - Step: 9
+    Voice: 4
+    Velocity: 0.38
+  - Step: 10
+    Voice: 0
+    Velocity: 0.6
+  - Step: 10
+    Voice: 4
+    Velocity: 0.6
+  - Step: 11
+    Voice: 2
+    Velocity: 0.55
+  - Step: 11
+    Voice: 4
+    Velocity: 0.38

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5553ee0cd4565cc4cb5d570edb350f87, type: 3}
   m_Name: UIConfig
   m_EditorClassIdentifier: NeonMarimba.Runtime::UayBalam.NeonMarimba.Config.UIConfig
-  Version: 6
+  Version: 7
   CanvasScale: 0.00125
   MinButtonSizeMm: 80
   PokeDepthMm: 10
@@ -63,7 +63,7 @@ MonoBehaviour:
   ResonadorHeight: 0.4
   ResonadorTilt: 20
   ResonadorRefreshHz: 30
-  LooperSize: {x: 560, y: 360}
+  LooperSize: {x: 560, y: 430}
   LooperScale: 0.00125
   LooperRadius: 0.75
   LooperFrontClear: 0.08

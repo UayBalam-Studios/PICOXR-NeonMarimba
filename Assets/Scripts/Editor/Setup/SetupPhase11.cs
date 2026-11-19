@@ -25,7 +25,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
     /// - MarimbaVisualConfig: the console stand's bracket rises behind the console's center (only if still at its Phase 9
     ///   or Phase 11 default); the stand view stands it under the console (StandBehind) with UIConfig wired.
     /// - Builds Prefabs/UI/LooperConsole from the mockup "Looper console" (1 canvas unit = 1 mockup px, at
-    ///   UIConfig.LooperScale), with the PLAY/STOP tile the human chose and 54-unit targets (UI-01).
+    ///   UIConfig.LooperScale), with the PLAY/STOP tile the human chose and 54-unit targets (UI-01), and since GM-34 its
+    ///   BEAT row: Click and the drum loops, named from the grooves (<see cref="SetupDrums.EnsureDrumConfig"/>).
     /// - Bootstrap: a Looper root with LooperService (two 2D click sources) and LooperInputRouter (A, X); the console
     ///   under the InstrumentAnchor; the PanelRouter shows it; both XRPokeInteractors poke UIConfig.PokeDepthMm deep.
     /// </summary>
@@ -51,8 +52,13 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             MigrateStand();
             AssetDatabase.SaveAssets();
 
+            DrumConfig drums = SetupDrums.EnsureDrumConfig();
+            AssetDatabase.SaveAssets();
+            string[] beats = new[] { "Click" }.Concat(drums.Grooves.Select(g => g.Title)).ToArray();
+            string[] meters = new[] { "4/4" }.Concat(drums.Grooves.Select(g => g.Meter)).ToArray();
+
             var f = new UiFactory(theme, ui);
-            SetupPhase8.BuildPrefab(ConsolePrefab, root => BuildConsole(f, root));
+            SetupPhase8.BuildPrefab(ConsolePrefab, root => BuildConsole(f, root, beats, meters));
             AssetDatabase.SaveAssets();
 
             BuildBootstrapScene();
@@ -87,7 +93,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
         static Vector2 V(float x, float y) => new Vector2(x, y);
 
-        static void BuildConsole(UiFactory f, GameObject root)
+        static void BuildConsole(UiFactory f, GameObject root, string[] beatNames, string[] beatMeters)
         {
             UITheme t = f.Theme;
             UIConfig c = f.Config;
@@ -163,6 +169,17 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             for (int i = 0; i < 4; i++) beats[i] = f.Rect(canvas, $"Beat{i}", 416.5f + i * 20f, 292f, V(10f, 10f), UITheme.Fade(t.Presence, t.BeatOffAlpha), 5f);
             TextMeshProUGUI snap = f.Text(canvas, "Snap", LooperFormat.SnapOff, UiFont.Body, 12f, t.Label, m, 308f, V(173f, 16f), TextAlignmentOptions.Center);
 
+            // BEAT (GM-34): under a hairline, Click and the drum loops as option cards (86 × 54), the chosen one lit.
+            f.Rect(canvas, "BeatDivider", 22f, 340f, V(516f, 1f), UITheme.Fade(t.Presence, t.DividerAlpha));
+            f.Text(canvas, "BeatLabel", "BEAT", UiFont.Mono, 11f, t.Label, 22f, 352f, V(54f, c.ConsoleMinButtonUnits), TextAlignmentOptions.Left, true, spacing: 16f);
+            UiSegmented beatRow = f.Group(canvas, "Beats", (parent, i) =>
+            {
+                UiFactory.ButtonParts card = f.Button(parent, $"Beat{i}", UiButtonStyle.Card, 76f + i * 94f, 352f, V(86f, c.ConsoleMinButtonUnits));
+                TextMeshProUGUI title = f.Text(card.Body, "Title", beatNames[i], UiFont.Title, 15f, Color.white, 0f, 9f, V(86f, 20f), TextAlignmentOptions.Center);
+                TextMeshProUGUI meter = f.Text(card.Body, "Meter", beatMeters[i], UiFont.Mono, 11f, Color.white, 0f, 30f, V(86f, 14f), TextAlignmentOptions.Center);
+                return f.Finish(card, new TMP_Text[] { title, meter });
+            }, beatNames.Length);
+
             LooperConsoleView view = SetupUtils.EnsureComponent<LooperConsoleView>(root);
             SetupUtils.Wire(view, "_config", c);
             SetupUtils.Wire(view, "_theme", t);
@@ -198,6 +215,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             SetupUtils.Wire(view, "_bpm", bpm);
             ScenarioSetupUtils.WireArray(view, "_beats", beats);
             SetupUtils.Wire(view, "_snap", snap);
+            SetupUtils.Wire(view, "_beatRow", beatRow);
 
             // REC at rest: a Low ring and faint face, its glow off.
             rec.Line.color = UITheme.Fade(t.Low, t.RecLineAlpha);

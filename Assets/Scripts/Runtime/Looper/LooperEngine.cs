@@ -3,7 +3,7 @@ using UayBalam.NeonMarimba.Config;
 namespace UayBalam.NeonMarimba.Looper
 {
     /// <summary>
-    /// The looper and metronome together (GM-26, GM-27), plain C#: commands go to the <see cref="LoopRecorder"/> with the
+    /// The looper and metronome together (GM-26, GM-27, GM-34), plain C#: commands go to the <see cref="LoopRecorder"/> with the
     /// metronome's grid (loops snap to it while it's on), and after each command and each frame the
     /// <see cref="LoopPlayer"/> and the <see cref="Metronome"/> schedule what falls in the lookahead window. PLAY restarts
     /// the loop at offset 0 (re-aligning the metronome to the beat the loop was recorded on); a pause cancels every
@@ -17,14 +17,14 @@ namespace UayBalam.NeonMarimba.Looper
         readonly IClickSink _clicks;
         double _pausedAt;
 
-        public LooperEngine(LooperConfig config, IDspClock clock, ILoopSink notes, IClickSink clicks)
+        public LooperEngine(LooperConfig config, IDspClock clock, ILoopSink notes, IClickSink clicks, DrumGroove[] grooves = null)
         {
             _clock = clock;
             _notes = notes;
             _clicks = clicks;
             Recorder = new LoopRecorder(config);
             Player = new LoopPlayer(Recorder, config);
-            Metronome = new Metronome(config);
+            Metronome = new Metronome(config, grooves);
         }
 
         public LoopRecorder Recorder { get; }
@@ -98,6 +98,9 @@ namespace UayBalam.NeonMarimba.Looper
         public void SetMetronome(bool on) => Metronome.SetOn(on, _clock.Now, _clicks);
 
         public void SetBpm(int bpm) => Metronome.SetBpm(bpm);
+
+        /// <summary>Click (0) or a groove (GM-34): while the metronome plays, it starts at the next bar line.</summary>
+        public void SelectBeat(int beat) => Metronome.Select(beat);
 
         /// <summary>Every frame: closes a recording at its limit, then schedules notes and clicks. Returns Closed then.</summary>
         public LoopAction Tick()

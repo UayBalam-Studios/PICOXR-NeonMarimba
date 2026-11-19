@@ -1,6 +1,7 @@
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Core;
 using UayBalam.NeonMarimba.Instrument;
+using UayBalam.NeonMarimba.Looper;
 using UayBalam.NeonMarimba.Persistence;
 using UayBalam.NeonMarimba.Scenarios.Common;
 using UayBalam.NeonMarimba.XR;
@@ -11,7 +12,8 @@ namespace UayBalam.NeonMarimba.Reactive
 {
     /// <summary>
     /// The reactive engine's adapter (GM-13 – GM-18). Owns the plain C# state (ReactiveState, ChannelState,
-    /// FlashLimiter, RippleBuffer, DensityMeter, SurgeMeter, IdleTracker, PaletteBlender), feeds it from StrikeBus, ticks it with
+    /// FlashLimiter, RippleBuffer, DensityMeter, SurgeMeter, IdleTracker, PaletteBlender), feeds it from StrikeBus (and the
+    /// drum loops' hits, gently, from the LooperService: GM-34), ticks it with
     /// unscaled dt (frozen while paused) and writes every GM-18 global in LateUpdate. Array globals are set at full
     /// length in Awake, before anything draws. Registered in the service registry for reactors and debug tools.
     /// Allocates nothing per frame.
@@ -33,6 +35,7 @@ namespace UayBalam.NeonMarimba.Reactive
         WorldLook _look;
         float _scaleMask = ScaleMath.AllPitchClasses;
         StrikeBus _bus;
+        LooperService _looperService;
         SessionState _session;
         SettingsModel _settings;
         ReactivityLevelSettings _level;
@@ -95,11 +98,13 @@ namespace UayBalam.NeonMarimba.Reactive
             _bus = GameServices.Registry.Get<StrikeBus>();
             _session = GameServices.Registry.Get<SessionState>();
             _bus.Struck += OnStruck;
+            if (GameServices.Registry.TryGet(out _looperService)) _looperService.DrumHeard += OnDrum;
         }
 
         void OnDestroy()
         {
             if (_bus != null) _bus.Struck -= OnStruck;
+            if (_looperService != null) _looperService.DrumHeard -= OnDrum;
             if (_settings != null) _settings.Changed -= OnSettingChanged;
             if (GameServices.Registry.TryGet(out ReactiveGlobals current) && current == this)
             {
@@ -182,6 +187,16 @@ namespace UayBalam.NeonMarimba.Reactive
             Density.AddStrike(ReactiveTime);
             Surge.AddStrike(strike.Velocity01, strike.FromLoop);
             Idle.OnStrike();
+        }
+
+        /// <summary>GM-34: a drum hit raises the bands and the onset a little; no ripple, Surge, density or idle reset.</summary>
+        void OnDrum(DrumVoice voice, float velocity01)
+        {
+            DrumConfig config = _looperService.Drums;
+            DrumSound sound = config != null ? config.Sound(voice) : null;
+            if (sound == null || (_session != null && _session.IsPaused)) return;
+
+            Channels.Hit(sound.Bands, velocity01 * config.WorldScale, velocity01 * config.WorldOnset);
         }
 
         void PushGlobals()
