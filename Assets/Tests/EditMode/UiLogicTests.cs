@@ -77,6 +77,27 @@ namespace UayBalam.NeonMarimba.Tests
             Assert.AreEqual(0f, Vector3.Angle(pose.rotation * Vector3.up, Vector3.up), 1e-3f, "yaw only: no pitch or roll");
             Assert.AreEqual(0f, Vector3.Angle(pose.rotation * Vector3.forward, Vector3.back), 1e-3f);
         }
+
+        [Test]
+        public void PausePose_TopJustAboveTheEyes_CenterInTheComfortBand()
+        {
+            // UI-05 (lowered): the 880 mm menu's top edge sits at most 0.10 m above eye height and its center 10–20° below
+            // the horizon; Options and Songs, taller, share the pose.
+            var ui = ScriptableObject.CreateInstance<UIConfig>();
+            try
+            {
+                float halfHeight = ui.PauseSize.y * 0.5f * ui.CanvasScale;
+                float top = -ui.PauseHeightBelowEye + halfHeight;
+                float centerDegrees = Mathf.Atan2(ui.PauseHeightBelowEye, ui.PauseDistance) * Mathf.Rad2Deg;
+
+                Assert.That(top, Is.InRange(0f, 0.10f), "the top edge above eye height (m)");
+                Assert.That(centerDegrees, Is.InRange(10f, 20f), "the center below the horizon (degrees)");
+            }
+            finally
+            {
+                Object.DestroyImmediate(ui);
+            }
+        }
     }
 
     public class HeightSetupModelTests
@@ -382,6 +403,21 @@ namespace UayBalam.NeonMarimba.Tests
             Assert.IsTrue(flow.AllowsPlayInput);
             Assert.IsTrue(settings.CalibrationDone);
             CollectionAssert.AreEqual(new[] { FlowState.HeightSetup, FlowState.Play }, states);
+            Assert.IsFalse(flow.MenuAtLaunch, "a first launch goes into the warm-up, not the menu (GM-33)");
+        }
+
+        [Test]
+        public void MenuAtLaunch_OnlyWhenTheLaunchStartsInPlay()
+        {
+            var played = new SettingsModel(null, _configs.Rules) { SafetyNoticeSeen = true, CalibrationDone = true, PlayHeight = 0.95f };
+            var unplaced = new SettingsModel(null, _configs.Rules) { SafetyNoticeSeen = true };
+
+            Assert.IsTrue(new GameFlow(played, new ProgressService(null)).MenuAtLaunch, "UI-05: later launches open with the menu");
+            Assert.IsFalse(new GameFlow(unplaced, new ProgressService(null)).MenuAtLaunch, "the height setup comes first");
+
+            var flow = new GameFlow(played, new ProgressService(null));
+            flow.BeginAdjust();
+            Assert.IsTrue(flow.MenuAtLaunch, "fixed for the launch");
         }
 
         [Test]
