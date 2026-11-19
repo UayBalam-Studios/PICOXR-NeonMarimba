@@ -68,6 +68,18 @@ namespace UayBalam.NeonMarimba.Demo
         static int Outside(int low, int high, int rangeLow, int rangeHigh) =>
             Mathf.Max(0, rangeLow - low) + Mathf.Max(0, high - rangeHigh);
 
+        /// <summary>
+        /// A note moved by whole octaves into [<paramref name="rangeLow"/>, <paramref name="rangeHigh"/>] (a range of at least an
+        /// octave), so every note of a song sounds on a bar of any marimba; notes inside stay where they are.
+        /// </summary>
+        public static int Fold(int midi, int rangeLow, int rangeHigh)
+        {
+            if (rangeHigh - rangeLow < 11) return Mathf.Clamp(midi, rangeLow, rangeHigh);
+            while (midi < rangeLow) midi += 12;
+            while (midi > rangeHigh) midi -= 12;
+            return midi;
+        }
+
         /// <summary>The next bar's glow, breathing between <paramref name="min"/> and <paramref name="max"/> at <paramref name="hz"/>.</summary>
         public static float Breath(float time, float min, float max, float hz) =>
             min + (max - min) * (0.5f - 0.5f * Mathf.Cos(2f * Mathf.PI * hz * time));

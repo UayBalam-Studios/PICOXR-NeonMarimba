@@ -3,6 +3,7 @@ using NUnit.Framework;
 using TMPro;
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Core;
+using UayBalam.NeonMarimba.Editor.Setup;
 using UayBalam.NeonMarimba.Looper;
 using UayBalam.NeonMarimba.Scenarios.Common;
 using UayBalam.NeonMarimba.UI;
@@ -162,7 +163,8 @@ namespace UayBalam.NeonMarimba.Tests
             var ui = AssetDatabase.LoadAssetAtPath<UIConfig>("Assets/Config/UIConfig.asset");
             GameObject stand = Load("LessonStand");
             UiButton[] buttons = stand.GetComponentsInChildren<UiButton>(true);
-            Assert.AreEqual(12, buttons.Length, "Hear again, Restart, End lesson; Not now, Start; Play again, Listen, Done; Skip step, End warm-up; Play freely, Learn a song");
+            Assert.AreEqual(14, buttons.Length,
+                "Hear again, Restart, End lesson; Not now, Start; Play again, Listen, Done; Skip step, End tour; Play freely, Learn a song; Skip tour, Start tour");
             foreach (UiButton button in buttons)
             {
                 Vector2 size = ((RectTransform)button.transform).sizeDelta;
@@ -173,6 +175,31 @@ namespace UayBalam.NeonMarimba.Tests
             Assert.AreEqual(750f, ui.LessonStandSize.x * ui.CanvasScale * 1000f, 1f, "the stand is 750 mm wide (UI-14)");
             Assert.IsNull(Load("LessonCue").GetComponentInChildren<UnityEngine.EventSystems.BaseRaycaster>(true), "the cue is ray-transparent");
             Assert.IsNotNull(stand.GetComponentInChildren<UnityEngine.EventSystems.BaseRaycaster>(true), "the stand is poked and pointed at");
+            Assert.AreEqual(LessonStandView.StepCount, stand.transform.Find("Canvas/Steps").childCount, "a dot per tour step");
+        }
+
+        /// <summary>UI-15, UI-17: the pause menu, Options, Songs and the tour card are on the Menu layer, drawn over the world.</summary>
+        [Test]
+        public void Menus_OnTheMenuLayer_TourCardButtonsAtLeast64Units()
+        {
+            int menu = LayerMask.NameToLayer(SetupTour.MenuLayerName);
+            Assert.GreaterOrEqual(menu, 0, "the Menu layer exists");
+            foreach (string name in SetupTour.MenuPrefabs)
+            {
+                foreach (Transform t in Load(name).GetComponentsInChildren<Transform>(true))
+                {
+                    Assert.AreEqual(menu, t.gameObject.layer, $"{name}/{t.name}");
+                }
+            }
+
+            foreach (UiButton button in Load(SetupTour.TourCardPrefab).GetComponentsInChildren<UiButton>(true))
+            {
+                Assert.GreaterOrEqual(((RectTransform)button.transform).sizeDelta.y, 64f, button.name);
+            }
+
+            Assert.IsNull(Load(SetupTour.MenuHintPrefab).GetComponentInChildren<UnityEngine.EventSystems.BaseRaycaster>(true),
+                "the menu hint is ray-transparent");
+            Assert.AreEqual(LayerMask.NameToLayer("UI"), Load("SafetyPanel").layer, "the safety notice stays in the world");
         }
 
         [Test]

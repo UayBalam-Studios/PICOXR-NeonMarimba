@@ -89,7 +89,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             // Not "Line": a box's hairline is its child "Line".
             f.Text(face, "Subtitle", "Listen to a song hands-free, or learn it one phrase at a time.", UiFont.Body, 19f, t.Soft, 41f, 128f,
                 V(958f, 25f));
-            UiButton warmup = IconButton(f, face, "Warmup", UiButtonStyle.Secondary, 815f, 52f, 184f, UiIcon.Practice, "Warm-up", 19f);
+            UiButton warmup = IconButton(f, face, "Warmup", UiButtonStyle.Secondary, 815f, 52f, 184f, UiIcon.Practice, "Tour", 19f);
 
             DemoSong[] songs = config.Songs;
             var listen = new Object[songs.Length];
@@ -147,13 +147,23 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 t.DisplayChamfer, true);
             Plain(f, canvas, "AccentLow", 28f, -1f, V(272f, 2f), UITheme.Fade(t.Low, 0.85f));
             Plain(f, canvas, "AccentPresence", 300f, -1f, V(272f, 2f), UITheme.Fade(t.Presence, 0.85f));
-            TextMeshProUGUI eyebrow = f.Text(canvas, "Eyebrow", "Lesson · Phrase 2 of 4", UiFont.Mono, 14f, t.Amber, 24f, 20f, V(410f, 18f), upper: true);
+            TextMeshProUGUI eyebrow = f.Text(canvas, "Eyebrow", "Lesson · Phrase 2 of 4", UiFont.Mono, 14f, t.Amber, 24f, 20f, V(330f, 18f), upper: true);
             TextMeshProUGUI title = f.Text(canvas, "Title", "La Golondrina", UiFont.Title, 26f, t.Ink, 24f, 40f, V(552f, 32f), upper: true);
             TextMeshProUGUI status = f.Text(canvas, "Status", "Your turn: strike the glowing bar.", UiFont.Body, 17f, t.Soft, 24f, 80f, V(552f, 22f));
 
+            // The tour's twelve dots (GM-33), right-aligned to the face's inner edge.
             RectTransform steps = UiFactory.Node(canvas, "Steps", 0f, 0f, size);
             var dots = new Object[LessonStandView.StepCount];
-            for (int i = 0; i < dots.Length; i++) dots[i] = f.Rect(steps, $"Dot{i}", 452f + i * 22f, 21f, V(14f, 14f), UITheme.Fade(t.Presence, 0.35f), 3f);
+            const float dotSize = 12f;
+            const float dotGap = 6f;
+            float dotsLeft = 576f - dots.Length * dotSize - (dots.Length - 1) * dotGap;
+            for (int i = 0; i < dots.Length; i++)
+            {
+                dots[i] = f.Rect(steps, $"Dot{i}", dotsLeft + i * (dotSize + dotGap), 24f, V(dotSize, dotSize), UITheme.Fade(t.Presence, 0.35f), 3f);
+            }
+
+            // Dots left over from the six-step warm-up sit past the new ones; remove any beyond the count.
+            for (int i = dots.Length; steps.Find($"Dot{i}") != null; i++) Object.DestroyImmediate(steps.Find($"Dot{i}").gameObject);
 
             // Note chips (a lesson's phrase; the warm-up's tune).
             RectTransform chips = UiFactory.Node(canvas, "Chips", 0f, 0f, size);
@@ -247,14 +257,33 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             Image loopProgress = Bar(f, loop, "Progress", 24f, 186f, 552f, 6f, t.Mid);
 
             UiButton skipStep = IconButton(f, warmup, "SkipStep", UiButtonStyle.Secondary, 24f, 212f, 180f, UiIcon.Resume, "Skip step", 18f);
-            UiButton endWarmup = IconButton(f, warmup, "EndWarmup", UiButtonStyle.Ghost, 364f, 212f, 212f, UiIcon.Quit, "End warm-up", 18f);
+            UiButton endWarmup = IconButton(f, warmup, "EndWarmup", UiButtonStyle.Ghost, 364f, 212f, 212f, UiIcon.Quit, "End tour", 18f);
 
-            // The warm-up's end card.
+            // The tour's end card.
             RectTransform warmupDone = UiFactory.Node(canvas, "WarmupDone", 0f, 0f, size);
             f.Icon(warmupDone, "Check", UiIcon.Check, 24f, 122f, 40f, t.Mid);
-            f.Text(warmupDone, "Label", "Warm-up done", UiFont.Title, 24f, t.Mid, 78f, 126f, V(400f, 30f), upper: true);
+            f.Text(warmupDone, "Label", "Tour done", UiFont.Title, 24f, t.Mid, 78f, 126f, V(400f, 30f), upper: true);
             UiButton playFreely = IconButton(f, warmupDone, "PlayFreely", UiButtonStyle.Secondary, 24f, 212f, 196f, UiIcon.Quit, "Play freely", 18f);
             UiButton learnSong = IconButton(f, warmupDone, "LearnSong", UiButtonStyle.Primary, 346f, 212f, 230f, UiIcon.Resume, "Learn a song", 20f);
+
+            // The tour's welcome card (GM-33, the first run).
+            RectTransform welcome = UiFactory.Node(canvas, "Welcome", 0f, 0f, size);
+            string[] tour =
+            {
+                "Play: strike, follow the lights, soft and loud, roll, slide, loop.",
+                "Find your way: beats, the menu, note names, scales, worlds, songs.",
+                "Skip a step or the whole tour whenever you like.",
+            };
+            for (int i = 0; i < tour.Length; i++)
+            {
+                RectTransform number = f.Box(welcome, $"Number{i}", 24f, 114f + 30f * i, V(24f, 24f), UITheme.Fade(t.Presence, 0.16f),
+                    UITheme.Fade(t.Presence, 0.8f), 4f);
+                f.Text(number, "Text", (i + 1).ToString(), UiFont.Title, 14f, t.Ink, 0f, 0f, V(24f, 24f), TextAlignmentOptions.Center);
+                f.Text(welcome, $"Step{i}", tour[i], UiFont.Body, 16f, t.Ink, 60f, 116f + 30f * i, V(516f, 21f));
+            }
+
+            UiButton skipTour = IconButton(f, welcome, "SkipTour", UiButtonStyle.Ghost, 24f, 212f, 180f, UiIcon.Quit, "Skip tour", 18f);
+            UiButton startTour = IconButton(f, welcome, "StartTour", UiButtonStyle.Primary, 356f, 212f, 220f, UiIcon.Resume, "Start tour", 20f);
 
             LessonStandView view = SetupUtils.EnsureComponent<LessonStandView>(root);
             SetupUtils.Wire(view, "_config", c);
@@ -310,6 +339,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             SetupUtils.Wire(view, "_warmupDone", warmupDone.gameObject);
             SetupUtils.Wire(view, "_playFreely", playFreely);
             SetupUtils.Wire(view, "_learnSong", learnSong);
+            SetupUtils.Wire(view, "_welcome", welcome.gameObject);
+            SetupUtils.Wire(view, "_skipTour", skipTour);
+            SetupUtils.Wire(view, "_startTour", startTour);
         }
 
         // ---------------------------------------------------------------- Lesson cue (UI-14)
@@ -326,11 +358,15 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             pointerRect.localRotation = Quaternion.Euler(0f, 0f, 45f);
             RectTransform chip = f.Box(canvas, "Chip", 0f, 0f, V(size.x, 46f), UITheme.Fade(t.Void, 0.88f), Color.white, 6f);
             TextMeshProUGUI name = f.Text(chip, "Name", "G", UiFont.Title, 26f, t.Ink, 0f, 0f, V(size.x, 46f), TextAlignmentOptions.Center);
+            // GM-32: "×3" in the corner while the bar takes several strikes in a row; the name's font, so it batches (PERF-07).
+            TextMeshProUGUI repeat = f.Text(chip, "Repeat", string.Empty, UiFont.Title, 14f, t.Amber, size.x - 30f, 3f, V(27f, 18f),
+                TextAlignmentOptions.TopRight);
 
             LessonCueView view = SetupUtils.EnsureComponent<LessonCueView>(root);
             SetupUtils.Wire(view, "_config", f.Config);
             SetupUtils.Wire(view, "_canvas", canvas.GetComponent<Canvas>());
             SetupUtils.Wire(view, "_name", name);
+            SetupUtils.Wire(view, "_repeat", repeat);
             SetupUtils.Wire(view, "_line", chip.Find("Line").GetComponent<Image>());
             SetupUtils.Wire(view, "_pointer", pointer);
         }
@@ -338,7 +374,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         // ---------------------------------------------------------------- parts
 
         /// <summary>A button with an icon and a label, centered together (the mockups' buttons).</summary>
-        static UiButton IconButton(UiFactory f, RectTransform parent, string name, UiButtonStyle style, float x, float y, float width, UiIcon icon,
+        internal static UiButton IconButton(UiFactory f, RectTransform parent, string name, UiButtonStyle style, float x, float y, float width, UiIcon icon,
             string label, float fontSize)
         {
             const float iconSize = 22f;
@@ -442,7 +478,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
             WarmupService warmup = SetupUtils.EnsureComponent<WarmupService>(demoRoot);
             SetupUtils.Wire(warmup, "_config", config);
-            SetupUtils.Wire(warmup, "_strikes", strikes);
             SetupUtils.Wire(warmup, "_instrument", instrument);
             SetupUtils.Wire(warmup, "_anchor", anchor);
             SetupUtils.Wire(warmup, "_globals", globals);

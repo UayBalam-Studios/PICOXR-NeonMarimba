@@ -20,13 +20,16 @@ namespace UayBalam.NeonMarimba.UI
     }
 
     /// <summary>
-    /// Which panel is up (UI-02 – UI-06, UI-12, UI-13): one primary panel per <see cref="GameFlow"/> state (Safety: the safety
-    /// notice; HeightSetup: the height setup; Play: the world-select panel when open), and while paused the pause menu
-    /// with its Controls panel over anything (Options or Songs replaces it at the same pose). In Safety and HeightSetup strikes
-    /// are off and the instrument, the RESONADOR and the looper console are hidden (the height setup shows ghost bars
-    /// instead). Panels are placed yaw-only in front of the head when shown, waiting until the head is tracked. A launch
-    /// that starts in Play pauses into the menu once its boot world has loaded (<see cref="GameFlow.MenuAtLaunch"/>, UI-05).
-    /// Registered for the views' buttons.
+    /// Which panel is up (UI-02 – UI-06, UI-12, UI-13, UI-15, UI-17): one primary panel per <see cref="GameFlow"/> state
+    /// (Safety: the safety notice; HeightSetup: the height setup; Play: the world-select panel when open), and while paused
+    /// the pause menu with its Controls panel over anything (Options or Songs replaces it at the same pose), with the tour
+    /// card under it while the tour asks for it. In Safety and HeightSetup strikes are off and the instrument, the RESONADOR
+    /// and the looper console are hidden (the height setup shows ghost bars instead). Panels wait until the head is tracked.
+    /// The menus — the safety notice, the height setup and the pause group — open at eye level and follow the view
+    /// (<see cref="PanelFollow"/>, UI-15); the pause group and the tour card are on the Menu layer, drawn over the world by
+    /// the menu camera, which is on only while they show. The world-select panel is placed once along the instrument's
+    /// forward. A launch that starts in Play pauses into the menu once its boot world has loaded
+    /// (<see cref="GameFlow.MenuAtLaunch"/>, UI-05). Registered for the views' buttons and the tour.
     /// </summary>
     public sealed class PanelRouter : MonoBehaviour
     {
@@ -46,6 +49,10 @@ namespace UayBalam.NeonMarimba.UI
         [SerializeField] ResonadorPanelView _resonador;
         [SerializeField, OptionalReference] LooperConsoleView _looper;
         [SerializeField, OptionalReference] SongsPanelView _songs;
+        [Tooltip("UI-17: under the pause group while the tour asks for it.")]
+        [SerializeField, OptionalReference] TourCardView _tourCard;
+        [Tooltip("UI-15: the overlay camera that draws the Menu layer over the world; on only while a menu on it shows.")]
+        [SerializeField, OptionalReference] Camera _menuCamera;
 
         GameFlow _flow;
         SessionState _session;
@@ -55,10 +62,21 @@ namespace UayBalam.NeonMarimba.UI
         PanelOverlay _nextPauseOverlay = PanelOverlay.Pause;
         Pose _overlayPose;
         bool _overlayPlaced;
+        bool _overlayMoving;
+        Pose _safetyPose;
+        bool _safetyMoving;
+        Pose _heightPose;
+        bool _heightMoving;
         bool _selectOpen;
         bool _refreshPending;
 
         public PanelOverlay Overlay => _overlay;
+
+        /// <summary>The pause menu, Options or Songs is showing.</summary>
+        public bool OverlayShown => _pause.IsVisible || _options.IsVisible || (_songs != null && _songs.IsVisible);
+
+        /// <summary>The world-select panel is open (UI-04).</summary>
+        public bool SelectOpen => _selectOpen;
 
         void OnEnable()
         {
@@ -124,6 +142,54 @@ namespace UayBalam.NeonMarimba.UI
         {
             // Panels wait for a tracked head before their first placement.
             if (_refreshPending && HeadReady) Refresh();
+
+            // UI-15: the shown menus follow the view.
+            float dt = Time.unscaledDeltaTime;
+            Vector3 head = _camera.position;
+            float yaw = _camera.eulerAngles.y;
+            if (_overlayPlaced && OverlayShown &&
+                PanelFollow.Step(ref _overlayPose, ref _overlayMoving, head, yaw, FollowSettings.For(_config, _config.PauseDistance), dt))
+            {
+                ShowOverlayAt(_overlayPose);
+            }
+
+            if (_safety.IsVisible &&
+                PanelFollow.Step(ref _safetyPose, ref _safetyMoving, head, yaw, FollowSettings.For(_config, _config.SafetyDistance), dt))
+            {
+                _safety.Show(_safetyPose);
+            }
+
+            if (_heightSetup.IsVisible &&
+                PanelFollow.Step(ref _heightPose, ref _heightMoving, head, yaw, FollowSettings.For(_config, _config.HeightSetupDistance), dt))
+            {
+                _heightSetup.Show(_heightPose);
+            }
+
+            PlaceTourCard();
+        }
+
+        void ShowOverlayAt(Pose pose)
+        {
+            if (_pause.IsVisible) _pause.Show(pose);
+            if (_options.IsVisible) _options.Show(pose);
+            if (_songs != null && _songs.IsVisible) _songs.Show(pose);
+        }
+
+        /// <summary>UI-17: the tour card, centred TourCardGap under the shown menu's bottom edge, while the tour wants it.</summary>
+        void PlaceTourCard()
+        {
+            if (_tourCard == null) return;
+
+            bool shown = OverlayShown;
+            if (!_tourCard.Wanted || !shown)
+            {
+                _tourCard.Hide();
+                return;
+            }
+
+            float menuHeight = _options.IsVisible ? _config.OptionsSize.y : _songs != null && _songs.IsVisible ? _config.SongsSize.y : _config.PauseSize.y;
+            float drop = (menuHeight * 0.5f + _config.TourCardGap + _config.TourCardSize.y * 0.5f) * _config.CanvasScale;
+            _tourCard.Show(new Pose(_overlayPose.position + _overlayPose.rotation * Vector3.down * drop, _overlayPose.rotation));
         }
 
         // ---------------------------------------------------------------- view actions
@@ -270,6 +336,10 @@ namespace UayBalam.NeonMarimba.UI
             SetPanel(_safety, !paused && state == FlowState.Safety);
             SetPanel(_heightSetup, !paused && state == FlowState.HeightSetup);
             SetPanel(_select, !paused && state == FlowState.Play && _selectOpen);
+
+            // UI-15: the menu camera draws the Menu layer only while a menu on it shows.
+            if (_menuCamera != null) _menuCamera.enabled = OverlayShown;
+            PlaceTourCard();
         }
 
         void SetPanel(PanelView view, bool visible)
@@ -291,7 +361,7 @@ namespace UayBalam.NeonMarimba.UI
             view.Show(PoseFor(view));
         }
 
-        /// <summary>The pause menu (with Controls) and Options share one pose, chosen when the pause opens.</summary>
+        /// <summary>The pause menu (with Controls), Options and Songs share one pose, placed when the pause opens and following the view.</summary>
         void SetOverlay(PanelView view, bool visible)
         {
             if (!visible)
@@ -315,20 +385,26 @@ namespace UayBalam.NeonMarimba.UI
             view.Show(_overlayPose);
         }
 
+        /// <summary>A panel's pose as it opens; the menus start still at eye level (UI-15).</summary>
         Pose PoseFor(PanelView view)
         {
             Vector3 head = _camera.position;
             float yaw = _camera.eulerAngles.y;
-            if (view == _safety) return PanelPlacement.AheadOfHead(head, yaw, _config.SafetyDistance, _config.SafetyHeight);
+            if (view == _safety)
+            {
+                _safetyMoving = false;
+                return _safetyPose = PanelFollow.Place(head, yaw, FollowSettings.For(_config, _config.SafetyDistance));
+            }
+
             if (view == _heightSetup)
             {
-                // UI-03: the panel's top edge sits HeightSetupTopAboveEye above the eyes.
-                float center = _config.HeightSetupTopAboveEye - _config.HeightSetupSize.y * 0.5f * _config.CanvasScale;
-                return PanelPlacement.AheadOfHead(head, yaw, _config.HeightSetupDistance, center);
+                _heightMoving = false;
+                return _heightPose = PanelFollow.Place(head, yaw, FollowSettings.For(_config, _config.HeightSetupDistance));
             }
 
             if (view == _select) return PanelPlacement.AlongForward(head, _anchor.transform.forward, _config.SelectDistance, _config.SelectHeight);
-            return PanelPlacement.AheadOfHead(head, yaw, _config.PauseDistance, -_config.PauseHeightBelowEye);
+            _overlayMoving = false;
+            return PanelFollow.Place(head, yaw, FollowSettings.For(_config, _config.PauseDistance));
         }
     }
 }

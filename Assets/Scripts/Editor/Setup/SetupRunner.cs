@@ -15,6 +15,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         {
             SetupSongs.Run,
             SetupDrums.Run,
+            SetupTour.Run,
         };
 
         [MenuItem("Tools/NeonMarimba/Setup/Run All")]

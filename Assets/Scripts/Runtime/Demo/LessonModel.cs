@@ -89,6 +89,27 @@ namespace UayBalam.NeonMarimba.Demo
         /// <summary>Tune note <paramref name="index"/> as played, moved by the octave fit.</summary>
         public int MidiAt(int index) => _song.Melody[index].Midi + 12 * _shift;
 
+        /// <summary>
+        /// How many strikes the next bar takes in a row (1 for a single note; 3 for a note played three times), within the
+        /// phrase; 0 when it isn't the player's turn. The cue shows "×3" so a repeated note visibly counts down.
+        /// </summary>
+        public int RepeatsAhead
+        {
+            get
+            {
+                if (State != LessonState.Playing) return 0;
+
+                int end = PhraseFirst + PhraseLength;
+                int midi = MidiAt(_note);
+                int count = 1;
+                while (_note + count < end && MidiAt(_note + count) == midi) count++;
+                return count;
+            }
+        }
+
+        /// <summary>The marimba's range changed mid-lesson: the tune moves by <paramref name="shift"/> octaves from now on.</summary>
+        public void SetShift(int shift) => _shift = shift;
+
         /// <summary>Starts a lesson on <paramref name="song"/>, with the how-to card first when <paramref name="showIntro"/>.</summary>
         public void Begin(DemoSong song, int songIndex, int shift, bool showIntro)
         {
@@ -154,16 +175,18 @@ namespace UayBalam.NeonMarimba.Demo
             State = LessonState.Playing;
         }
 
-        /// <summary>The player struck <paramref name="midi"/>. True when it was the right bar and the lesson moved on.</summary>
+        /// <summary>
+        /// The player struck <paramref name="midi"/>. True when it was the right bar and the lesson moved on. While a phrase is
+        /// heard, striking any bar cuts it short and it's the player's turn — and when that bar is the phrase's first note, it
+        /// counts as played (a player who joins in right away isn't asked for it again).
+        /// </summary>
         public bool OnStrike(int midi)
         {
             if (State == LessonState.Hearing)
             {
-                // Striking any bar cuts the phrase short; it's the player's turn.
                 _stopPending = true;
                 _hearPending = false;
                 State = LessonState.Playing;
-                return false;
             }
 
             if (State != LessonState.Playing || midi != MidiAt(_note)) return false;

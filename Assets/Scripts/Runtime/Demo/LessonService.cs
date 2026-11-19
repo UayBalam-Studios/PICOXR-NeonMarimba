@@ -87,6 +87,7 @@ namespace UayBalam.NeonMarimba.Demo
             GameServices.Registry.TryGet(out _notices);
             GameServices.Registry.TryGet(out _warmup);
             GameServices.Registry.TryGet(out _looper);
+            _instrument.RangeChanged += OnRangeChanged;
 
             _stand.HearAgainPressed += OnHearAgain;
             _stand.RestartPressed += OnRestart;
@@ -102,6 +103,7 @@ namespace UayBalam.NeonMarimba.Demo
         {
             if (_bus != null) _bus.Struck -= OnStruck;
             if (_session != null) _session.Changed -= OnSessionChanged;
+            if (_instrument != null) _instrument.RangeChanged -= OnRangeChanged;
             if (_stand == null) return;
 
             _stand.HearAgainPressed -= OnHearAgain;
@@ -199,7 +201,7 @@ namespace UayBalam.NeonMarimba.Demo
             float glow = LessonCue.Breath(_clock, _config.CueGlowMin, _config.CueGlowMax, _config.CuePulseHz);
             _globals.SetLessonFocus(new LessonFocus(layout.IndexOfMidi(expected), ahead0, ahead1, glow), _config.LookAheadHighlight,
                 _config.RestHighlight);
-            _cue.Show(expected, LessonCue.Name(expected, LabelMode), dt);
+            _cue.Show(expected, LessonCue.Name(expected, LabelMode), _model.RepeatsAhead, dt);
         }
 
         NoteLabelMode LabelMode => _settings != null ? _settings.NoteLabels : NoteLabelMode.Off;
@@ -271,7 +273,16 @@ namespace UayBalam.NeonMarimba.Demo
 
         void OnStruck(StrikeEvent strike)
         {
-            if (strike.IsPlayer && _model.IsActive) _model.OnStrike(strike.Midi);
+            if (strike.IsPlayer && _model.IsActive && _model.OnStrike(strike.Midi)) _cue.Pop();
+        }
+
+        /// <summary>GM-32: a range change mid-lesson moves the tune by whole octaves to fit the new marimba.</summary>
+        void OnRangeChanged(InstrumentLayout layout)
+        {
+            if (!_model.IsActive || _model.Song == null) return;
+
+            _model.Song.MelodyRange(out int low, out int high);
+            _model.SetShift(LessonCue.FitShift(low, high, layout.LowMidi, layout.HighMidi));
         }
 
         void OnSessionChanged(PauseReason previous, PauseReason next)

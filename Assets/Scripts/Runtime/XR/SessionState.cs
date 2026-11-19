@@ -22,6 +22,9 @@ namespace UayBalam.NeonMarimba.XR
         /// <summary>Raised once per change of <see cref="Reasons"/>, with the old and new reasons.</summary>
         public event Action<PauseReason, PauseReason> Changed;
 
+        /// <summary>The player opened the pause menu with the Menu button (UI-16's count, the tour's Menu step).</summary>
+        public event Action MenuPressed;
+
         public PauseReason Reasons { get; private set; }
 
         public bool IsPaused => Reasons != PauseReason.None;
@@ -30,11 +33,21 @@ namespace UayBalam.NeonMarimba.XR
 
         public void SetHmdRemoved(bool removed) => SetBlocking(PauseReason.HmdRemoved, removed);
 
-        /// <summary>Left Menu: pauses, or resumes through <see cref="Resume"/> when the menu pause is already up.</summary>
-        public void ToggleUserMenu()
+        /// <summary>
+        /// Left Menu: pauses, or resumes through <see cref="Resume"/> when the menu pause is already up. True when it opened
+        /// the menu (then <see cref="MenuPressed"/> is raised).
+        /// </summary>
+        public bool ToggleUserMenu()
         {
-            if ((Reasons & PauseReason.UserMenu) == 0) OpenUserMenu();
-            else Resume();
+            if ((Reasons & PauseReason.UserMenu) != 0)
+            {
+                Resume();
+                return false;
+            }
+
+            OpenUserMenu();
+            MenuPressed?.Invoke();
+            return true;
         }
 
         /// <summary>Pauses into the menu; does nothing when the menu pause is already up (UI-05: the menu at launch).</summary>

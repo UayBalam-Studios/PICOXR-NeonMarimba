@@ -11,7 +11,9 @@ namespace UayBalam.NeonMarimba.UI
     /// <summary>
     /// The lesson cue (UI-14): an 84 × 66-unit chip, its pointer included — the next note's name on Void with a line and a
     /// pointer in its colour — floating CueHeight over the next bar, gliding to each next one at CueFollowRate and turned to
-    /// the player (yaw only). Ray-transparent (no raycaster). Driven every frame by the LessonService or the WarmupService.
+    /// the player (yaw only). A note played several times in a row shows "×3" in the chip's corner, counting down; every
+    /// right strike pops the chip (<see cref="Pop"/>), so a strike that counted is seen even when the next note is the same
+    /// bar. Ray-transparent (no raycaster). Driven every frame by the LessonService or the WarmupService.
     /// </summary>
     public sealed class LessonCueView : MonoBehaviour
     {
@@ -22,11 +24,18 @@ namespace UayBalam.NeonMarimba.UI
         [SerializeField] TMP_Text _name;
         [SerializeField] Image _line;
         [SerializeField] Image _pointer;
+        [Tooltip("\"×3\": the strikes left on this bar in a row.")]
+        [SerializeField, OptionalReference] TMP_Text _repeat;
 
         Transform _camera;
         int _shownMidi = -1;
+        int _shownRepeats = -1;
         bool _visible;
         bool _placed;
+        float _pop;
+
+        /// <summary>A right strike: the chip grows by CuePopScale and settles back.</summary>
+        public void Pop() => _pop = 1f;
 
         void Awake()
         {
@@ -46,13 +55,17 @@ namespace UayBalam.NeonMarimba.UI
             _placed = false;
             _canvas.enabled = false;
             _shownMidi = -1;
+            _shownRepeats = -1;
+            _pop = 0f;
+            transform.localScale = Vector3.one;
         }
 
         /// <summary>
         /// Floats the chip over the bar of <paramref name="midi"/>, named <paramref name="label"/> (hidden when the bar isn't
-        /// on the marimba). Call every frame while a cue shows.
+        /// on the marimba), with "×<paramref name="repeats"/>" when the bar takes more than one strike in a row. Call every
+        /// frame while a cue shows.
         /// </summary>
-        public void Show(int midi, string label, float dt)
+        public void Show(int midi, string label, int repeats, float dt)
         {
             InstrumentLayout layout = _instrument != null ? _instrument.Layout : null;
             int index = layout != null ? layout.IndexOfMidi(midi) : -1;
@@ -70,6 +83,16 @@ namespace UayBalam.NeonMarimba.UI
                 _line.color = color;
                 _pointer.color = color;
             }
+
+            if (_repeat != null && repeats != _shownRepeats)
+            {
+                _shownRepeats = repeats;
+                if (repeats > 1) _repeat.SetText("×{0:0}", repeats);
+                else _repeat.SetText(string.Empty);
+            }
+
+            _pop *= Mathf.Exp(-dt / Mathf.Max(0.001f, _config.CuePopSeconds));
+            transform.localScale = Vector3.one * (1f + _config.CuePopScale * _pop);
 
             // The pointer's tip is the canvas's bottom edge.
             float half = _config.CueSize.y * 0.5f * _config.CanvasScale;

@@ -72,8 +72,11 @@ namespace UayBalam.NeonMarimba.Persistence
         /// <summary>GM-32: the notice "Learn a song · Pause › Songs" was shown (or the warm-up pointed there).</summary>
         public bool SongsHintSeen;
 
-        /// <summary>GM-33: the first-run warm-up was finished, ended or skipped.</summary>
+        /// <summary>GM-33: the first-run tour was finished, ended or skipped.</summary>
         public bool WarmupDone;
+
+        /// <summary>UI-16: times the Menu button opened the pause menu (a save from before loads with 0: the hint shows again).</summary>
+        public int MenuOpens;
 
         public ProgressData Clone() => (ProgressData)MemberwiseClone();
     }

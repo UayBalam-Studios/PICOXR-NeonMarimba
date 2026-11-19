@@ -28,6 +28,7 @@ namespace UayBalam.NeonMarimba.Persistence
             if (_data.MaxLoopLayers < 0) _data.MaxLoopLayers = 0;
             if ((int)_data.LastScenario < 0 || (int)_data.LastScenario >= ScenarioCount) _data.LastScenario = ScenarioId.SynthHorizon;
             if (_data.LearntMask < 0) _data.LearntMask = 0;
+            _data.MenuOpens = System.Math.Max(0, System.Math.Min(MaxMenuOpens, _data.MenuOpens));
         }
 
         /// <summary>A song flag changed (GM-32, GM-33): written by SaveService after its debounce.</summary>
@@ -45,6 +46,9 @@ namespace UayBalam.NeonMarimba.Persistence
         public bool LessonIntroSeen => _data.LessonIntroSeen;
         public bool SongsHintSeen => _data.SongsHintSeen;
         public bool WarmupDone => _data.WarmupDone;
+
+        /// <summary>UI-16: times the player opened the pause menu with the Menu button (the hint goes after MenuHintOpens).</summary>
+        public int MenuOpens => _data.MenuOpens;
 
         public bool HasVisited(ScenarioId id) => (_data.VisitedMask & (1 << (int)id)) != 0;
 
@@ -91,7 +95,19 @@ namespace UayBalam.NeonMarimba.Persistence
             Changed?.Invoke();
         }
 
-        /// <summary>GM-33: the warm-up is over (finished, ended or skipped); it never comes back by itself.</summary>
+        /// <summary>UI-16: the Menu button opened the pause menu. Saved while it still matters to the hint (up to 99).</summary>
+        public void RecordMenuOpen()
+        {
+            if (_data.MenuOpens >= MaxMenuOpens) return;
+
+            _data.MenuOpens++;
+            Changed?.Invoke();
+        }
+
+        /// <summary>The count stops here; only the first few matter.</summary>
+        public const int MaxMenuOpens = 99;
+
+        /// <summary>GM-33: the tour is over (finished, ended or skipped); it never comes back by itself.</summary>
         public void MarkWarmupDone()
         {
             if (_data.WarmupDone) return;

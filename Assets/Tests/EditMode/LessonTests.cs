@@ -90,10 +90,91 @@ namespace UayBalam.NeonMarimba.Tests
             LessonModel lesson = Model();
             lesson.Begin(_song, 0, 0, false);
             Assert.IsTrue(lesson.ConsumeHear(out _, out _));
-            Assert.IsFalse(lesson.OnStrike(60), "it cuts the phrase; it doesn't count as the first note");
+            Assert.IsFalse(lesson.OnStrike(65), "another bar cuts the phrase");
             Assert.IsTrue(lesson.ConsumeStop(), "the service stops the phrase");
             Assert.AreEqual(LessonState.Playing, lesson.State);
-            Assert.AreEqual(60, lesson.ExpectedMidi);
+            Assert.AreEqual(60, lesson.ExpectedMidi, "and the first note is still to play");
+        }
+
+        [Test]
+        public void StrikingTheFirstNoteWhileHearing_Counts()
+        {
+            // The playtest: joining in on the first note used to leave the cue on that bar, asking for it again.
+            LessonModel lesson = Model();
+            lesson.Begin(_song, 0, 0, false);
+            Assert.IsTrue(lesson.ConsumeHear(out _, out _));
+            Assert.IsTrue(lesson.OnStrike(60), "the phrase's first note counts");
+            Assert.IsTrue(lesson.ConsumeStop());
+            Assert.AreEqual(62, lesson.ExpectedMidi);
+        }
+
+        [Test]
+        public void RepeatedNotes_TheCueCountsThemDown()
+        {
+            _song.Melody = new[]
+            {
+                new DemoNote(0, 60, 0.75f), new DemoNote(1, 60, 0.75f), new DemoNote(2, 60, 0.75f), new DemoNote(3, 65, 0.75f),
+                new DemoNote(4, 65, 0.75f), new DemoNote(5, 69, 0.75f),
+            };
+            _song.PhraseStarts = new[] { 0, 4 };
+            LessonModel lesson = Model();
+            lesson.Begin(_song, 0, 0, false);
+            Assert.AreEqual(0, lesson.RepeatsAhead, "not while hearing");
+            Hear(lesson);
+            Assert.AreEqual(3, lesson.RepeatsAhead, "×3 on the first bar");
+            Assert.IsTrue(lesson.OnStrike(60));
+            Assert.AreEqual(2, lesson.RepeatsAhead);
+            Assert.IsTrue(lesson.OnStrike(60));
+            Assert.IsTrue(lesson.OnStrike(60));
+            Assert.AreEqual(1, lesson.RepeatsAhead);
+            Assert.IsTrue(lesson.OnStrike(65));
+            Assert.AreEqual(LessonState.PhraseDone, lesson.State, "the repeat across the phrase line isn't counted ahead");
+        }
+
+        [Test]
+        public void RangeChangeMidLesson_MovesTheTune()
+        {
+            LessonModel lesson = Model();
+            lesson.Begin(_song, 0, 0, false);
+            Hear(lesson);
+            lesson.SetShift(-1);
+            Assert.AreEqual(48, lesson.ExpectedMidi);
+            Assert.IsTrue(lesson.OnStrike(48));
+        }
+
+        [Test]
+        public void Fold_BringsEveryNoteOntoTheMarimba()
+        {
+            Assert.AreEqual(50, LessonCue.Fold(38, 48, 84), "an octave up");
+            Assert.AreEqual(74, LessonCue.Fold(98, 48, 84), "two down");
+            Assert.AreEqual(60, LessonCue.Fold(60, 48, 84), "inside stays");
+            Assert.AreEqual(48, LessonCue.Fold(36, 48, 84));
+        }
+
+        [Test]
+        public void EverySong_FitsEveryMarimbaSize()
+        {
+            // The playtest: songs must play on every range the player can choose.
+            var config = AssetDatabase.LoadAssetAtPath<DemoConfig>(SetupSongs.DemoConfigPath);
+            foreach (DemoSong song in config.Songs)
+            {
+                song.MelodyRange(out int low, out int high);
+                song.NotesRange(out int notesLow, out int notesHigh);
+                foreach (RangePreset preset in System.Enum.GetValues(typeof(RangePreset)))
+                {
+                    int rangeLow = preset.LowMidi(), rangeHigh = preset.HighMidi();
+                    int shift = LessonCue.FitShift(low, high, rangeLow, rangeHigh);
+                    Assert.GreaterOrEqual(low + 12 * shift, rangeLow, $"{song.Title} lesson on {preset}");
+                    Assert.LessOrEqual(high + 12 * shift, rangeHigh, $"{song.Title} lesson on {preset}");
+
+                    int listenShift = LessonCue.FitShift(notesLow, notesHigh, rangeLow, rangeHigh);
+                    foreach (DemoNote note in song.Notes)
+                    {
+                        int played = LessonCue.Fold(note.Midi + 12 * listenShift, rangeLow, rangeHigh);
+                        Assert.That(played, NUnit.Framework.Is.InRange(rangeLow, rangeHigh), $"{song.Title} Listen on {preset}");
+                    }
+                }
+            }
         }
 
         [Test]
