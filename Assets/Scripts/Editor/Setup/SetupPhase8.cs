@@ -123,7 +123,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             return theme;
         }
 
-        static UIConfig EnsureUIConfig()
+        internal static UIConfig EnsureUIConfig()
         {
             UIConfig ui = SetupUtils.EnsureAsset<UIConfig>(UIConfigPath);
             if (ui.Version >= UIConfig.CurrentVersion) return ui;

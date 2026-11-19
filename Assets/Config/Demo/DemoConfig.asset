@@ -12,12 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1049f153fe628f6469b179c776afd042, type: 3}
   m_Name: DemoConfig
   m_EditorClassIdentifier: 
+  Version: 2
   Songs:
   - {fileID: 11400000, guid: eef1de488f617924f873568c056058f5, type: 2}
   - {fileID: 11400000, guid: 30d27a93af3d81e4b803d9c643ba0b31, type: 2}
   - {fileID: 11400000, guid: 4b59d5e24d7f7264f8f79f1dd3fbf237, type: 2}
   - {fileID: 11400000, guid: 7dbfe49d2849f31409265f59bb519345, type: 2}
-  AttractIdleSeconds: 30
   LeadInSeconds: 1
   LookaheadSeconds: 0.12
   PhraseLeadInSeconds: 0.6
@@ -31,9 +31,11 @@ MonoBehaviour:
   SongsHintDelaySeconds: 12
   SongsHintSeconds: 4
   WarmupStepDoneSeconds: 1
-  WarmupStrikeMidi: 60
+  WarmupStrikeMidi: 67
   WarmupTune: 3c0000004000000043000000400000003c000000
   WarmupSoftLoudMidi: 67
+  WarmupSoftMax: 0.3
+  WarmupLoudMin: 0.5
   WarmupRollMidi: 64
-  WarmupRollStrikes: 6
-  WarmupRollGap: 0.3
+  WarmupRollStrikes: 4
+  WarmupRollGap: 0.45

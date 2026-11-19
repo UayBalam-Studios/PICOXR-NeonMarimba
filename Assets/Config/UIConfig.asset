@@ -12,16 +12,22 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5553ee0cd4565cc4cb5d570edb350f87, type: 3}
   m_Name: UIConfig
   m_EditorClassIdentifier: NeonMarimba.Runtime::UayBalam.NeonMarimba.Config.UIConfig
-  Version: 7
+  Version: 8
   CanvasScale: 0.00125
   MinButtonSizeMm: 80
   PokeDepthMm: 10
+  MenuCenterBelowEye: 0.05
+  MenuFollowYaw: 25
+  MenuFollowHeight: 0.12
+  MenuFollowDistance: 0.3
+  MenuFollowRate: 4
+  MenuSettleYaw: 2
+  MenuSettleHeight: 0.015
+  MenuSettleDistance: 0.02
   SafetySize: {x: 920, y: 700}
   SafetyDistance: 1.4
-  SafetyHeight: -0.1
   HeightSetupSize: {x: 800, y: 300}
   HeightSetupDistance: 1.4
-  HeightSetupTopAboveEye: 0.25
   PlateSize: {x: 560, y: 76}
   PlateScale: 0.000786
   PlateDistance: 0.8
@@ -40,7 +46,6 @@ MonoBehaviour:
   ControlsSize: {x: 380, y: 704}
   PauseGap: 24
   PauseDistance: 1.2
-  PauseHeightBelowEye: 0.35
   OptionsSize: {x: 1240, y: 760}
   ToggleSize: {x: 76, y: 44}
   ToggleKnob: 31
@@ -79,3 +84,12 @@ MonoBehaviour:
   CueSize: {x: 84, y: 66}
   CueHeight: 0.09
   CueFollowRate: 14
+  CuePopScale: 0.35
+  CuePopSeconds: 0.09
+  MenuHintSize: {x: 300, y: 52}
+  MenuHintScale: 0.0005
+  MenuHintAbove: 0.085
+  MenuHintOpens: 3
+  MenuHintPulseHz: 1.2
+  TourCardSize: {x: 920, y: 150}
+  TourCardGap: 20

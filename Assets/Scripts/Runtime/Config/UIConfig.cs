@@ -3,9 +3,10 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.Config
 {
     /// <summary>
-    /// UI layout and timing (UI-01 – UI-12): the canvas scale, panel sizes (canvas units) and poses (m), notices, the title
-    /// card and the RESONADOR. 1 canvas unit = 1 mockup px = CanvasScale m (1.25 mm), so the panels are built from the
-    /// mockups' numbers and the smallest menu buttons (64 px) are 80 mm. Colours, shapes and type live in UITheme.
+    /// UI layout and timing (UI-01 – UI-17): the canvas scale, panel sizes (canvas units) and poses (m), how the menus follow
+    /// the view, notices, the title card, the RESONADOR, the lessons, the menu hint and the tour card. 1 canvas unit = 1
+    /// mockup px = CanvasScale m (1.25 mm), so the panels are built from the mockups' numbers and the smallest menu buttons
+    /// (64 px) are 80 mm. Colours, shapes and type live in UITheme.
     /// </summary>
     [CreateAssetMenu(menuName = "NeonMarimba/Config/UI Config", fileName = "UIConfig")]
     public sealed class UIConfig : ScriptableObject
@@ -13,9 +14,10 @@ namespace UayBalam.NeonMarimba.Config
         /// <summary>
         /// The layout the asset's values belong to; SetupPhase8 resets older assets to the defaults. 5: the RESONADOR and
         /// the looper console beside the player, at the UI-01 scale. 6: the pause menu lowered (UI-05). 7: the looper console
-        /// a row taller for its BEAT row (GM-34).
+        /// a row taller for its BEAT row (GM-34). 8: the menus at eye level, following the view (UI-15), the menu hint
+        /// (UI-16), the tour card (UI-17) and the cue's pop.
         /// </summary>
-        public const int CurrentVersion = 7;
+        public const int CurrentVersion = 8;
 
         [Tooltip("Setup migration marker (CurrentVersion).")]
         public int Version;
@@ -27,17 +29,29 @@ namespace UayBalam.NeonMarimba.Config
         [Tooltip("The XRPokeInteractors' poke depth (UI-08, XR-13): how far past a button the mallet tip still presses it.")]
         public float PokeDepthMm = 10f;
 
+        [Header("Menus follow the view (UI-15)")]
+        [Tooltip("The safety notice, the height setup, the pause menu, Options and Songs are centered this far below the eyes (m): at the player's eye level, whatever their height, seated or standing.")]
+        public float MenuCenterBelowEye = 0.05f;
+        [Tooltip("A shown menu stays still while it's read, until the head turns this far from it (degrees)...")]
+        public float MenuFollowYaw = 25f;
+        [Tooltip("...or the eyes rise or drop this far (m: sitting down, standing up)...")]
+        public float MenuFollowHeight = 0.12f;
+        [Tooltip("...or the player steps this far closer or away (m).")]
+        public float MenuFollowDistance = 0.30f;
+        [Tooltip("Then it glides back in front at this rate (1/s)...")]
+        public float MenuFollowRate = 4f;
+        [Tooltip("...until it's within this many degrees, metres up or down and metres closer or away of its place.")]
+        public float MenuSettleYaw = 2f;
+        public float MenuSettleHeight = 0.015f;
+        public float MenuSettleDistance = 0.02f;
+
         [Header("Safety notice (UI-02)")]
         public Vector2 SafetySize = new Vector2(920f, 700f);
         public float SafetyDistance = 1.4f;
-        [Tooltip("Center height relative to eye height (m).")]
-        public float SafetyHeight = -0.10f;
 
         [Header("Height setup (UI-03)")]
         public Vector2 HeightSetupSize = new Vector2(800f, 300f);
         public float HeightSetupDistance = 1.4f;
-        [Tooltip("The panel's top edge above eye height (m).")]
-        public float HeightSetupTopAboveEye = 0.25f;
         [Tooltip("The readout plate (canvas units) and its own scale (m per unit): 560 units = 440 mm.")]
         public Vector2 PlateSize = new Vector2(560f, 76f);
         public float PlateScale = 0.000786f;
@@ -67,9 +81,8 @@ namespace UayBalam.NeonMarimba.Config
         [Tooltip("The Controls panel to the right of the pause menu.")]
         public Vector2 ControlsSize = new Vector2(380f, 704f);
         public float PauseGap = 24f;
+        [Tooltip("Options and Songs share the pause menu's pose (UI-15: at eye level, following the view, drawn over the world).")]
         public float PauseDistance = 1.2f;
-        [Tooltip("Center this far below eye height (m). 0.35 puts the 880 mm menu's top edge just above the eyes (+0.09) and its center about 16° below the horizon at PauseDistance; Options and Songs share the pose.")]
-        public float PauseHeightBelowEye = 0.35f;
         public Vector2 OptionsSize = new Vector2(1240f, 760f);
 
         [Header("Controls (UI-11)")]
@@ -147,5 +160,26 @@ namespace UayBalam.NeonMarimba.Config
         public float CueHeight = 0.09f;
         [Tooltip("How fast the chip glides to the next bar (1/s).")]
         public float CueFollowRate = 14f;
+        [Tooltip("A right strike pops the chip: it grows by this fraction and settles back...")]
+        public float CuePopScale = 0.35f;
+        [Tooltip("...with this time constant (s).")]
+        public float CuePopSeconds = 0.09f;
+
+        [Header("Menu hint (UI-16)")]
+        [Tooltip("The tag over the left controller: canvas units at MenuHintScale (300 × 52 at 0.0005 = 150 × 26 mm).")]
+        public Vector2 MenuHintSize = new Vector2(300f, 52f);
+        public float MenuHintScale = 0.0005f;
+        [Tooltip("Its center above the left controller (m).")]
+        public float MenuHintAbove = 0.085f;
+        [Tooltip("It shows until the player has opened the pause menu with the Menu button this many times.")]
+        public int MenuHintOpens = 3;
+        [Tooltip("While the tour asks for the menu it breathes at this rate (Hz).")]
+        public float MenuHintPulseHz = 1.2f;
+
+        [Header("Tour card (UI-17)")]
+        [Tooltip("Under the pause menu, Options or Songs while the tour runs (canvas units at CanvasScale).")]
+        public Vector2 TourCardSize = new Vector2(920f, 150f);
+        [Tooltip("Between the menu's bottom edge and the card's top edge (canvas units).")]
+        public float TourCardGap = 20f;
     }
 }

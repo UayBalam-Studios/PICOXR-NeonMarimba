@@ -124,17 +124,11 @@ namespace UayBalam.NeonMarimba.Tests
         }
 
         [Test]
-        public void Attract_AfterTheIdleTime_OnlyWhenItCan_ResetByAStrike()
+        public void NoAttractMode_SongsPlayOnlyFromListen()
         {
-            var timer = new AttractTimer(30f);
-            for (int i = 0; i < 29; i++) Assert.IsFalse(timer.Tick(1f, true));
-            timer.Reset();
-            for (int i = 0; i < 29; i++) Assert.IsFalse(timer.Tick(1f, true), "a strike starts the wait again");
-            Assert.IsFalse(timer.Tick(0.5f, false), "a pause, a menu, a loop or a lesson sets it back");
-            Assert.AreEqual(0f, timer.Waited);
-            for (int i = 0; i < 29; i++) Assert.IsFalse(timer.Tick(1f, true));
-            Assert.IsTrue(timer.Tick(1f, true), "30 s in Play without a strike");
-            Assert.AreEqual(0f, timer.Waited, "and it starts counting again after");
+            // The playtest: a song starting by itself cut across lessons and listening (GM-31 now plays only from Listen).
+            Assert.IsNull(typeof(DemoConfig).GetField("AttractIdleSeconds"), "no idle timer in the config");
+            Assert.IsNull(typeof(DemoService).Assembly.GetType("UayBalam.NeonMarimba.Demo.AttractTimer"), "no attract timer");
         }
 
         [Test]
@@ -291,7 +285,6 @@ namespace UayBalam.NeonMarimba.Tests
                 var serialized = new SerializedObject(service);
                 var config = (DemoConfig)serialized.FindProperty("_config").objectReferenceValue;
                 Assert.AreEqual(Config, config);
-                Assert.AreEqual(30f, config.AttractIdleSeconds, "the attract mode starts after 30 s");
                 Assert.IsNotNull(serialized.FindProperty("_voices").objectReferenceValue);
                 Assert.IsNotNull(serialized.FindProperty("_instrument").objectReferenceValue);
 

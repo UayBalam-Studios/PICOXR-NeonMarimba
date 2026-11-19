@@ -24,11 +24,14 @@ namespace UayBalam.NeonMarimba.UI
         /// <summary>The learnt card: Play again, Listen, Done.</summary>
         Learnt,
 
-        /// <summary>A warm-up step (GM-33): step dots, the step's strip, Skip step, End warm-up.</summary>
+        /// <summary>A tour step (GM-33): step dots, the step's strip, Skip step, End tour.</summary>
         Warmup,
 
-        /// <summary>The warm-up's end card: Play freely, Learn a song.</summary>
+        /// <summary>The tour's end card: Play freely, Learn a song.</summary>
         WarmupDone,
+
+        /// <summary>The tour's welcome card (the first run): Skip tour, Start tour.</summary>
+        TourWelcome,
     }
 
     /// <summary>The warm-up step's strip (GM-33, UI-14).</summary>
@@ -55,14 +58,14 @@ namespace UayBalam.NeonMarimba.UI
     /// InstrumentAnchor over the marimba's far side like a music stand — centred on the player, LessonStandBeyond past the
     /// bars' far edge, LessonStandHeight above the naturals' top, tilted back LessonStandTilt — poked with a mallet tip or
     /// pointed at. The RESONADOR's face; an eyebrow, a title and a status line; then, by <see cref="StandMode"/>, the
-    /// lesson's note chips and progress, the how-to card, the learnt card, a warm-up step's strip, or the warm-up's end
-    /// card. A thin view: the LessonService and the WarmupService fill it and take its buttons' events. Text is set with
+    /// lesson's note chips and progress, the how-to card, the learnt card, the tour's welcome card, a tour step's strip, or
+    /// the tour's end card. A thin view: the LessonService and the WarmupService fill it and take its buttons' events. Text is set with
     /// TMP's SetText, so updates allocate nothing.
     /// </summary>
     public sealed class LessonStandView : MonoBehaviour
     {
         public const int ChipCount = 12;
-        public const int StepCount = 6;
+        public const int StepCount = 12;
         public const int RollDotCount = 6;
 
         [SerializeField] UIConfig _config;
@@ -135,6 +138,11 @@ namespace UayBalam.NeonMarimba.UI
         [SerializeField] UiButton _playFreely;
         [SerializeField] UiButton _learnSong;
 
+        [Header("Tour welcome card")]
+        [SerializeField, OptionalReference] GameObject _welcome;
+        [SerializeField, OptionalReference] UiButton _skipTour;
+        [SerializeField, OptionalReference] UiButton _startTour;
+
         InstrumentAnchor _anchor;
         StandMode _mode = (StandMode)(-1);
         WarmupStrip _strip = (WarmupStrip)(-1);
@@ -153,6 +161,8 @@ namespace UayBalam.NeonMarimba.UI
         public event Action EndWarmupPressed;
         public event Action PlayFreelyPressed;
         public event Action LearnSongPressed;
+        public event Action SkipTourPressed;
+        public event Action StartTourPressed;
 
         public StandMode Mode => _mode;
 
@@ -173,6 +183,8 @@ namespace UayBalam.NeonMarimba.UI
             _endWarmup.onClick.AddListener(() => EndWarmupPressed?.Invoke());
             _playFreely.onClick.AddListener(() => PlayFreelyPressed?.Invoke());
             _learnSong.onClick.AddListener(() => LearnSongPressed?.Invoke());
+            if (_skipTour != null) _skipTour.onClick.AddListener(() => SkipTourPressed?.Invoke());
+            if (_startTour != null) _startTour.onClick.AddListener(() => StartTourPressed?.Invoke());
             RectTransform track = (RectTransform)_meterTick.parent;
             _meterLeft = 0f;
             _meterWidth = track.rect.width;
@@ -209,6 +221,7 @@ namespace UayBalam.NeonMarimba.UI
             SetActive(_learnt, mode == StandMode.Learnt);
             SetActive(_warmup, mode == StandMode.Warmup);
             SetActive(_warmupDone, mode == StandMode.WarmupDone);
+            if (_welcome != null) SetActive(_welcome, mode == StandMode.TourWelcome);
             SetActive(_steps, mode == StandMode.Warmup || mode == StandMode.WarmupDone);
             bool chips = mode == StandMode.Lesson || (mode == StandMode.Warmup && _strip == WarmupStrip.Chips);
             SetActive(_chips, chips);
@@ -298,11 +311,12 @@ namespace UayBalam.NeonMarimba.UI
             _loudCheck.color = loudDone ? _theme.Mid : _theme.Dim;
         }
 
-        /// <summary>Step 4: <paramref name="count"/> of the roll's dots filled.</summary>
+        /// <summary>Step 4: <paramref name="target"/> of the roll's dots shown, <paramref name="count"/> of them filled.</summary>
         public void SetRoll(int count, int target)
         {
             for (int i = 0; i < _rollDots.Length; i++)
             {
+                SetActive(_rollDots[i].gameObject, i < target);
                 bool filled = i < count;
                 _rollDots[i].color = filled ? _theme.Low : UITheme.Fade(_theme.Presence, 0.35f);
                 _rollLetters[i].color = filled ? _theme.OnLow : _theme.Dim;

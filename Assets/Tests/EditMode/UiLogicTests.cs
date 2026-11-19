@@ -79,24 +79,79 @@ namespace UayBalam.NeonMarimba.Tests
         }
 
         [Test]
-        public void PausePose_TopJustAboveTheEyes_CenterInTheComfortBand()
+        public void Menus_OpenAtEyeLevel_WhateverTheHeight()
         {
-            // UI-05 (lowered): the 880 mm menu's top edge sits at most 0.10 m above eye height and its center 10–20° below
-            // the horizon; Options and Songs, taller, share the pose.
+            // UI-15 (the playtest: "at the height of the person using the headset"): the center within a few cm of the eyes,
+            // for a seated child and a tall standing adult alike.
             var ui = ScriptableObject.CreateInstance<UIConfig>();
             try
             {
-                float halfHeight = ui.PauseSize.y * 0.5f * ui.CanvasScale;
-                float top = -ui.PauseHeightBelowEye + halfHeight;
-                float centerDegrees = Mathf.Atan2(ui.PauseHeightBelowEye, ui.PauseDistance) * Mathf.Rad2Deg;
-
-                Assert.That(top, Is.InRange(0f, 0.10f), "the top edge above eye height (m)");
-                Assert.That(centerDegrees, Is.InRange(10f, 20f), "the center below the horizon (degrees)");
+                Assert.That(ui.MenuCenterBelowEye, Is.InRange(0f, 0.10f), "centered at eye level (m below the eyes)");
+                foreach (float eye in new[] { 1.05f, 1.6f, 1.95f })
+                {
+                    var head = new Vector3(0.3f, eye, -0.2f);
+                    Pose pose = PanelFollow.Place(head, 90f, FollowSettings.For(ui, ui.PauseDistance));
+                    Assert.AreEqual(eye - ui.MenuCenterBelowEye, pose.position.y, 1e-4f);
+                    Assert.AreEqual(ui.PauseDistance, Vector3.Distance(new Vector3(head.x, 0f, head.z), new Vector3(pose.position.x, 0f, pose.position.z)), 1e-4f);
+                    Assert.Greater(pose.position.x, head.x, "ahead along the head's yaw");
+                }
             }
             finally
             {
                 Object.DestroyImmediate(ui);
             }
+        }
+
+        [Test]
+        public void Menus_StayStillWhileRead_FollowATurnOrANewHeight_ThenSettle()
+        {
+            var ui = ScriptableObject.CreateInstance<UIConfig>();
+            try
+            {
+                FollowSettings settings = FollowSettings.For(ui, ui.PauseDistance);
+                var head = new Vector3(0f, 1.6f, 0f);
+                Pose pose = PanelFollow.Place(head, 0f, settings);
+                bool moving = false;
+
+                // A glance and head bob: still.
+                Assert.IsFalse(PanelFollow.Step(ref pose, ref moving, head + new Vector3(0.03f, 0.04f, 0f), ui.MenuFollowYaw - 5f, settings, 0.016f));
+                Assert.IsFalse(moving);
+
+                // Sitting down: it comes down to the new eye level and stops there.
+                Vector3 seated = head + Vector3.down * 0.45f;
+                Assert.IsTrue(PanelFollow.Step(ref pose, ref moving, seated, 0f, settings, 0.016f));
+                for (int i = 0; i < 300 && moving; i++) PanelFollow.Step(ref pose, ref moving, seated, 0f, settings, 0.016f);
+                Assert.IsFalse(moving, "it settles");
+                Assert.AreEqual(seated.y - ui.MenuCenterBelowEye, pose.position.y, ui.MenuSettleHeight + 1e-4f);
+
+                // Turning around: it glides around the head, never through it, and ends in front.
+                float nearest = float.MaxValue;
+                for (int i = 0; i < 400; i++)
+                {
+                    PanelFollow.Step(ref pose, ref moving, seated, 180f, settings, 0.016f);
+                    nearest = Mathf.Min(nearest, Vector2.Distance(new Vector2(pose.position.x, pose.position.z), new Vector2(seated.x, seated.z)));
+                }
+
+                Assert.Greater(nearest, ui.PauseDistance * 0.7f, "around the player, not through them");
+                Assert.Less(pose.position.z, seated.z - ui.PauseDistance * 0.9f, "in front again");
+                Assert.AreEqual(180f, Mathf.Repeat(pose.rotation.eulerAngles.y, 360f), ui.MenuSettleYaw + 0.5f, "facing the same way as the player");
+            }
+            finally
+            {
+                Object.DestroyImmediate(ui);
+            }
+        }
+
+        [Test]
+        public void MenuHint_UntilTheMenuWasOpenedEnough_AlwaysAtTheToursMenuStep()
+        {
+            Assert.IsTrue(MenuHintView.ShouldShow(true, false, true, 0, 3, false));
+            Assert.IsTrue(MenuHintView.ShouldShow(true, false, true, 2, 3, false));
+            Assert.IsFalse(MenuHintView.ShouldShow(true, false, true, 3, 3, false), "learnt after three opens");
+            Assert.IsTrue(MenuHintView.ShouldShow(true, false, true, 9, 3, true), "the tour's Menu step");
+            Assert.IsFalse(MenuHintView.ShouldShow(true, true, true, 0, 3, true), "not while paused");
+            Assert.IsFalse(MenuHintView.ShouldShow(false, false, true, 0, 3, true), "not in the safety notice or height setup");
+            Assert.IsFalse(MenuHintView.ShouldShow(true, false, false, 0, 3, true), "not with the controller untracked");
         }
     }
 

@@ -10,13 +10,14 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.Demo
 {
     /// <summary>
-    /// The songs played hands-free (GM-31): a song plays the marimba so the world's reactions can be watched. It starts from
-    /// Pause › Songs › Listen (<see cref="Play"/>) or by itself after DemoConfig.AttractIdleSeconds in Play without a strike,
-    /// with no loop sounding, the metronome off and no lesson or warm-up on (the attract mode, which plays the songs in turn).
-    /// A song turns the metronome and its drum loop off (GM-34), so they don't clash. It stops when the
-    /// player strikes a bar, at a pause, or at its end. Its notes sound on the DSP clock (<see cref="VoicePool.PlayScheduled"/>,
-    /// the nearest end bar's place when the range doesn't have one) and, when each is heard, go on the StrikeBus with FromDemo
-    /// set: the bars light and the world answers as to live playing, the Surge included, without haptics, the mallets' flash,
+    /// The songs played hands-free (GM-31): a song plays the marimba so the world's reactions can be watched. It starts only
+    /// from Pause › Songs › Listen (<see cref="Play"/>): nothing plays by itself (the attract mode is gone, so a song never
+    /// cuts across a lesson, the tour or the player's own playing). A song turns the metronome and its drum loop off (GM-34),
+    /// so they don't clash. It stops when the player strikes a bar, at a pause, or at its end. It fits the marimba it plays:
+    /// moved by whole octaves to suit the range (<see cref="LessonCue.FitShift"/>), and any note still outside folded by
+    /// octaves onto a bar (<see cref="LessonCue.Fold"/>), so every note sounds and lights on every size. Its notes sound on
+    /// the DSP clock (<see cref="VoicePool.PlayScheduled"/>) and, when each is heard, go on the StrikeBus with FromDemo set:
+    /// the bars light and the world answers as to live playing, the Surge included, without haptics, the mallets' flash,
     /// recording or the note count. It is also the sink the lessons' phrases play through. Registered for the menus.
     /// </summary>
     public sealed class DemoService : MonoBehaviour, ILoopSink
@@ -26,15 +27,10 @@ namespace UayBalam.NeonMarimba.Demo
         [SerializeField] InstrumentView _instrument;
 
         DemoPlayer _player;
-        AttractTimer _attract;
         StrikeBus _bus;
         SessionState _session;
-        GameFlow _flow;
         LooperService _looper;
         NoticeView _notices;
-        LessonService _lessons;
-        WarmupService _warmup;
-        int _nextAttract;
 
         public bool IsPlaying => _player != null && _player.IsPlaying;
 
@@ -52,7 +48,6 @@ namespace UayBalam.NeonMarimba.Demo
             }
 
             _player = new DemoPlayer(capacity, _config.LookaheadSeconds);
-            _attract = new AttractTimer(_config.AttractIdleSeconds);
         }
 
         void OnEnable()
@@ -74,11 +69,8 @@ namespace UayBalam.NeonMarimba.Demo
         {
             if (GameServices.Registry.TryGet(out _bus)) _bus.Struck += OnStruck;
             if (GameServices.Registry.TryGet(out _session)) _session.Changed += OnSessionChanged;
-            GameServices.Registry.TryGet(out _flow);
             GameServices.Registry.TryGet(out _looper);
             GameServices.Registry.TryGet(out _notices);
-            GameServices.Registry.TryGet(out _lessons);
-            GameServices.Registry.TryGet(out _warmup);
         }
 
         /// <summary>Plays song <paramref name="index"/> from its start (after a short lead-in), stopping any song playing.</summary>
@@ -88,10 +80,12 @@ namespace UayBalam.NeonMarimba.Demo
 
             Stop();
             _looper?.StopMetronome();
-            _player.Play(_config.Songs[index], AudioSettings.dspTime + _config.LeadInSeconds);
+            DemoSong song = _config.Songs[index];
+            song.NotesRange(out int low, out int high);
+            InstrumentLayout layout = _instrument.Layout;
+            int shift = LessonCue.FitShift(low, high, layout.LowMidi, layout.HighMidi);
+            _player.Play(song.Notes, 0, song.Notes.Length, song.Bpm, 12 * shift, 0.0, AudioSettings.dspTime + _config.LeadInSeconds);
             Playing = index;
-            _nextAttract = (index + 1) % _config.Songs.Length;
-            _attract.Reset();
             _notices?.Post(NoticeKind.NowPlaying, index);
         }
 
@@ -99,32 +93,19 @@ namespace UayBalam.NeonMarimba.Demo
         {
             _player.Stop(AudioSettings.dspTime, this);
             Playing = -1;
-            _attract.Reset();
         }
 
         void Update()
         {
-            if (IsPlaying)
-            {
-                _player.Tick(AudioSettings.dspTime, this);
-                if (!IsPlaying) Playing = -1;
-                return;
-            }
+            if (!IsPlaying) return;
 
-            bool inPlay = _flow == null || _flow.State == FlowState.Play;
-            bool paused = _session != null && _session.IsPaused;
-            LoopState loop = _looper != null ? _looper.Engine.State : LoopState.Empty;
-            bool loopQuiet = (loop == LoopState.Empty || loop == LoopState.Stopped) && (_looper == null || !_looper.Engine.Metronome.IsOn);
-            bool guided = (_lessons != null && _lessons.IsActive) || (_warmup != null && _warmup.IsActive);
-            if (_attract.Tick(Time.unscaledDeltaTime, inPlay && !paused && loopQuiet && !guided && _config.Songs.Length > 0)) Play(_nextAttract);
+            _player.Tick(AudioSettings.dspTime, this);
+            if (!IsPlaying) Playing = -1;
         }
 
         void OnStruck(StrikeEvent strike)
         {
-            if (!strike.IsPlayer) return;
-
-            _attract.Reset();
-            if (IsPlaying) Stop();
+            if (strike.IsPlayer && IsPlaying) Stop();
         }
 
         void OnSessionChanged(PauseReason previous, PauseReason next)
@@ -137,6 +118,7 @@ namespace UayBalam.NeonMarimba.Demo
         public int ScheduleNote(int midi, float velocity01, double dspTime)
         {
             InstrumentLayout layout = _instrument.Layout;
+            midi = LessonCue.Fold(midi, layout.LowMidi, layout.HighMidi);
             int index = Mathf.Clamp(midi - layout.LowMidi, 0, layout.BarCount - 1);
             Vector3 position = _instrument.transform.TransformPoint(layout[index].CenterLocal);
             return _voices.PlayScheduled(midi, velocity01, position, dspTime);
@@ -147,8 +129,9 @@ namespace UayBalam.NeonMarimba.Demo
         public void NoteDue(int midi, float velocity01)
         {
             InstrumentLayout layout = _instrument.Layout;
+            midi = LessonCue.Fold(midi, layout.LowMidi, layout.HighMidi);
             int index = layout.IndexOfMidi(midi);
-            if (index < 0) return; // out of range: heard, not shown
+            if (index < 0) return;
 
             Vector3 position = _instrument.transform.TransformPoint(layout[index].CenterLocal);
             Hand hand = midi < 60 ? Hand.Left : Hand.Right;

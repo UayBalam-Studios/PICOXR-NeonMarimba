@@ -58,14 +58,19 @@ namespace UayBalam.NeonMarimba.Config
             (phrase + 1 < PhraseStarts.Length ? PhraseStarts[phrase + 1] : Melody.Length) - PhraseStarts[phrase];
 
         /// <summary>The lowest and highest notes of the lesson tune.</summary>
-        public void MelodyRange(out int low, out int high)
+        public void MelodyRange(out int low, out int high) => RangeOf(Melody, out low, out high);
+
+        /// <summary>The lowest and highest notes of the whole arrangement (what Listen plays).</summary>
+        public void NotesRange(out int low, out int high) => RangeOf(Notes, out low, out high);
+
+        static void RangeOf(DemoNote[] notes, out int low, out int high)
         {
             low = int.MaxValue;
             high = int.MinValue;
-            for (int i = 0; i < Melody.Length; i++)
+            for (int i = 0; i < notes.Length; i++)
             {
-                low = Mathf.Min(low, Melody[i].Midi);
-                high = Mathf.Max(high, Melody[i].Midi);
+                low = Mathf.Min(low, notes[i].Midi);
+                high = Mathf.Max(high, notes[i].Midi);
             }
         }
     }
