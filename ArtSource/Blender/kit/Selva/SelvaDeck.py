@@ -195,21 +195,34 @@ def top_maps(ctx, rng):
     inset = np.exp(-((edge - 0.031) / 0.0008) ** 2)          # an engraved line 3 cm in from the edge
     worn = bevel * (1.0 - groove) * selva.smoothstep(0.45, 0.7, speckle)
 
-    base = 0.016 * tint * (0.75 + 0.5 * grime)
+    # Each tile was brushed its own way: fine lines along a random direction, from a blurred random profile across it.
+    texel = (TILE[0] / n * 1000.0, TILE[1] / n * 1000.0)
+    heading = rng.uniform(0.0, math.pi, 16)[index]
+    profile = selva.blur(rng.random((1, 8192)), (1.2, 0.0))[0]
+    across = (-X * np.sin(heading) + Y * np.cos(heading)) * 4000.0      # 0.25 mm per profile sample
+    brushed = profile[np.mod(across.astype(np.int64), 8192)]
+    brushed = (brushed - brushed.mean()) / (brushed.std() or 1.0)
+    # Scuffs where feet have turned (soft arcs), fine scratches, and dust settled along the grooves.
+    scratch = selva.scratches((n, n), (TILE[0] * 1000.0, TILE[1] * 1000.0), rng, 260, (10.0, 90.0), half_mm=0.18)
+    scuff = selva.smoothstep(0.6, 0.85, selva.spectral_noise((n, n), rng, beta=2.2, low_cut=6.0)) * (1.0 - groove)
+    dust = selva.smoothstep(0.0040, 0.0075, edge) * (1.0 - selva.smoothstep(0.0075, 0.016, edge)) * (0.4 + 0.6 * grime)
+
+    base = 0.016 * tint * (0.75 + 0.5 * grime) * (1.0 + 0.06 * brushed) * (1.0 + 0.6 * scratch + 0.35 * scuff)
     albedo = np.stack([base, base * 1.05, base * 1.12], axis=2)
     albedo = albedo * (1.0 - groove[..., None] * 0.6) + worn[..., None] * np.array([0.07, 0.07, 0.075])
-    albedo += inset[..., None] * 0.012
+    albedo += inset[..., None] * 0.012 + dust[..., None] * np.array([0.022, 0.020, 0.018])
 
     core = 1.0 - selva.smoothstep(0.0008, 0.0030, edge)
     halo = 0.18 * (1.0 - selva.smoothstep(0.0030, 0.0120, edge))
     emissive = np.maximum(core, halo)
 
-    height = -4.0 * groove - 2.5 * bevel * (1.0 - groove) - 0.35 * inset + 0.06 * speckle
-    occlusion = 1.0 - 0.55 * groove - 0.15 * bevel
-    roughness = np.clip(0.62 + 0.18 * (grime - 0.5) - 0.25 * worn + 0.3 * groove, 0.05, 1.0)
-    metallic = np.clip(0.15 + 0.75 * worn, 0.0, 1.0)
+    height = -4.0 * groove - 2.5 * bevel * (1.0 - groove) - 0.35 * inset + 0.06 * speckle + 0.015 * brushed - 0.12 * scratch
+    occlusion = np.minimum(1.0 - 0.55 * groove - 0.15 * bevel,
+                           selva.occlusion(height, texel, radii_mm=(2.0, 6.0, 20.0), strength=0.6))
+    roughness = np.clip(0.62 + 0.18 * (grime - 0.5) - 0.25 * worn + 0.3 * groove + 0.05 * brushed - 0.12 * scuff
+                        + 0.1 * dust, 0.05, 1.0)
+    metallic = np.clip(0.15 + 0.75 * worn + 0.3 * scratch, 0.0, 1.0)
 
-    texel = (TILE[0] / n * 1000.0, TILE[1] / n * 1000.0)
     selva.save_map(ctx, "SelvaDeck_Top", "Albedo", albedo)
     selva.save_map(ctx, "SelvaDeck_Top", "Normal", selva.normal_map(height, texel))
     selva.save_map(ctx, "SelvaDeck_Top", "ORM", np.stack([occlusion, roughness, metallic], axis=2))
@@ -271,6 +284,22 @@ def trim_maps(ctx, rng):
     height[sl] -= 0.35 * coverage
     roughness[sl] = roughness[sl] * (1.0 - coverage) + 0.35 * coverage
     metallic[sl] = metallic[sl] * (1.0 - coverage) + 0.3 * coverage
+
+    # Wear (the texture-quality pass): scratches through the gunmetal and the bollards' paint, the hazard band chipped,
+    # grime settling under the housing; the relief's occlusion.
+    detail = np.random.default_rng(SEED + 1)
+    scratch = selva.scratches((n, n), (n * 1.2, n * 1.2), detail, 260, (6.0, 50.0), half_mm=0.3)
+    chips = hazard & (selva.spectral_noise((n, n), detail, beta=2.6, low_cut=8.0) > 0.66)
+    metal_parts = ~(glass | rows(FRIEZE))
+    albedo[metal_parts] += (0.1 * scratch[metal_parts])[:, None]
+    roughness[metal_parts] -= 0.12 * scratch[metal_parts]
+    albedo[chips] = np.array([0.06, 0.06, 0.065])
+    metallic[chips] = 0.8
+    under = rows((0.50, 0.535)) * (0.5 + 0.5 * noise)
+    albedo *= (1.0 - 0.3 * under)[..., None]
+    height -= 0.15 * scratch + 0.1 * chips
+    occlusion = selva.occlusion(height, (1.2, 1.2), radii_mm=(2.0, 6.0), strength=0.6)
+    albedo *= (0.88 + 0.12 * occlusion)[..., None]
 
     texel = (1.2, 1.2)
     selva.save_map(ctx, "SelvaDeck_Trim", "Albedo", albedo)

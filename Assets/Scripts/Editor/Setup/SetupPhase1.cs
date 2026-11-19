@@ -1,7 +1,6 @@
 using System.IO;
 using System.Linq;
 using ByteDance.PICO.XR;
-using TMPro;
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Core;
 using UayBalam.NeonMarimba.Instrument;
@@ -21,12 +20,11 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 {
     /// <summary>
     /// Phase 1: layers, config assets, NeonInput actions, the Bootstrap rig (XRI Starter XR Origin, PXR_Manager,
-    /// InstrumentAnchor, services, routers, fade, pause placeholder, EventSystem) and the Synth Horizon gray box.
-    /// The instrument itself is built by SetupPhase2 (it replaced Phase 1's placeholder frame). Idempotent.
+    /// InstrumentAnchor, services, routers, fade, pause placeholder, EventSystem). The instrument itself is built by
+    /// SetupPhase2 (it replaced Phase 1's placeholder frame); the worlds by their own phases. Idempotent.
     /// </summary>
     public static class SetupPhase1
     {
-        public const string ScenarioScenePath = "Assets/Scenes/Scenario_SynthHorizon.unity";
         const string ConfigFolder = "Assets/Config";
         const string ComfortConfigPath = ConfigFolder + "/ComfortConfig.asset";
         const string PerformanceConfigPath = ConfigFolder + "/PerformanceConfig.asset";
@@ -36,9 +34,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         const string PlaceholderFolder = "Assets/Art/Placeholder";
         const string StarterRigFilter = "\"XR Origin (XR Rig)\" t:Prefab";
         const string UnlitShader = "Universal Render Pipeline/Unlit";
-
-        // GM-19: circle-of-fifths order, clockwise from straight ahead.
-        static readonly string[] FifthsNames = { "C", "G", "D", "A", "E", "B", "F#", "C#", "G#", "D#", "A#", "F" };
 
         [MenuItem("Tools/NeonMarimba/Setup/Phase 1 - XR Foundation")]
         public static void Run()
@@ -54,10 +49,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             EnsureInputActions();
             AssetDatabase.SaveAssets();
 
-            BuildScenarioScene();
             BuildBootstrapScene();
 
-            SetupUtils.SetBuildScenes(SetupPhase0.BootstrapScenePath, ScenarioScenePath);
+            SetupUtils.SetBuildScenes(SetupPhase0.BootstrapScenePath);
             AssetDatabase.SaveAssets();
             Debug.Log("[Setup] Phase 1 complete.");
         }
@@ -107,101 +101,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 .FirstOrDefault(r => r.action != null && r.action.name == actionName);
             if (reference == null) Debug.LogError($"[Setup] No InputActionReference for '{actionName}' in {InputActionsPath}.");
             return reference;
-        }
-
-        // ---------------------------------------------------------------- scenario
-
-        static void BuildScenarioScene()
-        {
-            Scene scene = SetupUtils.OpenOrCreateScene(ScenarioScenePath);
-            RenderSettings.skybox = null;
-
-            GameObject root = SetupUtils.EnsureRootObject(scene, "ScenarioRoot");
-            SetupUtils.EnsureComponent<ScenarioRoot>(root);
-
-            GameObject generated = SetupUtils.EnsureChild(root, "Generated");
-            if (generated.transform.Find(SetupPhase3.ScenarioBuiltMarker) != null)
-            {
-                // SetupPhase3 replaced the gray box with the real Synth Horizon; leave it alone.
-                EditorSceneManager.SaveScene(scene);
-                return;
-            }
-
-            Material deckMat = EnsureColorMaterial("PH_DeckMat", new Color32(0x20, 0x20, 0x2A, 0xFF));
-            Material groundMat = EnsureColorMaterial("PH_GroundMat", new Color32(0x0A, 0x0A, 0x10, 0xFF));
-            Material markerMat = EnsureColorMaterial("PH_MarkerMat", new Color32(0x60, 0x60, 0x70, 0xFF));
-
-            // PH_Deck: cylinder r 2.0 × 0.02 (Unity's cylinder is 1 m wide, 2 m tall), top at y = 0.
-            GameObject deck = CreatePrimitive(PrimitiveType.Cylinder, "PH_Deck", generated.transform, deckMat);
-            deck.transform.localPosition = new Vector3(0f, -0.01f, 0f);
-            deck.transform.localScale = new Vector3(4f, 0.01f, 4f);
-
-            // PH_Ground: 100 × 100 plane (Unity's plane is 10 × 10), just under the deck.
-            GameObject ground = CreatePrimitive(PrimitiveType.Plane, "PH_Ground", generated.transform, groundMat);
-            ground.transform.localPosition = new Vector3(0f, -0.03f, 0f);
-            ground.transform.localScale = new Vector3(10f, 1f, 10f);
-
-            // 12 PH_Marker cubes (1 m) at radius 20 in circle-of-fifths order, clockwise from +Z, with note names.
-            for (int i = 0; i < FifthsNames.Length; i++)
-            {
-                float angle = i * 30f;
-                Quaternion rotation = Quaternion.Euler(0f, angle, 0f);
-                Vector3 direction = rotation * Vector3.forward;
-
-                GameObject marker = CreatePrimitive(PrimitiveType.Cube, $"PH_Marker_{FifthsNames[i]}", generated.transform, markerMat);
-                marker.transform.localPosition = direction * 20f + Vector3.up * 0.5f;
-                marker.transform.localRotation = rotation;
-
-                GameObject labelGo = SetupUtils.EnsureChild(marker, $"Label_{FifthsNames[i]}");
-                labelGo.transform.localPosition = new Vector3(0f, 1.2f, 0f);
-                labelGo.transform.localRotation = Quaternion.identity; // TMP reads along +Z: the deck looks outward along it
-                TextMeshPro label = SetupUtils.EnsureComponent<TextMeshPro>(labelGo);
-                label.text = FifthsNames[i];
-                label.fontSize = 12f;
-                label.alignment = TextAlignmentOptions.Center;
-                label.color = Color.white;
-                label.rectTransform.sizeDelta = new Vector2(4f, 2f);
-            }
-
-            EditorSceneManager.MarkSceneDirty(scene);
-            EditorSceneManager.SaveScene(scene);
-        }
-
-        /// <summary>
-        /// Returns the named child, creating it from a primitive if missing (so reruns keep object ids). Colliders are
-        /// removed (no gameplay physics, 5.2) and the material is (re)applied.
-        /// </summary>
-        static GameObject CreatePrimitive(PrimitiveType type, string name, Transform parent, Material material)
-        {
-            Transform existing = parent.Find(name);
-            GameObject go;
-            if (existing != null)
-            {
-                go = existing.gameObject;
-            }
-            else
-            {
-                go = GameObject.CreatePrimitive(type);
-                go.name = name;
-                go.transform.SetParent(parent, false);
-            }
-
-            Collider collider = go.GetComponent<Collider>();
-            if (collider != null) Object.DestroyImmediate(collider);
-            go.GetComponent<MeshRenderer>().sharedMaterial = material;
-            return go;
-        }
-
-        static Material EnsureColorMaterial(string name, Color color)
-        {
-            Material material = SetupUtils.EnsureMaterial($"{PlaceholderFolder}/{name}.mat", UnlitShader);
-            if (material != null && material.GetColor("_BaseColor") != color)
-            {
-                material.SetColor("_BaseColor", color);
-                EditorUtility.SetDirty(material);
-            }
-
-            return material;
         }
 
         // ---------------------------------------------------------------- bootstrap

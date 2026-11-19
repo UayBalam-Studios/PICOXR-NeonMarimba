@@ -81,9 +81,20 @@ def build(ctx):
     stucco, dust = np.array(model.STUCCO), np.array(model.DUST)
     mottle = 0.93 + 0.07 * (pk.fbm((MAP, MAP), (24, 24), SEED, octaves=3) - 0.5) * 2.0
     albedo = (dust + (stucco - dust) * occlusion[..., None]) * (mottle * (0.6 + 0.4 * occlusion))[..., None]
+    # The stucco's surface (the texture-quality pass): fine lime grain and pinhole pores, as a normal map (isotropic and
+    # fine, so the Smart UV islands' seams don't show), the pores a touch darker; the open surfaces a little smoother
+    # where hands and the plaster float passed.
+    detail = np.random.default_rng(SEED + 1)
+    lime = selva.spectral_noise((MAP, MAP), detail, beta=1.2, low_cut=80.0)
+    f1, _, pore_id = selva.cells((MAP, MAP), (220, 220), detail)
+    pores = (1.0 - selva.smoothstep(0.08, 0.2, f1)) * (selva.ids_random(pore_id, detail) < 0.12)
+    albedo = albedo * (1.0 - 0.25 * pores[..., None]) * (0.97 + 0.06 * lime[..., None])
+    relief = 0.25 * lime - 0.6 * pores
+    roughness = np.clip(0.88 + 0.05 * (lime - 0.5) - 0.08 * occlusion * selva.smoothstep(0.5, 0.75, mottle * 7.0 - 6.0),
+                        0.05, 1.0)
     selva.save_map(ctx, "PakalHead", "Albedo", albedo)
-    selva.save_map(ctx, "PakalHead", "Normal", np.ones((8, 8, 3)) * np.array([0.5, 0.5, 1.0]))
-    selva.save_map(ctx, "PakalHead", "ORM", np.stack([occlusion, np.full((MAP, MAP), 0.88), np.zeros((MAP, MAP))], axis=2))
+    selva.save_map(ctx, "PakalHead", "Normal", selva.normal_map(relief, (0.5, 0.5), wrap=False))
+    selva.save_map(ctx, "PakalHead", "ORM", np.stack([occlusion * (1.0 - 0.2 * pores), roughness, np.zeros((MAP, MAP))], axis=2))
     selva.save_map(ctx, "PakalHead", "Emissive", np.zeros((8, 8)))
 
     low.data.materials.clear()

@@ -126,7 +126,10 @@ def signs_maps(ctx):
     albedo[region("dark")] = 0.01
     rows, cols = region("bust")
     albedo[rows, cols] = albedo[rows, cols] * (1.0 - cover[rows, cols, None]) + cover[rows, cols, None] * np.array(JADE) * 0.5
-    height = -0.5 * cover
+    # A fine grain on the plates and labels (the texture-quality pass, from its own generator).
+    grain = selva.spectral_noise((n, n), np.random.default_rng(SEED + 1), beta=1.0, low_cut=120.0)
+    albedo *= (0.9 + 0.2 * grain * (1.0 - cover))[..., None]
+    height = -0.5 * cover + 0.05 * grain
     orm = np.stack([np.ones((n, n)), 0.35 + 0.3 * (1.0 - cover), np.zeros((n, n))], axis=2)
     pk.save_canvas(ctx, "PakalSigns", "Albedo", albedo)
     selva.save_map(ctx, "PakalSigns", "Normal", selva.normal_map(pk.half(height), (2.0, 2.0), wrap=False))
@@ -141,10 +144,18 @@ def zone_maps(ctx, texture_set, drawings, width, height):
     covers = [np.flipud(brocade.paint(d, width, height, {layer: (1.0, 1.0, 1.0) for layer in d.layers})[1]) for d in drawings]
     zones = np.stack(covers, axis=2)
     carve = zones.max(axis=2)
-    albedo = np.full((height, width, 3), 0.02) * (1.0 - 0.5 * carve[..., None])
-    orm = np.stack([1.0 - 0.4 * carve, 0.4 + 0.2 * carve, np.zeros((height, width))], axis=2)
+    # The dark stone the glyphs are cut into (the texture-quality pass): a fine grain and a soft mottle, the cuts' floors
+    # rougher and in their own shadow (the occlusion).
+    detail = np.random.default_rng(len(texture_set) * 131 + width)
+    grain = selva.spectral_noise((height, width), detail, beta=0.8, low_cut=min(height, width) * 0.15)
+    mottle = selva.spectral_noise((height, width), detail, beta=2.4, low_cut=3.0)
+    albedo = np.full((height, width, 3), 0.02) * (1.0 - 0.5 * carve[..., None]) * (0.8 + 0.25 * grain + 0.2 * mottle)[..., None]
+    relief = -0.6 * carve + 0.08 * grain
+    occlusion = np.minimum(1.0 - 0.4 * carve, selva.occlusion(relief, (1.0, 1.0), radii_mm=(2.0, 6.0), strength=0.5,
+                                                             wrap=(True, False)))
+    orm = np.stack([occlusion, 0.4 + 0.2 * carve + 0.1 * (mottle - 0.5), np.zeros((height, width))], axis=2)
     pk.save_canvas(ctx, texture_set, "Albedo", albedo)
-    selva.save_map(ctx, texture_set, "Normal", selva.normal_map(-0.6 * carve, (1.0, 1.0), wrap=False))
+    selva.save_map(ctx, texture_set, "Normal", selva.normal_map(relief, (1.0, 1.0), wrap=False))
     pk.save_canvas(ctx, texture_set, "ORM", orm)
     pk.save_canvas(ctx, texture_set, "Zones", zones)
     pk.save_canvas(ctx, texture_set, "Emissive", np.zeros((8, 8)))

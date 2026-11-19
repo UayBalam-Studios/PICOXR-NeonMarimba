@@ -382,14 +382,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 "Selva Lacandona · Forest"),
             (ScenarioId.Pakal, "Pakal's crypt under the Temple of the Inscriptions, its lid lifted on hydraulics and glowing jade.",
                 new[] { "Notes · The mask", "Crypt" }, "Tumba de Pakal · Crypt"),
-            (ScenarioId.SynthHorizon, "A retro neon grid under a striped sun, ringed by mountains.", new[] { "Notes · Mountains", "Auditorium" },
-                "Synth Horizon · Auditorium"),
-            (ScenarioId.Abyss, "A deep-sea floor with kelp and light shafts. Your marimba sounds deeper.", new[] { "Notes · Jellyfish", "Hangar" },
-                "Bioluminescent Abyss · Hangar"),
-            (ScenarioId.CrystalCavern, "Inside a giant geode, where glowing veins run through the walls.", new[] { "Notes · Crystals", "Cave" },
-                "Crystal Cavern · Cave"),
-            (ScenarioId.Celestial, "A floating platform in space, circled by ringed planets.", new[] { "Notes · Planets", "Concert hall" },
-                "Celestial Observatory · Concert hall"),
         };
 
         static void EnsureWorldCards(ScenarioCatalog catalog)
@@ -420,9 +412,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             f.Text(canvas, "Title", "Choose a world", UiFont.Title, 47f, t.Ink, 0f, 24f, V(size.x, 52f), TextAlignmentOptions.Top, true);
 
             var shipping = new System.Collections.Generic.List<ScenarioDefinition>();
-            for (int i = 0; i < catalog.Count; i++)
+            foreach (ScenarioDefinition definition in catalog.Scenarios)
             {
-                ScenarioDefinition definition = catalog.Get((ScenarioId)i);
                 if (definition != null && definition.Shipping) shipping.Add(definition);
             }
 

@@ -3,7 +3,7 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.Scenarios.MeshGen
 {
     /// <summary>
-    /// A flat ring in the XZ plane at y = 0 facing up (Celestial orb rings, GM-24): <c>segments</c> quads between
+    /// A flat ring in the XZ plane at y = 0 facing up (GM-20): <c>segments</c> quads between
     /// <c>innerRadius</c> and <c>outerRadius</c>. Double-sided rings repeat every triangle facing down. UV0: u around,
     /// v from inner (0) to outer (1).
     /// </summary>

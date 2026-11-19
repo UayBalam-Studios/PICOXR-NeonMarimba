@@ -7,7 +7,7 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.Editor.Audio
 {
     /// <summary>
-    /// Placeholder ambience beds (AUD-03, Phase 4 task 4): five seeded mono 48 kHz loops, PH_Amb_&lt;ScenarioId&gt;.wav,
+    /// Placeholder ambience beds (AUD-03, Phase 4 task 4): a seeded mono 48 kHz loop per world, PH_Amb_&lt;ScenarioId&gt;.wav,
     /// peak −12 dBFS, each closed with a 0.5 s equal-power crossfade at the loop point. The loop end is chosen within
     /// ±5 ms of the nominal length where neighboring samples are closest, so the seam has no step. Imported mono,
     /// Compressed In Memory, Vorbis quality 60. Output is deterministic.
@@ -49,7 +49,7 @@ namespace UayBalam.NeonMarimba.Editor.Audio
 
         public static string ClipPath(ScenarioId id) => $"{Folder}/PH_Amb_{id}.wav";
 
-        public static float LoopSeconds(ScenarioId id) => id == ScenarioId.Celestial ? 16f : 12f;
+        public static float LoopSeconds(ScenarioId id) => 12f;
 
         /// <summary>The finished loop for one scenario.</summary>
         public static float[] Render(ScenarioId id)
@@ -88,37 +88,6 @@ namespace UayBalam.NeonMarimba.Editor.Audio
         {
             switch (id)
             {
-                case ScenarioId.SynthHorizon:
-                {
-                    // Pink noise through a low-pass swept 500 ↔ 1100 Hz at 0.05 Hz.
-                    float[] pink = Pink(length, random);
-                    var lp = new OnePole();
-                    for (int n = 0; n < length; n++)
-                    {
-                        float cutoff = 800f + 300f * Mathf.Sin(2f * Mathf.PI * 0.05f * n / SampleRate);
-                        pink[n] = lp.LowPass(pink[n], cutoff);
-                    }
-
-                    return pink;
-                }
-                case ScenarioId.Abyss:
-                {
-                    // Brown noise low-passed at 300 Hz, plus bubble ticks every 1–4 s at −18 dB.
-                    float[] bed = LowPassed(Brown(length, random), 300f);
-                    Normalize(bed, 0f);
-                    float[] ticks = Events(length, random, 1f, 4f, (buffer, start) => Bubble(buffer, start, random));
-                    Normalize(ticks, 0f);
-                    return Mix(bed, ticks, -18f);
-                }
-                case ScenarioId.CrystalCavern:
-                {
-                    // Brown noise low-passed at 120 Hz, plus drips every 0.5–3 s at −15 dB.
-                    float[] bed = LowPassed(Brown(length, random), 120f);
-                    Normalize(bed, 0f);
-                    float[] drips = Events(length, random, 0.5f, 3f, (buffer, start) => Drip(buffer, start, random));
-                    Normalize(drips, 0f);
-                    return Mix(bed, drips, -15f);
-                }
                 case ScenarioId.Selva:
                 {
                     // Insects: noise band-passed 3–7 kHz with a 9 Hz tremolo at −20 dB, over brown noise low-passed at 200 Hz.
@@ -143,15 +112,7 @@ namespace UayBalam.NeonMarimba.Editor.Audio
                     return Mix(Mix(bed, drips, -20f), air, -28f);
                 }
                 default:
-                {
-                    // Celestial: brown noise low-passed at 150 Hz, plus noise band-passed 400–1200 Hz swelling at 0.03 Hz (−24 dB).
-                    float[] bed = LowPassed(Brown(length, random), 150f);
-                    Normalize(bed, 0f);
-                    float[] air = BandPassed(White(length, random), 400f, 1200f);
-                    for (int n = 0; n < length; n++) air[n] *= 0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * 0.03f * n / SampleRate);
-                    Normalize(air, 0f);
-                    return Mix(bed, air, -24f);
-                }
+                    throw new ArgumentOutOfRangeException(nameof(id), id, "No ambience for this world.");
             }
         }
 
@@ -161,23 +122,6 @@ namespace UayBalam.NeonMarimba.Editor.Audio
         {
             var samples = new float[length];
             for (int n = 0; n < length; n++) samples[n] = (float)(random.NextDouble() * 2.0 - 1.0);
-            return samples;
-        }
-
-        /// <summary>Paul Kellet's economy pink noise filter.</summary>
-        static float[] Pink(int length, System.Random random)
-        {
-            var samples = new float[length];
-            double b0 = 0, b1 = 0, b2 = 0;
-            for (int n = 0; n < length; n++)
-            {
-                double white = random.NextDouble() * 2.0 - 1.0;
-                b0 = 0.99765 * b0 + white * 0.0990460;
-                b1 = 0.96300 * b1 + white * 0.2965164;
-                b2 = 0.57000 * b2 + white * 1.0526913;
-                samples[n] = (float)((b0 + b1 + b2 + white * 0.1848) * 0.2);
-            }
-
             return samples;
         }
 
@@ -207,21 +151,6 @@ namespace UayBalam.NeonMarimba.Editor.Audio
             }
 
             return buffer;
-        }
-
-        /// <summary>A bubble tick: an 8 ms burst of noise band-passed around 600–1200 Hz, Hann-windowed.</summary>
-        static void Bubble(float[] buffer, int start, System.Random random)
-        {
-            float center = 600f + (float)random.NextDouble() * 600f;
-            int length = Mathf.RoundToInt(0.008f * SampleRate);
-            var hp = new OnePole();
-            var lp = new OnePole();
-            for (int n = 0; n < length && start + n < buffer.Length; n++)
-            {
-                float window = 0.5f - 0.5f * Mathf.Cos(2f * Mathf.PI * n / (length - 1));
-                float x = (float)(random.NextDouble() * 2.0 - 1.0);
-                buffer[start + n] += lp.LowPass(hp.HighPass(x, center * 0.8f), center * 1.25f) * window;
-            }
         }
 
         /// <summary>A drip: a 5 ms broadband noise click high-passed at 2 kHz, ringing down with a 40 ms decay.</summary>

@@ -436,23 +436,50 @@ def ruin_maps(ctx, rng):
     albedo = albedo * (1.0 - moss[..., None]) + np.array([0.035, 0.07, 0.025]) * moss[..., None]
     albedo *= (1.0 - 0.6 * cracks - 0.5 * pits)[..., None]
 
-    # Lichen: pale rosettes, every tenth one glowing.
+    # The texture-quality pass draws from its own generator: `rng` goes on to build the pipe rack and the ruins.
+    detail = np.random.default_rng(SEED + 1)
+    texel = (RUIN_TILE * 1000.0 / n,) * 2
+    lobes = selva.spectral_noise((n, n), detail, beta=1.6, low_cut=30.0)
+    fleck = selva.spectral_noise((n, n), detail, beta=0.6, low_cut=200.0)
+
+    # Lichen: pale lobed rosettes with a paler growing rim, every tenth one glowing; crustose specks of orange and grey.
     emissive = np.zeros((n, n, 3))
     yy, xx = np.mgrid[0:n, 0:n]
+    lichen = np.zeros((n, n))
     for k in range(260):
         cx, cy, r = rng.uniform(0, n), rng.uniform(0, n), rng.uniform(3.0, 9.0)
         dx = (xx - cx + n / 2) % n - n / 2
         dy = (yy - cy + n / 2) % n - n / 2
-        spot = np.clip(1.0 - np.hypot(dx, dy) / r, 0.0, 1.0) ** 0.5
+        reach = np.hypot(dx, dy) / (r * (0.8 + 0.5 * lobes))
+        spot = np.clip(1.0 - reach, 0.0, 1.0) ** 0.5
+        rim = np.exp(-((reach - 0.85) / 0.1) ** 2) * (reach < 1.0)
         if k % 10 == 0:
             emissive = np.maximum(emissive, spot[..., None] * np.array([0.25, 1.0, 0.75]))
             albedo = albedo * (1.0 - spot[..., None]) + np.array([0.12, 0.30, 0.24]) * spot[..., None]
         else:
-            albedo = albedo * (1.0 - 0.8 * spot[..., None]) + np.array([0.40, 0.36, 0.22]) * 0.8 * spot[..., None]
+            colour = np.array([0.40, 0.36, 0.22]) * (1.0 + 0.25 * rim[..., None])
+            albedo = albedo * (1.0 - 0.8 * spot[..., None]) + colour * 0.8 * spot[..., None]
+        lichen = np.maximum(lichen, spot)
+    specks = selva.smoothstep(0.78, 0.86, fleck) * (1.0 - moss) * (1.0 - crust)
+    speck_colour = np.where((lobes > 0.5)[..., None], np.array([0.42, 0.20, 0.05]), np.array([0.30, 0.30, 0.28]))
+    albedo = albedo * (1.0 - 0.7 * specks[..., None]) + speck_colour * 0.7 * specks[..., None]
 
-    height = 1.6 * broad + 0.8 * mid + 0.3 * grain - 1.2 * cracks - 0.8 * pits - 0.4 * crust
-    roughness = np.clip(0.82 + 0.12 * grain - 0.1 * moss, 0.0, 1.0)
-    occlusion = np.clip(1.0 - 0.5 * cracks - 0.4 * pits, 0.0, 1.0)
+    height = 1.6 * broad + 0.8 * mid + 0.3 * grain - 1.2 * cracks - 0.8 * pits - 0.4 * crust + 0.25 * lichen
+    # Moss gathers where the stone is hollow (the relief's occlusion), cushioned, its tips catching a yellower green;
+    # rain runs down from the black crusts in dark streaks.
+    hollow = 1.0 - selva.occlusion(height, texel, radii_mm=(6.0, 20.0, 60.0), strength=1.0)
+    c1, _, cid = selva.cells((n, n), (90, 90), detail)
+    cushion = (1.0 - selva.smoothstep(0.0, 0.75, c1)) * (0.6 + 0.4 * selva.ids_random(cid, detail))
+    more_moss = np.clip(selva.smoothstep(0.08, 0.25, hollow) * (0.4 + 0.8 * lobes) - lichen, 0.0, 1.0) * (1.0 - moss)
+    moss_colour = np.array([0.030, 0.062, 0.020]) * (1.0 - cushion[..., None]) + np.array([0.06, 0.095, 0.025]) * cushion[..., None]
+    albedo = albedo * (1.0 - more_moss[..., None]) + moss_colour * more_moss[..., None]
+    stain = selva.run_down(crust * 0.7, 40.0, down=-1, wrap=True) * (1.0 - crust) * (0.5 + 0.5 * mid)
+    albedo *= (1.0 - 0.45 * stain)[..., None]
+    height = height + 0.5 * more_moss * (0.5 + cushion)
+    roughness = np.clip(0.82 + 0.12 * grain - 0.1 * moss - 0.08 * more_moss + 0.05 * stain, 0.0, 1.0)
+    occlusion = np.minimum(np.clip(1.0 - 0.5 * cracks - 0.4 * pits, 0.0, 1.0),
+                           selva.occlusion(height, texel, radii_mm=(3.0, 12.0, 40.0), strength=0.85))
+    albedo *= (0.85 + 0.15 * occlusion)[..., None]
     selva.save_map(ctx, "SelvaRuins", "Albedo", albedo)
     selva.save_map(ctx, "SelvaRuins", "Normal", selva.normal_map(height, (RUIN_TILE * 1000.0 / n,) * 2))
     selva.save_map(ctx, "SelvaRuins", "ORM", np.stack([occlusion, roughness, np.zeros((n, n))], axis=2))
@@ -467,7 +494,13 @@ def river_maps(ctx, rng):
     veins = np.clip(1.0 - np.abs(selva.spectral_noise((n, n), rng, beta=2.2, low_cut=4.0) - 0.5) * 14.0, 0.0, 1.0) ** 3
     albedo = np.stack([0.010 + 0.01 * fine, 0.030 + 0.015 * fine, 0.034 + 0.015 * fine], axis=2)
     height = 3.0 * ripples + 0.6 * fine
+    # Silt clouding the water in drifts and a film of pollen in the slack places, which dulls its gloss (from its own
+    # generator: `rng` goes on to the ruins and the pipe rack).
+    detail = np.random.default_rng(SEED + 2)
+    silt = selva.spectral_noise((n, n), detail, beta=2.4, low_cut=3.0, stretch=(2.5, 1.0))
+    film = selva.smoothstep(0.62, 0.8, selva.spectral_noise((n, n), detail, beta=2.0, low_cut=6.0)) * (1.0 - veins)
+    albedo = albedo * (0.85 + 0.3 * silt[..., None]) + film[..., None] * np.array([0.02, 0.022, 0.012])
     selva.save_map(ctx, "SelvaRiver", "Albedo", albedo)
-    selva.save_map(ctx, "SelvaRiver", "Normal", selva.normal_map(height, (1.0, 1.0)))
-    selva.save_map(ctx, "SelvaRiver", "ORM", np.stack([np.ones((n, n)), np.full((n, n), 0.06), np.zeros((n, n))], axis=2))
+    selva.save_map(ctx, "SelvaRiver", "Normal", selva.normal_map(height * (1.0 - 0.6 * film), (1.0, 1.0)))
+    selva.save_map(ctx, "SelvaRiver", "ORM", np.stack([np.ones((n, n)), 0.05 + 0.25 * film, np.zeros((n, n))], axis=2))
     selva.save_map(ctx, "SelvaRiver", "Emissive", veins * 0.8)

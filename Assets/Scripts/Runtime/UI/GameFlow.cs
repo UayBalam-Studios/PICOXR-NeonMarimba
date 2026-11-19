@@ -53,7 +53,7 @@ namespace UayBalam.NeonMarimba.UI
         /// <summary>More than one world ships, so the select panel and world switching exist.</summary>
         public bool OffersWorldSelect { get; }
 
-        /// <summary>The world to boot into: the last one played (SynthHorizon on first run, which ScenarioService replaces with its boot world).</summary>
+        /// <summary>The world to boot into: the last one played (Selva on first run, which ScenarioService replaces with its boot world).</summary>
         public ScenarioId BootScenario => _progress.LastScenario;
 
         /// <summary>Play input (instrument moves, quick switch, looper) is live only in Play.</summary>

@@ -46,7 +46,7 @@
       ]
     },
     "Pakal/PakalBeams": {
-      "inputs": "58d8c45d87346d389dfde546422fd675dec03f52c86de95d6d4e3f3ffac3215e",
+      "inputs": "4f749ed76bfb7bb67dc3b0f88bb09d7d2a4da3914f08bdf3db955830ebc20134",
       "outputs": [
         "Assets/Art/Models/Pakal/PakalBeams.json",
         "Assets/Art/Models/Pakal/PakalBeams_Halos.fbx",
@@ -57,14 +57,14 @@
       ]
     },
     "Pakal/PakalConsole": {
-      "inputs": "18307fdbdea954de865cd11af6e54ef4575b83a78618b4afb59d695dc9453029",
+      "inputs": "751a931cb20ce11f2eddeb487e094d186a36221170ec828235f421777659605a",
       "outputs": [
         "Assets/Art/Models/Pakal/PakalConsole.json",
         "Assets/Art/Models/Pakal/PakalConsole_Console.fbx"
       ]
     },
     "Pakal/PakalDais": {
-      "inputs": "2cf883b5c702a03f65d0586b2285f71291f05475522ee3eda9e0e446c94d1880",
+      "inputs": "9eb136ae7f229631c2d46d6d405031308998de0c996c69d8f7e46e1c1e73956f",
       "outputs": [
         "Assets/Art/Models/Pakal/PakalDais.json",
         "Assets/Art/Models/Pakal/PakalDais_DaisEdges.fbx",
@@ -81,7 +81,7 @@
       ]
     },
     "Pakal/PakalDoor": {
-      "inputs": "1d7dc4d0df7f376fc8ea758856be634d2099e5eb9bb1b1f4a8fa786441514b00",
+      "inputs": "c2f193abe0f8beb53d7e5b60743ec41eafa33b2bd3ab118ee034e2490ad90a0f",
       "outputs": [
         "Assets/Art/Models/Pakal/PakalDoor.json",
         "Assets/Art/Models/Pakal/PakalDoor_Door.fbx",
@@ -89,7 +89,7 @@
       ]
     },
     "Pakal/PakalGlyphs": {
-      "inputs": "8d9611ade82d6c969fb27b31f707e27160997763679639918dc627fa63a1883c",
+      "inputs": "be2f5a00472e41b71068724ac4629489494a6d27300de0c6a25acf27d7f961ff",
       "outputs": [
         "Assets/Art/Models/Pakal/PakalGlyphs.json",
         "Assets/Art/Models/Pakal/PakalGlyphs_Bands.fbx",
@@ -114,7 +114,7 @@
       ]
     },
     "Pakal/PakalHead": {
-      "inputs": "9767c065f444248496d9f5c4bf7ca99abc9d4a4ebfebb7fa4a3bc117643402d4",
+      "inputs": "bfede5f37ca0260cd65d8408c5a669df076ca3b45db9e3d7ba0bd1555b3f5f36",
       "outputs": [
         "Assets/Art/Models/Pakal/PakalHead.json",
         "Assets/Art/Models/Pakal/PakalHead_Head.fbx",
@@ -125,7 +125,7 @@
       ]
     },
     "Pakal/PakalIncensarios": {
-      "inputs": "0f0aea677f83d3a197825cff27a22dac8edf888e95409707c9797ea2fdf694b8",
+      "inputs": "32912fe5a9e6e9031f04b5862dd1c46ea6c5cdac61e707c16a3e44be542f00fb",
       "outputs": [
         "Assets/Art/Models/Pakal/PakalIncensarios.json",
         "Assets/Art/Models/Pakal/PakalIncensarios_Incensarios.fbx",
@@ -136,7 +136,7 @@
       ]
     },
     "Pakal/PakalLid": {
-      "inputs": "cc576e25c681b89e539cf552793614a6d80638e3f7525021b1436d84ec3f26e0",
+      "inputs": "c1498aa5055f3e9055c32109e858777b133514d97626869275d0feeeb9891b66",
       "outputs": [
         "Assets/Art/Models/Pakal/PakalLid.json",
         "Assets/Art/Models/Pakal/PakalLid_Cradle.fbx",
@@ -150,7 +150,7 @@
       ]
     },
     "Pakal/PakalLords": {
-      "inputs": "29ce268f226696d66ed08db34505bba8e67c7ba150557c36cfe6ba2a08f921f4",
+      "inputs": "a9c80383a12593c1860276d3c42340d784a9a7d6b1280708a42609431a283300",
       "outputs": [
         "Assets/Art/Models/Pakal/PakalLords.json",
         "Assets/Art/Models/Pakal/PakalLords_Friezes.fbx",
@@ -170,7 +170,7 @@
       ]
     },
     "Pakal/PakalMask": {
-      "inputs": "a04a566530699f3d7c178a60296c496e036a40564a9be44266807cd559e5faf7",
+      "inputs": "4c07a20edaa3ca3918cb979a6146c748f2f64f11e1fc46092d5a92ba628750f6",
       "outputs": [
         "Assets/Art/Models/Pakal/PakalMask.json",
         "Assets/Art/Models/Pakal/PakalMask_Holo.fbx",
@@ -181,7 +181,7 @@
       ]
     },
     "Pakal/PakalMotion": {
-      "inputs": "c5ea82c22bba3f61d979e0bc96e9cbb85ff4ba5147bf290b3320f85e84845fce",
+      "inputs": "5db4721a3320b02210b27a52e95bc7d5b16c917802da1e2df8a29ae93359e73c",
       "outputs": [
         "Assets/Art/Models/Pakal/PakalMotion.json",
         "Assets/Art/Models/Pakal/PakalMotion_Ascent.fbx",
@@ -192,7 +192,7 @@
       ]
     },
     "Pakal/PakalRelics": {
-      "inputs": "0c0a6bc820071a69a85bd2a9ff63f6398039a50baaa7f005757735ad4a6a548f",
+      "inputs": "a07d3937892f4aabd2fd864e3130e9ee40378ef09511dce58e2ee0be1839f7d1",
       "outputs": [
         "Assets/Art/Models/Pakal/PakalRelics.json",
         "Assets/Art/Models/Pakal/PakalRelics_Cases.fbx",
@@ -211,7 +211,7 @@
       ]
     },
     "Pakal/PakalSarcophagus": {
-      "inputs": "eea8527b6278703ad6c8d0e798f6f3ef0f396cbc84e77109f60c1680586c2531",
+      "inputs": "78c1f231cdcab3b74689f1f3c730e4ee3d36c8f1f57c7505f7fc308f18f52bb3",
       "outputs": [
         "Assets/Art/Models/Pakal/PakalSarcophagus.json",
         "Assets/Art/Models/Pakal/PakalSarcophagus_Bed.fbx",
@@ -227,7 +227,7 @@
       ]
     },
     "Pakal/PakalScaffold": {
-      "inputs": "d8b30e8e7e2c2c8821b3a509990c340253a407191364cb5592bb0c786c059788",
+      "inputs": "7d4335f5d078bd1cb936cd803414a2cb8718db2753565846561a02b9fe05b9ad",
       "outputs": [
         "Assets/Art/Models/Pakal/PakalScaffold.json",
         "Assets/Art/Models/Pakal/PakalScaffold_Scaffold.fbx",
@@ -238,7 +238,7 @@
       ]
     },
     "Pakal/PakalSky": {
-      "inputs": "eac38cbb2234561c36e7199e3b75acf659f8cebd2c8abef834b7b75ab46fcf48",
+      "inputs": "b1d9a41305fcefaf08ebe36edb1f88c096d55a4c68f7675230f88035dd54e17e",
       "outputs": [
         "Assets/Art/Models/Pakal/PakalSky.json",
         "Assets/Art/Models/Pakal/PakalSky_MoonShaft.fbx",
@@ -250,7 +250,7 @@
       ]
     },
     "Pakal/PakalStair": {
-      "inputs": "dce78e20d9d841f495d0e59b804d663ce32b4744de66bf2f64a45cc975a1a2cf",
+      "inputs": "b2366fa61bc6eaf823e3fb215711f07395613a8acfd2a2684933d02b3f98911f",
       "outputs": [
         "Assets/Art/Models/Pakal/PakalStair.json",
         "Assets/Art/Models/Pakal/PakalStair_Duct.fbx",
@@ -264,7 +264,7 @@
       ]
     },
     "Pakal/PakalVault": {
-      "inputs": "44661cea61528a738bd8087cc3e3b73763133788bc27480d9a99e56d19a8f47f",
+      "inputs": "e44520fe696e2d517bfd32ff5ce34b78dccaf02fae3a5a574cfe494f46067097",
       "outputs": [
         "Assets/Art/Models/Pakal/PakalVault.json",
         "Assets/Art/Models/Pakal/PakalVault_Floor.fbx",
@@ -282,7 +282,7 @@
       ]
     },
     "Selva/MayaStela": {
-      "inputs": "bcb7c623f031374c001120bad46b23054eb1bb1f737d4c535381e296f61d2a72",
+      "inputs": "e8c26372853d8c81148b8f76da511def863559a71060ee4152b765efb0d029d1",
       "outputs": [
         "Assets/Art/Models/Selva/MayaStela.fbx",
         "Assets/Art/Textures/Selva/MayaStela_Albedo.png",
@@ -292,7 +292,7 @@
       ]
     },
     "Selva/SelvaCalendar": {
-      "inputs": "72334ed11b4a2214e0e6dbf1bb6d1e1039d06e1a84c6377fdfdf7c7e0ee2b052",
+      "inputs": "8b376c9ba865dcb08412d2ddb1511c2b0641a3cf069f8ed8ebf9a0ba99c22ad0",
       "outputs": [
         "Assets/Art/Models/Selva/SelvaCalendar.json",
         "Assets/Art/Models/Selva/SelvaCalendar_CalendarCore.fbx",
@@ -306,7 +306,7 @@
       ]
     },
     "Selva/SelvaCeiba": {
-      "inputs": "acac9e0e7eaa0c67abd3ea2ef41d098655f0d90615b495f9c9e972e3346ae962",
+      "inputs": "4705c4e1257aa6cea5b036c1c737f7b8079ff4149575ae6ae8a57e133df29f3a",
       "outputs": [
         "Assets/Art/Models/Selva/SelvaCeiba.json",
         "Assets/Art/Models/Selva/SelvaCeiba_Bromeliad.fbx",
@@ -342,7 +342,7 @@
       ]
     },
     "Selva/SelvaDeck": {
-      "inputs": "423a46b453fea724360006ff553f409e5f31d105da37ca379a7c262753d42ac4",
+      "inputs": "0c4a614fe69fbe82a7828827cd230e30cbbcf6fd7204c5423beda3180244e9c8",
       "outputs": [
         "Assets/Art/Models/Selva/SelvaDeck.json",
         "Assets/Art/Models/Selva/SelvaDeck_DeckRim.fbx",
@@ -358,14 +358,14 @@
       ]
     },
     "Selva/SelvaDrone": {
-      "inputs": "bedc59d08b398b8122d83d6f93544036add90545022a646b1021cc87b79761d6",
+      "inputs": "cbc0a21c4ad2730c79262194b193e810ea3ca8909de1e2862510c5b2ca2180a0",
       "outputs": [
         "Assets/Art/Models/Selva/SelvaDrone.json",
         "Assets/Art/Models/Selva/SelvaDrone_Drone.fbx"
       ]
     },
     "Selva/SelvaFoliage": {
-      "inputs": "806048646ca073fba0d2d53ff4794cc5e320af06f4792f40fa165e4a9ea87962",
+      "inputs": "431ad6fea812c181c4459893f3ef13a52227c6d3d3530db0c174446f520b8fc5",
       "outputs": [
         "Assets/Art/Models/Selva/SelvaFoliage.json",
         "Assets/Art/Models/Selva/SelvaFoliage_BeaconPod.fbx",
@@ -385,7 +385,7 @@
       ]
     },
     "Selva/SelvaHardware": {
-      "inputs": "5638503d628968358a82ae1b88cea25cdf229475dcb5b3312d71df23d0514b52",
+      "inputs": "3ec4b3114180eb89d0db004f7f8c4aa95dac1c9628b311f2d345c2946c1dd609",
       "outputs": [
         "Assets/Art/Models/Selva/SelvaHardware.json",
         "Assets/Art/Models/Selva/SelvaHardware_SignBoardA.fbx",
@@ -399,7 +399,7 @@
       ]
     },
     "Selva/SelvaImpostor": {
-      "inputs": "fd72e102e68518c7f5a8745fe908f99f0682d652051d269b6b5514ac5e5b9942",
+      "inputs": "f73867c4a14261d90d11b1eaa5254b10d3d8db310a954864ec7e6d70c997ee3f",
       "outputs": [
         "Assets/Art/Models/Selva/SelvaImpostor.json",
         "Assets/Art/Models/Selva/SelvaImpostor_Card0.fbx",
@@ -411,7 +411,7 @@
       ]
     },
     "Selva/SelvaMachinery": {
-      "inputs": "d3b1fdee05fb644d3343a951937b7a4480ae99cae3d06ff0af15d52dd4e3b6cf",
+      "inputs": "53aeea7164b1a8b3f63043a268a75eff1b9066f5d2a16862e63a1b632190b2b0",
       "outputs": [
         "Assets/Art/Models/Selva/SelvaMachinery.json",
         "Assets/Art/Models/Selva/SelvaMachinery_Barrel.fbx",
@@ -440,7 +440,7 @@
       ]
     },
     "Selva/SelvaMegastructure": {
-      "inputs": "bf28bb661231b41d960f2f7c1fea588406638dc06d460e5a9b046245a250d88f",
+      "inputs": "d385a6347fcd6a815cbd7aa7f76f6b21f0b7204578b46d71bfe4a883f833ab60",
       "outputs": [
         "Assets/Art/Models/Selva/SelvaMegastructure.json",
         "Assets/Art/Models/Selva/SelvaMegastructure_Skyline.fbx",
@@ -453,7 +453,7 @@
       ]
     },
     "Selva/SelvaSky": {
-      "inputs": "57dfdf344096ad5f967b5e14a145aac545d6564eebd208c0ed22106e51047af6",
+      "inputs": "de9ee5c402fcafd7f92bdb1b6c32fff5e99f4110747bda8645e00be7cde35122",
       "outputs": [
         "Assets/Art/Models/Selva/SelvaSky.json",
         "Assets/Art/Models/Selva/SelvaSky_Dome.fbx",
@@ -461,7 +461,7 @@
       ]
     },
     "Selva/SelvaTerrain": {
-      "inputs": "c4c6236c129e155fcef7f26927dc78eec7e8c50602b17406f0e3d52e6af4112f",
+      "inputs": "d2402a6fcf1af32d859c4562a87fc8e0352efefbfdc9308d53cd0ab3a3ecb6bb",
       "outputs": [
         "Assets/Art/Models/Selva/SelvaTerrain.json",
         "Assets/Art/Models/Selva/SelvaTerrain_TerrainFar.fbx",
@@ -473,7 +473,7 @@
       ]
     },
     "Selva/SelvaTrim": {
-      "inputs": "20e077497d54ae075d80033a104701dfd1c2c5d1ec6f0954347389ff34f5ed7f",
+      "inputs": "cac631b0acfcd99c4c0c21a858de6157286393355aa6991f67d7216ddb53d13d",
       "outputs": [
         "Assets/Art/Textures/Selva/SelvaTrim_Albedo.png",
         "Assets/Art/Textures/Selva/SelvaTrim_Emissive.png",

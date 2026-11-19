@@ -122,4 +122,12 @@ def led_maps(ctx):
     emissive[spine | chevron] = 1.0
     height[spine | chevron] = -0.3
     albedo[spine | chevron] = np.array([0.05, 0.12, 0.09])
+    # The duct's steel brushed along it and scratched, the LED strip's housing a little dusty (the texture-quality pass).
+    detail = np.random.default_rng(SEED + 1)
+    brushed = selva.spectral_noise((n, n), detail, beta=1.2, low_cut=30.0, stretch=(10.0, 1.0))
+    scratch = selva.scratches((n, n), (n, n), detail, 120, (6.0, 40.0), half_mm=0.4)
+    steel = duct & ~(spine | chevron)
+    albedo[steel] *= (0.9 + 0.2 * brushed + 0.6 * scratch)[steel][:, None]
+    rough[steel] = (0.32 + 0.08 * brushed + 0.1 * scratch)[steel]
+    height[steel] = (0.04 * brushed - 0.1 * scratch)[steel]
     pk.save_set(ctx, "PakalLeds", albedo, height, np.ones((n, n)), rough, metallic=metal, emissive=emissive, canvas=True)

@@ -3,7 +3,7 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.Scenarios.MeshGen
 {
     /// <summary>
-    /// An open cylinder band around the origin (the Synth Horizon band, GM-20), centered at <c>centerY</c>. With
+    /// An open cylinder band around the origin (GM-20), centered at <c>centerY</c>. With
     /// <c>inward</c> it faces the origin, so it reads from inside. UV0: u around, v up.
     /// </summary>
     public static class CylinderBandBuilder

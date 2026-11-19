@@ -87,7 +87,7 @@ def build(ctx):
     target = target_graph.target(None)
     stela.data.materials.append(target_material)
 
-    scene.cycles.samples = 4
+    scene.cycles.samples = 12      # the AO and the pits' bump bake clean (4 left speckle in the cavities)
     maps = {}
     for suffix in ("Albedo", "ORM", "Emissive", "Normal"):
         image = nm.new_image(f"{ctx.asset}_{suffix}", MAP_SIZE, MAP_SIZE, data=suffix != "Albedo")
@@ -350,7 +350,7 @@ def source_material(name, glow, panel_height, side_height):
     side_relief = g.math("MULTIPLY", g.math("SUBTRACT", image(g, side_height, side_uv), 0.5), side)
 
     # Cavities (the object's own AO), worn edges (pointiness), lichen on upward faces and near the ground.
-    occlusion = g.add("ShaderNodeAmbientOcclusion", only_local=True, samples=8)
+    occlusion = g.add("ShaderNodeAmbientOcclusion", only_local=True, samples=16)
     occlusion.inputs["Distance"].default_value = 0.2
     ao = occlusion.outputs["AO"]
     edges = map_range(g, geometry.outputs["Pointiness"], 0.5, 0.56)
@@ -358,6 +358,19 @@ def source_material(name, glow, panel_height, side_height):
     low = map_range(g, xyz.outputs["Z"], 0.9, 0.2)
     lichen = g.math("MINIMUM", g.math("MULTIPLY", g.math("MAXIMUM", upward, g.math("MULTIPLY", low, 0.8)),
                                       map_range(g, large, 0.45, 0.65)), 1.0)
+
+    # Limestone's solution pits (a few millimetres, here and there), lichen rosettes (pale grey-green and a few
+    # orange, a couple of centimetres across) and moss deep in the low cavities (the texture-quality pass).
+    pit_distance, pit_color = voronoi(g, coords, 70.0)
+    pits = g.math("MULTIPLY", g.math("SUBTRACT", 1.0, map_range(g, pit_distance, 0.06, 0.18)),
+                  g.math("GREATER_THAN", separate(g, pit_color, "Red"), 0.82))
+    pits = g.math("MULTIPLY", pits, map_range(g, large, 0.42, 0.62))      # in patches, not a regular perforation
+    rosette_distance, rosette_color = voronoi(g, coords, 9.0)
+    rosettes = g.math("MULTIPLY", g.math("SUBTRACT", 1.0, map_range(g, rosette_distance, 0.18, 0.32)),
+                      g.math("GREATER_THAN", separate(g, rosette_color, "Green"), 0.55))
+    rosettes = g.math("MULTIPLY", rosettes, g.math("ADD", 0.25, g.math("MULTIPLY", lichen, 0.75)))
+    orange = g.math("GREATER_THAN", separate(g, rosette_color, "Blue"), 0.8)
+    moss = g.math("MULTIPLY", g.math("MULTIPLY", map_range(g, ao, 0.75, 0.4), low), map_range(g, large, 0.35, 0.55))
 
     # Albedo: weathered limestone, stained and streaked, dirty in the cavities, worn pale on the edges, lichen, dark carving.
     ramp = g.add("ShaderNodeValToRGB")
@@ -368,7 +381,11 @@ def source_material(name, glow, panel_height, side_height):
     color = multiply(g, color, g.math("SUBTRACT", 1.0, g.math("MULTIPLY", large, 0.45)))
     color = multiply(g, color, g.math("SUBTRACT", 1.0, g.math("MULTIPLY", map_range(g, streaks, 0.5, 0.75), 0.35)))
     color = multiply(g, color, g.math("ADD", 0.45, g.math("MULTIPLY", ao, 0.55)))
+    color = multiply(g, color, g.math("SUBTRACT", 1.0, g.math("MULTIPLY", pits, 0.3)))
     color = mix(g, color, (0.045, 0.070, 0.035, 1.0), g.math("MULTIPLY", lichen, 0.75))
+    color = mix(g, color, (0.160, 0.170, 0.130, 1.0), g.math("MULTIPLY", rosettes, g.math("SUBTRACT", 1.0, orange)))
+    color = mix(g, color, (0.300, 0.150, 0.050, 1.0), g.math("MULTIPLY", rosettes, orange))
+    color = mix(g, color, (0.030, 0.060, 0.020, 1.0), g.math("MULTIPLY", moss, 0.85))
     color = mix(g, color, (0.220, 0.210, 0.190, 1.0), g.math("MULTIPLY", edges, 0.6))
     color = mix(g, color, (0.020, 0.015, 0.012, 1.0), glyph)
 
@@ -383,9 +400,11 @@ def source_material(name, glow, panel_height, side_height):
     for channel in ("Red", "Green", "Blue"):
         g.link(glyph, emissive.inputs[channel])
 
-    # Normal: the panel and side relief plus 2 mm of grain, as bump on top of the eroded geometry.
+    # Normal: the panel and side relief plus 2 mm of grain, the pits and the lichen's crust, as bump on top of the
+    # eroded geometry.
     height = g.math("ADD", g.math("MULTIPLY", g.math("ADD", panel_relief, side_relief), RELIEF_RANGE),
                     g.math("MULTIPLY", fine, 0.002))
+    height = g.math("ADD", height, g.math("SUBTRACT", g.math("MULTIPLY", rosettes, 0.0006), g.math("MULTIPLY", pits, 0.001)))
     bump = g.add("ShaderNodeBump")
     bump.inputs["Strength"].default_value = 1.0
     bump.inputs["Distance"].default_value = 1.0
@@ -413,6 +432,20 @@ def noise(g, vector, scale, detail, roughness):
     node.inputs["Roughness"].default_value = roughness
     g.link(vector, node.inputs["Vector"])
     return node.outputs["Factor"]
+
+
+def voronoi(g, vector, scale):
+    """Worley cells (F1, 3D) over `vector`: (the distance to the nearest point, its random colour)."""
+    node = g.add("ShaderNodeTexVoronoi", voronoi_dimensions="3D", feature="F1")
+    node.inputs["Scale"].default_value = scale
+    g.link(vector, node.inputs["Vector"])
+    return node.outputs["Distance"], node.outputs["Color"]
+
+
+def separate(g, color, channel):
+    node = g.add("ShaderNodeSeparateColor")
+    g.link(color, node.inputs["Color"])
+    return node.outputs[channel]
 
 
 def map_range(g, value, from_min, from_max):

@@ -400,6 +400,9 @@ def beacon_pod():
 # ---------------------------------------------------------------- the SelvaFoliage atlas
 
 def foliage_maps(ctx, rng):
+    """The atlas, region by region. Each region paints a height field (mm, about 1 mm per pixel) with its colours; the
+    occlusion comes from that height region by region (selva.occlusion), so veins, rings and grooves darken the lightmap's
+    light as they would the sky's. The emission masks are the slots' and stay as the reactive look expects."""
     n = MAP
     u = (np.arange(n) + 0.5) / n
     v = (np.arange(n) + 0.5) / n
@@ -411,6 +414,9 @@ def foliage_maps(ctx, rng):
     metallic = np.zeros((n, n))
     occlusion = np.ones((n, n))
     mottle = selva.spectral_noise((n, n), rng, beta=2.4, low_cut=4.0)
+    blotch = selva.spectral_noise((n, n), rng, beta=2.0, low_cut=12.0)
+    fine = selva.spectral_noise((n, n), rng, beta=1.0, low_cut=96.0)
+    fibre = selva.spectral_noise((n, n), rng, beta=1.6, low_cut=24.0, stretch=(1.0, 16.0))   # along v: stems, veins
 
     def local(r):
         mask = (U >= r[0]) & (U < r[1]) & (V >= r[2]) & (V < r[3])
@@ -418,43 +424,94 @@ def foliage_maps(ctx, rng):
         t = (V - r[2]) / (r[3] - r[2])
         return mask, s, t
 
-    # Heliconia blade: deep green, a pale midrib, parallel lateral veins slanting out.
+    def window(r):
+        return slice(int(round(r[2] * n)), int(round(r[3] * n))), slice(int(round(r[0] * n)), int(round(r[1] * n)))
+
+    def mix(base, colour, amount):
+        return base * (1.0 - amount[..., None]) + np.asarray(colour) * amount[..., None]
+
+    # Heliconia blade (1.2 m × 0.34 m on 512 × 1024 px): a pale raised midrib; parallel lateral veins sweeping out toward
+    # the tip with the blade corrugated between them, finer veins between those; deeper green toward the margin, which
+    # is dry and brown in places, and torn along a few veins, as a heliconia's blades are.
     m, s, t = local(LEAF)
     across = np.abs(s - 0.5) * 2.0
-    lateral = np.abs(np.mod((t - across * 0.18) * 60.0, 1.0) - 0.5) < 0.08
-    green = np.array([0.010, 0.040, 0.016]) * (0.8 + 0.4 * mottle[..., None])
-    albedo[m] = green[m]
-    albedo[m & (across < 0.025)] = np.array([0.06, 0.09, 0.05])
-    albedo[m & lateral & (across > 0.03)] *= 1.35
-    height[m] = -0.3 * lateral[m]
-    roughness[m] = 0.45
+    phase = (t - across * 0.18) * 60.0
+    lateral = np.abs(np.mod(phase, 1.0) - 0.5)                  # 0 midway between two veins, 0.5 on one
+    vein = selva.smoothstep(0.40, 0.48, lateral)
+    minor = selva.smoothstep(0.38, 0.47, np.abs(np.mod(phase * 4.0, 1.0) - 0.5)) * 0.4
+    midrib = 1.0 - selva.smoothstep(0.015, 0.035, across)
+    corrugation = np.cos(lateral * 2.0 * np.pi) * 0.5 + 0.5      # each panel between two veins bulges
+    lamina = np.array([0.014, 0.052, 0.020]) * (0.75 + 0.5 * mottle[..., None]) * (1.0 + 0.25 * (1.0 - across))[..., None]
+    lamina = lamina * (0.92 + 0.16 * blotch[..., None])
+    leaf = mix(lamina, (0.075, 0.105, 0.040), midrib)
+    leaf = leaf * (1.0 + 0.15 * vein + 0.06 * minor)[..., None]
+    vein_index = np.floor(phase)
+    torn = (np.mod(vein_index * 0.6180339, 1.0) < 0.07) & (across > 0.55 - 0.3 * blotch) & (lateral > 0.36)
+    dry = selva.smoothstep(0.86, 0.97, across + 0.12 * (blotch - 0.5)) + torn * 1.0
+    dry = np.clip(dry, 0.0, 1.0)
+    leaf = mix(leaf, np.array([0.11, 0.065, 0.022]) * (0.7 + 0.6 * fine[..., None]), dry * 0.9)
+    edge_line = selva.smoothstep(0.955, 0.99, across)
+    leaf = leaf * (1.0 - 0.6 * edge_line)[..., None]
+    albedo[m] = leaf[m]
+    # Gentle relief: a strong corrugation reads as fluted metal under a point light.
+    height[m] = (0.9 * midrib + 0.12 * corrugation - 0.12 * vein - 0.04 * minor + 0.12 * fine - 0.4 * torn)[m]
+    roughness[m] = (0.42 + 0.08 * blotch - 0.06 * midrib + 0.35 * dry)[m]
 
-    # Bracts: pale and waxy so the emission's colour carries them; brightest at the lip, a darker keel.
+    # Bracts: pale and waxy so the emission's colour carries them, brightest at the lip, a darker keel; fine ribs run
+    # along each bract and its lip is a little translucent.
     m, s, t = local(BRACT)
     lip = np.abs(s - 0.5) * 2.0
-    albedo[m] = np.array([0.30, 0.28, 0.26])[None, :] * (0.7 + 0.3 * lip[m][:, None])
-    emissive[m] = (0.45 + 0.55 * lip[m]) * (0.6 + 0.4 * np.sin(np.pi * np.clip(t[m], 0.0, 1.0)))
-    roughness[m] = 0.35
+    ribs = 0.5 + 0.5 * np.cos(s * 2.0 * np.pi * 14.0 + 1.5 * fibre)
+    waxy = 0.92 + 0.08 * ribs
+    albedo[m] = (np.array([0.30, 0.28, 0.26])[None, :] * (0.7 + 0.3 * lip[m][:, None])) * waxy[m][:, None]
+    emissive[m] = (0.45 + 0.55 * lip[m]) * (0.6 + 0.4 * np.sin(np.pi * np.clip(t[m], 0.0, 1.0))) * (0.9 + 0.1 * ribs[m])
+    roughness[m] = (0.30 + 0.08 * ribs + 0.05 * fine)[m]
+    height[m] = (0.35 * ribs + 0.8 * lip ** 3)[m]
 
-    # Stems and the rachis: green-brown, faint lengthwise streaks.
+    # Stems and the rachis: green-brown and fibrous, darker in the grooves between the fibres, a node now and then.
     m, s, t = local(STEM)
-    streak = 0.85 + 0.3 * np.abs(np.sin(s * 40.0))
-    albedo[m] = np.array([0.025, 0.035, 0.015])[None, :] * streak[m][:, None]
-    roughness[m] = 0.55
+    grooves = 0.5 + 0.5 * np.cos(s * 2.0 * np.pi * 18.0 + 3.0 * fibre)
+    node = np.exp(-((np.mod(t * 3.0, 1.0) - 0.5) / 0.03) ** 2)
+    stem_colour = mix(np.array([0.028, 0.040, 0.016]) * (0.8 + 0.4 * fibre[..., None]), (0.050, 0.045, 0.022), 0.5 * node)
+    albedo[m] = (stem_colour * (0.78 + 0.3 * grooves[..., None]))[m]
+    roughness[m] = (0.55 + 0.1 * grooves)[m]
+    height[m] = (0.5 * grooves + 0.6 * node)[m]
 
-    # Bark: palm trunk rings, petioles, the pods' poles.
+    # Bark: the palm trunk's leaf-scar rings, the petioles and the lanterns' canes. Between the raised scars the trunk is
+    # fibrous, weathered grey-brown, with pale lichen rosettes and moss low in the grooves.
     m, s, t = local(BARK)
-    rings = 0.8 + 0.4 * (np.abs(np.mod(t * 24.0, 1.0) - 0.5) < 0.06)
-    albedo[m] = np.array([0.030, 0.026, 0.018])[None, :] * rings[m][:, None] * (0.8 + 0.4 * mottle[m][:, None])
-    roughness[m] = 0.8
+    ring_phase = np.mod(t * 24.0 + 0.15 * (blotch - 0.5), 1.0)
+    scar = np.exp(-((ring_phase - 0.5) / 0.07) ** 2)
+    scar_lip = np.exp(-((ring_phase - 0.42) / 0.035) ** 2)
+    fibres = 0.5 + 0.5 * np.cos(s * 2.0 * np.pi * 40.0 + 4.0 * fibre)
+    w = window(BARK)
+    f1, _, index = selva.cells((w[0].stop - w[0].start, w[1].stop - w[1].start), (20, 40), rng)
+    radius = 0.08 + 0.22 * selva.ids_random(index, rng) ** 2
+    lichen_on = selva.ids_random(index, rng) < 0.3
+    rosette = 1.0 - selva.smoothstep(radius * 0.55, radius, f1 + 0.22 * (blotch[w] - 0.5) + 0.12 * (fine[w] - 0.5))
+    lichen = np.zeros((n, n))
+    lichen[w] = lichen_on * rosette * (0.45 + 0.55 * selva.ids_random(index, rng)) * (0.7 + 0.3 * fine[w])
+    bark = np.array([0.040, 0.032, 0.022]) * (0.7 + 0.5 * mottle[..., None]) * (0.8 + 0.3 * fibres[..., None])
+    bark = mix(bark, (0.065, 0.052, 0.034), 0.6 * scar)
+    bark = bark * (1.0 - 0.45 * scar_lip)[..., None]
+    bark = mix(bark, (0.16, 0.17, 0.14), lichen * 0.85)
+    albedo[m] = bark[m]
+    roughness[m] = (0.82 + 0.08 * fibres - 0.1 * lichen)[m]
+    height[m] = (1.2 * scar - 0.8 * scar_lip + 0.35 * fibres + 0.3 * lichen + 0.2 * fine)[m]
 
     # Monstera: a glossy dark leaf veined with circuit traces (the demo's PCB veins): a midrib, lateral traces
-    # running out at right angles then stepping 45° toward the tip, and round pads at their ends.
+    # running out at right angles then stepping 45° toward the tip, and round pads at their ends. Under the traces the
+    # leaf's own veins curve out from the midrib, its blade darkens to the margin and its gloss varies like a waxed leaf.
     m, s, t = local(MONSTERA)
-    albedo[m] = (np.array([0.008, 0.030, 0.020])[None, :] * (0.8 + 0.4 * mottle[m][:, None]))
-    roughness[m] = 0.3
-    traces = np.zeros((n, n))
     centre = np.abs(s - 0.5)
+    leaf_veins = np.abs(np.mod((t - 1.6 * centre ** 1.4) * 22.0, 1.0) - 0.5)
+    leaf_vein = selva.smoothstep(0.40, 0.48, leaf_veins) * selva.smoothstep(0.02, 0.06, centre)
+    blade = np.array([0.008, 0.030, 0.020]) * (0.8 + 0.4 * mottle[..., None]) * (1.15 - 0.5 * centre)[..., None]
+    blade = blade * (1.0 + 0.18 * leaf_vein + 0.08 * (blotch - 0.5))[..., None]
+    albedo[m] = blade[m]
+    roughness[m] = (0.26 + 0.12 * blotch + 0.05 * leaf_vein)[m]
+    height[m] = (0.06 * np.cos(leaf_veins * 2.0 * np.pi) - 0.1 * leaf_vein + 0.6 * (0.5 - centre) + 0.1 * fine)[m]
+    traces = np.zeros((n, n))
     traces = np.maximum(traces, (centre < 0.006) * 1.0)
     for k in range(9):
         t0 = 0.08 + 0.1 * k
@@ -468,52 +525,93 @@ def foliage_maps(ctx, rng):
     albedo[traces > 0] = np.array([0.20, 0.32, 0.26])
     height -= 0.25 * traces
 
-    # Pinnae and leaflets: green, a glowing midvein.
+    # Pinnae and leaflets: a glowing midvein, oblique side veins, the blade paler toward the tip and darker at its
+    # serrated margin (the kite's edge: half-width 0.5 × t / 0.45 below its widest point, then tapering to the tip).
     m, s, t = local(PINNA)
-    vein = np.abs(s - 0.5) < 0.03
-    albedo[m] = np.array([0.012, 0.045, 0.014])[None, :] * (0.8 + 0.4 * mottle[m][:, None])
+    off = np.abs(s - 0.5)
+    vein = off < 0.03
+    half_width = 0.5 * np.where(t < 0.45, t / 0.45, (1.0 - t) / 0.55)
+    margin = selva.smoothstep(0.72, 0.98, off / np.maximum(half_width, 1e-3))
+    teeth = 0.5 + 0.5 * np.cos(t * 2.0 * np.pi * 26.0)
+    side = selva.smoothstep(0.38, 0.47, np.abs(np.mod((t - off * 0.9) * 18.0, 1.0) - 0.5)) * (off > 0.04)
+    pinna = np.array([0.012, 0.045, 0.014]) * (0.8 + 0.4 * mottle[..., None]) * (0.85 + 0.35 * t)[..., None]
+    pinna = pinna * (1.0 + 0.35 * side - 0.35 * margin * (0.6 + 0.4 * teeth))[..., None]
+    albedo[m] = pinna[m]
     emissive[m & vein] = 0.8
     albedo[m & vein] = np.array([0.10, 0.18, 0.08])
-    roughness[m] = 0.5
+    roughness[m] = (0.48 + 0.06 * blotch + 0.1 * margin)[m]
+    height[m] = (0.6 * vein - 0.25 * side + 0.3 * (1.0 - margin) + 0.1 * fine)[m]
 
-    # Bromeliad strap leaves: banded wine and green.
+    # Bromeliad strap leaves: banded wine and green, fine lengthwise striations, pale scurfy cross-bands, glossy.
     m, s, t = local(ROSETTE)
-    band = np.abs(np.mod(t * 9.0, 1.0) - 0.5) < 0.18
-    albedo[m] = np.array([0.04, 0.012, 0.02])
-    albedo[m & band] = np.array([0.02, 0.04, 0.015])
-    roughness[m] = 0.45
+    band = 1.0 - selva.smoothstep(0.16, 0.20, np.abs(np.mod(t * 9.0, 1.0) - 0.5))   # 1 on a green band
+    striation = 0.5 + 0.5 * np.cos(s * 2.0 * np.pi * 30.0 + 2.0 * fibre)
+    scurf = selva.smoothstep(0.6, 0.8, fine) * (1.0 - band) * 0.5
+    rosette = mix(np.full((n, n, 3), 1.0) * np.array([0.04, 0.012, 0.02]), (0.02, 0.04, 0.015), band)
+    rosette = mix(rosette * (0.85 + 0.25 * striation[..., None]), (0.12, 0.11, 0.10), scurf)
+    albedo[m] = rosette[m]
+    roughness[m] = (0.38 + 0.08 * striation + 0.3 * scurf)[m]
+    height[m] = (0.3 * striation + 0.2 * scurf)[m]
 
     # The lantern's crystal: pale glass lit from within, brightest at its waist and down each facet's middle, the facets
-    # parted by dark seams; the note's colour comes from the emission.
+    # parted by dark seams; faint fractures and frosting inside it. The note's colour comes from the emission.
     m, s, t = local(CRYSTAL)
     facet = np.abs(np.mod(s * 8.0, 1.0) - 0.5) * 2.0          # 0 at a facet's middle, 1 at its edges
     seam = (facet > 0.9) | (np.abs(np.mod(t * 6.0, 1.0) - 0.5) > 0.46)
     waist = np.sin(np.pi * np.clip(t, 0.0, 1.0))
-    albedo[m] = np.array([0.30, 0.31, 0.35])
-    emissive[m] = np.clip((0.35 + 0.65 * waist[m]) * (1.0 - 0.45 * facet[m] ** 2), 0.0, 1.0)
+    w = window(CRYSTAL)
+    f1, f2, _ = selva.cells((w[0].stop - w[0].start, w[1].stop - w[1].start), (10, 8), rng)
+    fracture = np.zeros((n, n))
+    fracture[w] = 1.0 - selva.smoothstep(0.0, 0.03, f2 - f1)
+    albedo[m] = (np.array([0.30, 0.31, 0.35]) * (1.0 + 0.25 * fracture[..., None]))[m]
+    emissive[m] = np.clip((0.35 + 0.65 * waist[m]) * (1.0 - 0.45 * facet[m] ** 2) * (0.92 + 0.16 * fracture[m]), 0.0, 1.0)
     albedo[m & seam] = np.array([0.04, 0.04, 0.05])
     emissive[m & seam] = 0.12
-    roughness[m] = 0.08
-    height[m] = -0.6 * seam[m]
+    roughness[m] = (0.06 + 0.12 * selva.smoothstep(0.5, 0.8, blotch))[m]
+    height[m] = (-0.6 * seam - 0.15 * fracture)[m]
 
-    # Chrome: bright, smooth metal with faint streaks.
+    # Chrome: bright metal with fingerprint smudges (rougher, a touch duller) and fine scratches.
     m, s, t = local(CHROME)
-    albedo[m] = (0.62 + 0.08 * mottle[m])[:, None] * np.array([0.95, 0.97, 1.0])
-    roughness[m] = 0.12
+    w = window(CHROME)
+    shape = (w[0].stop - w[0].start, w[1].stop - w[1].start)
+    scratch = np.zeros((n, n))
+    scratch[w] = selva.scratches(shape, (shape[1] * 0.5, shape[0] * 0.5), rng, 220, (4.0, 40.0), half_mm=0.25)
+    smudge = selva.smoothstep(0.55, 0.8, blotch)
+    albedo[m] = ((0.62 + 0.08 * mottle - 0.06 * smudge + 0.05 * scratch)[..., None] * np.array([0.95, 0.97, 1.0]))[m]
+    roughness[m] = (0.10 + 0.14 * smudge + 0.12 * scratch)[m]
     metallic[m] = 1.0
+    height[m] = (-0.2 * scratch)[m]
 
-    # Mushroom caps: violet-grey tops with speckles, glowing gills underneath.
+    # Mushroom caps: violet-grey tops with radial fibrils and pale scales toward the apex, glowing gills underneath.
     m, s, t = local(CAP)
     top = m & (t < 0.5)
     gills = m & (t >= 0.5)
-    albedo[top] = np.array([0.22, 0.08, 0.38])[None, :] * (0.7 + 0.6 * mottle[top][:, None])
-    emissive[top] = 0.35 + 0.25 * mottle[top]
+    fibrils = 0.5 + 0.5 * np.cos(s * 2.0 * np.pi * 40.0 + 3.0 * fibre)
+    w = window(CAP)
+    f1, _, index = selva.cells((w[0].stop - w[0].start, w[1].stop - w[1].start), (24, 16), rng)
+    scales = np.zeros((n, n))
+    scales[w] = (1.0 - selva.smoothstep(0.12, 0.28, f1)) * (selva.ids_random(index, rng) < 0.5)
+    scales *= selva.smoothstep(0.1, 0.45, t)
+    cap = np.array([0.22, 0.08, 0.38]) * (0.7 + 0.6 * mottle[..., None]) * (0.85 + 0.25 * fibrils[..., None])
+    cap = mix(cap, (0.42, 0.34, 0.48), scales * 0.7)
+    albedo[top] = cap[top]
+    emissive[top] = (0.35 + 0.25 * mottle[top]) * (0.88 + 0.2 * fibrils[top]) * (1.0 - 0.35 * scales[top])
     gill_lines = np.abs(np.mod(s * 64.0, 1.0) - 0.5) < 0.25
     albedo[gills] = np.array([0.30, 0.22, 0.40])
     emissive[gills] = np.where(gill_lines[gills], 1.0, 0.5)
     roughness[m] = 0.4
+    roughness[top] = (0.38 + 0.15 * scales + 0.05 * fibrils)[top]
+    height[top] = (0.15 * fibrils + 0.4 * scales)[top]
+    height[gills] = np.where(gill_lines[gills], 0.3, -0.3)
 
-    texel = (1.0, 1.0)
+    # Occlusion from the height, region by region (no region darkens its neighbour's edge).
+    for r, strength in ((LEAF, 0.7), (BRACT, 0.5), (STEM, 0.7), (BARK, 0.9), (MONSTERA, 0.6), (PINNA, 0.6),
+                        (ROSETTE, 0.6), (CRYSTAL, 0.3), (CHROME, 0.3), (CAP, 0.7)):
+        w = window(r)
+        occlusion[w] = selva.occlusion(height[w], (1.0, 1.0), radii_mm=(2.0, 6.0, 18.0), strength=strength, wrap=False)
+    albedo *= (0.85 + 0.15 * occlusion)[..., None]
+
+    texel = (0.4, 0.4)
     selva.save_map(ctx, "SelvaFoliage", "Albedo", albedo)
     selva.save_map(ctx, "SelvaFoliage", "Normal", selva.normal_map(height, texel, wrap=False))
     selva.save_map(ctx, "SelvaFoliage", "ORM", np.stack([occlusion, np.clip(roughness, 0.05, 1.0), metallic], axis=2))

@@ -128,7 +128,7 @@ namespace UayBalam.NeonMarimba.Core
                 return;
             }
 
-            ScenarioId boot = GameServices.Registry.TryGet(out GameFlow flow) ? flow.BootScenario : ScenarioId.SynthHorizon;
+            ScenarioId boot = GameServices.Registry.TryGet(out GameFlow flow) ? flow.BootScenario : ScenarioId.Selva;
             scenarios.Boot(boot);
         }
 
