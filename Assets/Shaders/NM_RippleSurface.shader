@@ -20,8 +20,6 @@ Shader "NeonMarimba/NM_RippleSurface"
         _SurgeLineGain ("Surge Line Gain", Float) = 0.5
         _IdleDim ("Idle Line Dim", Range(0, 1)) = 0.5
         _RippleGain ("Ripple Gain", Float) = 1
-        _Sparkle ("Surge Sparkle Gain", Float) = 0
-        _SparkleCell ("Sparkle Cell (m)", Float) = 0.6
         _RimInner ("Hazard Rim Inner Radius (m, 0 = off)", Float) = 0
         _RimStripe ("Hazard Stripe Width (m)", Float) = 0.2
         _RimColor ("Hazard Rim Color", Color) = (1, 0.69, 0, 1)
@@ -61,8 +59,6 @@ Shader "NeonMarimba/NM_RippleSurface"
                 float _SurgeLineGain;
                 float _IdleDim;
                 float _RippleGain;
-                float _Sparkle;
-                float _SparkleCell;
                 float _RimInner;
                 float _RimStripe;
                 half4 _RimColor;
@@ -208,19 +204,6 @@ Shader "NeonMarimba/NM_RippleSurface"
 
                 half4 ripples = NM_Ripples(p, _Use3DDistance);
                 color += ripples.rgb * _RippleGain * fade;
-
-                // Surge sparkle layer (Abyss seabed): sparse twinkling points whose alpha is the Surge envelope.
-                if (_Sparkle > 0.0 && _NM_State.z > 0.001)
-                {
-                    float2 grid = p.xz / max(_SparkleCell, 0.01);
-                    float2 cell = floor(grid);
-                    float present = step(NM_Hash(cell), 0.12);
-                    float d = length(frac(grid) - (float2(NM_Hash(cell + 3.1), NM_Hash(cell + 9.7)) * 0.6 + 0.2));
-                    float aa = clamp(max(fwidth(grid.x), fwidth(grid.y)), 1e-4, 0.25);
-                    half spark = 1.0 - smoothstep(0.06 - aa, 0.06 + aa, d);
-                    half twinkle = 0.5 + 0.5 * sin(_NM_Time.y * 3.0 + NM_Hash(cell + 5.3) * 6.2831853);
-                    color += _NM_LineColor.rgb * present * spark * twinkle * _Sparkle * _NM_State.z * fade;
-                }
 
                 return half4(color, 1.0);
             }

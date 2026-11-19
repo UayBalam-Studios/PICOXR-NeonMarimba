@@ -61,7 +61,7 @@ namespace UayBalam.NeonMarimba.Persistence
 
         public int SurgesTriggered;
         public int MaxLoopLayers;
-        public ScenarioId LastScenario = ScenarioId.SynthHorizon;
+        public ScenarioId LastScenario = ScenarioId.Selva;
 
         /// <summary>GM-32: one bit per song (DemoConfig.Songs order) whose lesson was played through.</summary>
         public int LearntMask;

@@ -214,7 +214,7 @@ Shader "NeonMarimba/NM_Glow"
                 }
                 else if (shape == 4)
                 {
-                    // A thin ring at 85% of the quad's half-size (Celestial orb halos).
+                    // A thin ring at 85% of the quad's half-size.
                     float r = length(input.uv * 2.0 - 1.0);
                     float aa = max(fwidth(r), 1e-4);
                     profile = 1.0 - smoothstep(_RingWidth - aa, _RingWidth + aa, abs(r - 0.85));

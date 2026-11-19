@@ -8,10 +8,7 @@ namespace UayBalam.NeonMarimba.Tests
 {
     public class ScenarioSwitcherTests
     {
-        static readonly List<ScenarioId> All = new List<ScenarioId>
-        {
-            ScenarioId.SynthHorizon, ScenarioId.Abyss, ScenarioId.CrystalCavern, ScenarioId.Selva, ScenarioId.Celestial,
-        };
+        static readonly List<ScenarioId> All = new List<ScenarioId> { ScenarioId.Selva, ScenarioId.Pakal };
 
         FakeScenarioLoader _fake;
         ScenarioSwitcher _switcher;
@@ -26,78 +23,69 @@ namespace UayBalam.NeonMarimba.Tests
         [Test]
         public void Next_WrapsToFirst()
         {
-            _switcher.Boot(ScenarioId.Celestial);
+            _switcher.Boot(ScenarioId.Pakal);
             Assert.IsTrue(_switcher.Next());
-            Assert.AreEqual(ScenarioId.SynthHorizon, _switcher.Current);
+            Assert.AreEqual(ScenarioId.Selva, _switcher.Current);
         }
 
         [Test]
         public void Prev_WrapsToLast()
         {
-            _switcher.Boot(ScenarioId.SynthHorizon);
+            _switcher.Boot(ScenarioId.Selva);
             Assert.IsTrue(_switcher.Previous());
-            Assert.AreEqual(ScenarioId.Celestial, _switcher.Current);
-
-            // Only the scenarios in this build take part in the wrap.
-            var three = new ScenarioSwitcher(new List<ScenarioId> { ScenarioId.SynthHorizon, ScenarioId.Abyss, ScenarioId.CrystalCavern },
-                id => $"Scenario_{id}", _fake, _fake, 0.25f, 0.35f);
-            three.Boot(ScenarioId.SynthHorizon);
-            three.Previous();
-            Assert.AreEqual(ScenarioId.CrystalCavern, three.Current);
+            Assert.AreEqual(ScenarioId.Pakal, _switcher.Current);
         }
 
         [Test]
         public void TwoShippingWorlds_WrapBetweenSelvaAndPakal()
         {
-            var shipping = new ScenarioSwitcher(new List<ScenarioId> { ScenarioId.Selva, ScenarioId.Pakal }, id => $"Scenario_{id}", _fake, _fake,
-                0.25f, 0.35f);
-            shipping.Boot(ScenarioId.Selva);
-            Assert.IsTrue(shipping.Next());
-            Assert.AreEqual(ScenarioId.Pakal, shipping.Current);
-            Assert.IsTrue(shipping.Next());
-            Assert.AreEqual(ScenarioId.Selva, shipping.Current, "Next wraps back");
-            Assert.IsTrue(shipping.Previous());
-            Assert.AreEqual(ScenarioId.Pakal, shipping.Current, "and so does Previous");
+            _switcher.Boot(ScenarioId.Selva);
+            Assert.IsTrue(_switcher.Next());
+            Assert.AreEqual(ScenarioId.Pakal, _switcher.Current);
+            Assert.IsTrue(_switcher.Next());
+            Assert.AreEqual(ScenarioId.Selva, _switcher.Current, "Next wraps back");
+            Assert.IsTrue(_switcher.Previous());
+            Assert.AreEqual(ScenarioId.Pakal, _switcher.Current, "and so does Previous");
         }
 
         [Test]
         public void SwitchWhileBusy_Ignored()
         {
-            _switcher.Boot(ScenarioId.SynthHorizon);
+            _switcher.Boot(ScenarioId.Selva);
             _fake.Manual = true;
 
-            Assert.IsTrue(_switcher.SwitchTo(ScenarioId.Abyss));
+            Assert.IsTrue(_switcher.SwitchTo(ScenarioId.Pakal));
             Assert.IsTrue(_switcher.IsBusy);
-            Assert.IsFalse(_switcher.SwitchTo(ScenarioId.CrystalCavern), "ignored while fading out");
+            Assert.IsFalse(_switcher.SwitchTo(ScenarioId.Selva), "ignored while fading out");
             Assert.IsFalse(_switcher.Next());
 
             _fake.CompletePending();
             Assert.IsFalse(_switcher.IsBusy);
-            Assert.AreEqual(ScenarioId.Abyss, _switcher.Current);
+            Assert.AreEqual(ScenarioId.Pakal, _switcher.Current);
         }
 
         [Test]
         public void SwitchToCurrent_NoReload()
         {
-            _switcher.Boot(ScenarioId.Abyss);
+            _switcher.Boot(ScenarioId.Pakal);
             _fake.Calls.Clear();
 
-            Assert.IsFalse(_switcher.SwitchTo(ScenarioId.Abyss));
+            Assert.IsFalse(_switcher.SwitchTo(ScenarioId.Pakal));
             Assert.IsEmpty(_fake.Calls);
         }
 
         [Test]
         public void Sequence_FadeUnloadLoadApplyFade()
         {
-            _switcher.Boot(ScenarioId.SynthHorizon);
-            CollectionAssert.AreEqual(new[] { "Load Scenario_SynthHorizon", "Apply SynthHorizon", "FadeIn", "Title SynthHorizon" }, _fake.Calls,
+            _switcher.Boot(ScenarioId.Selva);
+            CollectionAssert.AreEqual(new[] { "Load Scenario_Selva", "Apply Selva", "FadeIn", "Title Selva" }, _fake.Calls,
                 "boot: no fade-out, no unload");
 
             _fake.Calls.Clear();
-            _switcher.SwitchTo(ScenarioId.CrystalCavern);
+            _switcher.SwitchTo(ScenarioId.Pakal);
             CollectionAssert.AreEqual(new[]
             {
-                "FadeOut", "Unload Scenario_SynthHorizon", "Load Scenario_CrystalCavern", "Apply CrystalCavern", "FadeIn", "Title CrystalCavern",
+                "FadeOut", "Unload Scenario_Selva", "Load Scenario_Pakal", "Apply Pakal", "FadeIn", "Title Pakal",
             }, _fake.Calls);
             Assert.AreEqual(SwitchPhase.Idle, _switcher.Phase);
         }
@@ -105,11 +93,10 @@ namespace UayBalam.NeonMarimba.Tests
         [Test]
         public void Visited_Recorded()
         {
-            _switcher.Boot(ScenarioId.SynthHorizon);
-            _switcher.SwitchTo(ScenarioId.CrystalCavern);
-            _switcher.SwitchTo(ScenarioId.Celestial);
+            _switcher.Boot(ScenarioId.Selva);
+            _switcher.SwitchTo(ScenarioId.Pakal);
 
-            int expected = (1 << (int)ScenarioId.SynthHorizon) | (1 << (int)ScenarioId.CrystalCavern) | (1 << (int)ScenarioId.Celestial);
+            int expected = (1 << (int)ScenarioId.Selva) | (1 << (int)ScenarioId.Pakal);
             Assert.AreEqual(expected, _switcher.VisitedMask);
         }
     }

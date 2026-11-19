@@ -145,7 +145,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         }
 
         /// <summary>Sets a serialized enum field by its value's index.</summary>
-        public static void WireEnum(Object target, string field, int enumIndex)
+        /// <summary>Sets an enum field by its value (an enum with gaps, like ScenarioId, has no index for it).</summary>
+        public static void WireEnum(Object target, string field, int value)
         {
             var serialized = new SerializedObject(target);
             SerializedProperty property = serialized.FindProperty(field);
@@ -155,7 +156,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 return;
             }
 
-            property.enumValueIndex = enumIndex;
+            property.intValue = value;
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 

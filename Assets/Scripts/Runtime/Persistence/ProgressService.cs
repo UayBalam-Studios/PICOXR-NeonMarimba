@@ -11,8 +11,8 @@ namespace UayBalam.NeonMarimba.Persistence
     /// </summary>
     public sealed class ProgressService
     {
-        public const int ScenarioCount = (int)ScenarioId.Pakal + 1;
-        public const int AllVisitedMask = (1 << ScenarioCount) - 1;
+        /// <summary>One bit per world, at its ScenarioId's number (the ids have gaps where v1's worlds were).</summary>
+        public static readonly int AllVisitedMask = MaskOfAllWorlds();
 
         /// <summary>LearntMask holds this many songs.</summary>
         public const int MaxSongs = 30;
@@ -26,7 +26,8 @@ namespace UayBalam.NeonMarimba.Persistence
             _data.VisitedMask &= AllVisitedMask;
             if (_data.SurgesTriggered < 0) _data.SurgesTriggered = 0;
             if (_data.MaxLoopLayers < 0) _data.MaxLoopLayers = 0;
-            if ((int)_data.LastScenario < 0 || (int)_data.LastScenario >= ScenarioCount) _data.LastScenario = ScenarioId.SynthHorizon;
+            // A save from before v1's worlds were removed may name one of them: boot into Selva instead.
+            if (!Enum.IsDefined(typeof(ScenarioId), _data.LastScenario)) _data.LastScenario = ScenarioId.Selva;
             if (_data.LearntMask < 0) _data.LearntMask = 0;
             _data.MenuOpens = System.Math.Max(0, System.Math.Min(MaxMenuOpens, _data.MenuOpens));
         }
@@ -113,6 +114,13 @@ namespace UayBalam.NeonMarimba.Persistence
             if (_data.WarmupDone) return;
             _data.WarmupDone = true;
             Changed?.Invoke();
+        }
+
+        static int MaskOfAllWorlds()
+        {
+            int mask = 0;
+            foreach (ScenarioId id in Enum.GetValues(typeof(ScenarioId))) mask |= 1 << (int)id;
+            return mask;
         }
     }
 }

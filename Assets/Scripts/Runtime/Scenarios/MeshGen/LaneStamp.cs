@@ -5,11 +5,11 @@ namespace UayBalam.NeonMarimba.Scenarios.MeshGen
     /// <summary>
     /// Writes UV2 = (lane, height fraction) on a range of vertices (GM-18): the lane drives which _NM_LaneEnergy /
     /// _NM_LaneColor entry a shader reads, and the height fraction (0 at the lowest vertex, 1 at the highest) drives
-    /// height fills. With <c>invert</c> the highest vertex gets 0 (stalactites fill from their tip, GM-22).
+    /// height fills.
     /// </summary>
     public static class LaneStamp
     {
-        public static void Stamp(MeshData data, int lane, int startVertex = 0, int count = -1, bool invert = false)
+        public static void Stamp(MeshData data, int lane, int startVertex = 0, int count = -1)
         {
             int end = count < 0 ? data.VertexCount : startVertex + count;
             float minY = float.MaxValue;
@@ -24,7 +24,7 @@ namespace UayBalam.NeonMarimba.Scenarios.MeshGen
             for (int i = startVertex; i < end; i++)
             {
                 float height = (data.Vertices[i].y - minY) / range;
-                data.Uv2[i] = new Vector2(lane, invert ? 1f - height : height);
+                data.Uv2[i] = new Vector2(lane, height);
             }
         }
     }

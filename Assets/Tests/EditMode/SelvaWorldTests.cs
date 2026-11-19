@@ -266,8 +266,6 @@ namespace UayBalam.NeonMarimba.Tests
                             Assert.LessOrEqual(2f * Mathf.PI * Mathf.Abs(amplitude) * hz, 2f, $"{path}: {sweep.name}");
                             sweeps++;
                         }
-
-                        Assert.IsEmpty(root.GetComponentsInChildren<Scenarios.Abyss.Orbit>(true), $"{path}: no orbits ship");
                     }
                 }
                 finally

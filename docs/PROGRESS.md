@@ -23,9 +23,9 @@ PRD: docs/PRD.md (v2.1; v2.0 archived in docs/archive/PRD_v2.0.md, v1.1 in docs/
 | 0 — Project setup | in progress: APK built; emulator Library and stereo/6DoF checks pending (human) |
 | 1 — XR foundation & gray-box stage | done in the emulator; controller checks deferred until the Swan devkit |
 | 2 — Core mechanic: a playable marimba | done in the emulator; strike, audio and haptics checks deferred until the Swan devkit |
-| 3 — Reactive engine & Synth Horizon | done in the emulator; play-driven checks deferred until the Swan devkit |
-| 4 — Switching, ambience & reverb; Abyss and Crystal Cavern | done in the emulator; switching and play-driven checks deferred until the Swan devkit |
-| 5 — Selva Neón & Celestial Observatory | done in the emulator; switching and play-driven checks deferred until the Swan devkit |
+| 3 — Reactive engine & Synth Horizon | done in the emulator; play-driven checks deferred until the Swan devkit; Synth Horizon removed 2026-11-19 |
+| 4 — Switching, ambience & reverb; Abyss and Crystal Cavern | done in the emulator; switching and play-driven checks deferred until the Swan devkit; Abyss and Crystal Cavern removed 2026-11-19 |
+| 5 — Selva Neón & Celestial Observatory | done in the emulator; switching and play-driven checks deferred until the Swan devkit; Celestial and SetupPhase5 removed 2026-11-19 |
 | 6 — Menus, options, practice aids & persistence | done in the emulator; panel interaction and play checks deferred until the Swan devkit |
 | 7 — Selva-only build, reactive channels & art pipeline | done in the emulator; play-driven checks deferred until the Swan devkit |
 | 8 — V2 interface | done in the emulator; panel interaction and placement checks deferred until the Swan devkit |
@@ -1829,3 +1829,23 @@ Human, in the Editor or on the Swan devkit (needs an APK built from this branch)
 - [ ] Selva: the deck's tiles, the trim columns, the ground's moss and litter, and the plants' leaves show their detail at arm's length without shimmering.
 - [ ] The crypt: the walls' chisel lines and damp joints, the scuffed floor and dais, the jade and the incensarios.
 - [ ] The lords and Selva's stacks: cones, dust caps and surrounds inside the rings, the surround lit by the ring; no frieze inside the lower woofer.
+
+## Removing the v1.1 worlds (2026-11-19, at the human's request)
+The human asked about Scenario_Abyss, Scenario_Celestial, Scenario_CrystalCavern and Scenario_SynthHorizon ("Can you remove these and all of the references to them from the project?"). They were v1.1's other four worlds (Phases 3–5), out of the build since v2.0. Done on branch `feature/texture-quality`, alongside the texture pass. No APK, and no EditMode run (the human asked to skip it).
+
+- **Removed:** the four scenes, their scenario definitions (`Config/Scenarios/{SynthHorizon, Abyss, CrystalCavern, Celestial}.asset`), their runtime code (`Scenarios/{SynthHorizon, Abyss, CrystalCavern, Celestial}/`: the layouts, Orbit, JellyRise, MantaPass, PlanktonEmitter, OrbHaloSpawner, StarFlareSet, GlintSpawner, SurgeScale, the shooting stars), their 52 PH_ meshes and 34 PH_ materials, their PH_Amb_ beds, `SetupPhase5`, the parts of Phases 1, 3 and 4 that built them, and the mesh builders only they used (Cone, Hemisphere, HexPrism, Lathe, Ribbon, Torus, Wing, DisplacedIcosphere, ValueNoise, BarycentricBaker). Also NM_NeonSky, NM_Sun and NM_Nebula, and the shader options only their materials used: NM_NeonUnlit's wire edges (`_NM_WIRE`, the UV3 barycentrics) and latitude stripes, and NM_RippleSurface's Surge sparkle. `LaneStamp` lost its stalactite `invert` flag. Everything went through `AssetDatabase.DeleteAssets` (116 paths, with their .meta files); before that, a GUID scan found only `ScenarioCatalog.asset` referring to them.
+- **The ids stay (GM-21 – GM-24):** `ScenarioId` is now `Selva = 3, Pakal = 5`. Saves (`LastScenario`, the visited mask) and the layout seeds (`ScenarioDefinition.DefaultSeed`: 3007, 5007) store or derive from the numbers, so renumbering would have moved the worlds' layouts and misread old saves. `ScenarioCatalog` lists the definitions in id order and looks them up by `Id` (`Get`, `Step`), and `SetupPhase3` builds it that way; `SetupPhase8`'s world select walks the catalog instead of assuming contiguous ids; `SetupUtils.WireEnum` writes an enum's value (`intValue`), since a gapped enum has no index for it.
+- **Old saves (5.6):** `ProgressService` boots a save whose `LastScenario` names a removed world into Selva, and masks the visited bits with `AllVisitedMask` (Selva's and Pakal's bits), replacing `ScenarioCount`. `SaveData`'s and `GameBootstrap`'s defaults are Selva.
+- **Setup:** Phase 1 builds Bootstrap alone (no Synth Horizon gray box); Phase 3 defines Selva and Pakal only; Phase 4 builds no worlds and assigns only the beds that are missing; `AmbienceGenerator` renders Selva's and Pakal's placeholder beds (12 s loops). The catalog was rebuilt to [Selva, Pakal] with Phase 3's catalog step in the open Editor. Build Settings already held Bootstrap, Scenario_Selva and Scenario_Pakal, so they didn't change, and neither did the world select (it lists only shipping worlds).
+- **Tests:** the four worlds' layout, Orbit, JellyRise and StarFlareSet tests and the Synth Horizon layout tests are gone, along with the tests of the deleted builders. `SceneWiringTests` checks Bootstrap, Selva and Pakal. `SelvaWorldTests` no longer looks for orbits. `ScenarioSwitcherTests` switch between Selva and Pakal. `AmbienceGeneratorTests` render Selva's and Pakal's beds. `LaneStamp_WritesUv2` stamps a step pyramid. New: `PersistenceTests.RemovedWorlds_DroppedOnLoad`.
+
+### Results
+- Compiles in the open 6000.3.25f1 Editor with no errors. `ScenarioId` is {Selva, Pakal}; the catalog steps Selva → Pakal → Selva; both definitions keep Id 3 and 5, seeds 3007 and 5007, their World configs and their beds.
+- Lighting: both worlds' stamps are still current (`IsStale` false with each world as the active scene), so no rebake. None of Selva's or the crypt's static renderers use the two shaders that changed.
+- EditMode tests not run (the human asked to skip them).
+- Docs: the PRD (§1's scope, 2.2, GM-21 – GM-24, 5.6, §6, §7's completed phases, Q9 closed, a revision), its external copy, the product PRD (the worlds paragraph, Not in v1, decision 4, a revision) and the UI mockups: the six boards of the four worlds removed (27 → 21; the other boards keep their numbers, which this log cites), World select's four hidden cards and its "later update" line, the Hold B board over Selva with Tumba de Pakal as next and previous, and the unused Synth Horizon scene dropped from the menu boards' bundles; backup "(backup before removing the v1 worlds)". README.
+
+Human, in the Editor:
+- [ ] The Project window has no Scenario_SynthHorizon, Scenario_Abyss, Scenario_CrystalCavern or Scenario_Celestial, and Tools › NeonMarimba › Setup has no Phase 5.
+- [ ] Play from Bootstrap: it boots into the last world. Pause › Choose a world shows Selva Lacandona and Tumba de Pakal, and B/Y switches between them.
+- [ ] Run the EditMode tests when you're ready (skipped here at your request).

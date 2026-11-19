@@ -14,10 +14,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
         public const string NeonUnlit = "NeonMarimba/NM_NeonUnlit";
         public const string RippleSurface = "NeonMarimba/NM_RippleSurface";
-        public const string NeonSky = "NeonMarimba/NM_NeonSky";
         public const string Glow = "NeonMarimba/NM_Glow";
-        public const string Sun = "NeonMarimba/NM_Sun";
-        public const string Nebula = "NeonMarimba/NM_Nebula";
 
         public static string MeshPath(string assetName) => $"{MeshFolder}/{assetName}.asset";
 

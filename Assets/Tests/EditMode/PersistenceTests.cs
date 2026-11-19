@@ -206,10 +206,10 @@ namespace UayBalam.NeonMarimba.Tests
         [Test]
         public void ScenarioSwitch_Writes()
         {
-            _save.OnScenarioSwitched(ScenarioId.CrystalCavern);
+            _save.OnScenarioSwitched(ScenarioId.Pakal);
             Assert.AreEqual(1, _storage.Writes);
-            Assert.AreEqual(ScenarioId.CrystalCavern, _progress.LastScenario);
-            StringAssert.Contains("\"LastScenario\": 2", _storage.Json);
+            Assert.AreEqual(ScenarioId.Pakal, _progress.LastScenario);
+            StringAssert.Contains("\"LastScenario\": 5", _storage.Json);
         }
 
         [Test]
@@ -250,20 +250,29 @@ namespace UayBalam.NeonMarimba.Tests
         public void Visited_Mask()
         {
             var progress = new ProgressService(null);
-            progress.RecordScenario(ScenarioId.Abyss);
-            progress.RecordScenario(ScenarioId.Celestial);
-            progress.RecordScenario(ScenarioId.Abyss);
+            progress.RecordScenario(ScenarioId.Pakal);
+            progress.RecordScenario(ScenarioId.Pakal);
 
-            Assert.AreEqual((1 << 1) | (1 << 4), progress.VisitedMask);
-            Assert.AreEqual(ScenarioId.Abyss, progress.LastScenario);
-            Assert.IsTrue(progress.HasVisited(ScenarioId.Celestial));
+            Assert.AreEqual(1 << 5, progress.VisitedMask);
+            Assert.AreEqual(ScenarioId.Pakal, progress.LastScenario);
+            Assert.IsTrue(progress.HasVisited(ScenarioId.Pakal));
             Assert.IsFalse(progress.HasVisited(ScenarioId.Selva));
+        }
+
+        [Test]
+        public void RemovedWorlds_DroppedOnLoad()
+        {
+            // A save from before v1's worlds were removed: Synth Horizon (0) last, Abyss (1) and Celestial (4) visited.
+            var old = new ProgressData { LastScenario = (ScenarioId)0, VisitedMask = (1 << 0) | (1 << 1) | (1 << 3) | (1 << 4) };
+            var progress = new ProgressService(old);
+            Assert.AreEqual(ScenarioId.Selva, progress.LastScenario, "boots into Selva instead");
+            Assert.AreEqual(1 << 3, progress.VisitedMask, "only the worlds that remain stay visited");
+            Assert.AreEqual((1 << 3) | (1 << 5), ProgressService.AllVisitedMask, "one bit per world, at its id");
         }
 
         [Test]
         public void Pakal_RecordedAndKept()
         {
-            Assert.AreEqual(System.Enum.GetValues(typeof(ScenarioId)).Length, ProgressService.ScenarioCount, "one bit per world");
             var progress = new ProgressService(null);
             progress.RecordScenario(ScenarioId.Pakal);
 

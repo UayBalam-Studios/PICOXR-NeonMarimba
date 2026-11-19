@@ -18,7 +18,7 @@ Built phase by phase from [`docs/PRD.md`](docs/PRD.md) (v2.0). Progress, deviati
 | 12: performance and comfort (foveation, no realtime shadows, an atlased UI, budgets and flash/comfort audits, development frame-time and latency logging, prediction and bloom experiments as development switches) | Done in the Editor and emulator; frame-rate and feel checks wait for Swan hardware |
 | 13: platform services, store | Planned |
 
-PRD v2.0 refocused v1 on one hand-crafted world. The four other worlds built in Phases 3–5 (Synth Horizon, Bioluminescent Abyss, Crystal Cavern, Celestial Observatory) stay in the repo, out of the build, for a later update.
+PRD v2.0 refocused v1 on one hand-crafted world, and v2.1 added Tumba de Pakal. The four other worlds built in Phases 3–5 (Synth Horizon, Bioluminescent Abyss, Crystal Cavern, Celestial Observatory) were removed from the project on 2026-11-19; git history keeps them.
 
 ## Art direction & inspirations
 

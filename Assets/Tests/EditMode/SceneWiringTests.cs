@@ -20,11 +20,7 @@ namespace UayBalam.NeonMarimba.Tests
         const string ProjectNamespace = "UayBalam.NeonMarimba";
 
         [TestCase("Assets/Scenes/Bootstrap.unity")]
-        [TestCase("Assets/Scenes/Scenario_SynthHorizon.unity")]
-        [TestCase("Assets/Scenes/Scenario_Abyss.unity")]
-        [TestCase("Assets/Scenes/Scenario_CrystalCavern.unity")]
         [TestCase("Assets/Scenes/Scenario_Selva.unity")]
-        [TestCase("Assets/Scenes/Scenario_Celestial.unity")]
         [TestCase("Assets/Scenes/Scenario_Pakal.unity")]
         public void ProjectComponents_HaveNoNullReferences(string scenePath)
         {

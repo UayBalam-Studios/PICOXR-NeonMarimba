@@ -13,9 +13,5 @@ MonoBehaviour:
   m_Name: ScenarioCatalog
   m_EditorClassIdentifier: 
   Scenarios:
-  - {fileID: 11400000, guid: 0aa176268be8d414c9f2fca402c15b71, type: 2}
-  - {fileID: 11400000, guid: 27aa6ec0632ae31498e585042277a488, type: 2}
-  - {fileID: 11400000, guid: 827507c23e63a6948b94e222bd528dee, type: 2}
   - {fileID: 11400000, guid: d9302eb88baa70b47853fa4d2fb790e5, type: 2}
-  - {fileID: 11400000, guid: 739876eeb88d15744a759da277e139ff, type: 2}
   - {fileID: 11400000, guid: b8d5b4d24ea89b1438f74e2847f02b80, type: 2}
