@@ -99,10 +99,22 @@ def sky_map(ctx, rng):
     # Stratus banks 3–26° up, stretched along the horizon: dark, their undersides lit where the city glows.
     shape = selva.spectral_noise((height, width), rng, beta=3.2, low_cut=3.0, stretch=(3.0, 1.0))
     band = selva.smoothstep(2.0, 7.0, elevation) * (1.0 - selva.smoothstep(14.0, 26.0, elevation))
+    # Billows inside the banks and their lit undersides (the texture-quality pass, from its own generator so the banks'
+    # shapes and the Milky Way stay where they were).
+    detail = np.random.default_rng(SEED + 1)
+    billow = selva.spectral_noise((height, width), detail, beta=2.2, low_cut=12.0, stretch=(2.0, 1.0))
+    shape = shape + 0.12 * (billow - 0.5)
     cloud = 0.75 * selva.smoothstep(0.50, 0.72, shape) * band
     lit = glow + 0.8 * core
-    cloud_colour = np.array([0.008, 0.008, 0.014]) + (CITY * 0.45)[None, None, :] * lit[..., None]
+    underside = np.clip(cloud - np.roll(cloud, 3, axis=0), 0.0, 1.0) * 4.0     # the bank's lower edge (row 0 is the nadir)
+    cloud_colour = np.array([0.008, 0.008, 0.014]) * (0.8 + 0.4 * billow[..., None]) + \
+        (CITY * 0.45)[None, None, :] * lit[..., None] * (0.7 + 0.6 * billow[..., None])
     colour = colour * (1.0 - cloud[..., None]) + cloud_colour * cloud[..., None]
+    colour += (CITY * 0.35)[None, None, :] * (np.clip(underside, 0.0, 1.0) * (0.3 + lit))[..., None]
+    # Faint cirrus high up, lit a little by the city.
+    cirrus = selva.smoothstep(0.58, 0.78, selva.spectral_noise((height, width), detail, beta=2.4, low_cut=4.0, stretch=(6.0, 1.0)))
+    cirrus *= selva.smoothstep(24.0, 34.0, elevation) * (1.0 - selva.smoothstep(55.0, 70.0, elevation))
+    colour += (np.array([0.006, 0.006, 0.010]) + CITY * 0.12 * (0.3 + glow[..., None] * 3.0)) * (0.35 * cirrus)[..., None]
 
     # The Milky Way: a band along a great circle tilted 60° from the horizon, dust lanes through it.
     x, y, z = (np.cos(np.radians(elevation)) * np.sin(np.radians(azimuth)),

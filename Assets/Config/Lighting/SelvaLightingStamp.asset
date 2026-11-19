@@ -12,5 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d6fa3864df6bebe41b2a0f4e604e0e7a, type: 3}
   m_Name: SelvaLightingStamp
   m_EditorClassIdentifier: 
-  InputsHash: 9dddb276347c220d9eb4ae8127882aea
+  InputsHash: 79aa64c9bed70af7bdde74b4bff7ade6
   Formula: 2

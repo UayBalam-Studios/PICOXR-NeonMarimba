@@ -333,13 +333,35 @@ COLOURS = {"kin": GOLD, "kin_heart": RED, "numbers": WHITE, "days": WHITE, "halo
 
 
 def calendar_maps(ctx):
+    """The wheel's sheet: the drawing inlaid in a dark steel plate. The plate is cast in segments (a seam every 18°, rivets
+    along each ring's edges) and weathered in patches with grime round the rivets (no streaks: the rings turn); the
+    inlays' recesses hold their shadow (the occlusion channel, as the lightmap's light is non-directional)."""
     n = MAP
     glow, cover = brocade.paint(calendar_drawing(), n, n, COLOURS)
-    plate = np.array([0.025, 0.025, 0.03])
+    rng = np.random.default_rng(SEED)
+    mm = SHEET * 1000.0 / n
+    X, Y = np.meshgrid(((np.arange(n) + 0.5) / n - 0.5) * SHEET, ((np.arange(n) + 0.5) / n - 0.5) * SHEET)
+    r = np.hypot(X, Y)
+    angle = np.mod(np.degrees(np.arctan2(Y, X)) + 360.0, 360.0)
+    off_seam = np.minimum(np.mod(angle, 18.0), 18.0 - np.mod(angle, 18.0))
+    seam = (np.radians(off_seam) * r < 0.006) & (r > 2.4)
+    rivet_row = np.full((n, n), 9.0)
+    rim = np.full((n, n), 9.0)
+    for inner, outer in RINGS.values():
+        rivet_row = np.minimum(rivet_row, np.minimum(np.abs(r - inner - 0.06), np.abs(r - outer + 0.06)))
+        rim = np.minimum(rim, np.minimum(np.abs(r - inner), np.abs(r - outer)))
+    rivets = (rivet_row < 0.018) & (np.abs(np.mod(np.radians(angle) * r, 0.3) - 0.15) < 0.018)
+    blotch = selva.spectral_noise((n, n), rng, beta=2.0, low_cut=6.0)
+    fine = selva.spectral_noise((n, n), rng, beta=1.0, low_cut=60.0)
+    grime = np.clip(selva.blur(rivets.astype(np.float64), 4.0, wrap=False) * 4.0 + (rim < 0.02) * 0.4, 0.0, 1.0) * (0.5 + 0.5 * fine)
+    plate = np.array([0.025, 0.025, 0.03]) * (0.8 + 0.4 * blotch[..., None]) * (1.0 - 0.35 * grime[..., None])
+    plate = plate * (1.0 - 0.5 * seam[..., None]) + rivets[..., None] * 0.04
     albedo = plate * (1.0 - cover[..., None]) + cover[..., None] * (0.06 + glow * 0.25)
-    height = -0.6 * cover
-    selva.save_map(ctx, "SelvaCalendar", "Albedo", albedo)
+    height = -0.6 * cover - 0.5 * seam + 0.5 * rivets + 0.05 * fine
+    occlusion = selva.occlusion(height, (mm, mm), radii_mm=(15.0, 45.0), strength=0.7, wrap=False)
+    selva.save_map(ctx, "SelvaCalendar", "Albedo", albedo * (0.85 + 0.15 * occlusion)[..., None])
     selva.save_map(ctx, "SelvaCalendar", "Normal", selva.normal_map(height, (SHEET * 1000 / n,) * 2, wrap=False))
-    orm = np.stack([np.ones((n, n)), 0.4 - 0.15 * cover, np.full((n, n), 0.8) - 0.6 * cover], axis=2)
+    roughness = 0.4 - 0.15 * cover + 0.15 * selva.smoothstep(0.55, 0.8, blotch) * (1.0 - cover) + 0.15 * grime
+    orm = np.stack([occlusion, roughness, np.full((n, n), 0.8) - 0.6 * cover], axis=2)
     selva.save_map(ctx, "SelvaCalendar", "ORM", orm)
     selva.save_map(ctx, "SelvaCalendar", "Emissive", glow)

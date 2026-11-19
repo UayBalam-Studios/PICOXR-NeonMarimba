@@ -191,30 +191,59 @@ def terrain_maps(ctx, rng):
     joint = jx | jy
     slab_id = (row * 37.0 + col * 11.0) % 23.0
     slab_tone = 0.8 + 0.35 * np.mod(slab_id * 0.618, 1.0)
+    # The joints' distance (m), for the slabs' worn arrises: the cast edges round off and chip toward the joint.
+    gap = np.minimum(SLAB[0] * 0.5 - np.abs(np.mod(shifted, SLAB[0]) - SLAB[0] * 0.5),
+                     SLAB[1] * 0.5 - np.abs(np.mod(Y + (wobble - 0.5) * 0.03, SLAB[1]) - SLAB[1] * 0.5))
+    arris = 1.0 - selva.smoothstep(0.012, 0.04 + 0.03 * grit, gap)
+    chipped = arris * selva.smoothstep(0.55, 0.7, grit + 0.4 * (wobble - 0.5)) * (1.0 - joint)
+    # The concrete's aggregate and pores: small stones a few millimetres to a centimetre across, some showing paler or
+    # darker through the worn surface, and bug holes.
+    f1, _, index = selva.cells((n, n), (360, 360), rng)
+    pebble = selva.ids_random(index, rng)
+    aggregate = (1.0 - selva.smoothstep(0.22, 0.4, f1)) * (pebble > 0.35)
+    pores = (1.0 - selva.smoothstep(0.05, 0.13, f1)) * (pebble < 0.05)
+    cracks = selva.strokes((n, n), (TILE * 1000.0, TILE * 1000.0),
+                           [(x, y, x + math.cos(a) * l, y + math.sin(a) * l, 0.6, 1.0)
+                            for x, y, a, l in zip(rng.uniform(0, TILE * 1000.0, 24), rng.uniform(0, TILE * 1000.0, 24),
+                                                  rng.uniform(0, math.pi, 24), rng.uniform(80.0, 320.0, 24))])
+    cracks = np.maximum(cracks, selva.blur(cracks, 2.0) * 0.6)
     grey = (0.15 + 0.08 * grit) * slab_tone * (1.0 - 0.55 * selva.smoothstep(0.55, 0.8, stains))
+    grey = grey * (1.0 + 0.5 * aggregate * (pebble - 0.62)) * (1.0 - 0.5 * pores) * (1.0 + 0.25 * chipped)
     albedo = np.stack([grey, grey * 0.98, grey * 0.95], axis=2)
-    height = 0.6 * grit + 0.8 * np.mod(slab_id * 0.37, 1.0) - 2.0 * joint
+    albedo = albedo * (1.0 + 0.04 * (stains - 0.5))[..., None] * np.array([1.0, 1.0, 1.02])
+    height = 0.6 * grit + 0.8 * np.mod(slab_id * 0.37, 1.0) - 2.0 * joint - 1.2 * arris * (0.3 + chipped) \
+        + 0.25 * aggregate - 0.8 * pores - 0.9 * cracks
 
-    # Moss: in every joint, and over some slabs in patches.
+    # Moss: in every joint and spilling a little over the slabs' edges, and over some slabs in patches; cushions of it
+    # stand up, their tips catching a yellower green.
     mossy_slab = np.mod(slab_id * 0.41, 1.0) < 0.38
     moss = np.clip(selva.smoothstep(0.45, 0.7, moss_noise) * (0.35 + 0.65 * mossy_slab) + joint * 0.9, 0.0, 1.0)
-    moss_colour = np.array([0.025, 0.07, 0.018]) * (0.7 + 0.6 * grit[..., None])
+    moss = np.clip(moss + arris * selva.smoothstep(0.5, 0.75, moss_noise) * 0.8 + cracks * 0.5 * (moss_noise > 0.5), 0.0, 1.0)
+    c1, _, cushion_id = selva.cells((n, n), (220, 220), rng)
+    cushion = (1.0 - selva.smoothstep(0.0, 0.7, c1)) * (0.6 + 0.4 * selva.ids_random(cushion_id, rng))
+    moss_colour = np.array([0.020, 0.058, 0.014]) * (0.7 + 0.6 * grit[..., None])
+    moss_colour = moss_colour * (1.0 - cushion[..., None]) + np.array([0.055, 0.095, 0.020]) * cushion[..., None]
     albedo = albedo * (1.0 - moss[..., None]) + moss_colour * moss[..., None]
-    height += 0.5 * moss
-    roughness = 0.82 - 0.15 * moss
+    height += moss * (0.4 + 0.6 * cushion)
+    roughness = 0.82 - 0.15 * moss + 0.06 * aggregate
 
     # Wet patches in the stains: dark and glossy, catching the reflection probe.
     wet = selva.smoothstep(0.66, 0.78, stains) * (1.0 - joint)
     albedo *= (1.0 - 0.3 * wet[..., None])
     roughness = roughness * (1.0 - wet) + 0.12 * wet
+    # Water fills the pores and the aggregate's relief: the wet patches stay mirror-smooth.
+    height = height * (1.0 - wet) + selva.blur(height, 6.0) * wet
 
-    # A little leaf litter, mostly where moss grows.
+    # Leaf litter, mostly where moss grows: leaves in the forest's browns, a few still green or turning yellow, each
+    # with its midrib and a darker rim, some curled; and twigs.
     litter = np.zeros((n, n))
-    colours = np.array([[0.035, 0.020, 0.010], [0.055, 0.022, 0.008], [0.030, 0.032, 0.012]])
-    for _ in range(140):
-        length = rng.uniform(60.0, 150.0) / texel
+    colours = np.array([[0.035, 0.020, 0.010], [0.055, 0.022, 0.008], [0.030, 0.032, 0.012], [0.075, 0.042, 0.010],
+                        [0.020, 0.012, 0.007], [0.022, 0.040, 0.012]])
+    for _ in range(170):
+        length = rng.uniform(60.0, 160.0) / texel
         width = length * rng.uniform(0.28, 0.42)
-        angle = rng.uniform(0.0, math.pi)
+        angle = rng.uniform(0.0, 2.0 * math.pi)
+        curl = rng.uniform(0.0, 0.9)
         cx, cy = rng.uniform(0, n), rng.uniform(0, n)
         reach = int(length * 0.6) + 2
         xs = np.arange(int(cx) - reach, int(cx) + reach)
@@ -222,13 +251,26 @@ def terrain_maps(ctx, rng):
         gx, gy = np.meshgrid(xs + 0.5 - cx, ys + 0.5 - cy)
         along = gx * math.cos(angle) + gy * math.sin(angle)
         across = -gx * math.sin(angle) + gy * math.cos(angle)
-        shape = (along / (length * 0.5)) ** 2 + (across / (width * 0.5 * (1.0 - 0.6 * (along / length + 0.5) ** 2))) ** 2
+        half_width = width * 0.5 * (1.0 - 0.6 * (along / length + 0.5) ** 2)
+        shape = (along / (length * 0.5)) ** 2 + (across / half_width) ** 2
         cover = np.clip((1.0 - shape) * 6.0, 0.0, 1.0)
+        rim = selva.smoothstep(0.55, 0.95, shape) * cover
+        midrib = np.exp(-(across / 0.9) ** 2) * (np.abs(along) < length * 0.5)
+        veins = 0.5 + 0.5 * np.cos((along - np.abs(across) * 1.2) / max(width * 0.12, 1.0) * 2.0 * math.pi)
         idx = np.ix_(ys % n, xs % n)
-        colour = colours[rng.integers(len(colours))] * rng.uniform(0.8, 1.2)
-        albedo[idx] = albedo[idx] * (1.0 - cover[..., None]) + cover[..., None] * colour
+        colour = colours[rng.integers(len(colours))] * rng.uniform(0.75, 1.25)
+        leaf = colour * (1.0 - 0.4 * rim[..., None] + 0.12 * veins[..., None]) + midrib[..., None] * colour * 0.6
+        albedo[idx] = albedo[idx] * (1.0 - cover[..., None]) + cover[..., None] * leaf
         litter[idx] = np.maximum(litter[idx], cover)
-        height[idx] = np.maximum(height[idx], height[idx] * (1.0 - cover) + cover * 1.2)
+        lift = 1.2 + curl * 2.0 * (np.abs(across) / np.maximum(half_width, 1e-3)) ** 2
+        height[idx] = np.maximum(height[idx], height[idx] * (1.0 - cover) + cover * (lift + 0.3 * midrib - 0.1 * veins))
+    twigs = selva.strokes((n, n), (TILE * 1000.0, TILE * 1000.0),
+                          [(x, y, x + math.cos(a) * l, y + math.sin(a) * l, rng.uniform(1.2, 3.0), 1.0)
+                           for x, y, a, l in zip(rng.uniform(0, TILE * 1000.0, 40), rng.uniform(0, TILE * 1000.0, 40),
+                                                 rng.uniform(0, math.pi, 40), rng.uniform(60.0, 260.0, 40))])
+    albedo = albedo * (1.0 - twigs[..., None]) + twigs[..., None] * np.array([0.032, 0.020, 0.012])
+    height = np.maximum(height, height * (1.0 - twigs) + twigs * 1.8)
+    litter = np.maximum(litter, twigs)
     roughness = roughness * (1.0 - litter) + 0.7 * litter
 
     # Circuit traces: grooves in the slabs, glowing; nodes as dots.
@@ -239,7 +281,8 @@ def terrain_maps(ctx, rng):
     height -= 0.8 * lines
     emissive = np.clip(lines, 0.0, 1.0)
 
-    occlusion = 0.55 + 0.45 * selva.smoothstep(-2.0, 1.0, height)
+    occlusion = selva.occlusion(height, (texel, texel), radii_mm=(4.0, 12.0, 40.0), strength=0.9)
+    albedo *= (0.8 + 0.2 * occlusion)[..., None]
     selva.save_map(ctx, "SelvaTerrain", "Albedo", albedo)
     selva.save_map(ctx, "SelvaTerrain", "Normal", selva.normal_map(height, (texel, texel)))
     selva.save_map(ctx, "SelvaTerrain", "ORM", np.stack([occlusion, np.clip(roughness, 0.05, 1.0), np.zeros((n, n))], axis=2))

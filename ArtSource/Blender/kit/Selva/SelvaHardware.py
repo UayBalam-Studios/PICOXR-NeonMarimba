@@ -209,7 +209,8 @@ def woofer(b, center, radius, sides):
         return scale * min(1.0, max(0.0, (r + 0.008 - rr) / 0.05))
 
     with b.moving(weight):
-        b.lathe(None, profile, sides, bands, slots=lambda seg: RINGS if 2 <= seg <= 5 else NONE, u_range=WOOFER[:2],
+        # The surround glows (segments 2–5); the cone's outer part (6) takes its light, through its map's emission.
+        b.lathe(None, profile, sides, bands, slots=lambda seg: RINGS if 2 <= seg <= 6 else NONE, u_range=WOOFER[:2],
                 matrix=facing_forward(center))
 
 
@@ -489,12 +490,26 @@ def hardware_maps(ctx, rng):
     emissive[surround] = (0.3 + 0.7 * across[surround] ** 1.5)[:, None] * np.ones(3)
     fibres = selva.spectral_noise((n, n), rng, beta=2.2, low_cut=16.0, stretch=(1.0, 6.0))   # smooth: no aliasing
     ribs = np.exp(-((t - 0.58) / 0.012) ** 2) + np.exp(-((t - 0.72) / 0.012) ** 2)
-    albedo[cone] = (0.010 + 0.016 * fibres[cone] + 0.01 * ribs[cone])[:, None] * np.ones(3)
-    roughness[cone] = 0.85
-    height[cone] = 0.5 * fibres[cone] + 1.0 * ribs[cone]
-    albedo[cap] = 0.008
-    roughness[cap] = 0.18
-    height[cap] = 0.0
+    # The cone (the speaker pass): charcoal paper, felted and faintly streaked along its radius, pressed rings near its
+    # rim, glue lines at the surround and the cap; satin, so its curve catches the light; the glowing surround's light
+    # falls on its outer edge (emission, AR_SpeakerRings). The cap: glossy black, spun rings, an embossed ring.
+    speaker = np.random.default_rng(SEED + 2)
+    felt = selva.spectral_noise((n, n), speaker, beta=1.0, low_cut=60.0)
+    tc = np.clip((t - 0.45) / 0.40, 0.0, 1.0)
+    pressed = sum(np.exp(-((tc - r0) / 0.012) ** 2) for r0 in (0.08, 0.15, 0.22))
+    glue = np.exp(-(tc / 0.025) ** 2) + np.exp(-((1.0 - tc) / 0.03) ** 2)
+    paper = (0.032 + 0.008 * (felt - 0.5) + 0.005 * (fibres - 0.5) + 0.006 * (pressed + ribs)) * (1.0 - 0.45 * glue)
+    albedo[cone] = (paper[..., None] * np.array([1.0, 0.98, 0.96]))[cone]
+    roughness[cone] = (0.56 + 0.08 * (felt - 0.5) - 0.06 * pressed - 0.2 * glue)[cone]
+    height[cone] = (0.3 * fibres + 0.6 * (pressed + ribs) + 0.1 * felt - 0.2 * glue)[cone]
+    emissive[cone] = ((0.12 * np.exp(-tc / 0.12))[..., None] * np.ones(3))[cone]
+    tp = np.clip((t - 0.85) / 0.15, 0.0, 1.0)
+    spun = 0.5 + 0.5 * np.cos(tp * 2.0 * np.pi * 20.0)
+    emboss = np.exp(-((tp - 0.55) / 0.04) ** 2)
+    fillet = np.exp(-(tp / 0.08) ** 2)
+    albedo[cap] = ((0.016 + 0.012 * np.exp(-((tp - 0.64) / 0.015) ** 2) - 0.006 * fillet)[..., None] * np.ones(3))[cap]
+    roughness[cap] = (0.2 + 0.04 * spun + 0.25 * fillet)[cap]
+    height[cap] = (0.04 * spun + 0.5 * emboss + 0.3 * fillet)[cap]
 
     # Moulded plastic (the horn, its flange, the ports): fine ribs along the flare, the flange's inner lip glowing.
     m, s, t = local(HORN)
@@ -545,8 +560,38 @@ def hardware_maps(ctx, rng):
         emissive[sl] = strip_glow
         albedo[sl] = albedo[sl] * (1.0 - strip_cover[..., None]) + strip_cover[..., None] * (0.04 + strip_glow * 0.2)
 
+    # Road wear (the texture-quality pass, from its own generator so the maps above keep their noise): scuffs and
+    # scratches on the tolex and the steel, dust settled on the grilles and in the woofers' surrounds.
+    detail = np.random.default_rng(SEED + 1)
+    dust = selva.smoothstep(0.55, 0.85, selva.spectral_noise((n, n), detail, beta=2.0, low_cut=8.0))
+
+    def window(r):
+        return slice(int(round(r[2] * n)), int(round(r[3] * n))), slice(int(round(r[0] * n)), int(round(r[1] * n)))
+
+    for r, count, length, half, value in ((CABINET, 260, (20.0, 140.0), 0.6, 0.035), (METAL, 200, (10.0, 90.0), 0.35, 0.10)):
+        w = window(r)
+        shape = (w[0].stop - w[0].start, w[1].stop - w[1].start)
+        span_mm = (TOLEX_M if r is CABINET else STEEL_M) * 1000.0
+        scratch = selva.scratches(shape, (span_mm, span_mm * shape[0] / shape[1]), detail, count, length, half_mm=half)
+        albedo[w] += (scratch * value)[..., None]
+        roughness[w] -= 0.12 * scratch
+        height[w] -= 0.3 * scratch
+    m, s, t = local(GRILLE)
+    albedo[m] += (dust[m] * 0.025 * (1.0 - 0.8 * hole[m]))[:, None]
+    roughness[m] += 0.2 * dust[m]
+    m, s, t = local(WOOFER)
+    settled = m & (t >= 0.2) & (t < 0.85)
+    albedo[settled] += (dust[settled] * 0.02)[:, None]
+
+    occlusion = np.ones((n, n))
+    for r in (CABINET, GRILLE, WOOFER, HORN, BANNER, METAL, SIGN) + tuple(GLYPHS):
+        w = window(r)
+        occlusion[w] = np.minimum(occlusion[w], selva.occlusion(height[w], (1.0, 1.0), radii_mm=(2.0, 6.0, 18.0),
+                                                                strength=0.7, wrap=False))
+    albedo *= (0.85 + 0.15 * occlusion)[..., None]
+
     texel = (1.0, 1.0)
     selva.save_map(ctx, "SelvaHardware", "Albedo", albedo)
     selva.save_map(ctx, "SelvaHardware", "Normal", selva.normal_map(height, texel, wrap=False))
-    selva.save_map(ctx, "SelvaHardware", "ORM", np.stack([np.ones((n, n)), np.clip(roughness, 0.05, 1.0), metallic], axis=2))
+    selva.save_map(ctx, "SelvaHardware", "ORM", np.stack([occlusion, np.clip(roughness, 0.05, 1.0), metallic], axis=2))
     selva.save_map(ctx, "SelvaHardware", "Emissive", emissive)

@@ -116,10 +116,11 @@ def trays(C):
 # ---------------------------------------------------------------- maps
 
 def stone_maps(ctx):
-    """Ashlar limestone (crypt.js's wall set): courses of blocks 0.7–1.5 m long, tinted, chamfered, pitted."""
+    """Ashlar limestone (crypt.js's wall set): courses of blocks 0.7–1.5 m long, tinted, chamfered, pitted; dressed with
+    the chisel, and damp: mould along the joints, calcite weeping from them."""
     n = STONE_MAP
     albedo, height, occlusion, roughness = pk.stone_set(n, 11, 4.0, 8, (0.36, 0.33, 0.27), 0.45, 0.22, 0.85, 0.2, 6.0,
-                                                         weathering=0.8)
+                                                         weathering=0.8, tooling=0.7, damp=0.55)
     pk.save_set(ctx, "PakalStone", albedo, height, occlusion, roughness, texel_mm=(0.5 * 1024 / n,) * 2)  # 4 mm per texel
 
 
@@ -128,7 +129,8 @@ def floor_maps(ctx):
     traces with vias at their ends, on 35 % of the slabs left dark."""
     n = FLOOR_MAP
     albedo, height, occlusion, roughness = pk.stone_set(n, 23, 4.0, 4, (0.075, 0.08, 0.075), 0.3, 0.08, 0.3, 0.45, 3.0,
-                                                         grid=4, joint=0.008, bevel=0.012, veins=9.0, vein_light=0.5)
+                                                         grid=4, joint=0.008, bevel=0.012, veins=9.0, vein_light=0.5,
+                                                         scuffs=0.8)
     rng = np.random.default_rng(5)
     slabs, sheet = 4, 4000.0
     s = sheet / slabs

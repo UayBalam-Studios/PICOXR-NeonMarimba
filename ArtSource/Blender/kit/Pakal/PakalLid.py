@@ -252,7 +252,19 @@ def lid_maps(ctx, covers):
     k = 0.8 + 0.4 * noise
     albedo = np.stack([0.1 * k * (1 - 0.6 * carve), 0.115 * k * (1 - 0.5 * carve), 0.1 * k * (1 - 0.55 * carve)], axis=2)
     height = (0.25 * noise - 0.9 * carve) * 5.0
-    orm = np.stack([1.0 - 0.5 * carve, 0.5 + 0.2 * noise, np.zeros_like(carve)], axis=2)
+    # The slab's stone (the texture-quality pass, from its own generator): a faint crystalline speckle and calcite veins
+    # in the relief, the flat polished smoother than the cut lines, whose floors hold shadow (the occlusion). The albedo
+    # stays as it was but for the speckle: paler cut lines or veins average with the lines' glow into a pink wash from
+    # the deck.
+    detail = np.random.default_rng(SEED + 1)
+    speckle = selva.spectral_noise((LH, LW), detail, beta=0.4, low_cut=300.0)
+    vein_field = selva.spectral_noise((LH, LW), detail, beta=2.4, low_cut=3.0)
+    vein = np.power(1.0 - np.minimum(1.0, np.abs(vein_field - 0.5) * 18.0), 4) * (1.0 - carve)
+    albedo = albedo * (0.97 + 0.06 * speckle[..., None])
+    height = height + 0.15 * speckle + 0.3 * vein
+    relief = selva.occlusion(height, (1.0, 1.0), radii_mm=(2.0, 6.0, 18.0), strength=0.6, wrap=False)
+    orm = np.stack([np.minimum(1.0 - 0.5 * carve, relief), 0.42 + 0.2 * noise + 0.25 * carve - 0.08 * vein,
+                    np.zeros_like(carve)], axis=2)
     pk.save_canvas(ctx, "PakalLid", "Albedo", albedo)
     selva.save_map(ctx, "PakalLid", "Normal", selva.normal_map(height, (1.0, 1.0), wrap=False))
     pk.save_canvas(ctx, "PakalLid", "ORM", orm)

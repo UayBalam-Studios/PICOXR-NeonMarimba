@@ -522,10 +522,15 @@ def ceiba_maps(ctx, rng):
     metallic = np.zeros((n, n))
     mottle = selva.spectral_noise((n, n), rng, beta=2.6, low_cut=3.0)
     grit = selva.spectral_noise((n, n), rng, beta=1.2, low_cut=24.0)
+    blotch_c = selva.spectral_noise((n, n), rng, beta=1.8, low_cut=10.0)
+    fine = selva.spectral_noise((n, n), rng, beta=0.6, low_cut=200.0)
 
     def local(r):
         mask = (U >= r[0]) & (U < r[1]) & (V >= r[2]) & (V < r[3])
         return mask, (U - r[0]) / (r[1] - r[0]), (V - r[2]) / (r[3] - r[2])
+
+    def window(r):
+        return slice(int(round(r[2] * n)), int(round(r[3] * n))), slice(int(round(r[0] * n)), int(round(r[1] * n)))
 
     # Solar glass (the demo's solar maps): deep indigo cells in a fine grid, the grid lines lit (the band tints them),
     # a few dead cells, dust toward the edges.
@@ -535,42 +540,75 @@ def ceiba_maps(ctx, rng):
     sub = (np.abs(np.mod(s * 56.0, 1.0) - 0.5) > 0.47)
     dead = np.mod(np.floor(s * 14.0) * 7.0 + np.floor(t * 14.0) * 13.0, 11.0) < 1.0
     radial = np.hypot(s - 0.5, t - 0.5) * 2.0
-    albedo[m] = (np.array([0.03, 0.02, 0.09])[None, :] * (0.7 + 0.6 * mottle[m][:, None]) + 0.04 * (radial[m] ** 3)[:, None])
+    # Each cell its own shade of indigo, two silver busbars down it, a crystalline sparkle under the glass; dust and
+    # pollen settle toward the panel's rim, and a few cells are cracked.
+    cell_id = (np.floor(s * 14.0) * 14.0 + np.floor(t * 14.0)).astype(np.int64)
+    shade = selva.ids_random(cell_id, rng, 196)
+    busbar = (np.abs(cell_x - 0.33) < 0.012) | (np.abs(cell_x - 0.67) < 0.012)
+    sparkle = selva.smoothstep(0.7, 0.95, fine)
+    cracked = (np.mod(cell_id * 0.381966, 1.0) < 0.05) & (np.abs(np.mod((cell_x + 0.6 * cell_y) * 3.0 + 0.3 * mottle, 1.0) - 0.5) < 0.03)
+    dust = selva.smoothstep(0.55, 1.0, radial + 0.25 * (mottle - 0.5))
+    glass = np.array([0.03, 0.02, 0.09]) * (0.7 + 0.6 * mottle[..., None]) * (0.85 + 0.3 * shade[..., None])
+    glass = glass + 0.04 * (radial ** 3)[..., None] + 0.02 * sparkle[..., None] + dust[..., None] * np.array([0.05, 0.045, 0.035])
+    glass = np.where(busbar[..., None], np.array([0.22, 0.22, 0.24]), glass)
+    glass = np.where(cracked[..., None], np.array([0.12, 0.12, 0.16]), glass)
+    albedo[m] = glass[m]
     albedo[m & dead] *= 0.5
     albedo[m & lines] = np.array([0.18, 0.16, 0.22])
     emissive[m & lines] = 0.9
     emissive[m & sub & ~lines] = 0.25
-    roughness[m] = 0.12
+    roughness[m] = (0.10 + 0.35 * dust + 0.1 * cracked)[m]
     metallic[m] = 0.3
     roughness[m & lines] = 0.45
+    height[m] = (0.2 * busbar - 0.3 * cracked)[m]
     height[m & lines] = 1.0
 
-    # Bronze panels: diagonal ribs, weathered.
+    # Bronze panels: diagonal ribs, seams, darker where water stands and runs, scratched along the ribs' crowns.
     m, s, t = local(SOLAR_TAN)
-    ribs = np.abs(np.mod((s + t) * 10.0, 1.0) - 0.5) < 0.08
+    rib_phase = np.abs(np.mod((s + t) * 10.0, 1.0) - 0.5)
+    ribs = rib_phase < 0.08
+    rib_round = np.clip(1.0 - rib_phase / 0.12, 0.0, 1.0) ** 0.5
     seams = (np.abs(np.mod(s * 4.0, 1.0) - 0.5) > 0.47) | (np.abs(np.mod(t * 4.0, 1.0) - 0.5) > 0.47)
-    albedo[m] = np.array([0.32, 0.22, 0.13])[None, :] * (0.65 + 0.6 * mottle[m][:, None])
-    albedo[m & (seams | ribs)] *= 0.6
+    patina = selva.smoothstep(0.6, 0.8, blotch_c) * (1.0 - rib_round)
+    bronze = np.array([0.32, 0.22, 0.13]) * (0.65 + 0.6 * mottle[..., None]) * (1.0 + 0.25 * rib_round[..., None])
+    bronze = bronze * (1.0 - patina[..., None]) + np.array([0.10, 0.12, 0.08]) * patina[..., None]
+    albedo[m] = bronze[m]
+    albedo[m & seams] *= 0.5
     emissive[m & seams] = 0.5
-    roughness[m] = 0.5
-    metallic[m] = 0.7
-    height[m] = 0.8 * ribs[m] - 0.6 * seams[m]
+    roughness[m] = (0.5 - 0.15 * rib_round + 0.25 * patina)[m]
+    metallic[m] = (0.7 - 0.5 * patina)[m]
+    height[m] = (0.8 * rib_round - 0.6 * seams + 0.1 * grit)[m]
 
-    # The backing: grey steel with ribs.
+    # The backing: grey steel with ribs, rust starting in the ribs' roots and running down them.
     m, s, t = local(BACK)
-    ribs = np.abs(np.mod(s * 8.0, 1.0) - 0.5) < 0.1
-    albedo[m] = (0.11 + 0.05 * mottle[m] + 0.03 * grit[m])[:, None] * np.ones(3)
-    roughness[m] = 0.55
-    metallic[m] = 0.8
-    height[m] = 1.2 * ribs[m]
+    rib_phase = np.abs(np.mod(s * 8.0, 1.0) - 0.5)
+    ribs = rib_phase < 0.1
+    root = (np.abs(rib_phase - 0.1) < 0.025) * selva.smoothstep(0.55, 0.75, blotch_c)
+    w = window(BACK)
+    rust = np.zeros((n, n))
+    rust[w] = selva.run_down(root[w], 60.0, wrap=False) * (0.5 + 0.5 * grit[w])
+    steel = (0.11 + 0.05 * mottle + 0.03 * grit)[..., None] * np.ones(3) * (1.0 + 0.3 * ribs)[..., None]
+    steel = steel * (1.0 - rust[..., None] * 0.7) + np.array([0.15, 0.065, 0.025]) * rust[..., None] * 0.7
+    albedo[m] = steel[m]
+    roughness[m] = (0.55 + 0.25 * rust)[m]
+    metallic[m] = (0.8 - 0.5 * rust)[m]
+    height[m] = (1.2 * ribs + 0.15 * rust)[m]
 
-    # The frame: brushed aluminium, a lit strip along the middle (the panel's edge glow in its band).
+    # The frame: brushed aluminium, a lit strip along the middle (the panel's edge glow in its band), scratches across
+    # the brushing, oxidised dull in patches.
     m, s, t = local(RIM)
     strip = np.abs(t - 0.5) < 0.12
-    albedo[m] = (0.4 + 0.08 * grit[m])[:, None] * np.array([0.92, 0.96, 1.0])
+    w = window(RIM)
+    scratch = np.zeros((n, n))
+    scratch[w] = selva.scratches((w[0].stop - w[0].start, w[1].stop - w[1].start), (512.0, 512.0), rng, 140, (8.0, 60.0),
+                                 half_mm=0.5)
+    brushed = selva.spectral_noise((n, n), rng, beta=1.2, low_cut=40.0, stretch=(12.0, 1.0))
+    oxide = selva.smoothstep(0.62, 0.85, blotch_c)
+    albedo[m] = ((0.4 + 0.08 * grit + 0.05 * brushed + 0.06 * scratch - 0.08 * oxide)[..., None] * np.array([0.92, 0.96, 1.0]))[m]
     emissive[m & strip] = 0.55
-    roughness[m] = 0.3
+    roughness[m] = (0.28 + 0.06 * brushed + 0.25 * oxide + 0.08 * scratch)[m]
     metallic[m] = 1.0
+    height[m] = (0.05 * brushed - 0.2 * scratch)[m]
 
     # Glow: sap lines (a bright core in a dark groove) and liana cables (dark with spiralling lit fibres).
     m, s, t = local(GLOW)
@@ -587,19 +625,43 @@ def ceiba_maps(ctx, rng):
     # Epiphytes: bromeliad leaves (wine and green bands) with a glowing heart; fungus shelves, gills glowing beneath.
     m, s, t = local(EPI)
     leaves = m & (t < 0.25) & (s < 0.5)
-    albedo[leaves] = np.array([0.05, 0.012, 0.025])
-    albedo[leaves & (np.mod(t * 40.0, 1.0) < 0.3)] = np.array([0.02, 0.045, 0.015])
+    band = np.mod(t * 40.0, 1.0) < 0.3
+    striation = 0.5 + 0.5 * np.cos(s * 2.0 * np.pi * 24.0 + 2.0 * grit)
+    scurf = selva.smoothstep(0.65, 0.85, fine) * (1.0 - band) * 0.4
+    leaf = np.where(band[..., None], np.array([0.02, 0.045, 0.015]), np.array([0.05, 0.012, 0.025]))
+    leaf = leaf * (0.85 + 0.25 * striation[..., None]) * (1.0 - scurf[..., None]) + scurf[..., None] * np.array([0.13, 0.12, 0.11])
+    albedo[leaves] = leaf[leaves]
+    roughness[leaves] = (0.4 + 0.08 * striation + 0.3 * scurf)[leaves]
+    height[leaves] = (0.3 * striation)[leaves]
     heart = m & (t >= 0.25) & (t < 0.5)
     albedo[heart] = np.array([0.4, 0.12, 0.25])
     emissive[heart] = 1.0
     gills = m & (t >= 0.5) & (t < 0.75)
+    gill = np.abs(np.mod(s * 30.0, 1.0) - 0.5) < 0.2
     albedo[gills] = np.array([0.3, 0.26, 0.2])
-    emissive[gills] = (0.6 + 0.4 * (np.abs(np.mod(s * 30.0, 1.0) - 0.5) < 0.2))[gills]
+    emissive[gills] = (0.6 + 0.4 * gill)[gills]
+    height[gills] = np.where(gill[gills], 0.4, -0.4)
+    # The bracket's top: concentric growth zones (bands in t: the fan maps its centre to t = 0.75 and its rim to 1),
+    # darker and lighter, velvety, a pale growing margin.
     shelf = m & (t >= 0.75)
-    albedo[shelf] = np.array([0.08, 0.05, 0.03]) * (0.7 + 0.6 * mottle[shelf][:, None])
+    radius = np.clip((t - 0.75) / 0.25, 0.0, 1.0)
+    zones = 0.5 + 0.5 * np.cos(radius * 2.0 * np.pi * 7.0 + 1.5 * mottle)
+    margin = selva.smoothstep(0.88, 0.97, radius)
+    bracket = np.array([0.08, 0.05, 0.03]) * (0.7 + 0.6 * mottle[..., None]) * (0.75 + 0.5 * zones[..., None])
+    bracket = bracket * (1.0 - margin[..., None]) + np.array([0.22, 0.18, 0.12]) * margin[..., None]
+    albedo[shelf] = bracket[shelf]
+    roughness[shelf] = (0.8 + 0.1 * zones)[shelf]
+    height[shelf] = (0.4 * zones + 0.2 * grit)[shelf]
+
+    # Occlusion from the relief, region by region.
+    occlusion = np.ones((n, n))
+    for r in (SOLAR, SOLAR_TAN, BACK, RIM, GLOW, EPI):
+        w = window(r)
+        occlusion[w] = selva.occlusion(height[w], (1.0, 1.0), radii_mm=(2.0, 6.0, 18.0), strength=0.7, wrap=False)
+    albedo *= (0.85 + 0.15 * occlusion)[..., None]
 
     texel = (1.0, 1.0)
     selva.save_map(ctx, "SelvaCeiba", "Albedo", albedo)
     selva.save_map(ctx, "SelvaCeiba", "Normal", selva.normal_map(height, texel, wrap=False))
-    selva.save_map(ctx, "SelvaCeiba", "ORM", np.stack([np.ones((n, n)), np.clip(roughness, 0.05, 1.0), metallic], axis=2))
+    selva.save_map(ctx, "SelvaCeiba", "ORM", np.stack([occlusion, np.clip(roughness, 0.05, 1.0), metallic], axis=2))
     selva.save_map(ctx, "SelvaCeiba", "Emissive", emissive)

@@ -139,6 +139,18 @@ Then import in Unity: open the project (or run `Tools/NeonMarimba/Setup/Run All`
     numpy arrays saved by `save_map` (colour maps are linear in code and encoded to sRGB on save; a byte image stores
     pixels as given). `spectral_noise` is tileable FFT noise without a lattice's square artifacts; `strokes` draws
     antialiased segments (the mycelium); `normal_map` turns a height field in mm into an OpenGL normal map.
+  - **Surface detail (the texture-quality pass).** NM_Lit lights static scenery from a non-directional lightmap (or
+    probes), so a texture's relief reaches the diffuse light only through its albedo and the ORM's occlusion; the normal
+    map shapes the specular. So every set derives its occlusion from the height field it paints (`selva.occlusion`:
+    multi-radius, how far the surface sits below its surroundings) and darkens its albedo a little in the creases.
+    Other helpers: `blur` (FFT Gaussian; `wrap` per axis, as trim bands tile in u only), `convexity` (raised edges, for
+    wear), `cells` (tileable Worley: pebbles, spangle, lichen, pores, flakes), `run_down` (grime, rust, calcite and soot
+    running down from where they start; `down=-1` when row 0 is the sheet's bottom, `+1` for canvas-style arrays),
+    `scratches` and `ids_random` (a value per block, plate or cell). Keep them deterministic and alias-free: a pattern
+    finer than about five texels shimmers in VR (the wall's chisel lines are at least 5 px apart), and thresholding noise
+    with a shallow spectrum (beta below ~2.5) gives salt-and-pepper edges, so blobs that should read smooth (jade's
+    clouds, flaking paint) use beta ≥ 3. When a maps function shares its RNG with the geometry that follows (the
+    megastructure, the machinery), new noise comes from its own generator (`SEED + 1`) so the meshes don't move.
   - **Audio motion (follow-up 2).** Faces built inside `with b.moving(weight, phase):` write the Motion UV set: weight
     1 moves fully, 0 stays (a constant or `weight(co)`: the woofer cones by radius, so split verts move together; the
     solar panels signed across each panel, so they tilt); `export_module` moves it behind the lightmap UVs (adding an
@@ -182,6 +194,17 @@ Then import in Unity: open the project (or run `Tools/NeonMarimba/Setup/Run All`
   - **In place.** Each script exports its parts in world space, one module per material (`_pakal.export`), so Unity
     places them without merging; moving pieces (the mask, the scanner, the scan sheet) and the head are built round
     their pivots and carry anchors.
+  - **Stone (`_pakal.stone_set`).** Beyond crypt.js's set it takes `tooling` (chisel lines, each block dressed its own
+    way), `damp` (mould along the joints, calcite weeping from the bed joints) and `scuffs` (scratched, dulled polish,
+    dust in the joints), wears the arrises paler with `weathering`, and adds the relief's occlusion; the vault's walls use
+    tooling and damp, the floor and the dais scuffs. The clay is painted at twice crypt.js's canvas (`CLAY_SCALE`), the
+    head carries a stucco grain and pores as a normal map.
+  - **The lords' drivers.** A lord's cabinet leaves its flat front open (`Part.cabinet(..., open_front=True)`) and
+    PakalLords cuts a baffle for the woofers, the horn's mouth and the ports (`mathutils.geometry.tessellate_polygon`),
+    so the drivers show their depth instead of sitting behind a solid front. PakalLords' driver bands run u round each
+    driver and v across it: a charcoal paper cone with pressed rings, a glossy dust cap, a satin rubber surround and a
+    crinkle gasket; the surround and the cone's rim take the LED ring's light through their emission (the lord's slot).
+    The Selva stacks' woofers share the same cone and cap treatment, the cone's outer part lit by the glowing surround.
   - **Materials by band.** Steel parts use SelvaTrim's bands (`Part.tbox`, `Part.band`); the lords and the flight cases
     use `PakalLords`' bands; every LED uses `PakalLeds`' strip with u in metres from the marimba, for the pulses.
     NM_Glow parts (`Part(glow=True)`) write white corner colour, since NM_Glow multiplies by it.

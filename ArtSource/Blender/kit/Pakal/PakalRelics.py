@@ -228,4 +228,20 @@ def jade_maps(ctx):
     t = np.clip(noise * 1.2 - 0.1 + 0.5 * vein, 0.0, 1.0)
     dark, light = np.array(pk.lin("#0c4a32")), np.array(pk.lin("#5fd0a0"))
     albedo = dark * (1.0 - t[..., None]) + light * t[..., None]
-    pk.save_set(ctx, "PakalJade", albedo, noise * 0.5, np.ones((n, n)), np.full((n, n), 0.22), emissive=albedo)
+    # The texture-quality pass: jadeite's own life (from its own generator) — pale cottony clouds of albite in the
+    # green, a few black specks, a fine felted grain, hairline fractures healed paler, and its polish worn here and
+    # there (the relics were handled).
+    detail = np.random.default_rng(SEED + 1)
+    cotton = selva.smoothstep(0.6, 0.9, selva.spectral_noise((n, n), detail, beta=3.4, low_cut=3.0))
+    felt = selva.spectral_noise((n, n), detail, beta=1.0, low_cut=60.0)
+    f1, _, speck_id = selva.cells((n, n), (60, 60), detail)
+    specks = (1.0 - selva.smoothstep(0.05, 0.14, f1)) * (selva.ids_random(speck_id, detail) < 0.08)
+    fracture = selva.scratches((n, n), (n, n), detail, 14, (40.0, 160.0), half_mm=0.6, value=(0.5, 1.0))
+    worn = selva.smoothstep(0.6, 0.85, selva.spectral_noise((n, n), detail, beta=2.0, low_cut=6.0))
+    albedo = albedo * (0.92 + 0.16 * felt[..., None])
+    albedo = albedo * (1.0 - 0.55 * cotton[..., None]) + np.array(pk.lin("#b9e6cf")) * 0.55 * cotton[..., None]
+    albedo = albedo * (1.0 - fracture[..., None] * 0.4) + np.array(pk.lin("#a8dcc0")) * fracture[..., None] * 0.4
+    albedo = albedo * (1.0 - specks[..., None]) + np.array([0.01, 0.015, 0.012]) * specks[..., None]
+    roughness = np.clip(0.18 + 0.05 * felt + 0.2 * worn + 0.1 * cotton, 0.05, 1.0)
+    height = noise * 0.5 + 0.15 * felt - 0.2 * fracture - 0.3 * specks
+    pk.save_set(ctx, "PakalJade", albedo, height, np.ones((n, n)), roughness, emissive=albedo)

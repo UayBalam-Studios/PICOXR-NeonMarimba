@@ -70,7 +70,8 @@ def basalt_maps(ctx):
     """crypt.js's dark set: one polished slab per repeat, faint pale veins."""
     n = BASALT_MAP
     albedo, height, occlusion, roughness = pk.stone_set(n, 31, 2.0, 1, (0.12, 0.13, 0.115), 0.5, 0.0, 0.55, 0.3, 2.5,
-                                                         grid=1, joint=0.004, bevel=0.01, veins=6.0, vein_light=0.25)
+                                                         grid=1, joint=0.004, bevel=0.01, veins=6.0, vein_light=0.25,
+                                                         scuffs=0.5)
     pk.save_set(ctx, "PakalBasalt", albedo, height, occlusion, roughness, texel_mm=(0.5 * 1024 / n,) * 2)
 
 
@@ -78,9 +79,13 @@ def frieze_maps(ctx):
     """The marimba's PEJEL frieze tile, glowing in the weavers' colours on dark stone (the row emits white)."""
     w, h = FRIEZE_MAP
     glow, cover = brocade.draw(w, h)
-    albedo = np.full((h, w, 3), 0.02) * (1.0 - cover[..., None]) + cover[..., None] * (0.04 + glow * 0.25)
-    height = -0.4 * cover
-    orm = np.stack([np.ones((h, w)), 0.4 - 0.1 * cover, np.zeros((h, w))], axis=2)
+    # Dark stone with a fine grain round the inlay, the inlay's edges in shadow (the texture-quality pass).
+    grain = selva.spectral_noise((h, w), np.random.default_rng(SEED + 1), beta=0.8, low_cut=40.0)
+    albedo = (np.full((h, w, 3), 0.02) * (0.8 + 0.4 * grain[..., None]) * (1.0 - cover[..., None])
+              + cover[..., None] * (0.04 + glow * 0.25))
+    height = -0.4 * cover + 0.06 * grain
+    occlusion = selva.occlusion(height, (1.0, 1.0), radii_mm=(1.5, 4.0), strength=0.5, wrap=(True, False))
+    orm = np.stack([occlusion, 0.4 - 0.1 * cover + 0.08 * (grain - 0.5), np.zeros((h, w))], axis=2)
     selva.save_map(ctx, "PakalFrieze", "Albedo", albedo)
     selva.save_map(ctx, "PakalFrieze", "Normal", selva.normal_map(height, (190.0 / w, 54.0 / h)))
     selva.save_map(ctx, "PakalFrieze", "ORM", orm)

@@ -104,8 +104,15 @@ def bed_maps(ctx):
     cx, cy = np.abs(fx - cell * 0.5), np.abs(fy - cell * 0.5)
     cross = ((cx < 3.0) & (cy < 0.9)) | ((cy < 3.0) & (cx < 0.9))
     glow = np.maximum(0.22 * k / 1.3, np.maximum(line, cross.astype(float)))
-    height = grain * 2.0
-    orm = np.stack([np.ones((n, n)), np.full((n, n), 0.95), np.zeros((n, n))], axis=2)
+    # Clumps in the powder and the odd glinting crystal of cinnabar (the texture-quality pass, its own generator).
+    detail = np.random.default_rng(SEED + 1)
+    f1, _, clump_id = selva.cells((n, n), (48, 48), detail)
+    clumps = (1.0 - selva.smoothstep(0.1, 0.45, f1)) * (selva.ids_random(clump_id, detail) < 0.3)
+    glint = selva.smoothstep(0.86, 0.95, selva.spectral_noise((n, n), detail, beta=0.3, low_cut=150.0))
+    albedo = albedo * (1.0 - 0.25 * clumps)[..., None] + glint[..., None] * np.array([0.12, 0.02, 0.015])
+    height = grain * 2.0 + 1.2 * clumps
+    occlusion = selva.occlusion(height, (1600.0 / n,) * 2, radii_mm=(8.0, 24.0), strength=0.6)
+    orm = np.stack([occlusion, 0.95 - 0.5 * glint, np.zeros((n, n))], axis=2)
     selva.save_map(ctx, "PakalCinnabar", "Albedo", albedo)
     selva.save_map(ctx, "PakalCinnabar", "Normal", selva.normal_map(height, (1600.0 / n,) * 2))
     selva.save_map(ctx, "PakalCinnabar", "ORM", orm)

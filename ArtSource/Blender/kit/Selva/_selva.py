@@ -452,6 +452,120 @@ def smoothstep(edge0, edge1, x):
     return t * t * (3.0 - 2.0 * t)
 
 
+# ---------------------------------------------------------------- surface detail (the texture-quality pass)
+#
+# NM_Lit lights static scenery from a non-directional lightmap (or light probes), so a set's relief reaches the diffuse
+# light only through its albedo and its occlusion channel; the normal map shapes the specular (the reflection probe and
+# the key light). These helpers derive the occlusion, the worn edges and the grime from the height field each set
+# already paints, so its relief shows in the game. numpy only.
+
+def _pair(value):
+    return (float(value), float(value)) if np.isscalar(value) else (float(value[0]), float(value[1]))
+
+
+def blur(values, sigma, wrap=True):
+    """A Gaussian blur of an (h, w) or (h, w, c) array, sigma in pixels (a number, or (x, y) for a streak), by FFT: it
+    wraps at the edges as a tiling sheet does; without `wrap` the edges are mirrored first, so an atlas region doesn't
+    take its far side's values. `wrap` may be (x, y): a trim band tiles across (x) but not up (y)."""
+    sx, sy = _pair(sigma)
+    if sx <= 0.0 and sy <= 0.0:
+        return np.array(values, dtype=np.float64)
+    h, w = values.shape[:2]
+    wx, wy = (wrap, wrap) if isinstance(wrap, bool) else (bool(wrap[0]), bool(wrap[1]))
+    if not (wx and wy):
+        py = 0 if wy else min(h - 1, int(3.0 * sy) + 1)
+        px = 0 if wx else min(w - 1, int(3.0 * sx) + 1)
+        pad = ((py, py), (px, px)) + ((0, 0),) * (values.ndim - 2)
+        return blur(np.pad(values, pad, mode="reflect"), (sx, sy))[py:py + h, px:px + w]
+    fy = np.fft.fftfreq(h)[:, None]
+    fx = np.fft.rfftfreq(w)[None, :]
+    kernel = np.exp(-2.0 * math.pi ** 2 * ((fx * sx) ** 2 + (fy * sy) ** 2))
+    if values.ndim == 3:
+        return np.stack([np.fft.irfft2(np.fft.rfft2(values[..., c]) * kernel, s=(h, w)) for c in range(values.shape[2])],
+                        axis=2)
+    return np.fft.irfft2(np.fft.rfft2(values) * kernel, s=(h, w))
+
+
+def occlusion(height, texel_mm, radii_mm=(3.0, 12.0, 48.0), strength=1.0, wrap=True):
+    """Ambient occlusion from a height field in mm on a sheet of `texel_mm` (x, y) mm per pixel: at each radius, how far
+    the surface sits below the mean of its surroundings is the slope that hides the sky (a joint, a pit, the foot of a
+    rivet); 1 in the open, toward 0 deep in a crevice. `strength` scales the loss."""
+    tx, ty = _pair(texel_mm)
+    visible = np.ones(height.shape)
+    for r in radii_mm:
+        depth = np.clip(blur(height, (r / tx, r / ty), wrap) - height, 0.0, None)
+        visible *= 1.0 / np.sqrt(1.0 + (2.0 * depth / r) ** 2)
+    return np.clip(1.0 - strength * (1.0 - visible), 0.0, 1.0)
+
+
+def convexity(height, texel_mm, radius_mm, wrap=True):
+    """How far the surface stands above the mean of its surroundings over `radius_mm`, as 0..1 (1 at its sharpest ridges
+    and arrises): where edges wear bright, paint chips and dust doesn't settle."""
+    tx, ty = _pair(texel_mm)
+    proud = height - blur(height, (radius_mm / tx, radius_mm / ty), wrap)
+    positive = proud[proud > 0.0]
+    scale = float(np.percentile(positive, 98.0)) if positive.size else 1.0
+    return np.clip(proud / max(scale, 1e-6), 0.0, 1.0)
+
+
+def cells(shape, count, rng):
+    """Tileable cellular (Worley) noise: a sheet of `count` (x, y) cells with one jittered point each. Returns F1 and F2
+    (the distances to the nearest and the second-nearest point, in cell widths) and the nearest point's index: pebbles,
+    moss cushions, spangle crystals, lichen rosettes, pores."""
+    h, w = shape
+    cx, cy = count
+    points = rng.random((cy, cx, 2))
+    X, Y = np.meshgrid((np.arange(w) + 0.5) / w * cx, (np.arange(h) + 0.5) / h * cy)
+    ix, iy = np.floor(X).astype(np.int64), np.floor(Y).astype(np.int64)
+    f1 = np.full(shape, 9.0)
+    f2 = np.full(shape, 9.0)
+    index = np.zeros(shape, np.int64)
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            nx, ny = ix + dx, iy + dy
+            wx, wy = np.mod(nx, cx), np.mod(ny, cy)
+            d = np.hypot(X - (nx + points[wy, wx, 0]), Y - (ny + points[wy, wx, 1]))
+            closer = d < f1
+            f2 = np.where(closer, f1, np.minimum(f2, d))
+            index = np.where(closer, wy * cx + wx, index)
+            f1 = np.where(closer, d, f1)
+    return f1, f2, index
+
+
+def run_down(source, length_px, down=-1, wrap=True):
+    """Smears a 0..1 map down the sheet, as water, rust and soot run from where they start (a sill, a bolt, a seam): each
+    row keeps the larger of itself and its upper neighbour faded by exp(−1 / length_px). `down` is the direction of
+    gravity in rows: −1 when row 0 is the sheet's bottom (selva.save_map), +1 for canvas-style arrays."""
+    out = np.array(source, dtype=np.float64)
+    fade = math.exp(-1.0 / max(length_px, 1e-3))
+    order = range(out.shape[0] - 2, -1, -1) if down < 0 else range(1, out.shape[0])
+    for _ in range(2 if wrap else 1):
+        for r in order:
+            np.maximum(out[r], out[r - down] * fade, out=out[r])
+        if wrap:
+            top, bottom = (out.shape[0] - 1, 0) if down < 0 else (0, out.shape[0] - 1)
+            np.maximum(out[top], out[bottom] * fade, out=out[top])
+    return out
+
+
+def scratches(shape, sheet_mm, rng, count, length_mm, half_mm=0.12, angle=None, value=(0.4, 1.0), wrap=True):
+    """Fine scratches: `count` antialiased segments `length_mm` (low, high) long, at random angles or angle() radians,
+    each of a random value in `value`. Coverage (h, w), 0..1."""
+    segments = []
+    for _ in range(count):
+        x0, y0 = rng.uniform(0.0, sheet_mm[0]), rng.uniform(0.0, sheet_mm[1])
+        a = rng.uniform(0.0, math.pi) if angle is None else angle()
+        length = rng.uniform(*length_mm)
+        segments.append((x0, y0, x0 + math.cos(a) * length, y0 + math.sin(a) * length, half_mm, rng.uniform(*value)))
+    return strokes(shape, sheet_mm, segments, wrap=wrap)
+
+
+def ids_random(index, rng, count=None):
+    """A random value 0..1 per id of an integer map (a block's, a plate's, a cell's own tint)."""
+    table = rng.random(int(index.max()) + 1 if count is None else count)
+    return table[np.mod(index, len(table))]
+
+
 # ---------------------------------------------------------------- export
 
 def _motion_last(mesh):

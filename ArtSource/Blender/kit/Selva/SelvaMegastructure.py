@@ -498,6 +498,10 @@ def megastructure_maps(ctx, rng):
     metallic = np.full((n, n), 0.9)
     grime = selva.spectral_noise((n, n), rng, beta=2.4, low_cut=4.0)
     streaks = selva.spectral_noise((n, n), rng, beta=2.2, low_cut=3.0, stretch=(1.0, 10.0))
+    # The weathering's own generator: `rng` goes on to build the temple and the skyline, so its sequence stays as it was.
+    detail = np.random.default_rng(SEED + 1)
+    fine = selva.spectral_noise((n, n), detail, beta=1.2, low_cut=24.0)
+    blotch = selva.spectral_noise((n, n), detail, beta=1.8, low_cut=10.0)
 
     def area(r):
         """The region's pixel window (rows, cols) and its local s (across) and t (up) in 0..1."""
@@ -565,6 +569,24 @@ def megastructure_maps(ctx, rng):
     hgt[frame] = 0.8
     seams = (np.abs(np.mod(X, 0.75) - 0.375) > 0.37) & ~frame
     hgt[seams] -= 0.3
+    # Weathering: each cladding panel its own shade, soot and water running down from the slits' sills and the slabs,
+    # rust weeping from the slabs' bolts, the frame's arrises worn bright.
+    panel = (np.floor(X / 0.75) * 7.0 + np.floor(Y / 1.06) * 3.0).astype(np.int64)
+    shade = selva.ids_random(panel, detail, 64)
+    sills = ((hgt < -0.2) & ~frame).astype(np.float64)
+    sills = sills - np.roll(sills, 1, axis=0) * sills       # a slit's bottom row
+    soot = selva.run_down(np.clip(sills, 0.0, 1.0) + 0.6 * (slab & (Y > 0.2)), 70.0, wrap=False)
+    soot = soot * (0.4 + 0.8 * fine[win]) * (~frame)
+    bolts = slab & (np.abs(np.mod(X, 0.375) - 0.19) < 0.012) & (np.abs(np.mod(Y, 1.06) - 1.06) < 0.05)
+    weep = selva.run_down(bolts.astype(np.float64) * (shade > 0.5), 90.0, wrap=False) * (1.0 - frame) * 0.8
+    wear = np.clip(selva.convexity(hgt, (1.0, 1.0), 3.0, wrap=(True, False)) * (0.4 + 0.8 * fine[win]) - 0.35, 0.0, 1.0)
+    glass = (e.max(axis=2) > 0.0) | (rgh < 0.1)
+    cladding = ~frame & ~glass
+    a[cladding] *= (0.85 + 0.3 * shade[cladding])[:, None]
+    a = a * (1.0 - 0.5 * soot[..., None] * ~glass[..., None])
+    a = a * (1.0 - weep[..., None] * 0.6) + np.array([0.12, 0.05, 0.02]) * weep[..., None] * 0.6
+    a = a * (1.0 - wear[..., None]) + np.array([0.32, 0.33, 0.35]) * wear[..., None]
+    rgh = np.where(glass, rgh, rgh + 0.2 * soot + 0.2 * weep - 0.15 * wear)
     albedo[win], emissive[win], roughness[win], metallic[win], height[win] = a, e, rgh, met, hgt
 
     # The frieze band: the marimba's brocade in its own colours.
@@ -587,10 +609,14 @@ def megastructure_maps(ctx, rng):
     X = S * LEDGE_TILE
     plate = np.abs(np.mod(X, 1.0) - 0.5) > 0.49
     bolt = (np.hypot(np.mod(X, 0.25) - 0.125, (T - 0.5) * 0.3) < 0.02)
-    albedo[win] = (0.11 + 0.06 * grime[win] + 0.03 * streaks[win])[..., None] * np.array([1.0, 1.02, 1.04])
-    roughness[win] = 0.42 + 0.2 * grime[win]
+    f1, f2, index = selva.cells(S.shape, (int(LEDGE_TILE / 0.02), 4), detail)
+    spangle = selva.ids_random(index, detail)
+    scuff = selva.smoothstep(0.6, 0.85, blotch[win])
+    albedo[win] = ((0.11 + 0.06 * grime[win] + 0.03 * streaks[win] + 0.025 * (spangle - 0.5) + 0.04 * scuff)[..., None]
+                   * np.array([1.0, 1.02, 1.04]))
+    roughness[win] = 0.42 + 0.2 * grime[win] + 0.08 * (spangle - 0.5) - 0.12 * scuff
     metallic[win] = 0.9
-    height[win] = -0.5 * plate + 0.4 * bolt
+    height[win] = -0.5 * plate + 0.4 * bolt + 0.06 * spangle
 
     # Skyline facades (TOWER): floors every 3 m with a slab line, mullions every 4 m, rows of slits between.
     win, S, T = area(TOWER)
@@ -611,7 +637,10 @@ def megastructure_maps(ctx, rng):
     # Stair treads: worn steel with tread grooves.
     win, S, T = area(STAIR)
     grooves = np.abs(np.mod(T * 12.0, 1.0) - 0.5) < 0.12
-    albedo[win] = (0.06 + 0.03 * grime[win])[..., None] * np.ones(3)
+    trodden = selva.smoothstep(0.35, 0.05, np.abs(S - 0.5)) * (0.6 + 0.4 * fine[win])   # worn down the middle
+    albedo[win] = ((0.06 + 0.03 * grime[win]) * (1.0 + 0.8 * trodden * ~grooves))[..., None] * np.ones(3)
+    albedo[win] = albedo[win] * (1.0 - 0.4 * grooves)[..., None]
+    roughness[win] = 0.55 - 0.2 * trodden
     height[win] = -0.3 * grooves
 
     # The roof comb: an openwork of nested rhombi (dark where open, the lattice lit).
@@ -635,8 +664,15 @@ def megastructure_maps(ctx, rng):
 
     # Plain steel for roofs.
     win, S, T = area(ROOF)
-    albedo[win] = (0.05 + 0.03 * grime[win])[..., None] * np.ones(3)
-    roughness[win] = 0.55
+    roof_seam = (np.abs(np.mod(S * 4.0, 1.0) - 0.5) > 0.485) | (np.abs(np.mod(T * 4.0, 1.0) - 0.5) > 0.485)
+    rust = selva.smoothstep(0.62, 0.8, blotch[win]) * (0.5 + 0.5 * fine[win])
+    pond = selva.smoothstep(0.55, 0.75, grime[win])            # where rain has stood and dried
+    roof = (0.05 + 0.03 * grime[win])[..., None] * np.ones(3) * (1.0 - 0.3 * pond[..., None])
+    roof = roof * (1.0 - rust[..., None]) + np.array([0.11, 0.05, 0.022]) * rust[..., None]
+    albedo[win] = roof * (1.0 - 0.5 * roof_seam)[..., None]
+    roughness[win] = 0.55 + 0.25 * rust - 0.2 * pond
+    metallic[win] = 0.9 - 0.6 * rust
+    height[win] = -0.4 * roof_seam + 0.15 * rust
 
     # An air-conditioning unit's side: a panel with louvres in its lower half and a round fan grille above, bolted
     # corners, grime.
@@ -648,22 +684,31 @@ def megastructure_maps(ctx, rng):
     edge = (S < 0.03) | (S > 0.97) | (T < 0.03) | (T > 0.97)
     a = (0.14 + 0.05 * grime[win] - 0.05 * streaks[win])[..., None] * np.array([0.95, 1.0, 1.0])
     a[louvre | grille] *= 0.35
+    soot = selva.run_down((louvre | grille).astype(np.float64), 30.0, wrap=False) * ~(louvre | grille) * (0.5 + 0.5 * fine[win])
+    a = a * (1.0 - 0.45 * soot[..., None])
     albedo[win] = a
-    roughness[win] = 0.5
+    roughness[win] = 0.5 + 0.2 * soot
     metallic[win] = 0.7
     height[win] = -0.5 * (louvre | grille) + 0.5 * (rim | edge)
 
-    # Painted structural steel: dark grey with chips showing bright metal, rust streaks running down.
+    # Painted structural steel: dark grey paint chipped through grey primer to bright metal, the bigger chips rusting
+    # and their rust running down the paint.
     win, S, T = area(STEEL)
-    chips = grime[win] > 0.72
-    rust = (streaks[win] > 0.62) & (grime[win] > 0.45)
-    a = np.full(S.shape + (3,), 0.075)
+    chip_field = 0.7 * grime[win] + 0.3 * fine[win]
+    primer = chip_field > 0.66
+    chips = chip_field > 0.70
+    rusty = chips & (blotch[win] > 0.5)
+    run = selva.run_down(rusty.astype(np.float64), 80.0, wrap=False) * (0.5 + 0.5 * streaks[win]) * ~chips
+    rust = ((streaks[win] > 0.62) & (grime[win] > 0.45)) | (run > 0.35)
+    a = np.full(S.shape + (3,), 0.075) * (0.9 + 0.2 * fine[win])[..., None]
+    a[primer] = 0.14
     a[chips] = 0.22
     a[rust] = np.array([0.16, 0.07, 0.03])
+    a[rusty] = np.array([0.12, 0.05, 0.02])
     albedo[win] = a
-    roughness[win] = np.where(chips, 0.3, 0.6)
-    metallic[win] = np.where(chips, 1.0, 0.3)
-    height[win] = 0.2 * chips
+    roughness[win] = np.where(chips & ~rusty, 0.3, np.where(rust | rusty, 0.8, 0.6))
+    metallic[win] = np.where(chips & ~rusty, 1.0, 0.3)
+    height[win] = -0.2 * chips - 0.05 * primer + 0.1 * rusty
 
     # The screen: dark glass with faint scan lines, a lit chartreuse frame (the demo's CEIBA·NET sign).
     win, S, T = area(SCREEN)
@@ -683,8 +728,16 @@ def megastructure_maps(ctx, rng):
     emissive[win] = np.array([1.0, 0.1, 0.05])
     albedo[win] = np.array([0.3, 0.05, 0.03])
 
+    # Occlusion from the relief, region by region (the bands tile across, the corner regions don't).
+    occlusion = np.ones((n, n))
+    for r in (FACADE, FRIEZE, EDGE, LEDGE, TOWER, STAIR, COMB, DOOR, ROOF, VENT, STEEL, SCREEN, BEACON):
+        win, _, _ = area(r)
+        tiles = (True, False) if r[0] == 0.0 and r[1] == 1.0 else False
+        occlusion[win] = selva.occlusion(height[win], (1.0, 1.0), radii_mm=(2.0, 6.0, 18.0), strength=0.75, wrap=tiles)
+    albedo *= (0.85 + 0.15 * occlusion)[..., None]
+
     texel = (1.0, 1.0)
     selva.save_map(ctx, "SelvaMegastructure", "Albedo", albedo)
     selva.save_map(ctx, "SelvaMegastructure", "Normal", selva.normal_map(height, texel, wrap=False))
-    selva.save_map(ctx, "SelvaMegastructure", "ORM", np.stack([np.ones((n, n)), np.clip(roughness, 0.05, 1.0), metallic], axis=2))
+    selva.save_map(ctx, "SelvaMegastructure", "ORM", np.stack([occlusion, np.clip(roughness, 0.05, 1.0), metallic], axis=2))
     selva.save_map(ctx, "SelvaMegastructure", "Emissive", emissive)

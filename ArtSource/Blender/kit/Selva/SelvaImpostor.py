@@ -110,6 +110,12 @@ def silhouette(w, h, rng):
     steel = np.array([0.026, 0.028, 0.032]) * (0.7 + 0.6 * noise[..., None])
     panels = np.array([0.020, 0.014, 0.040]) * (0.7 + 0.6 * noise[..., None])
     rgba[..., :3] = np.where((Y > tower_height - 9.0)[..., None], panels, steel)
+    # The trunk reads round from afar: darker toward its silhouette's edges, the plating's courses a little lighter
+    # every metre, the collars catching the light (the texture-quality pass).
+    trunk = (np.abs(X) < radius) & (Y < tower_height - 9.0)
+    roundness = np.sqrt(np.clip(1.0 - (X / np.maximum(radius, 1e-3)) ** 2, 0.0, 1.0))
+    courses = 1.0 + 0.2 * (np.abs(np.mod(Y, 1.0) - 0.5) > 0.46) + 0.5 * collars
+    rgba[..., :3] = np.where(trunk[..., None], rgba[..., :3] * ((0.45 + 0.55 * roundness) * courses)[..., None], rgba[..., :3])
     rgba[..., :3] += glow[..., None] * np.array([0.03, 0.03, 0.05])
     rgba[..., 3] = cover
     return rgba, glow * 0.8

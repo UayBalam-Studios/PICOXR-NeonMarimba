@@ -412,10 +412,12 @@ class Part:
         finally:
             self.uv = previous
 
-    def cabinet(self, w, d, y0, y1, r, m, uv):
+    def cabinet(self, w, d, y0, y1, r, m, uv, open_front=False):
         """A rounded box (a cabinet, a case): a rounded-rectangle section of half sizes w × d and corner radius r from y0
         to y1, its top and bottom edges rounded by r too (m segments per quarter round). uv(along, y) -> (u, v), `along`
-        the metres round the section from its +x side's middle, so a band that tiles in u wraps it without a seam."""
+        the metres round the section from its +x side's middle, so a band that tiles in u wraps it without a seam.
+        With `open_front` the flat front (z = d, x within ±(w − r), y from y0 + r to y1 − r) is left open for a baffle cut
+        for drivers; returns (x half width, y bottom, y top, along at x = +(w − r)) of that opening."""
         def section(e):
             pts, dirs = [], []
             cr = max(r - e, 0.003)
@@ -445,7 +447,21 @@ class Part:
             normals.append([[dx * nxz, ny, dz * nxz] for dx, dz in dirs])
         quad_n = [[vadd(vadd(normals[i][j], normals[i][j + 1]), vadd(normals[i + 1][j], normals[i + 1][j + 1]))
                    for j in range(len(rows[0]) - 1)] for i in range(len(rows) - 1)]
-        self.grid(rows, uvs, quad_n)
+        if open_front:
+            # The flat front is the quad between the first corner's last point (column m) and the second's first (m + 1),
+            # from the bottom round's top (row m, y0 + r) to the top round's foot (row m + 1, y1 − r).
+            verts = [self._verts(row) for row in rows]
+            for i in range(len(rows) - 1):
+                for j in range(len(rows[0]) - 1):
+                    if (i, j) == (m, m) or Vector(quad_n[i][j]).length < 1e-12:
+                        continue
+                    try:
+                        self._face([verts[i][j], verts[i + 1][j], verts[i + 1][j + 1], verts[i][j + 1]],
+                                   [uvs[i][j], uvs[i + 1][j], uvs[i + 1][j + 1], uvs[i][j + 1]], self.world_dir(quad_n[i][j]))
+                    except ValueError:
+                        pass  # as grid(): a quad collapsed onto a pole
+        else:
+            self.grid(rows, uvs, quad_n)
         for y, ny in ((y0, -1.0), (y1, 1.0)):   # flat caps
             pts, _ = section(r)
             ring = [[x, y, z] for x, z in pts]
@@ -455,6 +471,8 @@ class Part:
                 k = (j + 1) % len(ring)
                 self._face([centre, verts[j], verts[k]], [uv(0.0, y), uv(along[j], y), uv(along[j + 1], y)],
                            self.world_dir([0.0, ny, 0.0]))
+        if open_front:
+            return w - r, y0 + r, y1 - r, along[m]
         return self
 
     def rbox(self, x0, y0, z0, x1, y1, z1, r, m, tile=None):
@@ -592,10 +610,16 @@ def fbm(shape, cells, seed, octaves=4, gain=0.5):
 
 
 def stone_set(n, seed, tile, rows, color, mortar, tint_amp, rough, rough_var, normal, min_len=0.7, max_len=1.5, grid=0,
-              joint=0.012, bevel=0.03, veins=0.0, vein_light=0.0, weathering=0.0):
+              joint=0.012, bevel=0.03, veins=0.0, vein_light=0.0, weathering=0.0, tooling=0.0, damp=0.0, scuffs=0.0):
     """crypt.js's stoneSet: ashlar courses (or a grid of slabs) `tile` metres across, with block tints, chamfered joints,
     pits and optional veins; with `weathering` (0..1) the blocks' edges are chipped, water has streaked them and the
-    joints hold grime. Returns (albedo linear rgb, height, occlusion, roughness), tileable both ways."""
+    joints hold grime. Returns (albedo linear rgb, height, occlusion, roughness), tileable both ways.
+
+    The texture-quality pass adds (from its own generator, so the blocks stay where they were): the arrises worn paler
+    (with weathering), the relief's occlusion (the lightmap's light is non-directional, so the relief shows through it),
+    and optionally `tooling` (0..1: the mason's chisel lines, each block dressed its own way), `damp` (0..1: dark mould
+    along the joints and pale calcite weeping down from them, as in a closed, humid crypt) and `scuffs` (0..1: polished
+    slabs scratched and dulled by feet, dust in the joints)."""
     rng = np.random.default_rng(seed)
     big = fbm((n, n), (4, 4), seed + 1)
     mid = fbm((n, n), (16, 16), seed + 2, octaves=3)
@@ -606,6 +630,7 @@ def stone_set(n, seed, tile, rows, color, mortar, tint_amp, rough, rough_var, no
     xs = np.arange(n)
     edge = np.zeros((n, n))
     tints = np.zeros((n, n, 3))
+    ids = np.zeros((n, n), np.int64)
     for row in range(rows):
         if grid:
             cuts = np.array([k * n / grid for k in range(grid)])
@@ -630,6 +655,7 @@ def stone_set(n, seed, tile, rows, color, mortar, tint_amp, rough, rough_var, no
         dy = np.minimum(y_in, (y1 - y0) - y_in)
         edge[y0:y1] = np.minimum(dist[None, :], dy[:, None])
         tints[y0:y1] = tint[block][None, :, :]
+        ids[y0:y1] = (row * 4096 + block)[None, :]
     if weathering:
         chips = fbm((n, n), (24, 24), seed + 5, octaves=4, gain=0.6)
         edge = edge + (chips - 0.5) * weathering * 2.2 * bevel * ppm
@@ -644,12 +670,57 @@ def stone_set(n, seed, tile, rows, color, mortar, tint_amp, rough, rough_var, no
         grime = 1.0 - smoothstep(0.0, 3.0 * bevel * ppm, edge)
         k = k * (1.0 - weathering * (0.45 * np.clip(water - 0.45, 0.0, 1.0) + 0.25 * grime))
         pit = pit * (1.0 + 2.0 * weathering)
+    extra = np.random.default_rng(seed + 7)
+    texel_mm = tile * 1000.0 / n
+    gloss = np.zeros((n, n))
+    if tooling:
+        # Chisel lines (at least five texels apart, so they don't alias) across each block's face, at the block's own
+        # angle, fading where they've worn.
+        angle = selva.ids_random(ids, extra) * math.pi
+        X, Y = np.meshgrid(np.arange(n), np.arange(n))
+        across = (X * np.cos(angle) + Y * np.sin(angle)) * texel_mm / max(18.0, 5.0 * texel_mm)
+        worn = selva.spectral_noise((n, n), extra, beta=2.0, low_cut=8.0)
+        marks = (0.5 + 0.5 * np.cos(2.0 * math.pi * across + 3.0 * mid)) * selva.smoothstep(0.3, 0.6, worn) * inside
+        height = height + 0.05 * tooling * marks
+        k = k * (1.0 - 0.06 * tooling * marks)
+    if damp:
+        # Mould along the joints and the blocks' lower edges; calcite weeping down from the bed joints in pale streaks.
+        blotch = selva.spectral_noise((n, n), extra, beta=3.2, low_cut=4.0)
+        near_joint = selva.blur(1.0 - smoothstep(joint * ppm, (joint + 4.0 * bevel) * ppm, edge), 2.0)
+        mould = selva.smoothstep(0.35, 0.8, near_joint * (0.3 + 1.2 * blotch)) * damp
+        bed = np.zeros((n, n))
+        for row in range(rows):
+            y0 = int(round(row * row_h))
+            bed[y0:y0 + max(1, int(joint * ppm))] = 1.0
+        weep = selva.run_down(bed * (blotch > 0.55), 0.18 * row_h, down=-1, wrap=True) * inside
+        weep = weep * (0.5 + 0.5 * fine) * damp
+        k = k * (1.0 - 0.55 * mould) + 0.35 * weep
+        height = height + 0.06 * weep
+        gloss += 0.15 * mould
+    if scuffs:
+        # Feet: fine scratches in every direction, dulled arcs, dust settled in the joints.
+        scratch = selva.scratches((n, n), (tile * 1000.0, tile * 1000.0), extra, int(500 * scuffs), (20.0, 220.0),
+                                  half_mm=0.35, value=(0.3, 1.0))
+        dull = selva.smoothstep(0.55, 0.8, selva.spectral_noise((n, n), extra, beta=2.2, low_cut=6.0)) * inside
+        dust = (1.0 - inside) * (0.5 + 0.5 * fine)
+        k = k * (1.0 + 0.35 * scuffs * scratch + 0.1 * dull) + 0.25 * dust * scuffs
+        height = height - 0.03 * scratch
+        gloss += scuffs * (0.25 * dull + 0.15 * scratch)
     m = mortar + (1.0 - mortar) * inside
     albedo = np.stack([color[0] * k * m, color[1] * k * m * (1.0 + 0.04 * (tints[..., 2] - 0.5)), color[2] * k * m], axis=2)
+    if damp:
+        albedo = albedo * (1.0 - mould[..., None] * 0.5) + np.array([0.012, 0.018, 0.010]) * mould[..., None] * 0.5
     occlusion = (0.55 + 0.45 * inside) * (1.0 - 0.3 * pit)
-    roughness = np.clip(rough + rough_var * (mid - 0.5) + (1.0 - inside) * 0.3 - streak * 0.15, 0.05, 1.0)
+    roughness = np.clip(rough + rough_var * (mid - 0.5) + (1.0 - inside) * 0.3 - streak * 0.15 + gloss, 0.05, 1.0)
     # The standalone's normal strength works on 0..1 heights per texel; in mm per texel for selva.normal_map.
     height_mm = height * normal
+    # The arrises wear paler where the stone weathers; the relief's own occlusion joins the joints'.
+    if weathering:
+        arris = selva.convexity(height_mm, texel_mm, 4.0 * texel_mm) * inside
+        albedo = albedo * (1.0 + 0.3 * weathering * arris)[..., None]
+    relief = selva.occlusion(height_mm, texel_mm, radii_mm=(3.0 * texel_mm, 10.0 * texel_mm, 32.0 * texel_mm), strength=0.6)
+    occlusion = np.minimum(occlusion, relief)
+    albedo = albedo * (0.88 + 0.12 * relief)[..., None]
     return albedo, height_mm, occlusion, roughness
 
 
