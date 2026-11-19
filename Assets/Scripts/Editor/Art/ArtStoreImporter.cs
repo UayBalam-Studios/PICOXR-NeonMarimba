@@ -5,10 +5,10 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.Editor.Art
 {
     /// <summary>
-    /// Import settings for the store art under Assets/Art/Store (the app icon, drawn by kit/Store/AppIcon.py at every
+    /// Import settings for the store art under Assets/Art/Store (the app icon, rendered by AppIconRenderer at every
     /// size Android asks for): sRGB colour with the file's alpha, at exactly its exported size (no power-of-two
     /// rescale: 81, 162 and 324 px are slot sizes), no mipmaps, clamped, uncompressed everywhere, so the icons Unity
-    /// writes into the APK are the drawn pixels.
+    /// writes into the APK are the rendered pixels.
     /// </summary>
     public sealed class ArtStoreImporter : AssetPostprocessor
     {

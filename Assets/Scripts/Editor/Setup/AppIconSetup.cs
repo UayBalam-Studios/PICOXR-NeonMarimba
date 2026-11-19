@@ -6,23 +6,19 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.Editor.Setup
 {
     /// <summary>
-    /// The app icon in the Player Settings (store art, kit/Store/AppIcon.py, exported under Assets/Art/Store): the
-    /// 1024 px master is the default icon, and every slot of Android's legacy, round and adaptive icons gets the export
-    /// drawn at that slot's size (adaptive: the background on layer 0, the emblem on layer 1). Idempotent: it sets only
-    /// what differs. Phase 0 runs it with the rest of the app's identity.
+    /// The app icon in the Player Settings (store art rendered by AppIconRenderer into Assets/Art/Store): the 1024 px master is the
+    /// default icon, and every slot of Android's adaptive icon gets the export drawn at that slot's size (the background
+    /// on layer 0, the foreground on layer 1). Android only: Unity 6.3 deprecates the legacy and round icon kinds in
+    /// favour of the adaptive one, which every device the app runs on uses (API 26+; the app's minimum is 29).
+    /// Idempotent: it sets only what differs. Phase 0 runs it with the rest of the app's identity.
     /// </summary>
     public static class AppIconSetup
     {
         public const string MasterPath = "Assets/Art/Store/AppIcon.png";
         public const string AndroidFolder = "Assets/Art/Store/Android/";
 
-        /// <summary>Android's icon kinds and the export prefix of each of their layers, in layer order.</summary>
-        public static readonly (PlatformIconKind kind, string[] layers)[] AndroidKinds =
-        {
-            (AndroidPlatformIconKind.Adaptive, new[] { "AdaptiveBack", "AdaptiveFore" }),
-            (AndroidPlatformIconKind.Round, new[] { "Round" }),
-            (AndroidPlatformIconKind.Legacy, new[] { "Legacy" }),
-        };
+        /// <summary>The adaptive icon's export prefix for each layer, in layer order.</summary>
+        public static readonly string[] AdaptiveLayers = { "AdaptiveBack", "AdaptiveFore" };
 
         public static string ExportPath(string layer, int size) => $"{AndroidFolder}{layer}_{size}.png";
 
@@ -38,7 +34,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             var master = AssetDatabase.LoadAssetAtPath<Texture2D>(MasterPath);
             if (master == null)
             {
-                Debug.LogError($"[Setup] {MasterPath} is missing: build the art first (ArtSource/Blender/build_all.py).");
+                Debug.LogError($"[Setup] {MasterPath} is missing: render it first (Tools/NeonMarimba/Art/Render App Icon).");
                 return;
             }
 
@@ -48,9 +44,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { master }, IconKind.Any);
             }
 
-            int changed = 0;
-            foreach ((PlatformIconKind kind, string[] layers) in AndroidKinds) changed += Fill(kind, layers);
-            Debug.Log($"[Setup] App icon: the default icon and Android's legacy, round and adaptive icons ({changed} slot layers changed).");
+            int changed = Fill(AndroidPlatformIconKind.Adaptive, AdaptiveLayers);
+            Debug.Log($"[Setup] App icon: the default icon and Android's adaptive icon ({changed} slot layers changed).");
         }
 
         static int Fill(PlatformIconKind kind, string[] layers)

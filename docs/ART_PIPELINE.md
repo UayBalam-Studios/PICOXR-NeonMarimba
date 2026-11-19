@@ -56,15 +56,14 @@ ArtSource/selva_layout.json  the world's layout, written by Unity (SelvaLayoutEx
 ArtSource/pakal_layout.json  the crypt's layout, written by Unity (PakalLayoutExport) for the Pakal kit
 ArtSource/Images/       source images a kit reads (the lid's line drawing, public domain by the owner's ruling)
   kit/UI/LineIcons.py     the UI-11 line icons (self-contained, so the build hash covers it)
-  kit/Store/AppIcon.py    the app icon (store art), drawn by kit/Store/_icon.py with numpy
   renders/                review renders (git-ignored)
 Assets/Art/
   Models/<Area>/<Asset>.fbx         exported meshes (never edit)
   Textures/<Area>/<Asset>_<Map>.png albedo, normal, ORM, emissive (never edit)
   Meshes/<Area>/<Asset>.asset       baked by ArtMeshBaker with the reactive channel data (never edit)
   UI/Icons/<Icon>.png               96 px white line icons, imported as sprites by ArtIconImporter (never edit)
-  Store/AppIcon.png                 the app icon's 1024 px master (store art; Unity's default icon; never edit)
-  Store/Android/<Layer>_<px>.png    the app icon at every Android icon size, imported by ArtStoreImporter (never edit)
+  Store/AppIcon.png                 the app icon's 1024 px master, rendered by AppIconRenderer (Unity's default icon; never edit)
+  Store/Android/Adaptive{Back,Fore}_<px>.png  the adaptive icon's layers at every Android size, imported by ArtStoreImporter (never edit)
 ```
 
 ## Commands
@@ -202,14 +201,15 @@ Then import in Unity: open the project (or run `Tools/NeonMarimba/Setup/Run All`
 - **UI icons:** `kit/UI/LineIcons.py` holds each icon as the mockups' 24 × 24 SVG path data (stroke 2, round caps and
   joins), flattens it with a small SVG path reader (M L H V C S A Z) and rasterizes the stroke's coverage at 96 px with
   `bpy.data.images` (white, alpha = coverage). Add an icon there and to `UiIcon`; the theme picks it up by name.
-- **The app icon (`kit/Store/AppIcon.py`):** a picture, not a mesh. `_icon.py` lays it out on a 1024-unit canvas
-  (origin at the centre, y up) and draws it with numpy from signed distances, antialiased over one pixel, with glows
-  as FFT gaussian blurs of the shapes that emit them, so it can be previewed with Blender's bundled Python and every
-  size is drawn at that size, never resampled. It exports the 1024 px master and each of Android's slots: legacy and
-  round at 192 … 36 px, the adaptive icon's background and foreground at 432 … 81 px (the emblem scaled into the 66 dp
-  safe zone). `ArtStoreImporter` keeps them at their exported size, uncompressed; `AppIconSetup` (Phase 0) assigns
-  each slot the export of its size. Its motifs are brocade (PEJEL with SAT seeds, SAT inlays, the rhombus lattice;
-  Morris's catalogue) in UI-11's Presence teal and Low magenta, never a rainbow.
+- **The app icon (`AppIconRenderer`, Tools › NeonMarimba › Art › Render App Icon):** the one piece of art not drawn in
+  Blender. It is rendered from the game, the Blender-built world and marimba in Unity's own shaders, so it shows what
+  the player sees. The renderer opens Bootstrap with Selva as the game loads it, builds and places the marimba as a
+  first run does, rests both mallets on bars just struck and pushes the reactive state through the game's own code
+  (`EditorGlobals`), then renders the shot (8× MSAA, supersampled and filtered in linear light): the 1024 px master
+  and the adaptive icon's background at 432 … 81 px, its view widened so the master's frame fills the shown middle
+  72 of 108 dp (the foreground layer is clear; the wheel and the mallet heads sit inside the 66 dp safe circle).
+  `ArtStoreImporter` keeps them at their exported size, uncompressed; `AppIconSetup` (Phase 0) assigns them.
+  Re-render after the world, the marimba or their shaders change.
 - **Names:** final art has no `PH_` prefix; placeholders keep it.
 - **Licensing:** everything is made by our scripts; no downloaded models, textures or HDRIs. The reference demo is
   reference only.

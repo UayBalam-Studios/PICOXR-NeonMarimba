@@ -1575,17 +1575,40 @@ Human, with the emulator's simulated controllers:
 - [ ] No vibration from the demo's notes; the looper doesn't record them.
 
 
-### Follow-up: the app icon (2026-11-18, at the human's request "create a custom app icon for Neon Marimba")
+### Follow-up: the app icon (2026-11-18 and 19, at the human's request "create a custom app icon for Neon Marimba")
 Made ahead of Phase 13's store art; Phase 13 keeps the cover art and the store's own icon sizes. No APK was built for this follow-up (the human's call).
-- **The picture:** a marimba's five bars (rosewood, the longest at the left as on the instrument, each with a SAT inlay — a rhombus in a rhombus with the cross head — in magenta) struck by two mallets held from below (birch shafts, grips wrapped in brocade red, glowing magenta heads; the two struck bars' inlays flare), over PEJEL, the Chiapas brocade rhombus of the world (Morris, plates 140–155): a neon double outline, Presence teal outside and Low magenta inside, with SAT seeds at its four cardinal corners, on the night's void with a faint rhombus lattice (a seed in every cell) and a magenta haze from below. Two inks from UI-11 plus the marimba's rosewood; no rainbow.
-- **The build (`kit/Store/AppIcon.py`, a new Store area):** `_icon.py` lays the icon out on a 1024-unit canvas and draws it with numpy from signed distances (antialiased over one pixel; glows are FFT gaussian blurs), so every size is drawn at that size, never resampled, and it previews with Blender's bundled Python. Exports to `Assets/Art/Store/`: `AppIcon.png` (1024 px, opaque: the store master and Unity's default icon) and, under `Android/`, `Legacy_<px>` and `Round_<px>` at 192/144/96/72/48/36 and the adaptive icon's `AdaptiveBack_<px>` (opaque) and `AdaptiveFore_<px>` (the emblem, scaled 0.643 so its solid parts reach 131.7 of the safe zone's 132 px at 432) at 432/324/216/162/108/81.
-- **In Unity:** `ArtStoreImporter` imports them at their exported size (no power-of-two rescale: 81, 162 and 324 are slot sizes), sRGB, no mipmaps, uncompressed (RGBA32 on Android). `AppIconSetup` (`Tools/NeonMarimba/Setup/App Icon`; Phase 0 runs it with the app's identity) sets the default icon and fills every Android slot with the export of its size: Adaptive (background on layer 0, emblem on layer 1, the order of Unity's layer labels), Round, Legacy. A second run changes nothing.
-- **Tests:** `AppIconTests` ×5 (the default icon is the opaque 1024 master; every Android slot holds the export drawn at its size; the exports import uncompressed at their size; Legacy and the background are opaque and Round is clear outside its circle; the emblem is solid only inside the safe zone). The Editor and EditMode test assemblies compile (checked with Unity's Roslyn against the project's references); the Unity pass (the imports' meta files, the Player Settings icons, the EditMode run) follows.
-- **Docs:** the PRD (§5.3, §6, Phase 13's task, a revision) and its external copy, the product PRD (milestone 13 and a revision), ART_PIPELINE. No interface changed, so the mockups are unchanged.
+- **First version, rejected:** a 2D brocade emblem, drawn with numpy by a Blender script (`kit/Store/AppIcon.py`). The human wanted it "more inspired in the art inside the 3D", to feel like the actual VR experience. The script, its manifest entry and its exports are gone.
+- **The candidates:** eight shots rendered from the game, four in Selva and four in Pakal (player view, low angle, three-quarter, the mallets close up). The human picked Selva's low angle.
+- **The icon:** from just behind the marimba.
+  - In front: the brocade frieze with its PEJEL emblem, and both mallets resting on bars just struck (A4 and E5, either side of the emblem).
+  - Ahead: the temple under its calendar wheel, between the speaker towers and the heliconias.
+  - The phrase before the strike (B4, C5) keeps the world's note tint in its own teal and magenta. A first pass sounded E twice, and its pink tinted the whole world.
+- **`AppIconRenderer`** (Tools › NeonMarimba › Art › Render App Icon; Editor code):
+  - Opens Bootstrap with Selva as the game loads it: the world is the active scene, and the light probes are rebuilt.
+  - Hides what play never shows: the menus, the debug panel, the contact rings, and XRI's stock controller models and pointer visuals.
+  - Builds the marimba into `InstrumentView` and places it as a first run does (`PlacementConfig`, eye at 1.65 m), and poses the mallets.
+  - Pushes the reactive state through `EditorGlobals` and draws the drones.
+  - Renders with 8× MSAA, supersampled to about 1.7k px and box-filtered in linear light.
+- **The outputs:**
+  - The 1024 px master.
+  - The adaptive background at 432 … 81 px, with the view widened (tan × 1.5) so the master's frame fills the shown middle 72 of 108 dp.
+  - The adaptive foreground: clear.
+  - A review sheet with circle and rounded-square masks and the 48 px size confirms that the wheel and both mallet heads sit inside the 66 dp safe circle.
+- **Android:** Unity 6.3 deprecates the legacy and round icon kinds (CS0618). `AppIconSetup` fills only the adaptive icon (API 26+; the app's minimum is 29) and the default icon.
+- **Tests:** `AppIconTests` ×6:
+  - The default icon is the opaque master.
+  - Every adaptive slot holds the export of its size.
+  - The 13 exports import uncompressed at their size.
+  - The background is opaque, and the foreground clear.
+  - The widened view puts the master's frame in the shown middle.
+
+  The project compiles in 6000.3.25f1 with no errors or warnings. The EditMode run is still pending, at the human's call.
+- **Docs:** the PRD (§5.3, §6, Phase 13's cover art, the revision) and its external copy, the product PRD's revision, and ART_PIPELINE. No interface changed, so the mockups are unchanged.
 
 Human:
-- [ ] Look at `Assets/Art/Store/AppIcon.png` (and the 48 px `Android/Legacy_48.png`, the smallest it is seen at): approve the look or say what to change.
-- [ ] On the next APK, find Neon Marimba in the Swan's library (emulator or devkit) and check the icon there.
+- [ ] Look at `Assets/Art/Store/AppIcon.png`: approve it or say what to change.
+- [ ] Run the EditMode tests (Test Runner › EditMode › Run All).
+- [ ] On the next APK, find Neon Marimba in the Swan's library and check the icon there.
 - [ ] Phase 13: the PICO store's own icon sizes come from the 1024 master; tell me which the Developer Center asks for.
 
 ## Unity 6000.3.25f1 migration (2026-11-18, at the human's request)
