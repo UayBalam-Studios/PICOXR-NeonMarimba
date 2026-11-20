@@ -30,10 +30,18 @@ namespace UayBalam.NeonMarimba.Reactive
         }
 
         /// <summary>_NM_Fog: the fog colour leaning toward the palette horizon (GM-17), linear; w = exponential density.</summary>
-        public static Vector4 Fog(in WorldLook look, Color skyHorizon)
+        public static Vector4 Fog(in WorldLook look, Color skyHorizon) => Fog(look, skyHorizon, 0f);
+
+        /// <summary>
+        /// _NM_Fog at an Idle level (0..1): the fog leans from the world's (blended toward the horizon) to its Idle fog
+        /// (GM-35), colour and density together; a world without an Idle fog keeps its own.
+        /// </summary>
+        public static Vector4 Fog(in WorldLook look, Color skyHorizon, float idle)
         {
-            Color fog = Color.Lerp(look.FogColor, skyHorizon, look.FogHorizonBlend).linear;
-            return new Vector4(fog.r, fog.g, fog.b, look.FogDensity);
+            Color awake = Color.Lerp(look.FogColor, skyHorizon, look.FogHorizonBlend);
+            float t = look.HasIdleFog ? Mathf.Clamp01(idle) : 0f;
+            Color fog = Color.Lerp(awake, look.IdleFogColor, t).linear;
+            return new Vector4(fog.r, fog.g, fog.b, Mathf.Lerp(look.FogDensity, look.IdleFogDensity, t));
         }
 
         /// <summary>_NM_PulseShape: travelling pulses' speed (m/s), length (m), lifetime (s); w = the Intensity lift.</summary>

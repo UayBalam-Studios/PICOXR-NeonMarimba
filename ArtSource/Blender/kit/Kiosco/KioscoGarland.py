@@ -14,7 +14,9 @@ soil (dark, no glow).
 
 Modules:
 - Flowers (AR_KioscoGarland): the twelve dahlias in the neutral cell. Unity writes each vertex's pitch class (the nearest
-  flower: kiosco_layout.json's flowers, in order C to B) into TEXCOORD3.
+  flower: kiosco_layout.json's flowers, in order C to B) into TEXCOORD3. The feature's part 3: each petal's Motion weight
+  (UV2) is its distance from its flower's centre over the flower's radius, so a strike of its pitch class opens the
+  flower toward the player (NM_Lit's pump along TEXCOORD3.zw), the tips most, the heart not at all.
 - Rope (AR_KioscoPaper): the rope and its leaf balls in the leaf cell (u along the rope ping-pongs across the cell).
 - Cores (AR_KioscoTrim, gilt band): each flower's core."""
 
@@ -57,7 +59,13 @@ def flowers(K, G):
     p = kk.KPart("Flowers", uv=kk.paper_uv("neutral"))
     for pc in range(G["count"]):
         az, at = flower_at(K, G, pc)
-        with p.frame(at, kk.in_q(az)):
+        centre = kk.to_blender(at)
+
+        def opening(co, centre=centre, r0=G["size"]):
+            # Blender co: the petal's reach from its flower's heart, 0 at the heart to 1 at the outer tips.
+            return min(1.0, math.dist(tuple(co), centre) / r0)
+
+        with p.frame(at, kk.in_q(az)), p.b.moving(opening):
             kk.paper_flower(p, G["size"], kk.DAHLIA, 3, 4)
     return p
 

@@ -223,7 +223,7 @@ namespace UayBalam.NeonMarimba.Reactive
             Shader.SetGlobalVector(ShaderIds.PulseShape, ReactiveGlobalsWriter.PulseShape(_config));
             Shader.SetGlobalVector(ShaderIds.NoteTint, Tint.Value);
             Shader.SetGlobalVectorArray(ShaderIds.ChannelColor, _channelColors);
-            Shader.SetGlobalVector(ShaderIds.Fog, ReactiveGlobalsWriter.Fog(_look, Palette.SkyHorizon));
+            Shader.SetGlobalVector(ShaderIds.Fog, ReactiveGlobalsWriter.Fog(_look, Palette.SkyHorizon, Idle.Idle));
             Shader.SetGlobalVector(ShaderIds.KeyLight, _keyLight);
             Shader.SetGlobalFloat(ShaderIds.ScaleMask, _scaleMask);
         }

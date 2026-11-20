@@ -18,7 +18,14 @@ Modules:
   plane, its front toward the standalone's +Z, which is Unity's −Z), in its colour (rosa, cempasúchil, hierro,
   turquesa, ámbar) × 0.35 in the vertex colour; its anchor is its centre in the world. Unity places each on a pivot at
   its anchor turned +43.53° about y (its front, local −Z, then faces the kiosk) and spins it about its local Z in part 3.
-- Crown (AR_KioscoWheels, NM_Glow): around its own origin (not turned), ámbar × 0.5; anchor = its place on top."""
+- Crown (AR_KioscoWheels, NM_Glow): around its own origin (not turned), ámbar × 0.5; anchor = its place on top.
+- Sparks (AR_KioscoSparks, NM_Glow, the feature's part 3): the five wheels' sparks in one mesh in world space (they
+  don't turn with the wheels; one transparent draw, not five): plaza.js's 90 per wheel from rng(70 + k), as tetrahedra,
+  round each wheel's rim in its plane, in its colour. They fall in the Surge: every corner of a spark carries UV0 = (its
+  phase, its speed) and stands its phase × the drift's height (DRIFT_HEIGHT, KioscoConfig.SparksDrift.y) *below* its
+  rest point, as NM_Glow's falling drift (a negative speed) expects, so the mesh fills the space they fall through.
+- Burst (AR_KioscoBurst, NM_Glow, part 3): the crown's burst, 160 points on a unit sphere (rng(99)) round its own
+  origin; Unity scales it as it bursts. Anchor = 22 m over the crown, where the crown flies to."""
 
 import math
 
@@ -26,7 +33,9 @@ import _kiosco as kk
 import nm_blender as nm
 
 SEED = 6123
-BUDGETS = {"Cane": 3000, "Chase": 300, "Wheel": 900, "Crown": 800}
+BUDGETS = {"Cane": 3000, "Chase": 300, "Wheel": 900, "Crown": 800, "Sparks": 2000, "Burst": 700}
+DRIFT_HEIGHT = 6.5   # the sparks fall this far (KioscoConfig.SparksDrift.y)
+CROWN_FLIGHT = 22.0  # the crown rises this far in the Surge (KioscoConfig.CrownRise)
 WHEEL_COLOURS = ("rosa", "cempasuchil", "hierro", "turquesa", "ambar")
 
 
@@ -70,6 +79,7 @@ def build(ctx):
             y += 1.2
 
     entries = []
+    spark_part = kk.KPart("Sparks", glow=True)
     for k, (wy, rad) in enumerate(CS["wheels"]):
         at = to_c([0.0, wy, half_at(wy) + 0.3])
         with cane.band("cane", kk.TRIM):
@@ -83,6 +93,8 @@ def build(ctx):
             wheel.octa([rad * math.cos(a + 0.3) * 1.05, rad * math.sin(a + 0.3) * 1.05, 0.0], 0.07, (0.5, 0.5))
         entries.append(kk.export(ctx, wheel, f"Wheel{k + 1}", BUDGETS["Wheel"], lightmapped=False, anchors=[at]))
         print(f"[KioscoCastillo] Wheel{k + 1} anchor (standalone) {[round(c, 3) for c in at]}")
+        with spark_part.frame(at, kk.qy(yaw)):
+            sparks(spark_part, k, rad)
 
     crown = kk.KPart("Crown", glow=True)
     crown.slots = tuple(c * 0.5 for c in kk.palette("ambar"))
@@ -98,4 +110,35 @@ def build(ctx):
     entries = [kk.export(ctx, cane, "Cane", BUDGETS["Cane"]),
                kk.export(ctx, chase, "Chase", BUDGETS["Chase"])] + entries
     entries.append(kk.export(ctx, crown, "Crown", BUDGETS["Crown"], lightmapped=False, anchors=[crown_at]))
+    entries.append(kk.export(ctx, spark_part, "Sparks", BUDGETS["Sparks"], lightmapped=False))
+    entries.append(kk.export(ctx, burst(), "Burst", BUDGETS["Burst"], lightmapped=False,
+                             anchors=[kk.vadd(crown_at, [0.0, CROWN_FLIGHT, 0.0])]))
     kk.write_sidecar(ctx, entries, "")
+
+
+def sparks(part, k, rad):
+    """plaza.js's sparks for wheel k, in the wheel's frame: 90 round the rim in its plane (the standalone mirrors them in
+    y and lets them drift; here each stands below its rest point by its phase × the drift's height, for NM_Glow's falling
+    drift)."""
+    r = kk.rng(70 + k)
+    part.slots = tuple(kk.palette(WHEEL_COLOURS[k]))
+    for _ in range(90):
+        a = r() * kk.TAU
+        rr = rad * (0.8 + 0.3 * r())
+        z = (r() - 0.5) * 0.3
+        phase, speed = r(), r()
+        kk.tetra(part, [rr * math.cos(a), -(rr * math.sin(a)) - phase * DRIFT_HEIGHT, z], 0.03, (phase, speed))
+    return part
+
+
+def burst():
+    """plaza.js's burst: 160 points on a unit sphere round the crown's flight's top (Unity scales the sphere out)."""
+    r = kk.rng(99)
+    part = kk.KPart("Burst", glow=True)
+    part.slots = tuple(kk.palette("ambar"))
+    for _ in range(160):
+        u = r() * 2.0 - 1.0
+        th = r() * kk.TAU
+        s = math.sqrt(1.0 - u * u)
+        kk.tetra(part, [s * math.cos(th), u, s * math.sin(th)], 0.05)
+    return part

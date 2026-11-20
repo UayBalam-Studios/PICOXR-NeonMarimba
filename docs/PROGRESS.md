@@ -2060,3 +2060,81 @@ Human, on the Swan devkit (needs an APK built from this branch; I didn't build o
 - [ ] The lattice, lace, papel picado and leaves read cleanly at arm's length (no shimmer, no missing backs).
 - [ ] 90 Hz holds looking all round (R27).
 - [ ] Selva and the crypt look and sound as before.
+
+## Feature: Kiosco de Jovel, part 3 of 3 — motion and the castillo (2026-11-20)
+- **The request:** the human's "Okay, continue", then their choice to commit part 2 and build part 3 on top of it.
+- **Where:** branch `feature/kiosco-motion`, from `feature/kiosco-plaza` at 5ba0843 (part 2, not yet merged). No APK.
+- **Goal (PRD GM-35, part 3):** the plaza moves with the music within XR-06: the flowers open, the globos rise, the vane
+  sways; the castillo Surge; Idle's mist; the plaza's own bed.
+
+- **The flowers open:** each dahlia opens toward the player on a strike of its own pitch class (NM_Lit's pump along
+  TEXCOORD3.zw, StrikeMatch.PerVertex, 4 cm). Blender writes each petal's Motion weight (0 at the heart, 1 at the tips).
+- **The vane** sways ±14.3° at 0.011 Hz (the standalone's), a peak of 1°/s (SinusoidSweep).
+- **The globos de cantoya** (`KioscoMotion.py`, new): 46 rise always (rms) and 80 more in the Surge, from the
+  standalone's seeds, round the plaza 8–53 m out (NM_Glow's drift; 6-sided lanterns of 24 triangles).
+- **The castillo Surge:**
+  - `CastilloModel` (plain C#) holds the standalone's timings in KioscoConfig: the wheels light from the bottom tier up
+    and spin fast, then go dark; the crown lights, spins and flies 22 m up; the burst grows and fades at the top.
+  - `CastilloSurge` (a SurgeSetPiece) drives the pivots and each piece's glow through a property block, with no
+    per-frame allocations. Its renderers (the sparks, the burst, the Surge's globos) show only while the Surge plays.
+  - The wheels turn slowly (0.15 rad/s) at all times, as in the standalone.
+  - `KioscoCastillo.py` adds the wheels' sparks (one mesh, 1,800 triangles) and the burst (640).
+- **Idle:**
+  - The fog closes in (0.011 → 0.03) and turns a lamplit grey-violet: `WorldLook` gains an optional Idle fog, and
+    `ReactiveGlobalsWriter.Fog` leans to it by the Idle level. Selva and the crypt have none, so their fog is unchanged.
+  - 38 mist sheets on the Idle channel thicken round the plaza and over the valley (NM_Glow).
+- **NM_Glow:** a negative drift speed falls (the sparks), mirrored in `ReactiveEmissionModel.DriftOffset`.
+- **The plaza's bed (AUD-03):** `KioscoBedGenerator`, `Audio/Kiosco/Kiosco_PlazaBed.wav`, replaces part 1's
+  placeholder. It's a 24 s seeded loop at −12 dBFS of filtered noise only:
+  - the crowd's murmur and chatter;
+  - two crickets;
+  - the air in the palms;
+  - distant cohetes and their crackle.
+- **Docs:**
+  - PRD GM-35: the globos as built, Idle's dimming by the fog, the sparks' falling drift. The external copy matches.
+  - The product PRD's row and wording.
+  - README; ART_PIPELINE's moving lights.
+
+### Interpretations and deviations
+- **Branching:** part 3 sits on part 2's branch, as the human chose; both PRs can merge in order.
+- **The sparks are one renderer, not five.** They don't turn with the wheels, and five would take the plaza's frame to
+  42 transparent draws, over PERF-07's 40.
+- **The globos rise all round the plaza** as in the standalone (the approved design), not from the balloon seller's
+  bunch as the PRD first said. The PRD is corrected; their budget is 3k, not 1k.
+- **The flowers open, not grow:** the standalone scales each flower by up to 16 %. NM_Lit has no scale about a point, so
+  the petals open toward the player along the flower's facing, tips most, within XR-06's 8 cm.
+- **Idle's lanterns and strings dim through the thicker fog**, not on their own: NM_Lit's slots have no Idle term. The
+  mist sheets stand still (the standalone sways them slowly far off).
+- **The castillo's pinwheels** spin as fireworks do. The audit takes them by their size in view: at most 6° each from
+  the player's eyes; the bottom wheel is about 5.9°.
+
+### Results
+- **Art:** `build_all.py` built KioscoCastillo, KioscoGarland and the new KioscoMotion; the other 47 assets were
+  unchanged. Every module is within budget; the plaza is now 188,684 triangles.
+- **Compile:** no errors in the open Editor.
+- **Setup and bake:**
+  - `SetupKiosco.Run` built the World and set the plaza bed as the ambience.
+  - The re-bake took 90 s (the flowers' mesh and materials changed); the reflection probe's six faces are clean.
+- **EditMode:** 513/513.
+  - The full run passed 512. Its one failure was `KioscoMotionTests.NothingNearThePlayerMoves…`, which measured the
+    globos by their bounds, and those hold the player's axis since the globos ring the plaza. The test now checks
+    every vertex, and the Kiosco tests (25) pass.
+  - New: `KioscoMotionTests` (8).
+- **Budgets:**
+  - Scenario_Kiosco's worst view: 177,894 triangles and 76 draws (heading 0°).
+  - With the marimba and UI: 217,868 triangles, 125 draws and 37 transparent (limits 400k, 150, 40).
+  - Textures: 55.0 MB.
+- **Not checked:** nothing on the Swan or in the emulator (no APK), and no renders.
+
+Human, on the Swan devkit (needs an APK built from this branch; I didn't build one):
+- [ ] Each flower opens a little toward you when its pitch class is struck, in its colour; nothing near you moves.
+- [ ] The globos rise slowly all round the plaza; the vane on the spire turns slowly.
+- [ ] A Surge fires the castillo:
+  - the wheels light and spin from the bottom up, their sparks falling;
+  - the crown spins up and bursts in a ring of light;
+  - many more globos rise;
+  - it reads as fireworks, not discomfort.
+- [ ] Stop playing: after about 8 s the mist closes in grey-violet round the plaza; playing again clears it.
+- [ ] The plaza's bed (crowd, crickets, cohetes) plays under City reverb and never sounds like a note.
+- [ ] 90 Hz holds in the Surge and in Idle.
+- [ ] Selva and the crypt look, sound and fog as before.

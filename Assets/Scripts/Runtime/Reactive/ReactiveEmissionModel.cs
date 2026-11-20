@@ -62,7 +62,14 @@ namespace UayBalam.NeonMarimba.Reactive
         /// base at rest and rises at speed × (0.5 + its speed) m/s, wrapping after height metres.
         /// </summary>
         public static float DriftHeight(float phase, float moteSpeed, float time, float speed, float height) =>
-            Mod(phase * height + time * speed * (0.5f + moteSpeed), height);
+            Mod(phase * height + time * Mathf.Abs(speed) * (0.5f + moteSpeed), height);
+
+        /// <summary>
+        /// NM_Glow's drift as it moves a vertex (m, up): its height less its phase's, signed by the speed (a negative speed
+        /// falls: the castillo's sparks, which the kit stands below their rest points).
+        /// </summary>
+        public static float DriftOffset(float phase, float moteSpeed, float time, float speed, float height) =>
+            Mathf.Sign(speed) * (DriftHeight(phase, moteSpeed, time, speed, height) - phase * height);
 
         /// <summary>The drift's fade: in over the first 12 % of the height, out over the last 20 %.</summary>
         public static float DriftFade(float driftHeight, float height) =>
