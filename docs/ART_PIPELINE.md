@@ -227,6 +227,33 @@ Then import in Unity: open the project (or run `Tools/NeonMarimba/Setup/Run All`
     at each lord to 1 at the capstone, for `_SurgeRise`) and the stairway's column round its foot.
   - **Unity writes the lords' channels:** the woofer cones carry Blender's Motion (UV2); `PakalWorldBuilder` writes
     TEXCOORD3 when it bakes the Lords modules (each vertex's lord's channel, and the way that lord faces for the pump).
+- **The Kiosco kit (the Kiosco feature, part 2):**
+  - **A port of the standalone.** The plaza is the reference standalone's (`Reference/kiosco_de_jovel_src/plaza.js`),
+    rebuilt part by part in 14 scripts. `_kiosco.py`'s `KPart` is `_pakal.Part` (the same mesh API as the standalone's
+    `common.js`) plus plaza.js's own builders: `surface`, `quad_out`, `fan`, `card`, `vstrip`, `beam_path` (the roof's
+    rafters), `paper_flower` (the standalone's paper flowers, each petal facing the flower's front), `tetra` (a
+    four-triangle light), `band_box`, and two-sided faces (`double`). `L_()` is its `LAYOUT`, from `kiosco_layout.json`
+    (Unity's `KioscoLayout`, z negated back); `rng` is the standalone's mulberry32, so the trees, palms, shrubs, flags and
+    fronts land where the standalone puts them.
+  - **Canvases.** plaza.js paints its textures on 2D canvases; `_kiosco.Canvas` does the same in numpy (antialiased
+    polygons, strokes with round joins, ellipses, rectangles, gradients; source-over and destination-out), each shape
+    touching only its own window of the image, with common.js's `Pen` and `star` on top and `neon_text`, a small tube
+    font for the signs and the vane's N S E O (no font is rasterized). Canvas rows are v, as the standalone's UVs read
+    them. Every set then gets the surface-detail pass (height in mm → normal and occlusion, creases darkened).
+  - **One module per material, shared sets by owner.** Each script exports one module per Unity material
+    (`KioscoWorldBuilder.Static`, `Probe`, the glows); a texture set is painted by one script and mapped by the others
+    through the bands and regions `_kiosco.py` fixes: `TRIM` (wire, wood, canvas, cane, steel, gilt, awning, white),
+    `LEDS` (strip, neon, lens, window, letters), `PAPER_COLUMNS` (the fiesta's paper and the balloons' latex), `FOLIAGE`,
+    the brocade's frieze and medallion, the lace's arch and valance rows, the papel picado's cells, and each slot
+    material's slots. LED strips run u in metres from the marimba along their path, so the pulses travel out.
+  - **Cut-outs.** The lattice, the lace and valance, the papel picado and the leaves are alpha-clipped (`_AlbedoA`) and
+    two-sided (each face built twice, back to back: NM_Lit culls), probe-lit and shadowless.
+  - **Moving pieces** are built round their pivots with anchors: the vane, the castillo's five wheels (in their own
+    plane, facing the kiosk once Unity turns them) and its crown.
+  - **Unity writes the channels:** `KioscoWorldBuilder` writes the garland's TEXCOORD3 (the nearest flower's pitch
+    class and the way it faces) and the lampposts' collars' (the band of the plaza's sector they stand in), and merges
+    the small lights into three NM_Glow renderers with their channels in UV1 (`Kiosco_Halos`, `Kiosco_Lights`,
+    `Kiosco_Sparkles`).
 - **UI icons:** `kit/UI/LineIcons.py` holds each icon as the mockups' 24 × 24 SVG path data (stroke 2, round caps and
   joins), flattens it with a small SVG path reader (M L H V C S A Z) and rasterizes the stroke's coverage at 96 px with
   `bpy.data.images` (white, alpha = coverage). Add an icon there and to `UiIcon`; the theme picks it up by name.

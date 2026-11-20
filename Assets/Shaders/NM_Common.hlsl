@@ -96,6 +96,24 @@ float NM_Harmony()
     return level;
 }
 
+// The harmony's colour (GM-35, the kiosk's chandelier): the lane colour of the strongest pitch class.
+half3 NM_HarmonyColor()
+{
+    float level = -1.0;
+    int strongest = 0;
+    [unroll]
+    for (int pc = 0; pc < 12; pc++)
+    {
+        float l = _NM_Channels[8 + pc];
+        if (l > level)
+        {
+            level = l;
+            strongest = pc;
+        }
+    }
+    return _NM_LaneColor[strongest].rgb;
+}
+
 // The musical envelope of the strikes (0–5 bands, 6 overall, 7 onsets): small areas and motion only.
 float NM_Energy(int channel)
 {

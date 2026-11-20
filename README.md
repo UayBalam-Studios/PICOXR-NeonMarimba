@@ -19,7 +19,7 @@ Built phase by phase, then feature by feature, from [`docs/PRD.md`](docs/PRD.md)
 | 13: platform services, store | Waiting for the PICO Developer Center items (App ID, achievements, test accounts, release keystore, store art); the app icon is made |
 | 14–16: Tumba de Pakal (two worlds and switching, the crypt's kit and bake, its motion, Ascension Surge and soundscape) | Built; checks on the headset pending |
 | Features: songs and lessons, launch fixes, drum loops, menus at eye level and the tour, texture quality | Built; checks on the headset pending |
-| Feature: Kiosco de Jovel (three parts: the third world and its gray box; the plaza; motion and the castillo) | Part 1 built; parts 2 and 3 next |
+| Feature: Kiosco de Jovel (three parts: the third world and its gray box; the plaza; motion and the castillo) | Parts 1 and 2 built; part 3 next |
 
 PRD v2.0 refocused v1 on one hand-crafted world, v2.1 added Tumba de Pakal and v2.2 adds Kiosco de Jovel. The four other worlds built in Phases 3–5 (Synth Horizon, Bioluminescent Abyss, Crystal Cavern, Celestial Observatory) were removed from the project on 2026-11-19; git history keeps them.
 

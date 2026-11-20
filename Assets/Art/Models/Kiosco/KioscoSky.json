@@ -1,0 +1,15 @@
+{
+  "asset": "KioscoSky",
+  "set": "KioscoSky",
+  "modules": [
+    {
+      "name": "Sky",
+      "mesh": "KioscoSky_Sky",
+      "lod1": "",
+      "triangles": 1024,
+      "budget": 1100,
+      "isStatic": false,
+      "anchors": []
+    }
+  ]
+}

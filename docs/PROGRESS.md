@@ -1949,3 +1949,114 @@ Human, on the Swan devkit (needs an APK built from this branch; I didn't build o
 - [ ] The pause eyebrow reads KIOSCO DE JOVEL · PLAZA. Options › Sound › World reverb reads "Each world's own space around you."
 - [ ] Relaunch: the last world played opens.
 - [ ] Selva and the crypt look and sound as before: their fog, the crypt's light pools.
+
+## Feature: Kiosco de Jovel, part 2 of 3 — the plaza (2026-11-20)
+- **The request:** the human's "Start part 2", after part 1 merged (PR #28).
+- **Where:** branch `feature/kiosco-plaza`, from `main` at 9bbb63d. No APK.
+- **Goal (PRD GM-35, part 2):** the full static plaza within budget, baked and reacting through its channels, replacing
+  the gray box.
+
+- **The Blender kit (`ArtSource/Blender/kit/Kiosco/`, 14 scripts, PRD 5.7):** the reference standalone's `plaza.js`
+  ported piece by piece. The shared helper `_kiosco.py` holds:
+  - `KPart`: `_pakal.Part` plus plaza.js's own builders (surface, quad_out, fan, card, vstrip, beam_path, paper_flower,
+    tetra, band_box) and two-sided faces;
+  - the standalone's mulberry32 `rng`, so the trees, palms, shrubs, flags and fronts land where the standalone puts
+    them;
+  - a numpy `Canvas` with common.js's `Pen` and `star`, for plaza.js's canvas textures, and a neon tube font for the
+    signs and the vane's N S E O;
+  - the bands, regions and emission slots the scripts share.
+- **The scripts and their triangles** (90 modules, **183,320 triangles in all**, every module within its budget):
+  - KioscoBandstand 27,776: the cement-tile deck, the PEJEL fascia, the railing, the eight fluted columns, the lace
+    arches, the valance, the LED channels, the globes.
+  - KioscoRoof 11,016: the umbrella roof's boards and brocade zones, rafters and purlins, the ribs, the drum, the onion
+    dome and its ribs, the gilt spire and the vane.
+  - KioscoChandelier 6,402. KioscoGarland 16,260: the twelve dahlias, the rope.
+  - KioscoBody 20,832: the café's body, the plinth and its fence, the fiesta's paper flowers.
+  - KioscoPlaza 17,714: the paving, the street, the curbs and their neon, the planters.
+  - KioscoTrees 38,672: ash and laurel, Canary palms, Washingtonias, the fairy lights and wraps.
+  - KioscoStreetLife 20,472: lampposts, benches, the café's terrace, the stalls, the balloons.
+  - KioscoPapel 11,136. KioscoCathedral 4,464. KioscoPortales 530 (27 fronts, 22 signs). KioscoCastillo 5,292 (the
+    tower, the chase, five wheels and the crown on their own origins). KioscoValley 1,730. KioscoSky 1,024.
+- **Texture sets:** 25 sets under `Assets/Art/Textures/Kiosco`, each with the surface-detail pass (height → normal and
+  occlusion, creases darkened).
+- **Unity:**
+  - **`KioscoWorldBuilder`** places every module under `Scenario_Kiosco/ScenarioRoot/World` in 15 groups:
+    - 29 NM_Lit materials and 6 NM_Glow ones;
+    - one renderer per module: 72 draws in the worst view;
+    - the cut-outs (lattice, lace, papel picado, leaves, shrubs) alpha-clipped, probe-lit and shadowless;
+    - the small lights merged into three glow renderers with their channels in UV1;
+    - the vane and the castillo's wheels and crown on pivots at their anchors (the wheels facing the kiosk);
+    - the eleven baked lights, the probes (the bandstand, the eave and roof, a 6 m grid over the plaza), one
+      reflection probe, the light pools.
+  - **Channels Unity writes:** the garland's TEXCOORD3, C on the left to B on the right; each lamppost's collar's band
+    by its sector.
+  - **`SetupKiosco`:** 45 rows in the ReactiveMaterialTable, transcribed from the standalone's reactive materials. The
+    large areas (the roof's and the cathedral's zones, the dome, the curbs' neon) are on safe channels. It builds the
+    World and retires the gray box.
+  - **`KioscoLighting`:** the bake on demand. It baked in 27 s into two 512² lightmaps; the reflection probe's six faces
+    are clean (no saturated face).
+  - **`ArtModelPostprocessor`:** the Kiosco kit is readable (version 2).
+- **NM_Glow:** channel 24, the harmony, is now read (it was 0 in the glow shader), and a new colour source, Harmony,
+  lights the chandelier's crystals in the strongest pitch class's colour, as the standalone's do.
+- **Docs:**
+  - PRD: GM-35's budgets as built and its trees without far impostors; the external copy matches.
+  - docs/ART_PIPELINE.md: the Kiosco kit section.
+  - README: the status row.
+
+### Interpretations and deviations
+- **One renderer per module, not merged.** Selva's `StaticCombiner` gives every merged piece an equal share of the
+  lightmap, which would starve the plaza-wide pieces. The worst view's 72 draws fit the 100 cap without merging.
+- **Budgets moved within the whole** (PRD GM-35 updated):
+  - the garland 8k → 16k: the dahlias at 3 × 4 per petal, one-sided toward the player;
+  - the body and plinth 15k → 21k: the fiesta's flowers;
+  - the lampposts 10k → 16k;
+  - the papel picado and lights 10k → 12k.
+
+  The cathedral and the portales took far less than planned, and the plaza is about 183k of its 254k.
+- **No far impostor trees:** the standalone has none beyond the plaza.
+- **Cut-outs are two-sided geometry** (NM_Lit culls; the standalone draws them unculled), probe-lit and shadowless: a
+  baked shadow would treat a lattice as a solid sheet.
+- **Overlays folded in:** the roof's brocade zones are on the underside itself and the cathedral's light lines on its
+  façade (zones maps), not additive overlays as in the standalone. The vane's arms and letters stay fixed; only its
+  arrow will sway (part 3).
+- **Signs:** the portales' signs are neon tube letters on dark boards (no font is rasterized in the build); the
+  balustrades are drawn as their average shade (their balusters would be finer than five texels).
+- **The sky** is a `_Sky` map (sRGB) in AR_KioscoSky's emission slot, so its dark gradient keeps its precision.
+- **Smaller savings:**
+  - 200 leaf cards per tree (230 in the standalone), fronds as 1 × 6 strips;
+  - agapanthus heads of 6 florets;
+  - lampposts at 6 segments;
+  - the skipped draws of the rng still taken, so the rest lands where the standalone puts it.
+- **The helpers:** three helper agents wrote the scripts in parallel from one spec, building one at a time; their
+  shared code was then moved into `_kiosco.py` and everything rebuilt once.
+
+### Results
+- **Compile:** no errors in the open Unity 6000.3.25f1 Editor.
+- **Setup:** `SetupKiosco.Run` built the World. Its only warning was the stale lightmaps, which the bake then cleared.
+- **The art build:** `build_all.py` built the 14 Kiosco assets and left the other worlds' 35 unchanged.
+- **The bake:** `KioscoLighting` baked in 27 s into two 512² lightmaps (no invalid values); the reflection probe's six
+  faces are clean.
+- **EditMode:** 505/505.
+  - 504 passed in the full run. `PerformanceBudgetTests.TextureMemory_WholeBuild_Under320MB` timed out there (the
+    Editor ran throttled in the background) and passed on its own in 119 s, against a 180 s timeout.
+  - New: `KioscoWorldTests` (8) and `KioscoBudgetTests` (2); the reactive table's row count includes the plaza's.
+- **Budgets:**
+  - Scenario_Kiosco's worst view is 172,994 triangles and 72 draws (heading 0°), out of 183,144 in all.
+  - With the marimba and the UI, the frame is 212,968 triangles, 121 draws and 33 transparent (limits 400k, 150, 40).
+  - The plaza's textures are 55.0 MB on Android (≤ 96), and the whole build's 271.7 MB (≤ 320).
+- **Not checked:** nothing on the Swan or in the emulator (no APK), and no renders (the human's standing rule).
+
+Human, on the Swan devkit (needs an APK built from this branch; I didn't build one):
+- [ ] Choosing Kiosco de Jovel opens the lit plaza from the bandstand:
+  - the cement tiles, the railing's lattice, the columns, the roof's boards and brocade overhead;
+  - the chandelier, the garland;
+  - the plaza below in fog with its lampposts, trees and lights;
+  - the cathedral straight ahead, the castillo front-right, the portales and the hills.
+- [ ] The garland's flowers light in their pitch classes, C on the left to B on the right, and dim outside the
+  highlighted scale.
+- [ ] Each strike's pulse climbs the columns, runs along the roof's ribs and out along the papel picado and the curbs.
+- [ ] The cathedral's light lines and the roof's brocade answer their bands; the chandelier's crystals glow in the
+  harmony's colour.
+- [ ] The lattice, lace, papel picado and leaves read cleanly at arm's length (no shimmer, no missing backs).
+- [ ] 90 Hz holds looking all round (R27).
+- [ ] Selva and the crypt look and sound as before.

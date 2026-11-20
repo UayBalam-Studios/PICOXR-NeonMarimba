@@ -1,0 +1,51 @@
+{
+  "asset": "KioscoChandelier",
+  "set": "KioscoTrim",
+  "modules": [
+    {
+      "name": "Iron",
+      "mesh": "KioscoChandelier_Iron",
+      "lod1": "",
+      "triangles": 498,
+      "budget": 600,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Gilt",
+      "mesh": "KioscoChandelier_Gilt",
+      "lod1": "",
+      "triangles": 3360,
+      "budget": 4000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Candles",
+      "mesh": "KioscoChandelier_Candles",
+      "lod1": "",
+      "triangles": 560,
+      "budget": 600,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Crystals",
+      "mesh": "KioscoChandelier_Crystals",
+      "lod1": "",
+      "triangles": 1872,
+      "budget": 2500,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "Flames",
+      "mesh": "KioscoChandelier_Flames",
+      "lod1": "",
+      "triangles": 112,
+      "budget": 300,
+      "isStatic": false,
+      "anchors": []
+    }
+  ]
+}

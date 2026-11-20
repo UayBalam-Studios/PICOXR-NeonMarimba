@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Editor.Art;
+using UayBalam.NeonMarimba.Reactive;
 using UayBalam.NeonMarimba.Scenarios.Common;
 using UayBalam.NeonMarimba.Scenarios.MeshGen;
 using UnityEditor;
@@ -21,8 +22,12 @@ namespace UayBalam.NeonMarimba.Editor.Setup
     /// GM-35 gray box from KioscoLayout (the bandstand's octagonal deck with ripples, its railing, eight columns, the eave
     /// beam, the umbrella roof, the drum and the onion dome, the café's lower body, the plinth, the plaza floor, the twelve
     /// pitch-class flowers of the garland C to B, the cathedral, the castillo, the portales and the night sky), all
-    /// PH_Kiosco_ meshes and materials; then puts the scene in Build Settings. The feature's second part replaces the gray
-    /// box: once ScenarioRoot/World exists, the gray box isn't built. Idempotent.
+    /// PH_Kiosco_ meshes and materials; then puts the scene in Build Settings.
+    /// Part 2, the plaza: the ReactiveMaterialTable gains the plaza's rows (<see cref="NewRows"/>, transcribed from the
+    /// standalone's reactive materials; large areas read safe channels, GM-15), and Scenario_Kiosco's World is built from
+    /// the Kiosco kit (<see cref="KioscoWorldBuilder"/>) under ScenarioRoot/World, replacing the gray box (once the World
+    /// exists, the gray box isn't built). Its baked lights, probes and LightingSettings live in the scene; the bake runs on
+    /// demand (<see cref="KioscoLighting"/>): the setup only warns when the lightmaps are stale. Idempotent.
     /// </summary>
     public static class SetupKiosco
     {
@@ -33,6 +38,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
         const string ConfigFolder = "Assets/Config";
         const string CatalogPath = ConfigFolder + "/ScenarioCatalog.asset";
+        const string TablePath = ConfigFolder + "/ReactiveMaterialTable.asset";
         const string SkyShader = "NeonMarimba/NM_Sky";
         const float SkyRadius = 380f;
 
@@ -61,7 +67,126 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             BuildScene();
             SetupPhase7.ApplyBuildScenes(AssetDatabase.LoadAssetAtPath<ScenarioCatalog>(CatalogPath));
             AssetDatabase.SaveAssets();
-            Debug.Log("[Setup] Kiosco de Jovel (the third world) complete.");
+            var table = AssetDatabase.LoadAssetAtPath<ReactiveMaterialTable>(TablePath);
+            if (table == null) throw new InvalidOperationException($"[Setup] Missing {TablePath}. Run Phase 7 first.");
+            AddNewRows(table);
+            AssetDatabase.SaveAssets();
+            BuildWorld();
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Setup] Kiosco de Jovel (the third world, the plaza) complete.");
+        }
+
+        // ---------------------------------------------------------------- part 2: the plaza's rows and world
+
+        static ReactiveMaterialTable.Entry Row(string name, int channel, float idle, float peak, string colour = "#FFFFFF",
+            bool largeArea = false)
+        {
+            ColorUtility.TryParseHtmlString(colour, out Color gamma);
+            Color linear = gamma.linear;
+            linear.a = 1f;
+            return new ReactiveMaterialTable.Entry
+            {
+                Name = name, Channel = channel, Note = -1, LargeArea = largeArea, SafeChannel = largeArea ? channel : -1,
+                EmissionColor = linear, EmissionIdle = idle, EmissionPeak = peak, AlbedoIdle = Color.white, AlbedoPeak = Color.white,
+            };
+        }
+
+        const int None = -1;
+        const string Warm = "#FFE2B0";
+
+        /// <summary>
+        /// The plaza's rows (GM-35), transcribed from the standalone's reactive materials (plaza.js's extras.reactive: channel,
+        /// idle and peak): the roof's four zones and the cathedral's (large areas: safe channels), the curbs' neon (a large
+        /// area), the lines, lamps, windows, brocade and paper (small areas). Rows that emit white carry their colours in their
+        /// maps; the garland's flowers and the lampposts' collars light per vertex (their channel and its colour).
+        /// </summary>
+        public static readonly ReactiveMaterialTable.Entry[] NewRows =
+        {
+            Row("AR_KioscoTiles", None, 0f, 0f),
+            Row("AR_KioscoIron", None, 0f, 0f),
+            Row("AR_KioscoRailingGlow", ChannelState.BandLowMid, 0.12f, 1.3f, Layout.Palette.Hierro),
+            Row("AR_KioscoArches", ChannelState.BandMid, 0.2f, 1.1f, Layout.Palette.Ambar),
+            Row("AR_KioscoValance", ChannelState.BandBrilliance, 0.6f, 3.5f, Layout.Palette.Rosa),
+            Row("AR_KioscoFascia", ChannelState.BandLowMid, 0.9f, 3f),
+            Row("AR_KioscoEaveFrieze", ChannelState.BandMid, 0.9f, 2.4f),
+            Row("AR_KioscoPresence", ChannelState.BandPresence, 0.7f, 3f),
+            Row("AR_KioscoColumnLeds", ChannelState.Rms, 0.2f, 1.4f, Warm),
+            Row("AR_KioscoRibs", ChannelState.BandMid, 0.4f, 1.6f, Layout.Palette.Ambar),
+            Row("AR_KioscoChase", ChannelState.Onset, 0.3f, 1.6f, Layout.Palette.Ambar),
+            Row("AR_KioscoCurbNeon", ChannelState.BandLow, 0.4f, 1.6f, "#FF2A2A", largeArea: true),
+            Row("AR_KioscoDomeRibs", ChannelState.BandLow, 0.6f, 3f, Layout.Palette.Cempasuchil),
+            Row("AR_KioscoStallNeon", ChannelState.BandLowMid, 1f, 3f, Layout.Palette.Cempasuchil),
+            Row("AR_KioscoLanterns", ChannelState.Rms, 2.4f, 3.6f, Layout.Palette.Sodium),
+            Row("AR_KioscoWindows", ChannelState.Rms, 1.4f, 2.2f, "#FFB45A"),
+            Row("AR_KioscoSteadyLamps", None, 3.2f, 3.2f, "#FFF0D6"),
+            Row("AR_KioscoCollars", None, 0.6f, 5f),
+            Row("AR_KioscoRoof_Low", ChannelState.BandLow, 0.14f, 0.75f, Layout.Palette.Dome, largeArea: true),
+            Row("AR_KioscoRoof_LowMid", ChannelState.BandLowMid, 0.14f, 0.75f, Layout.Palette.Cempasuchil, largeArea: true),
+            Row("AR_KioscoRoof_Mid", ChannelState.BandMid, 0.14f, 0.75f, Layout.Palette.Ambar, largeArea: true),
+            Row("AR_KioscoRoof_Presence", ChannelState.BandPresence, 0.14f, 0.75f, Layout.Palette.Hierro, largeArea: true),
+            Row("AR_KioscoRoofSteel", None, 0f, 0f),
+            Row("AR_KioscoDome", ChannelState.BandLow, 1f, 4f, Layout.Palette.Dome, largeArea: true),
+            Row("AR_KioscoTrim", None, 0f, 0f),
+            Row("AR_KioscoPlaster", None, 0f, 0f),
+            Row("AR_KioscoRed", None, 0f, 0f),
+            Row("AR_KioscoFlowers", None, 0.28f, 4.5f),
+            Row("AR_KioscoPaper", ChannelState.BandPresence, 0.25f, 1.3f),
+            Row("AR_KioscoFlagstone", None, 0f, 0f),
+            Row("AR_KioscoCobble", None, 0f, 0f),
+            Row("AR_KioscoSoil", None, 0f, 0f),
+            Row("AR_KioscoFoliage", None, 0f, 0f),
+            Row("AR_KioscoBark", None, 0f, 0f),
+            Row("AR_KioscoPapel", ChannelState.BandPresence, 0.4f, 0.8f),
+            Row("AR_KioscoCathedral_Low", ChannelState.BandLow, 0.45f, 1.7f, Layout.Palette.Ambar, largeArea: true),
+            Row("AR_KioscoCathedral_LowMid", ChannelState.BandLowMid, 0.45f, 1.7f, Layout.Palette.Ambar, largeArea: true),
+            Row("AR_KioscoCathedral_Mid", ChannelState.BandMid, 0.45f, 1.7f, Layout.Palette.Ambar, largeArea: true),
+            Row("AR_KioscoCathedral_Presence", ChannelState.BandPresence, 0.45f, 1.7f, Layout.Palette.Cempasuchil, largeArea: true),
+            Row("AR_KioscoOchre", None, 0f, 0f),
+            Row("AR_KioscoClayTiles", None, 0f, 0f),
+            Row("AR_KioscoFacadeLights", None, 0.9f, 0.9f),
+            Row("AR_KioscoSigns", ChannelState.Rms, 1.8f, 3.2f),
+            Row("AR_KioscoHillLights", None, 0.9f, 0.9f),
+            Row("AR_KioscoSky", None, 1.3f, 1.3f),
+        };
+
+        static void AddNewRows(ReactiveMaterialTable table)
+        {
+            var rows = new List<ReactiveMaterialTable.Entry>(table.Entries);
+            foreach (ReactiveMaterialTable.Entry row in NewRows)
+            {
+                if (!table.TryGet(row.Name, out _)) rows.Add(row);
+            }
+
+            if (rows.Count == table.Entries.Length) return;
+            table.Entries = rows.ToArray();
+            EditorUtility.SetDirty(table);
+            Debug.Log($"[Setup] ReactiveMaterialTable: {rows.Count} rows.");
+        }
+
+        /// <summary>Scenario_Kiosco's World from the Kiosco kit, replacing the gray box (ScenarioRoot/Generated goes).</summary>
+        internal static void BuildWorld()
+        {
+            Scene scene = SetupUtils.OpenOrCreateScene(KioscoScenePath);
+            SceneManager.SetActiveScene(scene);
+            // Opening a scene in Single mode unloads unreferenced assets: load the configs again before wiring them.
+            var config = AssetDatabase.LoadAssetAtPath<KioscoConfig>(KioscoConfigPath);
+            var table = AssetDatabase.LoadAssetAtPath<ReactiveMaterialTable>(TablePath);
+            GameObject root = SetupUtils.EnsureRootObject(scene, "ScenarioRoot");
+            GameObject world = SetupUtils.EnsureChild(root, WorldRoot);
+            world.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            KioscoWorldBuilder.Build(world, config, table);
+            KioscoLighting.ApplySettings(scene, config);
+            Transform generated = root.transform.Find("Generated");
+            if (generated != null) Object.DestroyImmediate(generated.gameObject);
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            if (KioscoLighting.IsStale(scene))
+            {
+                Debug.LogWarning("[Setup] Scenario_Kiosco's lightmaps are stale: run Tools/NeonMarimba/Setup/Bake Kiosco Lighting " +
+                                 "(or KioscoLighting.BakeLightingBatch in batch mode, without -nographics).");
+            }
         }
 
         public static bool HasWorld(GameObject scenarioRoot) => scenarioRoot.transform.Find(WorldRoot) != null;

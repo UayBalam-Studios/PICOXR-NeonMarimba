@@ -1,0 +1,33 @@
+{
+  "asset": "KioscoPortales",
+  "set": "KioscoFacades",
+  "modules": [
+    {
+      "name": "Fronts",
+      "mesh": "KioscoPortales_Fronts",
+      "lod1": "",
+      "triangles": 368,
+      "budget": 3000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Roofs",
+      "mesh": "KioscoPortales_Roofs",
+      "lod1": "",
+      "triangles": 54,
+      "budget": 300,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Sides",
+      "mesh": "KioscoPortales_Sides",
+      "lod1": "",
+      "triangles": 108,
+      "budget": 300,
+      "isStatic": true,
+      "anchors": []
+    }
+  ]
+}

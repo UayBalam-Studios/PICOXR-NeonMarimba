@@ -1363,3 +1363,453 @@ MonoBehaviour:
     EmissionPeak: 1.6
     AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
     AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoTiles
+    Channel: -1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0
+    EmissionPeak: 0
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoIron
+    Channel: -1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0
+    EmissionPeak: 0
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoRailingGlow
+    Channel: 1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 0.028426038, g: 0.7835379, b: 0.26225072, a: 1}
+    EmissionIdle: 0.12
+    EmissionPeak: 1.3
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoArches
+    Channel: 2
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.5394796, b: 0.04231141, a: 1}
+    EmissionIdle: 0.2
+    EmissionPeak: 1.1
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoValance
+    Channel: 4
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.027320892, b: 0.2462014, a: 1}
+    EmissionIdle: 0.6
+    EmissionPeak: 3.5
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoFascia
+    Channel: 1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0.9
+    EmissionPeak: 3
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoEaveFrieze
+    Channel: 2
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0.9
+    EmissionPeak: 2.4
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoPresence
+    Channel: 3
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0.7
+    EmissionPeak: 3
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoColumnLeds
+    Channel: 6
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.76052463, b: 0.4341537, a: 1}
+    EmissionIdle: 0.2
+    EmissionPeak: 1.4
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoRibs
+    Channel: 2
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.5394796, b: 0.04231141, a: 1}
+    EmissionIdle: 0.4
+    EmissionPeak: 1.6
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoChase
+    Channel: 7
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.5394796, b: 0.04231141, a: 1}
+    EmissionIdle: 0.3
+    EmissionPeak: 1.6
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoCurbNeon
+    Channel: 0
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 0
+    EmissionColor: {r: 1, g: 0.023153365, b: 0.023153365, a: 1}
+    EmissionIdle: 0.4
+    EmissionPeak: 1.6
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoDomeRibs
+    Channel: 0
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.32314324, b: 0.013702081, a: 1}
+    EmissionIdle: 0.6
+    EmissionPeak: 3
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoStallNeon
+    Channel: 1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.32314324, b: 0.013702081, a: 1}
+    EmissionIdle: 1
+    EmissionPeak: 3
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoLanterns
+    Channel: 6
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.45641106, b: 0.10224175, a: 1}
+    EmissionIdle: 2.4
+    EmissionPeak: 3.6
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoWindows
+    Channel: 6
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.45641106, b: 0.10224175, a: 1}
+    EmissionIdle: 1.4
+    EmissionPeak: 2.2
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoSteadyLamps
+    Channel: -1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 0.8713672, b: 0.6724432, a: 1}
+    EmissionIdle: 3.2
+    EmissionPeak: 3.2
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoCollars
+    Channel: -1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0.6
+    EmissionPeak: 5
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoRoof_Low
+    Channel: 0
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 0
+    EmissionColor: {r: 1, g: 0.04231141, b: 0.013702081, a: 1}
+    EmissionIdle: 0.14
+    EmissionPeak: 0.75
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoRoof_LowMid
+    Channel: 1
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 1
+    EmissionColor: {r: 1, g: 0.32314324, b: 0.013702081, a: 1}
+    EmissionIdle: 0.14
+    EmissionPeak: 0.75
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoRoof_Mid
+    Channel: 2
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 2
+    EmissionColor: {r: 1, g: 0.5394796, b: 0.04231141, a: 1}
+    EmissionIdle: 0.14
+    EmissionPeak: 0.75
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoRoof_Presence
+    Channel: 3
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 3
+    EmissionColor: {r: 0.028426038, g: 0.7835379, b: 0.26225072, a: 1}
+    EmissionIdle: 0.14
+    EmissionPeak: 0.75
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoRoofSteel
+    Channel: -1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0
+    EmissionPeak: 0
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoDome
+    Channel: 0
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 0
+    EmissionColor: {r: 1, g: 0.04231141, b: 0.013702081, a: 1}
+    EmissionIdle: 1
+    EmissionPeak: 4
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoTrim
+    Channel: -1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0
+    EmissionPeak: 0
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoPlaster
+    Channel: -1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0
+    EmissionPeak: 0
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoRed
+    Channel: -1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0
+    EmissionPeak: 0
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoFlowers
+    Channel: -1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0.28
+    EmissionPeak: 4.5
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoPaper
+    Channel: 3
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0.25
+    EmissionPeak: 1.3
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoFlagstone
+    Channel: -1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0
+    EmissionPeak: 0
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoCobble
+    Channel: -1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0
+    EmissionPeak: 0
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoSoil
+    Channel: -1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0
+    EmissionPeak: 0
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoFoliage
+    Channel: -1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0
+    EmissionPeak: 0
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoBark
+    Channel: -1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0
+    EmissionPeak: 0
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoPapel
+    Channel: 3
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0.4
+    EmissionPeak: 0.8
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoCathedral_Low
+    Channel: 0
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 0
+    EmissionColor: {r: 1, g: 0.5394796, b: 0.04231141, a: 1}
+    EmissionIdle: 0.45
+    EmissionPeak: 1.7
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoCathedral_LowMid
+    Channel: 1
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 1
+    EmissionColor: {r: 1, g: 0.5394796, b: 0.04231141, a: 1}
+    EmissionIdle: 0.45
+    EmissionPeak: 1.7
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoCathedral_Mid
+    Channel: 2
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 2
+    EmissionColor: {r: 1, g: 0.5394796, b: 0.04231141, a: 1}
+    EmissionIdle: 0.45
+    EmissionPeak: 1.7
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoCathedral_Presence
+    Channel: 3
+    Note: -1
+    LargeArea: 1
+    SafeChannel: 3
+    EmissionColor: {r: 1, g: 0.32314324, b: 0.013702081, a: 1}
+    EmissionIdle: 0.45
+    EmissionPeak: 1.7
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoOchre
+    Channel: -1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0
+    EmissionPeak: 0
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoClayTiles
+    Channel: -1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0
+    EmissionPeak: 0
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoFacadeLights
+    Channel: -1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0.9
+    EmissionPeak: 0.9
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoSigns
+    Channel: 6
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 1.8
+    EmissionPeak: 3.2
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoHillLights
+    Channel: -1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0.9
+    EmissionPeak: 0.9
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoSky
+    Channel: -1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 1.3
+    EmissionPeak: 1.3
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}

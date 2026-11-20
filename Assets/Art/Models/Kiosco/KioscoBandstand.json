@@ -1,0 +1,78 @@
+{
+  "asset": "KioscoBandstand",
+  "set": "KioscoTiles",
+  "modules": [
+    {
+      "name": "Deck",
+      "mesh": "KioscoBandstand_Deck",
+      "lod1": "",
+      "triangles": 16,
+      "budget": 600,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Brocade",
+      "mesh": "KioscoBandstand_Brocade",
+      "lod1": "",
+      "triangles": 32,
+      "budget": 200,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Iron",
+      "mesh": "KioscoBandstand_Iron",
+      "lod1": "",
+      "triangles": 25264,
+      "budget": 30000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Lattice",
+      "mesh": "KioscoBandstand_Lattice",
+      "lod1": "",
+      "triangles": 64,
+      "budget": 300,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "Lace",
+      "mesh": "KioscoBandstand_Lace",
+      "lod1": "",
+      "triangles": 64,
+      "budget": 400,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "Leds",
+      "mesh": "KioscoBandstand_Leds",
+      "lod1": "",
+      "triangles": 16,
+      "budget": 100,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Globes",
+      "mesh": "KioscoBandstand_Globes",
+      "lod1": "",
+      "triangles": 2304,
+      "budget": 3000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Halos",
+      "mesh": "KioscoBandstand_Halos",
+      "lod1": "",
+      "triangles": 16,
+      "budget": 50,
+      "isStatic": false,
+      "anchors": []
+    }
+  ]
+}

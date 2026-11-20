@@ -1,0 +1,102 @@
+{
+  "asset": "KioscoCastillo",
+  "set": "",
+  "modules": [
+    {
+      "name": "Cane",
+      "mesh": "KioscoCastillo_Cane",
+      "lod1": "",
+      "triangles": 1452,
+      "budget": 3000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Chase",
+      "mesh": "KioscoCastillo_Chase",
+      "lod1": "",
+      "triangles": 40,
+      "budget": 300,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Wheel1",
+      "mesh": "KioscoCastillo_Wheel1",
+      "lod1": "",
+      "triangles": 640,
+      "budget": 900,
+      "isStatic": false,
+      "anchors": [
+        18.0181,
+        -1.1,
+        18.9665
+      ]
+    },
+    {
+      "name": "Wheel2",
+      "mesh": "KioscoCastillo_Wheel2",
+      "lod1": "",
+      "triangles": 640,
+      "budget": 900,
+      "isStatic": false,
+      "anchors": [
+        18.1039,
+        2.1,
+        19.0567
+      ]
+    },
+    {
+      "name": "Wheel3",
+      "mesh": "KioscoCastillo_Wheel3",
+      "lod1": "",
+      "triangles": 640,
+      "budget": 900,
+      "isStatic": false,
+      "anchors": [
+        18.1842,
+        5.1,
+        19.1413
+      ]
+    },
+    {
+      "name": "Wheel4",
+      "mesh": "KioscoCastillo_Wheel4",
+      "lod1": "",
+      "triangles": 640,
+      "budget": 900,
+      "isStatic": false,
+      "anchors": [
+        18.2592,
+        7.9,
+        19.2202
+      ]
+    },
+    {
+      "name": "Wheel5",
+      "mesh": "KioscoCastillo_Wheel5",
+      "lod1": "",
+      "triangles": 640,
+      "budget": 900,
+      "isStatic": false,
+      "anchors": [
+        18.3289,
+        10.5,
+        19.2935
+      ]
+    },
+    {
+      "name": "Crown",
+      "mesh": "KioscoCastillo_Crown",
+      "lod1": "",
+      "triangles": 600,
+      "budget": 800,
+      "isStatic": false,
+      "anchors": [
+        19.0,
+        14.1,
+        20.0
+      ]
+    }
+  ]
+}
