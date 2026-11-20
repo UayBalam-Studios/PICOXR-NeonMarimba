@@ -1,0 +1,109 @@
+{
+  "asset": "KioscoRoof",
+  "set": "KioscoRoof",
+  "modules": [
+    {
+      "name": "Underside",
+      "mesh": "KioscoRoof_Underside",
+      "lod1": "",
+      "triangles": 1152,
+      "budget": 2000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Top",
+      "mesh": "KioscoRoof_Top",
+      "lod1": "",
+      "triangles": 1168,
+      "budget": 1400,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Rafters",
+      "mesh": "KioscoRoof_Rafters",
+      "lod1": "",
+      "triangles": 1728,
+      "budget": 3000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Ribs",
+      "mesh": "KioscoRoof_Ribs",
+      "lod1": "",
+      "triangles": 3072,
+      "budget": 3500,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Drum",
+      "mesh": "KioscoRoof_Drum",
+      "lod1": "",
+      "triangles": 16,
+      "budget": 100,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "DrumTrim",
+      "mesh": "KioscoRoof_DrumTrim",
+      "lod1": "",
+      "triangles": 192,
+      "budget": 300,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Dome",
+      "mesh": "KioscoRoof_Dome",
+      "lod1": "",
+      "triangles": 816,
+      "budget": 1500,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "DomeRibs",
+      "mesh": "KioscoRoof_DomeRibs",
+      "lod1": "",
+      "triangles": 768,
+      "budget": 1200,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Gilt",
+      "mesh": "KioscoRoof_Gilt",
+      "lod1": "",
+      "triangles": 1780,
+      "budget": 2500,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Lamps",
+      "mesh": "KioscoRoof_Lamps",
+      "lod1": "",
+      "triangles": 272,
+      "budget": 400,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "VaneBody",
+      "mesh": "KioscoRoof_VaneBody",
+      "lod1": "",
+      "triangles": 52,
+      "budget": 200,
+      "isStatic": false,
+      "anchors": [
+        0.0,
+        11.35,
+        -0.0
+      ]
+    }
+  ]
+}

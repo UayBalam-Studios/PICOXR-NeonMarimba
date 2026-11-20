@@ -15,12 +15,14 @@
 // it rises at _Drift.x × (0.5 + speed) m/s, wraps after _Drift.y metres, sways ±_Drift.z, and fades in and out at the
 // ends. _SurgeRise: the glow fills along its strip from 0 up to the Surge envelope (the lords' beams); _SurgeBoost lifts
 // it by 1 + boost × the envelope (the holo cone's peak).
+// GM-35 (the kiosk's chandelier): channel 24 is the harmony (the strongest pitch class's level, as NM_Lit reads it), and
+// colour source Harmony lights in that pitch class's lane colour.
 Shader "NeonMarimba/NM_Glow"
 {
     Properties
     {
         [HDR] _Tint ("Tint", Color) = (1, 1, 1, 1)
-        [Enum(Tint, 0, KeyColor, 1, Line, 2, Channel, 3, PitchLean, 4)] _ColorSource ("Color Source", Float) = 0
+        [Enum(Tint, 0, KeyColor, 1, Line, 2, Channel, 3, PitchLean, 4, Harmony, 5)] _ColorSource ("Color Source", Float) = 0
         [Enum(Strip, 0, Round, 1, Star, 2, Flat, 3, Ring, 4)] _Shape ("Shape", Float) = 0
         _Intensity ("Intensity", Float) = 1
         [Toggle] _UseLaneEnergy ("Scale By Lane Energy", Float) = 0
@@ -169,12 +171,17 @@ Shader "NeonMarimba/NM_Glow"
 
                 int channel = (int)round(_VertexChannel > 0.5 ? input.channelData.x : _Channel);
                 half x = 0.0h;
-                if (channel >= 0) x = pow(saturate(_ChannelSafe > 0.5 ? NM_SafeChannelBoost(channel) : NM_Channel(channel)), 1.4h);
+                if (channel >= 0)
+                {
+                    float level = _ChannelSafe > 0.5 ? NM_SafeChannelBoost(channel) : (channel == NM_HARMONY ? NM_Harmony() : NM_Channel(channel));
+                    x = pow(saturate(level), 1.4h);
+                }
                 int colorSource = (int)round(_ColorSource);
                 half3 source = colorSource == 1 ? _NM_KeyColor.rgb * _Tint.rgb
                     : colorSource == 2 ? _NM_LineColor.rgb * _Tint.rgb
                     : colorSource == 3 ? NM_ChannelColorFor(channel) * _Tint.rgb
                     : colorSource == 4 ? lerp(_Tint.rgb, NM_ChannelColorFor(channel), saturate(1.5h * x)) * NM_PitchClassDim(channel)
+                    : colorSource == 5 ? NM_HarmonyColor() * _Tint.rgb
                     : _Tint.rgb;
                 half scale = _Intensity;
                 if (channel >= 0) scale *= _ChannelBase + _ChannelGain * x;

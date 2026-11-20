@@ -1,0 +1,42 @@
+{
+  "asset": "KioscoTrees",
+  "set": "",
+  "modules": [
+    {
+      "name": "Trunks",
+      "mesh": "KioscoTrees_Trunks",
+      "lod1": "",
+      "triangles": 8432,
+      "budget": 11000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Leaves",
+      "mesh": "KioscoTrees_Leaves",
+      "lod1": "",
+      "triangles": 22048,
+      "budget": 26000,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "Lights",
+      "mesh": "KioscoTrees_Lights",
+      "lod1": "",
+      "triangles": 5952,
+      "budget": 6000,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "Wraps",
+      "mesh": "KioscoTrees_Wraps",
+      "lod1": "",
+      "triangles": 2240,
+      "budget": 2500,
+      "isStatic": false,
+      "anchors": []
+    }
+  ]
+}

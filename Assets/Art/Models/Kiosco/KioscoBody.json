@@ -1,0 +1,87 @@
+{
+  "asset": "KioscoBody",
+  "set": "",
+  "modules": [
+    {
+      "name": "Plaster",
+      "mesh": "KioscoBody_Plaster",
+      "lod1": "",
+      "triangles": 320,
+      "budget": 1500,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Red",
+      "mesh": "KioscoBody_Red",
+      "lod1": "",
+      "triangles": 1152,
+      "budget": 1500,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Wood",
+      "mesh": "KioscoBody_Wood",
+      "lod1": "",
+      "triangles": 96,
+      "budget": 400,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Windows",
+      "mesh": "KioscoBody_Windows",
+      "lod1": "",
+      "triangles": 16,
+      "budget": 300,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Medallions",
+      "mesh": "KioscoBody_Medallions",
+      "lod1": "",
+      "triangles": 32,
+      "budget": 100,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Paving",
+      "mesh": "KioscoBody_Paving",
+      "lod1": "",
+      "triangles": 248,
+      "budget": 400,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Rails",
+      "mesh": "KioscoBody_Rails",
+      "lod1": "",
+      "triangles": 1208,
+      "budget": 3000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "FenceLattice",
+      "mesh": "KioscoBody_FenceLattice",
+      "lod1": "",
+      "triangles": 48,
+      "budget": 300,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "Fiesta",
+      "mesh": "KioscoBody_Fiesta",
+      "lod1": "",
+      "triangles": 17712,
+      "budget": 18000,
+      "isStatic": true,
+      "anchors": []
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "asset": "KioscoPlaza",
+  "set": "",
+  "modules": [
+    {
+      "name": "Paving",
+      "mesh": "KioscoPlaza_Paving",
+      "lod1": "",
+      "triangles": 10,
+      "budget": 300,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Street",
+      "mesh": "KioscoPlaza_Street",
+      "lod1": "",
+      "triangles": 8,
+      "budget": 100,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "CurbFaces",
+      "mesh": "KioscoPlaza_CurbFaces",
+      "lod1": "",
+      "triangles": 16,
+      "budget": 300,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Neon",
+      "mesh": "KioscoPlaza_Neon",
+      "lod1": "",
+      "triangles": 152,
+      "budget": 600,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Curbs",
+      "mesh": "KioscoPlaza_Curbs",
+      "lod1": "",
+      "triangles": 144,
+      "budget": 600,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Soil",
+      "mesh": "KioscoPlaza_Soil",
+      "lod1": "",
+      "triangles": 72,
+      "budget": 400,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Fences",
+      "mesh": "KioscoPlaza_Fences",
+      "lod1": "",
+      "triangles": 2592,
+      "budget": 3500,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "FenceLattice",
+      "mesh": "KioscoPlaza_FenceLattice",
+      "lod1": "",
+      "triangles": 288,
+      "budget": 600,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "Shrubs",
+      "mesh": "KioscoPlaza_Shrubs",
+      "lod1": "",
+      "triangles": 10432,
+      "budget": 11000,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "Flowers",
+      "mesh": "KioscoPlaza_Flowers",
+      "lod1": "",
+      "triangles": 4000,
+      "budget": 6000,
+      "isStatic": true,
+      "anchors": []
+    }
+  ]
+}

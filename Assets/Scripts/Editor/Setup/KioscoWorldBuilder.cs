@@ -1,0 +1,698 @@
+using System;
+using System.Collections.Generic;
+using UayBalam.NeonMarimba.Config;
+using UayBalam.NeonMarimba.Editor.Art;
+using UayBalam.NeonMarimba.Reactive;
+using UayBalam.NeonMarimba.Scenarios.Common;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+using Layout = UayBalam.NeonMarimba.Scenarios.Kiosco.KioscoLayout;
+using Object = UnityEngine.Object;
+
+namespace UayBalam.NeonMarimba.Editor.Setup
+{
+    /// <summary>
+    /// Builds Scenario_Kiosco's World from the Kiosco kit (PRD GM-35, 5.2, 5.7; the Kiosco feature, part 2), group by group
+    /// under ScenarioRoot/World: each kit module (built in place by Blender, in world space) under its NM_Lit material
+    /// (<see cref="SelvaMaterials"/> by area), static and lightmapped; the cut-outs (the lattice, the lace, the papel
+    /// picado, the leaves) and the far hills lit by the probes; the additive glows (NM_Glow), the small lights merged into a
+    /// few renderers with their channels per vertex; the vane and the castillo's wheels and crown on pivots at their
+    /// anchors (the feature's third part moves them); the eleven baked lights; the probes; and the light pools
+    /// (<see cref="LightPoolsView"/>). Unity writes the reactive channels: the garland's pitch classes and the lampposts'
+    /// bands (TEXCOORD3), the glows' channels (UV1). Every object updates in place by name. Idempotent.
+    /// </summary>
+    public static class KioscoWorldBuilder
+    {
+        public const string Area = "Kiosco";
+        const string GlowShader = "NeonMarimba/NM_Glow";
+        const string MergedFolder = "Assets/Art/Meshes/Kiosco/Merged";
+
+        /// <summary>The kit's scripts (kit/Kiosco), in build order.</summary>
+        public static readonly string[] Kits =
+        {
+            "KioscoBandstand", "KioscoRoof", "KioscoChandelier", "KioscoGarland", "KioscoBody", "KioscoPlaza", "KioscoTrees",
+            "KioscoStreetLife", "KioscoPapel", "KioscoCathedral", "KioscoPortales", "KioscoCastillo", "KioscoValley", "KioscoSky",
+        };
+
+        /// <summary>One module: its kit, module, World group, material and lightmap scale (× the near density).</summary>
+        public readonly struct Placement
+        {
+            public readonly string Kit, Module, Group, Material;
+            public readonly float LightmapScale;
+
+            public Placement(string kit, string module, string group, string material, float lightmapScale)
+            {
+                Kit = kit;
+                Module = module;
+                Group = group;
+                Material = material;
+                LightmapScale = lightmapScale;
+            }
+        }
+
+        const float Far = 0.3f, Mid = 0.5f, Near = 1f, Deck = 2f;
+
+        /// <summary>The static, lightmapped modules.</summary>
+        public static readonly Placement[] Static =
+        {
+            new("KioscoBandstand", "Deck", "Bandstand", "AR_KioscoTiles", Deck),
+            new("KioscoBandstand", "Brocade", "Bandstand", "AR_KioscoBrocade", Near),
+            new("KioscoBandstand", "Iron", "Bandstand", "AR_KioscoIron", Near),
+            new("KioscoBandstand", "Leds", "Bandstand", "AR_KioscoFlow", Near),
+            new("KioscoBandstand", "Globes", "Bandstand", "AR_KioscoLamps", Near),
+            new("KioscoRoof", "Underside", "Roof", "AR_KioscoRoof", Near),
+            new("KioscoRoof", "Top", "Roof", "AR_KioscoRoofSteel", Far),
+            new("KioscoRoof", "Rafters", "Roof", "AR_KioscoIron", Near),
+            new("KioscoRoof", "Ribs", "Roof", "AR_KioscoFlow", Near),
+            new("KioscoRoof", "Drum", "Roof", "AR_KioscoPlaster", Mid),
+            new("KioscoRoof", "DrumTrim", "Roof", "AR_KioscoRed", Mid),
+            new("KioscoRoof", "Dome", "Roof", "AR_KioscoDome", Mid),
+            new("KioscoRoof", "DomeRibs", "Roof", "AR_KioscoNeon", Far),
+            new("KioscoRoof", "Gilt", "Roof", "AR_KioscoTrim", Mid),
+            new("KioscoRoof", "Lamps", "Roof", "AR_KioscoLamps", Mid),
+            new("KioscoChandelier", "Iron", "Chandelier", "AR_KioscoIron", Near),
+            new("KioscoChandelier", "Gilt", "Chandelier", "AR_KioscoTrim", Near),
+            new("KioscoChandelier", "Candles", "Chandelier", "AR_KioscoLamps", Near),
+            new("KioscoGarland", "Flowers", "Garland", "AR_KioscoGarland", Near),
+            new("KioscoGarland", "Rope", "Garland", "AR_KioscoPaper", Near),
+            new("KioscoGarland", "Cores", "Garland", "AR_KioscoTrim", Near),
+            new("KioscoBody", "Plaster", "Body", "AR_KioscoPlaster", Mid),
+            new("KioscoBody", "Red", "Body", "AR_KioscoRed", Mid),
+            new("KioscoBody", "Wood", "Body", "AR_KioscoTrim", Mid),
+            new("KioscoBody", "Windows", "Body", "AR_KioscoLamps", Mid),
+            new("KioscoBody", "Medallions", "Body", "AR_KioscoBrocade", Mid),
+            new("KioscoBody", "Paving", "Body", "AR_KioscoFlagstone", Mid),
+            new("KioscoBody", "Rails", "Body", "AR_KioscoIron", Mid),
+            new("KioscoBody", "Fiesta", "Body", "AR_KioscoPaper", Mid),
+            new("KioscoPlaza", "Paving", "Plaza", "AR_KioscoFlagstone", Far),
+            new("KioscoPlaza", "Street", "Plaza", "AR_KioscoCobble", Far),
+            new("KioscoPlaza", "CurbFaces", "Plaza", "AR_KioscoRed", Far),
+            new("KioscoPlaza", "Neon", "Plaza", "AR_KioscoNeon", Far),
+            new("KioscoPlaza", "Curbs", "Plaza", "AR_KioscoPlaster", Far),
+            new("KioscoPlaza", "Soil", "Plaza", "AR_KioscoSoil", Far),
+            new("KioscoPlaza", "Fences", "Plaza", "AR_KioscoIron", Far),
+            new("KioscoPlaza", "Flowers", "Plaza", "AR_KioscoPaper", Far),
+            new("KioscoTrees", "Trunks", "Trees", "AR_KioscoBark", Far),
+            new("KioscoStreetLife", "Iron", "StreetLife", "AR_KioscoIron", Far),
+            new("KioscoStreetLife", "Lanterns", "StreetLife", "AR_KioscoLamps", Far),
+            new("KioscoStreetLife", "Collars", "StreetLife", "AR_KioscoCollars", Far),
+            new("KioscoStreetLife", "Trim", "StreetLife", "AR_KioscoTrim", Far),
+            new("KioscoStreetLife", "Textiles", "StreetLife", "AR_KioscoBrocade", Far),
+            new("KioscoStreetLife", "StallNeon", "StreetLife", "AR_KioscoNeon", Far),
+            new("KioscoStreetLife", "Balloons", "StreetLife", "AR_KioscoPaper", Far),
+            new("KioscoPapel", "Trim", "Papel", "AR_KioscoTrim", Far),
+            new("KioscoPapel", "PoleLamps", "Papel", "AR_KioscoLamps", Far),
+            new("KioscoCathedral", "Facade", "Cathedral", "AR_KioscoCathedral", Far),
+            new("KioscoCathedral", "White", "Cathedral", "AR_KioscoPlaster", Far),
+            new("KioscoCathedral", "Ochre", "Cathedral", "AR_KioscoOchre", Far),
+            new("KioscoCathedral", "Wood", "Cathedral", "AR_KioscoTrim", Far),
+            new("KioscoCathedral", "Roof", "Cathedral", "AR_KioscoClayTiles", Far),
+            new("KioscoCathedral", "Windows", "Cathedral", "AR_KioscoLamps", Far),
+            new("KioscoCathedral", "Atrium", "Cathedral", "AR_KioscoFlagstone", Far),
+            new("KioscoCathedral", "Rails", "Cathedral", "AR_KioscoIron", Far),
+            new("KioscoPortales", "Fronts", "Portales", "AR_KioscoFacades", Far),
+            new("KioscoPortales", "Roofs", "Portales", "AR_KioscoClayTiles", Far),
+            new("KioscoPortales", "Sides", "Portales", "AR_KioscoPlaster", Far),
+            new("KioscoCastillo", "Cane", "Castillo", "AR_KioscoTrim", Far),
+            new("KioscoCastillo", "Chase", "Castillo", "AR_KioscoFlow", Far),
+            new("KioscoValley", "Churches", "Valley", "AR_KioscoPlaster", Far),
+            new("KioscoValley", "Masts", "Valley", "AR_KioscoTrim", Far),
+        };
+
+        /// <summary>
+        /// The modules lit by the light probes, in place: the alpha-clipped cut-outs (two-sided in the kit; they cast no
+        /// shadows, so the bake doesn't take them for solid sheets) and the far hills, beyond the baked lights.
+        /// </summary>
+        public static readonly (string Kit, string Module, string Group, string Material)[] Probe =
+        {
+            ("KioscoBandstand", "Lattice", "Bandstand", "AR_KioscoLattice"), ("KioscoBandstand", "Lace", "Bandstand", "AR_KioscoLace"),
+            ("KioscoBody", "FenceLattice", "Body", "AR_KioscoLattice"), ("KioscoPlaza", "FenceLattice", "Plaza", "AR_KioscoLattice"),
+            ("KioscoPlaza", "Shrubs", "Plaza", "AR_KioscoFoliage"), ("KioscoTrees", "Leaves", "Trees", "AR_KioscoFoliage"),
+            ("KioscoStreetLife", "BenchLattice", "StreetLife", "AR_KioscoLattice"), ("KioscoPapel", "Flags", "Papel", "AR_KioscoPapel"),
+            ("KioscoValley", "Hills", "Valley", "AR_KioscoHills"),
+        };
+
+        /// <summary>
+        /// The small lights merged into one additive renderer each: (merged name, group, material, its sources, their channels
+        /// and a brightness factor). The kit writes each light's colour in its vertices; the factors bring the sources to the
+        /// standalone's strengths under the material's intensity (the halos 0.35 beside the pools, which carry theirs; the
+        /// flames 6 beside the candles' 2.4; the strings' fairy lights 1.2 beside the trees', which carry theirs ÷ 2).
+        /// </summary>
+        static readonly (string Name, string Group, string Material, (string Kit, string Module, int Channel, float Factor)[] Sources)[] MergedGlows =
+        {
+            ("Kiosco_Halos", "Bandstand", "AR_KioscoHalo",
+                new[] { ("KioscoBandstand", "Halos", -1, 0.35f), ("KioscoStreetLife", "Pools", -1, 1f) }),
+            ("Kiosco_Lights", "Valley", "AR_KioscoLights",
+                new[] { ("KioscoChandelier", "Flames", -1, 2.5f), ("KioscoCathedral", "Candles", -1, 1f), ("KioscoValley", "Lights", -1, 1f) }),
+            ("Kiosco_Sparkles", "Trees", "AR_KioscoSparkles",
+                new[]
+                {
+                    ("KioscoTrees", "Lights", ChannelState.BandBrilliance, 1f), ("KioscoTrees", "Wraps", ChannelState.BandClick, 1f),
+                    ("KioscoStreetLife", "Bulbs", ChannelState.BandBrilliance, 1f), ("KioscoPapel", "Fairy", ChannelState.BandBrilliance, 0.8f),
+                }),
+        };
+
+        /// <summary>The additive glows that stay as they are: kit, module, group, material.</summary>
+        static readonly (string Kit, string Module, string Group, string Material)[] StaticGlows =
+        {
+            ("KioscoChandelier", "Crystals", "Chandelier", "AR_KioscoCrystals"), ("KioscoCathedral", "Flood", "Cathedral", "AR_KioscoFlood"),
+        };
+
+        /// <summary>The castillo's wheels, bottom to top, and its crown: built round their own origins, placed at their anchors.</summary>
+        public static readonly string[] CastilloPieces = { "Wheel1", "Wheel2", "Wheel3", "Wheel4", "Wheel5", "Crown" };
+
+        // ---------------------------------------------------------------- materials
+
+        static SelvaMaterialSpec Spec(string name, string set, params string[] rows) =>
+            new() { Name = name, Area = Area, TextureSet = set, Rows = rows, Pools = true };
+
+        static SelvaMaterialSpec Slots(string name, string set, params string[] rows) =>
+            new() { Name = name, Area = Area, TextureSet = set, Mode = EmissionMode.Slots, Rows = rows, Pools = true };
+
+        /// <summary>The plaza's NM_Lit materials (GM-35): texture set, mode, rows, options.</summary>
+        static IEnumerable<SelvaMaterialSpec> LitSpecs()
+        {
+            // The bandstand's floor: GM-19's ripples run out across the cement tiles from each strike.
+            SelvaMaterialSpec tiles = Spec("AR_KioscoTiles", "KioscoTiles", "AR_KioscoTiles");
+            tiles.Ripples = true;
+            yield return tiles;
+            yield return Spec("AR_KioscoIron", "KioscoIron", "AR_KioscoIron");
+            // The railing's lattice lights from within on lowmid, leaning toward the notes' colours; the fences don't light.
+            SelvaMaterialSpec lattice = Slots("AR_KioscoLattice", "KioscoLattice", "AR_KioscoRailingGlow");
+            lattice.AlphaClip = true;
+            lattice.Lightmapped = false;
+            lattice.Tint = new TintSpec { Amount = 0.7f, SwellLift = 0.3f, Slots = new Vector4(1f, 0f, 0f, 0f) };
+            yield return lattice;
+            // The lace arches (mid, the strikes' pulses running out along their lines) and the valance's rosa edge (brilliance).
+            SelvaMaterialSpec lace = Slots("AR_KioscoLace", "KioscoLace", "AR_KioscoArches", "AR_KioscoValance");
+            lace.AlphaClip = true;
+            lace.Lightmapped = false;
+            lace.Pulse = new PulseSpec { Axis = PulseSpec.PulseAxis.DistanceFromDeck, Match = StrikeMatch.Any, Gain = 2f, Slots = new Vector3(1f, 0f, 0f) };
+            yield return lace;
+            // The brocade: the deck's fascia (lowmid), the eave frieze (mid), the medallions and the stalls' textiles (presence).
+            SelvaMaterialSpec brocade = Slots("AR_KioscoBrocade", "KioscoBrocade", "AR_KioscoFascia", "AR_KioscoEaveFrieze", "AR_KioscoPresence");
+            brocade.Tint = new TintSpec { Amount = 0.6f, SwellLift = 0.3f, Slots = new Vector4(0f, 0f, 1f, 0f) };
+            yield return brocade;
+            // Light climbs the columns (rms), runs along the roof's ribs into the lantern (mid) and chases up the castillo
+            // (onset): u is metres from the marimba along each path, so each strike's pulse travels out.
+            SelvaMaterialSpec flow = Slots("AR_KioscoFlow", "KioscoLeds", "AR_KioscoColumnLeds", "AR_KioscoRibs", "AR_KioscoChase");
+            flow.Pulse = new PulseSpec { Axis = PulseSpec.PulseAxis.U, Match = StrikeMatch.Any, Gain = 3f, Slots = Vector3.one };
+            yield return flow;
+            // The neon: the plaza's red curbs (low; a large area, so its safe channel), the dome's ribs (low), the stalls (lowmid);
+            // the pulses run round the curbs out from the kiosk.
+            SelvaMaterialSpec neon = Slots("AR_KioscoNeon", "KioscoLeds", "AR_KioscoCurbNeon", "AR_KioscoDomeRibs", "AR_KioscoStallNeon");
+            neon.Pulse = new PulseSpec { Axis = PulseSpec.PulseAxis.DistanceFromDeck, Match = StrikeMatch.Any, Gain = 2.5f, Slots = new Vector3(1f, 0f, 0f) };
+            yield return neon;
+            yield return Slots("AR_KioscoLamps", "KioscoLeds", "AR_KioscoLanterns", "AR_KioscoWindows", "AR_KioscoSteadyLamps");
+            yield return new SelvaMaterialSpec
+            {
+                Name = "AR_KioscoCollars", Area = Area, TextureSet = "KioscoLeds", Mode = EmissionMode.VChannel, Rows = new[] { "AR_KioscoCollars" },
+                Pools = true,
+            };
+            // The roof's underside, the bandstand's sky: four brocade zones (low, lowmid, mid, presence), a large area overhead,
+            // so safe channels, leaning toward the notes' colours.
+            yield return new SelvaMaterialSpec
+            {
+                Name = "AR_KioscoRoof", Area = Area, TextureSet = "KioscoRoof", Mode = EmissionMode.Zones, Pools = true,
+                Rows = new[] { "AR_KioscoRoof_Low", "AR_KioscoRoof_LowMid", "AR_KioscoRoof_Mid", "AR_KioscoRoof_Presence" },
+                Tint = new TintSpec { Amount = 0.5f, SwellLift = 0.3f, Slots = Vector4.one },
+            };
+            yield return Spec("AR_KioscoRoofSteel", "KioscoRoofSteel", "AR_KioscoRoofSteel");
+            yield return Spec("AR_KioscoDome", "KioscoDome", "AR_KioscoDome");
+            yield return Spec("AR_KioscoTrim", "KioscoTrim", "AR_KioscoTrim");
+            yield return Spec("AR_KioscoPlaster", "KioscoPlaster", "AR_KioscoPlaster");
+            yield return Spec("AR_KioscoRed", "KioscoRed", "AR_KioscoRed");
+            // The garland's twelve flowers, each in its pitch class's colour (TEXCOORD3, GM-19), dimmed outside the scale (GM-28).
+            yield return new SelvaMaterialSpec
+            {
+                Name = "AR_KioscoGarland", Area = Area, TextureSet = "KioscoPaper", Mode = EmissionMode.VChannel, Rows = new[] { "AR_KioscoFlowers" },
+                Pools = true,
+            };
+            yield return Spec("AR_KioscoPaper", "KioscoPaper", "AR_KioscoPaper");
+            yield return Spec("AR_KioscoFlagstone", "KioscoFlagstone", "AR_KioscoFlagstone");
+            yield return Spec("AR_KioscoCobble", "KioscoCobble", "AR_KioscoCobble");
+            yield return Spec("AR_KioscoSoil", "KioscoSoil", "AR_KioscoSoil");
+            SelvaMaterialSpec foliage = Spec("AR_KioscoFoliage", "KioscoFoliage", "AR_KioscoFoliage");
+            foliage.AlphaClip = true;
+            foliage.Lightmapped = false;
+            yield return foliage;
+            yield return Spec("AR_KioscoBark", "KioscoBark", "AR_KioscoBark");
+            // The papel picado: presence, the pulses running outward along the strings.
+            SelvaMaterialSpec papel = Spec("AR_KioscoPapel", "KioscoPapel", "AR_KioscoPapel");
+            papel.AlphaClip = true;
+            papel.Lightmapped = false;
+            papel.Pulse = new PulseSpec { Axis = PulseSpec.PulseAxis.DistanceFromDeck, Match = StrikeMatch.Any, Gain = 1.5f };
+            yield return papel;
+            // The cathedral's façade and its light lines in four zones (low, lowmid, mid, presence; safe), leaning toward the
+            // notes; the fog is thinner on it (the standalone's unfog 0.45), so it reads across the plaza.
+            yield return new SelvaMaterialSpec
+            {
+                Name = "AR_KioscoCathedral", Area = Area, TextureSet = "KioscoCathedral", Mode = EmissionMode.Zones, Pools = true, FogScale = 0.55f,
+                Rows = new[] { "AR_KioscoCathedral_Low", "AR_KioscoCathedral_LowMid", "AR_KioscoCathedral_Mid", "AR_KioscoCathedral_Presence" },
+                Tint = new TintSpec { Amount = 0.6f, SwellLift = 0.3f, Slots = Vector4.one },
+            };
+            SelvaMaterialSpec ochre = Spec("AR_KioscoOchre", "KioscoOchre", "AR_KioscoOchre");
+            ochre.FogScale = 0.55f;
+            yield return ochre;
+            yield return Spec("AR_KioscoClayTiles", "KioscoClayTiles", "AR_KioscoClayTiles");
+            yield return Slots("AR_KioscoFacades", "KioscoFacades", "AR_KioscoFacadeLights", "AR_KioscoSigns");
+            SelvaMaterialSpec hills = Slots("AR_KioscoHills", "KioscoHills", "AR_KioscoHillLights");
+            hills.Lightmapped = false;
+            hills.FogScale = 0.25f;
+            yield return hills;
+            yield return new SelvaMaterialSpec
+            {
+                Name = "AR_KioscoSky", Area = Area, TextureSet = "KioscoSky", Rows = new[] { "AR_KioscoSky" }, Lightmapped = false, FogScale = 0f,
+                MetaEmissionScale = 0f,
+            };
+        }
+
+        /// <summary>The plaza's additive glows (NM_Glow), after the standalone's additive materials.</summary>
+        static Dictionary<string, Material> BuildGlows()
+        {
+            var glows = new Dictionary<string, Material>();
+            void Glow(string name, string hex, float intensity, int shape, int channel = -1, float channelBase = 1f, float gain = 0f,
+                float alongFade = 0f, int colorSource = 0, bool vertexChannel = false)
+            {
+                SetupUtils.EnsureFolder(SelvaMaterials.FolderOf(Area));
+                Material material = SetupUtils.EnsureMaterial(SelvaMaterials.MaterialPath(Area, name), GlowShader);
+                ColorUtility.TryParseHtmlString(hex, out Color tint);
+                ScenarioSetupUtils.SetColor(material, "_Tint", tint);
+                ScenarioSetupUtils.SetFloat(material, "_ColorSource", colorSource);
+                ScenarioSetupUtils.SetFloat(material, "_Shape", shape);
+                ScenarioSetupUtils.SetFloat(material, "_Intensity", intensity);
+                ScenarioSetupUtils.SetFloat(material, "_Channel", channel);
+                ScenarioSetupUtils.SetFloat(material, "_VertexChannel", vertexChannel ? 1f : 0f);
+                ScenarioSetupUtils.SetFloat(material, "_ChannelBase", channelBase);
+                ScenarioSetupUtils.SetFloat(material, "_ChannelGain", gain);
+                ScenarioSetupUtils.SetFloat(material, "_AlongFade", alongFade);
+                ScenarioSetupUtils.SetFloat(material, "_AcrossAxis", 0f);
+                ScenarioSetupUtils.SetFloat(material, "_Softness", 0.5f);
+                ScenarioSetupUtils.SetFloat(material, "_EndSoftness", 0f);
+                ScenarioSetupUtils.SetFloat(material, "_Fog", 1f);
+                ScenarioSetupUtils.SetFloat(material, "_FogScale", 1f);
+                if (material.GetVector("_Drift") != Vector4.zero) material.SetVector("_Drift", Vector4.zero);
+                ScenarioSetupUtils.SetFloat(material, "_SurgeDrive", 0f);
+                ScenarioSetupUtils.SetFloat(material, "_SurgeRise", 0f);
+                ScenarioSetupUtils.SetFloat(material, "_SurgeBoost", 0f);
+                EditorUtility.SetDirty(material);
+                glows[name] = material;
+            }
+
+            const int Round = 1, Flat = 3;
+            // The globes' halos and the lamps' and café's pools on the ground (their colours and strengths in the vertices).
+            Glow("AR_KioscoHalo", "#FFFFFF", 1f, Round);
+            // The small lights in the trees, along the strings, round the palms and over the stalls: brilliance (the palms'
+            // wraps click), rising fourfold as the standalone's fairy lights (1.2 → 4.5), wraps (0.7 → 3) and bulbs (1.1 → 3).
+            Glow("AR_KioscoSparkles", "#FFFFFF", 1.5f, Flat, channelBase: 1f, gain: 3f, vertexChannel: true);
+            // Candle flames, the niches' candles, the hill churches' and the stairways' lights, the masts' beacons: steady.
+            Glow("AR_KioscoLights", "#FFFFFF", 2.4f, Flat);
+            // The chandelier's crystals in the harmony's colour (GM-35): the strongest pitch class's, 0.9 → 5.
+            Glow("AR_KioscoCrystals", "#FFFFFF", 1f, Flat, ChannelState.Harmony, 0.9f, 4.1f, colorSource: 5);
+            // The cathedral's floodlight, washing up the façade from its foot.
+            Glow("AR_KioscoFlood", "#FFBF6A", 0.18f, Flat, alongFade: 1f);
+            // The castillo's pinwheels and crown, steady until the Surge (the feature's third part).
+            Glow("AR_KioscoWheels", "#FFFFFF", 1f, Flat);
+            return glows;
+        }
+
+        // ---------------------------------------------------------------- the world
+
+        public static void Build(GameObject world, KioscoConfig config, ReactiveMaterialTable table)
+        {
+            var materials = new Dictionary<string, Material>();
+            foreach (SelvaMaterialSpec spec in LitSpecs()) materials[spec.Name] = SelvaMaterials.Build(spec, table);
+            foreach (KeyValuePair<string, Material> glow in BuildGlows()) materials[glow.Key] = glow.Value;
+            UseSkyMap(materials["AR_KioscoSky"]);
+
+            var kits = new Dictionary<string, Dictionary<string, ArtMeshBaker.BakedModule>>();
+            foreach (string kit in Kits) kits[kit] = ArtMeshBaker.BakeKit(Area, kit, Channels(kit));
+
+            var groups = new Dictionary<string, GameObject>();
+            GameObject Group(string name)
+            {
+                if (groups.TryGetValue(name, out GameObject group)) return group;
+                group = SetupUtils.EnsureChild(world, name);
+                group.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+                group.transform.localScale = Vector3.one;
+                groups[name] = group;
+                return group;
+            }
+
+            var expected = new Dictionary<string, HashSet<string>>();
+            void Expect(string group, string child)
+            {
+                if (!expected.TryGetValue(group, out HashSet<string> set)) expected[group] = set = new HashSet<string>();
+                set.Add(child);
+            }
+
+            float scaleBase = 1f / config.NearTexelsPerMeter;
+            foreach (Placement p in Static)
+            {
+                string name = $"{p.Kit}_{p.Module}";
+                SelvaWorldBuilder.WorldRenderer(Group(p.Group), name, Module(kits, p.Kit, p.Module).Lod0, materials[p.Material],
+                    Mathf.Max(p.LightmapScale, config.FarTexelsPerMeter * scaleBase));
+                Expect(p.Group, name);
+            }
+
+            foreach ((string kit, string module, string group, string material) in Probe)
+            {
+                string name = $"{kit}_{module}";
+                GameObject go = ProbeRenderer(Group(group), name, Module(kits, kit, module).Lod0, materials[material]);
+                go.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+                Expect(group, name);
+            }
+
+            foreach ((string name, string group, string material, (string Kit, string Module, int Channel, float Factor)[] sources) in MergedGlows)
+            {
+                var parts = new (Mesh, int, float)[sources.Length];
+                for (int i = 0; i < sources.Length; i++)
+                    parts[i] = (Module(kits, sources[i].Kit, sources[i].Module).Lod0, sources[i].Channel, sources[i].Factor);
+                GlowRenderer(Group(group), name, MergedGlow(name, parts), materials[material]);
+                Expect(group, name);
+            }
+
+            foreach ((string kit, string module, string group, string material) in StaticGlows)
+            {
+                string name = $"{kit}_{module}";
+                GlowRenderer(Group(group), name, Module(kits, kit, module).Lod0, materials[material]);
+                Expect(group, name);
+            }
+
+            // The vane (built round its pivot): probe-lit, so the feature's third part can sway it.
+            ArtMeshBaker.BakedModule vane = Module(kits, "KioscoRoof", "VaneBody");
+            GameObject vanePivot = Pivot(Group("Roof"), "VanePivot", Anchor(vane), Quaternion.identity);
+            Expect("Roof", vanePivot.name);
+            GameObject vaneBody = ProbeRenderer(vanePivot, "KioscoRoof_VaneBody", vane.Lod0, materials["AR_KioscoTrim"]);
+            vaneBody.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            ScenarioSetupUtils.RemoveUnexpectedChildren(vanePivot, new HashSet<string> { vaneBody.name });
+
+            // The castillo's wheels face the kiosk (built facing their local −Z in Unity's axes) and its crown sits upright.
+            Quaternion facing = Quaternion.LookRotation(new Vector3(Layout.CastilloBase.x, 0f, Layout.CastilloBase.z));
+            foreach (string piece in CastilloPieces)
+            {
+                ArtMeshBaker.BakedModule module = Module(kits, "KioscoCastillo", piece);
+                GameObject pivot = Pivot(Group("Castillo"), $"{piece}Pivot", Anchor(module), piece == "Crown" ? Quaternion.identity : facing);
+                Expect("Castillo", pivot.name);
+                GameObject glow = GlowRenderer(pivot, $"KioscoCastillo_{piece}", module.Lod0, materials["AR_KioscoWheels"]);
+                ScenarioSetupUtils.RemoveUnexpectedChildren(pivot, new HashSet<string> { glow.name });
+            }
+
+            GameObject sky = Unlit(Group("Sky"), "KioscoSky_Sky", Module(kits, "KioscoSky", "Sky").Lod0, materials["AR_KioscoSky"]);
+            sky.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            Expect("Sky", sky.name);
+
+            foreach (KeyValuePair<string, HashSet<string>> pair in expected) ScenarioSetupUtils.RemoveUnexpectedChildren(groups[pair.Key], pair.Value);
+
+            BuildLights(world, config);
+            BuildProbes(world);
+            SetupUtils.Wire(SetupUtils.EnsureComponent<LightPoolsView>(world), "_config", config);
+            var expectedGroups = new HashSet<string>(groups.Keys) { "Lighting" };
+            ScenarioSetupUtils.RemoveUnexpectedChildren(world, expectedGroups);
+        }
+
+        /// <summary>The sky's own map (sRGB, so its dark gradient keeps its precision) in AR_KioscoSky's emission slot.</summary>
+        static void UseSkyMap(Material sky)
+        {
+            const string path = "Assets/Art/Textures/Kiosco/KioscoSky_Sky.png";
+            var map = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (map == null) throw new InvalidOperationException($"[Setup] Missing {path}. Build the art first (docs/ART_PIPELINE.md).");
+            if (sky.GetTexture("_EmissionMap") != map) sky.SetTexture("_EmissionMap", map);
+            EditorUtility.SetDirty(sky);
+        }
+
+        static ArtMeshBaker.BakedModule Module(Dictionary<string, Dictionary<string, ArtMeshBaker.BakedModule>> kits, string kit, string module)
+        {
+            if (!kits[kit].TryGetValue(module, out ArtMeshBaker.BakedModule baked))
+                throw new InvalidOperationException($"[Setup] {kit} has no module {module}. Build the art first (docs/ART_PIPELINE.md).");
+            return baked;
+        }
+
+        static Vector3 Anchor(ArtMeshBaker.BakedModule module)
+        {
+            if (module.Anchors.Length == 0) throw new InvalidOperationException($"[Setup] {module.Name} has no anchor.");
+            return module.Anchors[0];
+        }
+
+        // ---------------------------------------------------------------- channels (Unity writes every reactive channel)
+
+        /// <summary>The channel data a kit's modules get: the garland's pitch classes, the lampposts' collars' bands.</summary>
+        static Func<string, Action<Mesh>> Channels(string kit) => kit switch
+        {
+            "KioscoGarland" => module => module == "Flowers" ? WriteFlowerChannels : null,
+            "KioscoStreetLife" => module => module == "Collars" ? WriteCollarChannels : null,
+            _ => null,
+        };
+
+        /// <summary>
+        /// TEXCOORD3 for the garland: x the pitch class of the nearest flower (C on the left to B on the right, GM-19), zw the
+        /// way that flower faces (toward the kiosk's axis, x and z), for the feature's third part.
+        /// </summary>
+        static void WriteFlowerChannels(Mesh mesh)
+        {
+            Vector3[] vertices = mesh.vertices;
+            var data = new List<Vector4>(vertices.Length);
+            foreach (Vector3 v in vertices)
+            {
+                int pc = NearestFlower(v);
+                Vector3 at = Layout.Flower(pc);
+                Vector2 inward = new Vector2(-at.x, -at.z).normalized;
+                data.Add(new Vector4(ChannelState.PitchClassStart + pc, 0f, inward.x, inward.y));
+            }
+
+            mesh.SetUVs(3, data);
+        }
+
+        /// <summary>The garland flower nearest a point, across the plan (x, z).</summary>
+        public static int NearestFlower(Vector3 position)
+        {
+            int nearest = 0;
+            float best = float.MaxValue;
+            for (int pc = 0; pc < Layout.FlowerCount; pc++)
+            {
+                Vector3 at = Layout.Flower(pc);
+                float d = new Vector2(position.x - at.x, position.z - at.z).sqrMagnitude;
+                if (d >= best) continue;
+                best = d;
+                nearest = pc;
+            }
+
+            return nearest;
+        }
+
+        /// <summary>TEXCOORD3.x for the lampposts' LED collars: the band of the plaza's sector the lamppost stands in (GM-35).</summary>
+        static void WriteCollarChannels(Mesh mesh)
+        {
+            Vector3[] vertices = mesh.vertices;
+            var data = new List<Vector4>(vertices.Length);
+            foreach (Vector3 v in vertices) data.Add(new Vector4(SectorBand(v), 0f, 0f, 0f));
+            mesh.SetUVs(3, data);
+        }
+
+        /// <summary>
+        /// The band of the sector a plaza point stands in: six sectors of 60° round the kiosk, clockwise from ahead, starting
+        /// 30° to its left (the standalone's lampposts: low ahead, then lowmid, mid, presence, brilliance, click).
+        /// </summary>
+        public static int SectorBand(Vector3 position)
+        {
+            float azimuth = Mathf.Atan2(position.x, position.z) * Mathf.Rad2Deg;
+            return Mathf.FloorToInt(Mathf.Repeat(azimuth + 30f, 360f) / 60f) % ChannelState.BandCount;
+        }
+
+        // ---------------------------------------------------------------- renderers
+
+        /// <summary>
+        /// Glow modules merged into one mesh (Meshes/Kiosco/Merged/&lt;name&gt;.asset, updated in place), each part's channel in
+        /// UV1.x (NM_Glow's per-vertex channel; −1 none) and its vertices' colours × its factor.
+        /// </summary>
+        static Mesh MergedGlow(string name, params (Mesh Mesh, int Channel, float Factor)[] parts)
+        {
+            var vertices = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var uv0 = new List<Vector2>();
+            var uv1 = new List<Vector2>();
+            var colors = new List<Color>();
+            var triangles = new List<int>();
+            var sourceUv = new List<Vector2>();
+            var sourceColors = new List<Color>();
+            foreach ((Mesh mesh, int channel, float factor) in parts)
+            {
+                int offset = vertices.Count;
+                Vector3[] positions = mesh.vertices;
+                Vector3[] sourceNormals = mesh.normals;
+                mesh.GetUVs(0, sourceUv);
+                mesh.GetColors(sourceColors);
+                for (int v = 0; v < positions.Length; v++)
+                {
+                    vertices.Add(positions[v]);
+                    normals.Add(v < sourceNormals.Length ? sourceNormals[v] : Vector3.up);
+                    uv0.Add(v < sourceUv.Count ? sourceUv[v] : Vector2.zero);
+                    uv1.Add(new Vector2(channel, 0f));
+                    Color colour = v < sourceColors.Count ? sourceColors[v] : Color.white;
+                    colors.Add(new Color(colour.r * factor, colour.g * factor, colour.b * factor, 1f)); // NM_Glow multiplies by alpha too
+                }
+
+                for (int sub = 0; sub < mesh.subMeshCount; sub++)
+                    foreach (int index in mesh.GetTriangles(sub)) triangles.Add(offset + index);
+            }
+
+            var merged = new Mesh { name = name };
+            merged.indexFormat = vertices.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16;
+            merged.SetVertices(vertices);
+            merged.SetNormals(normals);
+            merged.SetUVs(0, uv0);
+            merged.SetUVs(1, uv1);
+            merged.SetColors(colors);
+            merged.SetTriangles(triangles, 0);
+            merged.RecalculateBounds();
+            SetupUtils.EnsureFolder(MergedFolder);
+            Mesh saved = SetupUtils.SaveMeshAsset(merged, $"{MergedFolder}/{name}.asset");
+            if (saved != merged) Object.DestroyImmediate(merged);
+            return saved;
+        }
+
+        /// <summary>An empty transform the moving pieces hang from.</summary>
+        static GameObject Pivot(GameObject parent, string name, Vector3 position, Quaternion rotation)
+        {
+            GameObject go = SetupUtils.EnsureChild(parent, name);
+            go.transform.SetLocalPositionAndRotation(position, rotation);
+            go.transform.localScale = Vector3.one;
+            GameObjectUtility.SetStaticEditorFlags(go, 0);
+            return go;
+        }
+
+        /// <summary>An additive NM_Glow renderer: no GI, no shadows, not static.</summary>
+        static GameObject GlowRenderer(GameObject parent, string name, Mesh mesh, Material material)
+        {
+            GameObject go = Unlit(parent, name, mesh, material);
+            go.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            return go;
+        }
+
+        static GameObject Unlit(GameObject parent, string name, Mesh mesh, Material material)
+        {
+            GameObject go = SetupUtils.EnsureChild(parent, name);
+            go.transform.localScale = Vector3.one;
+            SetupUtils.EnsureComponent<MeshFilter>(go).sharedMesh = mesh;
+            var renderer = SetupUtils.EnsureComponent<MeshRenderer>(go);
+            SetupUtils.ConfigureUnlitRenderer(renderer, material);
+            GameObjectUtility.SetStaticEditorFlags(go, 0);
+            return go;
+        }
+
+        /// <summary>A renderer lit by the probes: no lightmap, no shadows cast (a cut-out isn't a solid sheet to the bake).</summary>
+        static GameObject ProbeRenderer(GameObject parent, string name, Mesh mesh, Material material)
+        {
+            GameObject go = SetupUtils.EnsureChild(parent, name);
+            go.transform.localScale = Vector3.one;
+            SetupUtils.EnsureComponent<MeshFilter>(go).sharedMesh = mesh;
+            var renderer = SetupUtils.EnsureComponent<MeshRenderer>(go);
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            renderer.receiveGI = ReceiveGI.LightProbes;
+            renderer.lightProbeUsage = LightProbeUsage.BlendProbes;
+            renderer.reflectionProbeUsage = ReflectionProbeUsage.BlendProbes;
+            renderer.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;
+            GameObjectUtility.SetStaticEditorFlags(go, 0);
+            EditorUtility.SetDirty(renderer);
+            return go;
+        }
+
+        // ---------------------------------------------------------------- light
+
+        /// <summary>
+        /// KioscoConfig's eleven point lights, all Baked (5.2), and the standalone's hemisphere ambient, which the bake carries
+        /// into the lightmaps and probes.
+        /// </summary>
+        static void BuildLights(GameObject world, KioscoConfig config)
+        {
+            GameObject lighting = SetupUtils.EnsureChild(world, "Lighting");
+            GameObject lights = SetupUtils.EnsureChild(lighting, "Lights");
+            lights.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            var expected = new HashSet<string>();
+            foreach (BakedPointLight point in config.PointLights)
+            {
+                GameObject go = SetupUtils.EnsureChild(lights, point.Name);
+                go.transform.SetLocalPositionAndRotation(point.Position, Quaternion.identity);
+                var light = SetupUtils.EnsureComponent<Light>(go);
+                light.type = LightType.Point;
+                light.lightmapBakeType = LightmapBakeType.Baked;
+                light.color = point.Color;
+                light.intensity = point.Intensity;
+                light.range = point.Range;
+                light.shadows = LightShadows.Soft;
+                light.shadowRadius = 0.05f;
+                EditorUtility.SetDirty(light);
+                expected.Add(point.Name);
+            }
+
+            ScenarioSetupUtils.RemoveUnexpectedChildren(lights, expected);
+            Color sky = config.AmbientSky * config.AmbientIntensity, ground = config.AmbientGround * config.AmbientIntensity;
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = sky;
+            RenderSettings.ambientEquatorColor = Color.Lerp(sky, ground, 0.5f);
+            RenderSettings.ambientGroundColor = ground;
+            RenderSettings.ambientIntensity = 1f;
+            RenderSettings.fog = false;
+            RenderSettings.skybox = null;
+        }
+
+        /// <summary>
+        /// Light probes on a 0.75 m grid over the bandstand up to 2.8 m (the marimba, the mallets, the lattice), a ring under
+        /// the eave and the roof (the lace, the valance, the vane), and a 6 m grid over the plaza from the flagstones to the
+        /// treetops (the leaves, the shrubs, the papel picado), leaving out the points inside the kiosk's body and plinth; and
+        /// one box reflection probe on the bandstand.
+        /// </summary>
+        static void BuildProbes(GameObject world)
+        {
+            GameObject lighting = SetupUtils.EnsureChild(world, "Lighting");
+            GameObject probesObject = SetupUtils.EnsureChild(lighting, "LightProbes");
+            var group = SetupUtils.EnsureComponent<LightProbeGroup>(probesObject);
+            var positions = new List<Vector3>();
+            float[] heights = { 0.3f, 0.9f, 1.5f, 2.1f, 2.8f };
+            for (float x = -4.5f; x <= 4.501f; x += 0.75f)
+                for (float z = -4.5f; z <= 4.501f; z += 0.75f)
+                {
+                    if (new Vector2(x, z).magnitude > Layout.Apothem(Layout.RailRadius) - 0.1f) continue;
+                    foreach (float y in heights) positions.Add(new Vector3(x, y, z));
+                }
+
+            for (int k = 0; k < 16; k++)
+            {
+                float azimuth = k * 22.5f;
+                positions.Add(Layout.AtAzimuth(azimuth, 5.3f, 2.6f));
+                positions.Add(Layout.AtAzimuth(azimuth, 5.3f, 4.2f));
+                positions.Add(Layout.AtAzimuth(azimuth, 3f, 5.4f));
+            }
+
+            positions.Add(new Vector3(0f, Layout.VaneHeight, 0f));
+            float[] plazaHeights = { Layout.Floor + 0.6f, Layout.Floor + 2.8f, Layout.Floor + 6.5f, Layout.Floor + 11f };
+            for (float x = -36f; x <= 36.01f; x += 6f)
+                for (float z = -36f; z <= 36.01f; z += 6f)
+                {
+                    float r = new Vector2(x, z).magnitude;
+                    foreach (float y in plazaHeights)
+                    {
+                        bool inPlinth = r < Layout.PlinthRadius + 0.4f && y < Layout.Floor + Layout.PlinthHeight + 0.2f;
+                        bool inKiosk = r < Layout.DeckRadius + 0.6f && y < Layout.EaveHeight + 0.5f;
+                        if (!inPlinth && !inKiosk) positions.Add(new Vector3(x, y, z));
+                    }
+                }
+
+            group.probePositions = positions.ToArray();
+
+            GameObject reflectionObject = SetupUtils.EnsureChild(lighting, "ReflectionProbe");
+            reflectionObject.transform.localPosition = new Vector3(0f, 1.4f, 0f);
+            var probe = SetupUtils.EnsureComponent<ReflectionProbe>(reflectionObject);
+            probe.size = new Vector3(10f, 4f, 10f);
+            probe.center = Vector3.zero;
+            probe.boxProjection = false;
+            probe.importance = 1;
+            probe.resolution = 512;
+            probe.mode = ReflectionProbeMode.Baked;
+            probe.customBakedTexture = null;
+        }
+    }
+}

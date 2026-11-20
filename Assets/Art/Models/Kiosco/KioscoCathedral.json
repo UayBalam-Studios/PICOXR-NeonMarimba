@@ -1,0 +1,96 @@
+{
+  "asset": "KioscoCathedral",
+  "set": "KioscoCathedral",
+  "modules": [
+    {
+      "name": "Facade",
+      "mesh": "KioscoCathedral_Facade",
+      "lod1": "",
+      "triangles": 64,
+      "budget": 200,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "White",
+      "mesh": "KioscoCathedral_White",
+      "lod1": "",
+      "triangles": 3820,
+      "budget": 9000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Ochre",
+      "mesh": "KioscoCathedral_Ochre",
+      "lod1": "",
+      "triangles": 54,
+      "budget": 200,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Wood",
+      "mesh": "KioscoCathedral_Wood",
+      "lod1": "",
+      "triangles": 12,
+      "budget": 50,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Roof",
+      "mesh": "KioscoCathedral_Roof",
+      "lod1": "",
+      "triangles": 2,
+      "budget": 50,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Windows",
+      "mesh": "KioscoCathedral_Windows",
+      "lod1": "",
+      "triangles": 36,
+      "budget": 100,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Atrium",
+      "mesh": "KioscoCathedral_Atrium",
+      "lod1": "",
+      "triangles": 2,
+      "budget": 50,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Rails",
+      "mesh": "KioscoCathedral_Rails",
+      "lod1": "",
+      "triangles": 312,
+      "budget": 800,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Flood",
+      "mesh": "KioscoCathedral_Flood",
+      "lod1": "",
+      "triangles": 2,
+      "budget": 10,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "Candles",
+      "mesh": "KioscoCathedral_Candles",
+      "lod1": "",
+      "triangles": 160,
+      "budget": 300,
+      "isStatic": false,
+      "anchors": []
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "asset": "KioscoValley",
+  "set": "KioscoHills",
+  "modules": [
+    {
+      "name": "Hills",
+      "mesh": "KioscoValley_Hills",
+      "lod1": "",
+      "triangles": 1266,
+      "budget": 3000,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "Churches",
+      "mesh": "KioscoValley_Churches",
+      "lod1": "",
+      "triangles": 48,
+      "budget": 100,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Masts",
+      "mesh": "KioscoValley_Masts",
+      "lod1": "",
+      "triangles": 24,
+      "budget": 100,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Lights",
+      "mesh": "KioscoValley_Lights",
+      "lod1": "",
+      "triangles": 392,
+      "budget": 1200,
+      "isStatic": false,
+      "anchors": []
+    }
+  ]
+}

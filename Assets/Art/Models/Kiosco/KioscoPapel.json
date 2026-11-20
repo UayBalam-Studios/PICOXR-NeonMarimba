@@ -1,0 +1,42 @@
+{
+  "asset": "KioscoPapel",
+  "set": "KioscoPapel",
+  "modules": [
+    {
+      "name": "Flags",
+      "mesh": "KioscoPapel_Flags",
+      "lod1": "",
+      "triangles": 1560,
+      "budget": 3000,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "Trim",
+      "mesh": "KioscoPapel_Trim",
+      "lod1": "",
+      "triangles": 5896,
+      "budget": 6500,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "PoleLamps",
+      "mesh": "KioscoPapel_PoleLamps",
+      "lod1": "",
+      "triangles": 800,
+      "budget": 1000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Fairy",
+      "mesh": "KioscoPapel_Fairy",
+      "lod1": "",
+      "triangles": 2880,
+      "budget": 5000,
+      "isStatic": false,
+      "anchors": []
+    }
+  ]
+}
