@@ -10,8 +10,11 @@ namespace UayBalam.NeonMarimba.Config
     /// motion (crypt.js's tick, within XR-06), the drift, the Ascension Surge, the lid's fill and the console's scope.
     /// </summary>
     [CreateAssetMenu(menuName = "NeonMarimba/Config/Pakal Config", fileName = "PakalConfig")]
-    public sealed class PakalConfig : ScriptableObject
+    public sealed class PakalConfig : ScriptableObject, IWorldLookSource, ILightPoolSource
     {
+        public WorldLook Look => new WorldLook(FogColor, FogDensity, FogHorizonBlend, KeyLightPosition, KeyLightIntensity);
+        LightPool[] ILightPoolSource.Pools => Pools;
+
         [Header("Fog (GM-30)")]
         [Tooltip("Gamma (the standalone's linear 0.012, 0.022, 0.02); blended toward the palette horizon by FogHorizonBlend (GM-17).")]
         public Color FogColor = new Color32(0x22, 0x2D, 0x2B, 0xFF);

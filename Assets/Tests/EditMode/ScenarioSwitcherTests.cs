@@ -8,7 +8,7 @@ namespace UayBalam.NeonMarimba.Tests
 {
     public class ScenarioSwitcherTests
     {
-        static readonly List<ScenarioId> All = new List<ScenarioId> { ScenarioId.Selva, ScenarioId.Pakal };
+        static readonly List<ScenarioId> All = new List<ScenarioId> { ScenarioId.Selva, ScenarioId.Pakal, ScenarioId.Kiosco };
 
         FakeScenarioLoader _fake;
         ScenarioSwitcher _switcher;
@@ -23,7 +23,7 @@ namespace UayBalam.NeonMarimba.Tests
         [Test]
         public void Next_WrapsToFirst()
         {
-            _switcher.Boot(ScenarioId.Pakal);
+            _switcher.Boot(ScenarioId.Kiosco);
             Assert.IsTrue(_switcher.Next());
             Assert.AreEqual(ScenarioId.Selva, _switcher.Current);
         }
@@ -33,19 +33,21 @@ namespace UayBalam.NeonMarimba.Tests
         {
             _switcher.Boot(ScenarioId.Selva);
             Assert.IsTrue(_switcher.Previous());
-            Assert.AreEqual(ScenarioId.Pakal, _switcher.Current);
+            Assert.AreEqual(ScenarioId.Kiosco, _switcher.Current);
         }
 
         [Test]
-        public void TwoShippingWorlds_WrapBetweenSelvaAndPakal()
+        public void ThreeShippingWorlds_CycleSelvaPakalKiosco()
         {
             _switcher.Boot(ScenarioId.Selva);
             Assert.IsTrue(_switcher.Next());
             Assert.AreEqual(ScenarioId.Pakal, _switcher.Current);
             Assert.IsTrue(_switcher.Next());
+            Assert.AreEqual(ScenarioId.Kiosco, _switcher.Current);
+            Assert.IsTrue(_switcher.Next());
             Assert.AreEqual(ScenarioId.Selva, _switcher.Current, "Next wraps back");
             Assert.IsTrue(_switcher.Previous());
-            Assert.AreEqual(ScenarioId.Pakal, _switcher.Current, "and so does Previous");
+            Assert.AreEqual(ScenarioId.Kiosco, _switcher.Current, "and so does Previous");
         }
 
         [Test]

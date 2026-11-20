@@ -10,26 +10,27 @@ using UnityEditor;
 namespace UayBalam.NeonMarimba.Tests
 {
     /// <summary>
-    /// PRD v2.1: the build holds Bootstrap, Selva Lacandona and Tumba de Pakal; world select and switching are on, and the
-    /// first run plays straight into Selva (GM-19, GM-25).
+    /// PRD v2.2: the build holds Bootstrap, Selva Lacandona, Tumba de Pakal and Kiosco de Jovel; world select and switching
+    /// are on, and the first run plays straight into Selva (GM-19, GM-25).
     /// </summary>
     public class ShippingTests
     {
         const string CatalogPath = "Assets/Config/ScenarioCatalog.asset";
 
         [Test]
-        public void BuildScenes_BootstrapSelvaAndPakal()
+        public void BuildScenes_BootstrapSelvaPakalAndKiosco()
         {
             var catalog = AssetDatabase.LoadAssetAtPath<ScenarioCatalog>(CatalogPath);
-            CollectionAssert.AreEqual(new[] { ScenarioId.Selva, ScenarioId.Pakal },
+            CollectionAssert.AreEqual(new[] { ScenarioId.Selva, ScenarioId.Pakal, ScenarioId.Kiosco },
                 catalog.Scenarios.Where(d => d.Shipping).Select(d => d.Id).ToArray());
             Assert.AreEqual("Selva Lacandona", catalog.Get(ScenarioId.Selva).DisplayName);
             Assert.AreEqual("Tumba de Pakal", catalog.Get(ScenarioId.Pakal).DisplayName);
-            Assert.AreEqual(2, catalog.ShippingCount);
+            Assert.AreEqual("Kiosco de Jovel", catalog.Get(ScenarioId.Kiosco).DisplayName);
+            Assert.AreEqual(3, catalog.ShippingCount);
             Assert.AreEqual(System.Enum.GetValues(typeof(ScenarioId)).Length, catalog.Count, "one definition per world");
 
             CollectionAssert.AreEqual(
-                new[] { "Assets/Scenes/Bootstrap.unity", "Assets/Scenes/Scenario_Selva.unity", "Assets/Scenes/Scenario_Pakal.unity" },
+                new[] { "Assets/Scenes/Bootstrap.unity", "Assets/Scenes/Scenario_Selva.unity", "Assets/Scenes/Scenario_Pakal.unity", "Assets/Scenes/Scenario_Kiosco.unity" },
                 EditorBuildSettings.scenes.Select(s => s.path).ToArray());
             Assert.IsTrue(EditorBuildSettings.scenes.All(s => s.enabled));
         }
@@ -40,6 +41,8 @@ namespace UayBalam.NeonMarimba.Tests
             var catalog = AssetDatabase.LoadAssetAtPath<ScenarioCatalog>(CatalogPath);
             Assert.IsInstanceOf<SelvaConfig>(catalog.Get(ScenarioId.Selva).World);
             Assert.IsInstanceOf<PakalConfig>(catalog.Get(ScenarioId.Pakal).World);
+            Assert.IsInstanceOf<KioscoConfig>(catalog.Get(ScenarioId.Kiosco).World);
+            Assert.AreEqual(UnityEngine.AudioReverbPreset.City, catalog.Get(ScenarioId.Kiosco).ReverbPreset, "the plaza echoes like a street");
             foreach (ScenarioDefinition definition in catalog.Scenarios.Where(d => d.Shipping))
             {
                 Assert.IsTrue(definition.TryGetLook(out _), $"{definition.Id}: its fog and key light");
@@ -50,7 +53,7 @@ namespace UayBalam.NeonMarimba.Tests
         }
 
         [Test]
-        public void GameFlow_TwoShipping_FirstRunPlaysWithoutSelect()
+        public void GameFlow_ThreeShipping_FirstRunPlaysWithoutSelect()
         {
             using var configs = new TestConfigs();
             var settings = new SettingsModel(null, configs.Rules);
@@ -61,7 +64,7 @@ namespace UayBalam.NeonMarimba.Tests
             Assert.IsTrue(flow.CompleteHeightSetup());
 
             Assert.AreEqual(FlowState.Play, flow.State, "the first run plays straight into its boot world");
-            Assert.IsTrue(flow.OffersWorldSelect, "both worlds: Pause › Choose a world and B/Y");
+            Assert.IsTrue(flow.OffersWorldSelect, "three worlds: Pause › Choose a world and B/Y");
         }
     }
 }

@@ -15,3 +15,4 @@ MonoBehaviour:
   Scenarios:
   - {fileID: 11400000, guid: d9302eb88baa70b47853fa4d2fb790e5, type: 2}
   - {fileID: 11400000, guid: b8d5b4d24ea89b1438f74e2847f02b80, type: 2}
+  - {fileID: 11400000, guid: d7599b6c271d4904c90c246756620818, type: 2}

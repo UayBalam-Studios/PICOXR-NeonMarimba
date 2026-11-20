@@ -211,7 +211,7 @@ namespace UayBalam.NeonMarimba.Tests
 
     public class AmbienceGeneratorTests
     {
-        static readonly ScenarioId[] Beds = { ScenarioId.Selva, ScenarioId.Pakal };
+        static readonly ScenarioId[] Beds = { ScenarioId.Selva, ScenarioId.Pakal, ScenarioId.Kiosco };
 
         [Test]
         public void LoopSeam_Continuous()

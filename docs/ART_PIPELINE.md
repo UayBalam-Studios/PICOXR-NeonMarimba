@@ -52,8 +52,12 @@ ArtSource/Blender/
   kit/Pakal/              Tumba de Pakal's crypt (Phases 15–16): vault, glyphs, dais, sarcophagus, lid, lords, beams,
                           stairway and psychoduct, sky, scaffold, console, mask, relics, incensarios, door, the
                           stucco head (head/pakal_head.py) and its moving lights (PakalMotion), sharing _pakal.py
+  kit/Kiosco/             Kiosco de Jovel's plaza (the Kiosco feature, part 2): bandstand, roof, chandelier, garland,
+                          body and plinth, plaza, trees, street life, papel picado, cathedral, portales, castillo,
+                          valley and sky, sharing _kiosco.py (which reuses _pakal.Part, the standalone's mesh API)
 ArtSource/selva_layout.json  the world's layout, written by Unity (SelvaLayoutExport) for the Selva kit
 ArtSource/pakal_layout.json  the crypt's layout, written by Unity (PakalLayoutExport) for the Pakal kit
+ArtSource/kiosco_layout.json the plaza's layout, written by Unity (KioscoLayoutExport) for the Kiosco kit
 ArtSource/Images/       source images a kit reads (the lid's line drawing, public domain by the owner's ruling;
                         AppIcon/: the icon's marimba and mallets, rendered by Unity's AppIconRenderer)
   kit/UI/LineIcons.py     the UI-11 line icons (self-contained, so the build hash covers it)
