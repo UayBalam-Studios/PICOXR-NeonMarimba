@@ -37,7 +37,7 @@ namespace UayBalam.NeonMarimba.Editor.Art
         /// <summary>The game's frame step for the preview (PERF-01's 72 Hz).</summary>
         public const float PreviewStep = 1f / 72f;
 
-        /// <param name="world">The world's config (SelvaConfig, PakalConfig): its fog and key light.</param>
+        /// <param name="world">The world's config (SelvaConfig, PakalConfig, KioscoConfig): its fog and key light, and its light pools when it has any.</param>
         public static void PushIdle(ReactiveConfig config, ScriptableObject world, ScenarioDefinition definition,
             float surge = 0f, float idle = 0f, float[] channels = null, int[] struckNotes = null)
         {
@@ -109,7 +109,7 @@ namespace UayBalam.NeonMarimba.Editor.Art
             Shader.SetGlobalFloat(ShaderIds.ScaleMask, ScaleMath.AllPitchClasses);
             var pools = new Vector4[LightPools.Capacity];
             var poolColors = new Vector4[LightPools.Capacity];
-            LightPools.Fill(world is PakalConfig pakal ? pakal.Pools : null, pools, poolColors);
+            LightPools.Fill(world is ILightPoolSource poolSource ? poolSource.Pools : null, pools, poolColors);
             Shader.SetGlobalVectorArray(ShaderIds.Pools, pools);
             Shader.SetGlobalVectorArray(ShaderIds.PoolColors, poolColors);
             // A flat scope: the bake's reflection probe captures the console's screen, which reads it (an unset array poisoned

@@ -13,8 +13,8 @@ namespace UayBalam.NeonMarimba.Tests
     /// <summary>
     /// Phase 12's whole-build budgets: PERF-02's worst view (the world's worst heading + the Standard marimba + the costliest
     /// front panel — Options, Songs, or the lesson stand with its cue — and the RESONADOR, looper console and notice)
-    /// ≤ 400k triangles and ≤ 150 draws; PERF-07's ≤ 800 particles and
-    /// ≤ 40 transparent draws in that view; PERF-09's ≤ 256 MB of textures for everything the build scenes use, and their
+    /// ≤ 400k triangles and ≤ 150 draws; PERF-07's ≤ 800 particles and ≤ 40 transparent draws in that view; PERF-09's
+    /// ≤ 320 MB of textures (256 MB until PRD v2.2 added the third world) for everything the build scenes use, and their
     /// Android formats.
     /// </summary>
     public class PerformanceBudgetTests
@@ -223,7 +223,7 @@ namespace UayBalam.NeonMarimba.Tests
         }
 
         [Test]
-        public void TextureMemory_WholeBuild_Under256MB()
+        public void TextureMemory_WholeBuild_Under320MB()
         {
             double bytes = 0;
             var biggest = new List<(double mb, string path)>();
@@ -250,7 +250,7 @@ namespace UayBalam.NeonMarimba.Tests
             biggest.Sort((a, b) => b.mb.CompareTo(a.mb));
             for (int i = 0; i < Mathf.Min(8, biggest.Count); i++) TestContext.WriteLine($"{biggest[i].mb:F1} MB  {biggest[i].path}");
             Debug.Log($"[Budget] Textures in the build: {bytes / (1024 * 1024):F1} MB on Android.");
-            Assert.LessOrEqual(bytes, 256.0 * 1024 * 1024, "PERF-09");
+            Assert.LessOrEqual(bytes, 320.0 * 1024 * 1024, "PERF-09");
         }
 
         /// <summary>

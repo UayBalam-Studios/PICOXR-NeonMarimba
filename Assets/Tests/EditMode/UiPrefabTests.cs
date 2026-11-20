@@ -262,10 +262,17 @@ namespace UayBalam.NeonMarimba.Tests
             GameObject select = Load("ScenarioSelectPanel");
             var view = select.GetComponent<ScenarioSelectPanelView>();
             var serialized = new SerializedObject(view);
-            Assert.AreEqual(catalog.ShippingCount, serialized.FindProperty("_tiles").arraySize, "v2.1: Selva Lacandona and Tumba de Pakal");
+            Assert.AreEqual(catalog.ShippingCount, serialized.FindProperty("_tiles").arraySize, "v2.2: Selva Lacandona, Tumba de Pakal and Kiosco de Jovel");
             Assert.AreEqual((int)ScenarioId.Selva, serialized.FindProperty("_worlds").GetArrayElementAtIndex(0).intValue);
             Assert.AreEqual((int)ScenarioId.Pakal, serialized.FindProperty("_worlds").GetArrayElementAtIndex(1).intValue);
+            Assert.AreEqual((int)ScenarioId.Kiosco, serialized.FindProperty("_worlds").GetArrayElementAtIndex(2).intValue);
+            // Each card draws its own world (the mockup's pictures): the temple, the crypt, the kiosk.
+            Assert.IsNotNull(select.transform.Find("Canvas/Tile0/Body/Thumbnail/Mandala"), "Selva: the mandala over the temple");
+            Assert.IsNotNull(select.transform.Find("Canvas/Tile1/Body/Thumbnail/Lid"), "Pakal: the lid under the mask");
+            Assert.IsNotNull(select.transform.Find("Canvas/Tile2/Body/Thumbnail/Dome"), "Kiosco: the onion dome");
+            Assert.IsNull(select.transform.Find("Canvas/Tile2/Body/Thumbnail/Mandala"), "no other world's shapes on a card");
             Assert.IsNull(select.transform.Find($"Canvas/Tile{catalog.ShippingCount}"), "no hidden cards for worlds that don't ship");
+            StringAssert.StartsWith("All three are open from the start.", select.transform.Find("Canvas/Line").GetComponent<TMPro.TextMeshProUGUI>().text, "UI-04's line");
 
             var pause = new SerializedObject(Load("PauseMenu").GetComponent<PauseMenuView>());
             Assert.IsNotNull(pause.FindProperty("_eyebrow").objectReferenceValue, "the eyebrow follows the current world");

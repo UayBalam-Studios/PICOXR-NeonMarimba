@@ -8,8 +8,10 @@ namespace UayBalam.NeonMarimba.Config
     /// and lightmap densities (5.2) and the distance bands that pick each merged prop's level of detail (PERF-03).
     /// </summary>
     [CreateAssetMenu(menuName = "NeonMarimba/Config/Selva Config", fileName = "SelvaConfig")]
-    public sealed class SelvaConfig : ScriptableObject
+    public sealed class SelvaConfig : ScriptableObject, IWorldLookSource
     {
+        public WorldLook Look => new WorldLook(FogColor, FogDensity, FogHorizonBlend, KeyLightPosition, KeyLightIntensity);
+
         /// <summary>The fog colour PRD v2.0 first had: the demo's linear value read as bytes (Phase 10 migrates it).</summary>
         public static readonly Color LegacyFogColor = new Color32(0x09, 0x0B, 0x0B, 0xFF);
 

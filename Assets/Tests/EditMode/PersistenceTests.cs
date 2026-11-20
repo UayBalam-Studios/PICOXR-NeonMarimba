@@ -267,7 +267,7 @@ namespace UayBalam.NeonMarimba.Tests
             var progress = new ProgressService(old);
             Assert.AreEqual(ScenarioId.Selva, progress.LastScenario, "boots into Selva instead");
             Assert.AreEqual(1 << 3, progress.VisitedMask, "only the worlds that remain stay visited");
-            Assert.AreEqual((1 << 3) | (1 << 5), ProgressService.AllVisitedMask, "one bit per world, at its id");
+            Assert.AreEqual((1 << 3) | (1 << 5) | (1 << 6), ProgressService.AllVisitedMask, "one bit per world, at its id");
         }
 
         [Test]
@@ -279,6 +279,17 @@ namespace UayBalam.NeonMarimba.Tests
             var reloaded = new ProgressService(progress.Data);
             Assert.AreEqual(ScenarioId.Pakal, reloaded.LastScenario, "the last world survives the load's range checks");
             Assert.IsTrue(reloaded.HasVisited(ScenarioId.Pakal));
+        }
+
+        [Test]
+        public void Kiosco_RecordedAndKept()
+        {
+            var progress = new ProgressService(null);
+            progress.RecordScenario(ScenarioId.Kiosco);
+
+            var reloaded = new ProgressService(progress.Data);
+            Assert.AreEqual(ScenarioId.Kiosco, reloaded.LastScenario, "the third world survives the load's range checks");
+            Assert.IsTrue(reloaded.HasVisited(ScenarioId.Kiosco));
         }
 
         [Test]

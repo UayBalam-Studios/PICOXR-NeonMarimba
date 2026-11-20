@@ -111,6 +111,25 @@ namespace UayBalam.NeonMarimba.Editor.Audio
                     Normalize(air, 0f);
                     return Mix(Mix(bed, drips, -20f), air, -28f);
                 }
+                case ScenarioId.Kiosco:
+                {
+                    // The plaza on a fiesta night (GM-35's placeholder bed until the feature's third part): the crowd's murmur
+                    // as brown noise low-passed at 350 Hz swelling at 0.15 Hz, crickets band-passed 4–6 kHz with a 14 Hz
+                    // tremolo at −24 dB, wind in the palms band-passed 300–1200 Hz breathing at 0.05 Hz (−26 dB), and a distant
+                    // cohete's pop every 4–11 s (−22 dB). Unpitched, out of the bars' keys.
+                    float[] crowd = LowPassed(Brown(length, random), 350f);
+                    for (int n = 0; n < length; n++) crowd[n] *= 0.75f + 0.25f * Mathf.Sin(2f * Mathf.PI * 0.15f * n / SampleRate);
+                    Normalize(crowd, 0f);
+                    float[] crickets = BandPassed(White(length, random), 4000f, 6000f);
+                    for (int n = 0; n < length; n++) crickets[n] *= Mathf.Max(0f, Mathf.Sin(2f * Mathf.PI * 14f * n / SampleRate));
+                    Normalize(crickets, 0f);
+                    float[] wind = BandPassed(White(length, random), 300f, 1200f);
+                    for (int n = 0; n < length; n++) wind[n] *= 0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * 0.05f * n / SampleRate);
+                    Normalize(wind, 0f);
+                    float[] cohetes = Events(length, random, 4f, 11f, (buffer, start) => Pop(buffer, start, random));
+                    Normalize(cohetes, 0f);
+                    return Mix(Mix(Mix(crowd, crickets, -24f), wind, -26f), cohetes, -22f);
+                }
                 default:
                     throw new ArgumentOutOfRangeException(nameof(id), id, "No ambience for this world.");
             }
@@ -165,6 +184,21 @@ namespace UayBalam.NeonMarimba.Editor.Audio
                 float envelope = n < burst ? 1f : Mathf.Exp(-t / 0.04f);
                 float x = (float)(random.NextDouble() * 2.0 - 1.0) * envelope;
                 buffer[start + n] += hp.HighPass(x, 2000f);
+            }
+        }
+
+        /// <summary>A distant cohete (a fiesta rocket): a 20 ms noise burst low-passed at 900 Hz, decaying over 0.3 s.</summary>
+        static void Pop(float[] buffer, int start, System.Random random)
+        {
+            int burst = Mathf.RoundToInt(0.02f * SampleRate);
+            int length = Mathf.RoundToInt(0.6f * SampleRate);
+            var lp = new OnePole();
+            for (int n = 0; n < length && start + n < buffer.Length; n++)
+            {
+                float t = (n - burst) / (float)SampleRate;
+                float envelope = n < burst ? 1f : Mathf.Exp(-t / 0.3f);
+                float x = (float)(random.NextDouble() * 2.0 - 1.0) * envelope;
+                buffer[start + n] += lp.LowPass(x, 900f);
             }
         }
 

@@ -1,12 +1,12 @@
 # Neon Marimba
 
-A VR marimba for **PICO Swan** by Uay Balam Studios. The player stands on a glowing hex deck in **Selva Lacandona** — an artificial Lacandon jungle of steel ceiba towers, circuit-leaf plants, speaker stacks, machinery, drones and a megastructure temple — and plays a full-size, tuned, Chiapas-style marimba with two tracked mallets. Every note drives the jungle through audio-reactive channels, and a looper lets the player layer phrases over themselves.
+A VR marimba for **PICO Swan** by Uay Balam Studios. The player stands on a glowing hex deck in **Selva Lacandona** — an artificial Lacandon jungle of steel ceiba towers, circuit-leaf plants, speaker stacks, machinery, drones and a megastructure temple — and plays a full-size, tuned, Chiapas-style marimba with two tracked mallets. Two more worlds take the marimba elsewhere in Chiapas: **Tumba de Pakal**, Pakal's crypt at Palenque with a cyber twist, and **Kiosco de Jovel**, the bandstand of San Cristóbal de las Casas' 1897 kiosk on a fiesta night. Every note drives the world through audio-reactive channels, a looper lets the player layer phrases over themselves (or over a drum loop), and four public-domain Mexican songs can be heard or learnt phrase by phrase.
 
-PICO Swan isn't on the market yet: device testing runs in the PICO Emulator's Swan image until hardware is available. Release targets are the PICO China and US stores.
+PICO Swan isn't on the market yet: the studio tests on a Swan devkit (since 2026-11-18) and in the PICO Emulator's Swan image. Release targets are the PICO China and US stores.
 
 ## Status
 
-Built phase by phase from [`docs/PRD.md`](docs/PRD.md) (v2.0). Progress, deviations and device checklists are in [`docs/PROGRESS.md`](docs/PROGRESS.md).
+Built phase by phase, then feature by feature, from [`docs/PRD.md`](docs/PRD.md) (v2.2). Progress, deviations and device checklists are in [`docs/PROGRESS.md`](docs/PROGRESS.md).
 
 | Phases | State |
 |---|---|
@@ -16,14 +16,17 @@ Built phase by phase from [`docs/PRD.md`](docs/PRD.md) (v2.0). Progress, deviati
 | 10: Selva Lacandona (the world: Blender kit, baked night lighting, the calendar wheel, brocade across the world) | Built; checks with the simulated controllers pending |
 | 11: looper and metronome (record, overdub 4 layers, undo, clear, play/stop on a console beside the marimba; sample-accurate playback; clicks on a bar grid) | Built; emulator and controller checks pending |
 | 12: performance and comfort (foveation, no realtime shadows, an atlased UI, budgets and flash/comfort audits, development frame-time and latency logging, prediction and bloom experiments as development switches) | Done in the Editor and emulator; frame-rate and feel checks wait for Swan hardware |
-| 13: platform services, store | Planned |
+| 13: platform services, store | Waiting for the PICO Developer Center items (App ID, achievements, test accounts, release keystore, store art); the app icon is made |
+| 14–16: Tumba de Pakal (two worlds and switching, the crypt's kit and bake, its motion, Ascension Surge and soundscape) | Built; checks on the headset pending |
+| Features: songs and lessons, launch fixes, drum loops, menus at eye level and the tour, texture quality | Built; checks on the headset pending |
+| Feature: Kiosco de Jovel (three parts: the third world and its gray box; the plaza; motion and the castillo) | Part 1 built; parts 2 and 3 next |
 
-PRD v2.0 refocused v1 on one hand-crafted world, and v2.1 added Tumba de Pakal. The four other worlds built in Phases 3–5 (Synth Horizon, Bioluminescent Abyss, Crystal Cavern, Celestial Observatory) were removed from the project on 2026-11-19; git history keeps them.
+PRD v2.0 refocused v1 on one hand-crafted world, v2.1 added Tumba de Pakal and v2.2 adds Kiosco de Jovel. The four other worlds built in Phases 3–5 (Synth Horizon, Bioluminescent Abyss, Crystal Cavern, Celestial Observatory) were removed from the project on 2026-11-19; git history keeps them.
 
 ## Art direction & inspirations
 
-Neon Marimba is a Chiapas marimba played in an imagined future of the Lacandon jungle. Three sources shape how it looks
-and sounds; the full rules are in [`docs/PRD.md`](docs/PRD.md) (section 2, GM-11b, GM-12) and
+Neon Marimba is a Chiapas marimba played in imagined futures of three Chiapas places: the Lacandon jungle, Pakal's crypt
+at Palenque and the kiosk of San Cristóbal de las Casas. Three sources shape how it looks and sounds; the full rules are in [`docs/PRD.md`](docs/PRD.md) (section 2, GM-11b, GM-12) and
 [`docs/ART_PIPELINE.md`](docs/ART_PIPELINE.md).
 
 **Selva Lacandona, the reference demo.** The world, the marimba's build and the light come from the studio's reference
@@ -35,6 +38,13 @@ music through the reactive channels. The jungle also moves with it: plants bounc
 solar panels flutter and drones hop, light runs up the towers and the temple and along the cables, screens show the
 live spectrum, and the temple and the big surfaces take on the colour of the notes being played, all driven by shader
 globals and kept flash-safe for large surfaces.
+
+**Tumba de Pakal and Kiosco de Jovel.** Each later world has its own reference standalone, built by the studio before
+the Unity port: the crypt follows the real crypt's plan, the carved lid's line drawing (public domain) and the museum's
+photographs of Pakal's stucco head; the kiosk follows the real 1897 kiosk and its plaza (the onion dome of the
+"kiosco morisco", the iron bandstand where a marimba still plays) and Chiapas's own fiesta: paper flowers, papel picado,
+a castillo of fireworks and globos de cantoya, in rosa mexicano and cempasúchil under an indigo highland sky. Both use
+the same brocade and the same reactive channels as the jungle.
 
 **Chiapas brocade.** The marimba's decoration is Tzotzil and Tzeltal brocade, taken from Walter S. Morris Jr.,
 *Diseño e iconografía de Chiapas: geometrías de la imaginación*, and from a traditional band the project owner chose as
@@ -99,7 +109,8 @@ Assets/
   Scripts/Runtime/      game code (plain C# logic, thin MonoBehaviours)
   Scripts/Editor/       build script, signing, idempotent setup scripts (Tools > NeonMarimba > Setup)
   Tests/EditMode/       EditMode tests
-docs/                   PRD, progress log, setup, signing (archive/ holds PRD v1.1)
+docs/                   PRD, progress log, setup, signing, art pipeline (archive/ holds PRD v1.1, v2.0 and v2.1)
+ArtSource/              Blender build scripts (kit/<Area>/) and the worlds' layouts exported by Unity
 scripts/                create-dev-keystore.ps1, check-setup.ps1
 CLAUDE.md               rules and commands for Claude Code, which builds the project phase by phase
 .mcp.json, .claude/     MCP servers and the PICO agent plugin (see docs/SETUP.md)
@@ -107,9 +118,9 @@ CLAUDE.md               rules and commands for Claude Code, which builds the pro
 
 ## Working on it
 
-- One PRD phase per branch (`phase-N-…` from `origin/main`), finished with a compile check, passing EditMode tests, a development APK, an updated `docs/PROGRESS.md` and the phase's human checklist, then a PR merged with a merge commit.
+- One PRD phase or feature per branch (`phase-N-…` or `feature/…` from `origin/main`), finished with a compile check, passing EditMode tests, an updated `docs/PROGRESS.md` and the human checklist (a development APK when the human asks for one), then a PR merged with a merge commit.
 - Never hand-edit `.unity`, `.prefab`, `.asset` or `.meta` files: change the setup scripts and rerun them (they're idempotent).
-- The design sources (product PRD, VR UI mockups, the Selva Lacandona reference demo) live outside the repo; ask the project owner for them. Every PRD change is mirrored there.
+- The design sources (product PRD, VR UI mockups, the reference demos of Selva Lacandona, Tumba de Pakal and Kiosco de Jovel) live outside the repo; ask the project owner for them. Every PRD change is mirrored there.
 
 ## Repository
 

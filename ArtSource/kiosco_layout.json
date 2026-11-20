@@ -1,0 +1,75 @@
+{
+  "seed": 6007,
+  "palette": {"rosa": "#FF2E88", "cempasuchil": "#FF9A1F", "ambar": "#FFC23A", "hierro": "#2FE58C", "turquesa": "#2EC8FF", "dome": "#FF3A1F", "cal": "#F2ECE0", "anil": "#1A2150", "sodium": "#FFB45A", "violeta": "#9A5CFF"},
+  "bandColors": [
+    "#FF3A1F",
+    "#FF9A1F",
+    "#FFC23A",
+    "#2FE58C",
+    "#2EC8FF",
+    "#FF2E88"
+  ],
+  "kiosk": {"deckR": 4.9, "deckT": 0.32, "deckTop": 0, "railR": 4.8, "railH": 1, "colR": 4.78, "colH": 3.45, "eaveY": 3.62, "roofR": 5.75, "roofCurve": 1.7, "drumR": 1.15, "drumY0": 5.9, "drumY1": 6.75, "domeTop": 9.45, "spireTop": 12.2, "vaneY": 11.35, "valance": 0.42, "chandelierY": 4.55},
+  "body": {"bodyR": 4.3, "y0": -3.3, "y1": -0.35, "corniceR": 4.62, "plinthR": 8.2, "plinthH": 1, "steps": 6, "stepW": 3.2},
+  "plaza": {"floor": -4.3, "half": 30, "street": 38, "front": 41, "ringWalk": 11, "orthWalk": 3.5, "diagWalk": 2.25, "bedH": 0.35, "perimeter": 27},
+  "garland": {"az0": -62, "az1": 62, "y": 3.1, "size": 0.27, "inset": 0.2},
+  "flowers": [
+    {"x": -3.8927, "y": 3.1, "z": 2.0698, "yaw": -62, "scale": 1, "kind": 0},
+    {"x": -3.2803, "y": 3.1, "z": 2.6823, "yaw": -50.7273, "scale": 1, "kind": 1},
+    {"x": -2.6918, "y": 3.1, "z": 3.2707, "yaw": -39.4545, "scale": 1, "kind": 2},
+    {"x": -2.0801, "y": 3.1, "z": 3.8824, "yaw": -28.1818, "scale": 1, "kind": 3},
+    {"x": -1.2817, "y": 3.1, "z": 4.2161, "yaw": -16.9091, "scale": 1, "kind": 4},
+    {"x": -0.4161, "y": 3.1, "z": 4.2161, "yaw": -5.6364, "scale": 1, "kind": 5},
+    {"x": 0.4161, "y": 3.1, "z": 4.2161, "yaw": 5.6364, "scale": 1, "kind": 6},
+    {"x": 1.2817, "y": 3.1, "z": 4.2161, "yaw": 16.9091, "scale": 1, "kind": 7},
+    {"x": 2.0801, "y": 3.1, "z": 3.8824, "yaw": 28.1818, "scale": 1, "kind": 8},
+    {"x": 2.6918, "y": 3.1, "z": 3.2707, "yaw": 39.4545, "scale": 1, "kind": 9},
+    {"x": 3.2803, "y": 3.1, "z": 2.6823, "yaw": 50.7273, "scale": 1, "kind": 10},
+    {"x": 3.8927, "y": 3.1, "z": 2.0698, "yaw": 62, "scale": 1, "kind": 11}
+  ],
+  "columns": [
+    {"x": 1.8292, "y": 0, "z": 4.4161, "yaw": 22.5, "scale": 1, "kind": 0},
+    {"x": 4.4161, "y": 0, "z": 1.8292, "yaw": 67.5, "scale": 1, "kind": 1},
+    {"x": 4.4161, "y": 0, "z": -1.8292, "yaw": 112.5, "scale": 1, "kind": 2},
+    {"x": 1.8292, "y": 0, "z": -4.4161, "yaw": 157.5, "scale": 1, "kind": 3},
+    {"x": -1.8292, "y": 0, "z": -4.4161, "yaw": 202.5, "scale": 1, "kind": 4},
+    {"x": -4.4161, "y": 0, "z": -1.8292, "yaw": 247.5, "scale": 1, "kind": 5},
+    {"x": -4.4161, "y": 0, "z": 1.8292, "yaw": 292.5, "scale": 1, "kind": 6},
+    {"x": -1.8292, "y": 0, "z": 4.4161, "yaw": 337.5, "scale": 1, "kind": 7}
+  ],
+  "papel": {"poleR": 17.5, "poleH": 6, "flagW": 0.32, "flagH": 0.42, "spacing": 0.42},
+  "lights": {"strings": 24, "fromR": 1.3, "fromY": 6.55, "to": 25, "toY": 2.1, "spacing": 0.55},
+  "cathedral": {"z": 44, "width": 24, "body": 14, "height": 19, "atrium": 6},
+  "castillo": {"x": 19, "y": -4.3, "z": 20, "yaw": -136.4688, "scale": 18, "kind": 0},
+  "castilloWheels": [
+    {"y": 3.2, "radius": 1.35},
+    {"y": 6.4, "radius": 1.25},
+    {"y": 9.4, "radius": 1.1},
+    {"y": 12.2, "radius": 0.95},
+    {"y": 14.8, "radius": 0.8}
+  ],
+  "stallX": 27.4,
+  "stallZ": [
+    12,
+    6,
+    0,
+    -6,
+    -12
+  ],
+  "balloons": {"x": -9.2, "y": -4.3, "z": 13.2, "yaw": 0, "scale": 1, "kind": 0},
+  "ridges": {"near": 300, "far": 480},
+  "cerrito": {"x": -300, "z": -90, "height": 46},
+  "guadalupe": {"x": 310, "z": 140, "height": 36},
+  "stillRadius": 2.5,
+  "frame": "unity: x right, y up, z toward the cathedral; plaza.js negates z",
+  "faces": [
+    0,
+    45,
+    90,
+    135,
+    180,
+    225,
+    270,
+    315
+  ]
+}

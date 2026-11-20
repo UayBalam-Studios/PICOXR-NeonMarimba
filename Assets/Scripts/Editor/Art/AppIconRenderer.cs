@@ -23,10 +23,12 @@ namespace UayBalam.NeonMarimba.Editor.Art
     /// </summary>
     public static class AppIconRenderer
     {
+        /// <summary>A shipping world, by its ScenarioId's name (Scenario_&lt;World&gt;.unity, Config/Scenarios/&lt;World&gt;.asset).</summary>
         public enum World
         {
             Selva,
             Pakal,
+            Kiosco,
         }
 
         /// <summary>What a cut-out draws: the marimba with its mallets, or the mallets alone.</summary>
@@ -170,9 +172,7 @@ namespace UayBalam.NeonMarimba.Editor.Art
                 stage._rippleSpeed = reactive.RippleSpeed;
                 var looper = AssetDatabase.LoadAssetAtPath<LooperConfig>("Assets/Config/LooperConfig.asset");
                 var definition = AssetDatabase.LoadAssetAtPath<ScenarioDefinition>($"Assets/Config/Scenarios/{world}.asset");
-                ScriptableObject worldConfig = world == World.Selva
-                    ? AssetDatabase.LoadAssetAtPath<SelvaConfig>("Assets/Config/SelvaConfig.asset")
-                    : AssetDatabase.LoadAssetAtPath<PakalConfig>("Assets/Config/PakalConfig.asset");
+                ScriptableObject worldConfig = definition != null ? definition.World : null;   // the world's own config (its fog, key light, pools)
 
                 // The phrase: C5 and D5, then both mallets together on B4 and E5; rendered 0.4 s after the strike.
                 var strikes = new List<EditorGlobals.PreviewStrike>

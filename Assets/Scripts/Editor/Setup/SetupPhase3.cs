@@ -63,12 +63,16 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
         static void BuildScenarioDefinitions()
         {
-            // PRD v2.1: Selva Lacandona and Tumba de Pakal ship (GM-19); v1's four worlds were removed from the project.
+            // PRD v2.2: Selva Lacandona, Tumba de Pakal and Kiosco de Jovel ship (GM-19); v1's four worlds were removed from the project.
             Define(ScenarioId.Selva, "Selva Lacandona", true, 0.5f, AudioReverbPreset.Forest,
                 "#05070C", "#1A0B2E", "#070D13", "#39F5E0", "#0A0612", "#3A0F2E", "#0B1410", "#FF2E97");
             // The crypt (GM-30): jade lines in minor, cinnabar in major, over the vault's dark stone; a few stars up the stairway.
             Define(ScenarioId.Pakal, "Tumba de Pakal", true, 0.3f, AudioReverbPreset.Cave,
                 "#030807", "#0C1A17", "#0A0C0B", "#1EF5A8", "#08050A", "#2A0E0A", "#100A08", "#FF3A1F");
+            // The plaza (GM-35, PRD v2.2): turquesa lines in minor over the añil highland night, cempasúchil in major over the
+            // town's warm glow; the open plaza echoes like a street (City).
+            Define(ScenarioId.Kiosco, "Kiosco de Jovel", true, 0.45f, AudioReverbPreset.City,
+                "#04050E", "#1A2150", "#0E0D12", "#2EC8FF", "#0A0610", "#3A1A2A", "#140C0A", "#FF9A1F");
 
             // The catalog lists the definitions in ScenarioId order (the ids have gaps: ScenarioCatalog looks them up by Id).
             var catalog = SetupUtils.EnsureAsset<ScenarioCatalog>(CatalogPath);

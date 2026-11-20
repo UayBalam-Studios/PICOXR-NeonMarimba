@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace UayBalam.NeonMarimba.Tests
 {
-    /// <summary>PRD v2.1 (GM-18): each world brings its own fog and key light, read from its config on every switch.</summary>
+    /// <summary>PRD v2.2 (GM-18): each world brings its own fog and key light, read from its config on every switch.</summary>
     public class WorldLookTests
     {
         [Test]
@@ -32,6 +32,38 @@ namespace UayBalam.NeonMarimba.Tests
             {
                 Object.DestroyImmediate(selva);
                 Object.DestroyImmediate(pakal);
+            }
+        }
+
+        [Test]
+        public void Kiosco_ReadsItsConfig_AndCarriesPools()
+        {
+            var kiosco = ScriptableObject.CreateInstance<KioscoConfig>();
+            try
+            {
+                Assert.IsTrue(WorldLook.TryRead(kiosco, out WorldLook look));
+                Assert.AreEqual(0.011f, look.FogDensity, 1e-6f, "the standalone's highland fog");
+                Assert.AreEqual(new Vector3(0f, 4.2f, 0.2f), look.KeyLightPosition, "the chandelier over the marimba, z flipped");
+                Assert.IsInstanceOf<ILightPoolSource>(kiosco, "the plaza's channel-driven lights become pools");
+                LightPool[] pools = ((ILightPoolSource)kiosco).Pools;
+                Assert.LessOrEqual(pools.Length, LightPools.Capacity);
+                foreach (LightPool pool in pools) Assert.That(pool.SafeChannel, Is.InRange(0, 7), $"{pool.Name}: a flash-limited channel (GM-15)");
+                Assert.AreEqual(11, kiosco.PointLights.Length, "plaza.js's eleven lights");
+            }
+            finally
+            {
+                Object.DestroyImmediate(kiosco);
+            }
+        }
+
+        [Test]
+        public void EveryShippingWorld_ConfigIsALookSource()
+        {
+            var catalog = UnityEditor.AssetDatabase.LoadAssetAtPath<ScenarioCatalog>("Assets/Config/ScenarioCatalog.asset");
+            foreach (ScenarioDefinition definition in catalog.Scenarios)
+            {
+                if (definition == null || !definition.Shipping) continue;
+                Assert.IsInstanceOf<IWorldLookSource>(definition.World, $"{definition.Id}: its config gives its fog and key light");
             }
         }
 

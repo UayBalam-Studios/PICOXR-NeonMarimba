@@ -376,12 +376,17 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         /// The cards' copy (mockup "World select"): a line about each world and its chips (what the notes light, the reverb),
         /// and the pause menu's eyebrow in that world (UI-05).
         /// </summary>
+        /// <summary>The select line's count in words ("All three are open…").</summary>
+        static readonly string[] CountWords = { "none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten" };
+
         static readonly (ScenarioId Id, string Description, string[] Tags, string Eyebrow)[] WorldCards =
         {
             (ScenarioId.Selva, "An artificial Lacandon jungle of steel ceibas, circuit-leaf palms and a glowing temple.", new[] { "Notes · Heliconias", "Forest" },
                 "Selva Lacandona · Forest"),
             (ScenarioId.Pakal, "Pakal's crypt under the Temple of the Inscriptions, its lid lifted on hydraulics and glowing jade.",
                 new[] { "Notes · The mask", "Crypt" }, "Tumba de Pakal · Crypt"),
+            (ScenarioId.Kiosco, "San Cristóbal's 1897 kiosk on a fiesta night: play its bandstand over papel picado and lights.",
+                new[] { "Notes · Paper flowers", "Plaza" }, "Kiosco de Jovel · Plaza"),
         };
 
         static void EnsureWorldCards(ScenarioCatalog catalog)
@@ -399,8 +404,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         }
 
         /// <summary>
-        /// Choose a world: the title, a line, one card per shipping world (v2.1: Selva Lacandona and Tumba de Pakal; the cards
-        /// fan out as more worlds ship), and Close.
+        /// Choose a world: the title, a line, one card per shipping world (v2.2: Selva Lacandona, Tumba de Pakal and Kiosco de
+        /// Jovel; the cards fan out as more worlds ship), and Close.
         /// </summary>
         static void BuildSelect(UiFactory f, GameObject root, ScenarioCatalog catalog)
         {
@@ -420,7 +425,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             int count = shipping.Count;
             string line = count == 1 ? "More worlds arrive in a later update. Every note you play changes the one you’re in."
                 : count == 2 ? "Both are open from the start. Every note you play changes the one you’re in."
-                : $"All {count} are open from the start. Every note you play changes the one you’re in.";
+                : $"All {(count < CountWords.Length ? CountWords[count] : count.ToString())} are open from the start. Every note you play changes the one you’re in.";
             f.Text(canvas, "Line", line, UiFont.Body, 20f, t.Soft, 0f, 86f, V(size.x, 26f), TextAlignmentOptions.Top);
 
             // Cards fan out like the mockup: the middle one highest, 10 then 30 units lower toward the ends.
@@ -494,15 +499,18 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         }
 
         /// <summary>
-        /// The card's picture, from the world's minor palette like the mockup's: night sky with two glows, the mandala ring,
-        /// a stepped temple, the six reactive colours along the horizon, and the ground with two glints. Clipped to its rect.
+        /// The card's picture, each world's own as in the mockup, over a night drawn from the world's minor palette (the sky
+        /// with two glows, the six reactive colours along the horizon, the ground with two glints): Selva's mandala over its
+        /// stepped temple, Pakal's corbel vault with the lid lifted under the mask, Kiosco's kiosk with its onion dome under
+        /// papel picado and strings of lights. Clipped to its rect; rebuilt from scratch, so no other world's shapes linger.
         /// </summary>
         static void Thumbnail(UiFactory f, RectTransform body, ScenarioDefinition d, Vector2 size)
         {
             UITheme t = f.Theme;
             RectTransform art = UiFactory.Node(body, "Thumbnail", 0f, 0f, size);
+            SetupUtils.ClearChildren(art.gameObject);
             SetupUtils.EnsureComponent<RectMask2D>(art.gameObject);
-            float horizon = 122f;
+            const float horizon = 122f;
 
             Image sky = f.Rect(art, "Sky", 0f, 0f, size, d.MinorSkyTop);
             sky.sprite = t.Chamfer2;
@@ -511,11 +519,34 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             f.Rect(art, "Haze", 0f, horizon - 50f, V(size.x, 50f), UITheme.Fade(d.MinorSkyHorizon, 0.8f));
             f.Rect(art, "GlowLeft", -70f, horizon - 56f, V(220f, 60f), UITheme.Fade(t.Low, 0.16f), 30f);
             f.Rect(art, "GlowRight", 120f, horizon - 64f, V(220f, 60f), UITheme.Fade(t.Click, 0.16f), 30f);
+            f.Rect(art, "Ground", 0f, horizon, V(size.x, size.y - horizon), d.MinorGround);
+
+            switch (d.Id)
+            {
+                case ScenarioId.Pakal:
+                    CryptPicture(f, art, d, size, horizon);
+                    break;
+                case ScenarioId.Kiosco:
+                    KioskPicture(f, art, d, size, horizon);
+                    break;
+                default:
+                    TemplePicture(f, art, d, size, horizon);
+                    break;
+            }
+
+            Color[] stripe = { t.Low, t.Lowmid, t.Mid, t.Presence, t.Brilliance, t.Click };
+            for (int i = 0; i < stripe.Length; i++) f.Rect(art, $"Horizon{i}", i * size.x / stripe.Length, horizon - 1f, V(size.x / stripe.Length, 2f), stripe[i]);
+            f.Rect(art, "GlintTeal", 142f, 158f, V(20f, 6f), UITheme.Fade(d.MinorLine, 0.5f), 3f);
+            f.Rect(art, "GlintPink", 45f, 188f, V(24f, 8f), UITheme.Fade(t.Low, 0.45f), 4f);
+        }
+
+        /// <summary>Selva Lacandona: the mandala ring over a stepped temple of three tiers with Low edges.</summary>
+        static void TemplePicture(UiFactory f, RectTransform art, ScenarioDefinition d, Vector2 size, float horizon)
+        {
+            UITheme t = f.Theme;
             Image ring = f.Rect(art, "Mandala", size.x * 0.5f - 34f, 10f, V(68f, 68f), t.Low);
             ring.sprite = t.Ring;
             ring.type = Image.Type.Simple;
-
-            // A stepped temple: three tiers, Low edges.
             float[] widths = { 120f, 88f, 56f };
             float top = horizon;
             for (int i = 0; i < widths.Length; i++)
@@ -523,12 +554,77 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 top -= 20f;
                 f.Box(art, $"Tier{i}", (size.x - widths[i]) * 0.5f, top, V(widths[i], 20f), d.MinorSkyTop, UITheme.Fade(t.Low, 0.8f), 2f);
             }
+        }
 
-            f.Rect(art, "Ground", 0f, horizon, V(size.x, size.y - horizon), d.MinorGround);
-            Color[] stripe = { t.Low, t.Lowmid, t.Mid, t.Presence, t.Brilliance, t.Click };
-            for (int i = 0; i < stripe.Length; i++) f.Rect(art, $"Horizon{i}", i * size.x / stripe.Length, horizon - 1f, V(size.x / stripe.Length, 2f), stripe[i]);
-            f.Rect(art, "GlintTeal", 142f, 158f, V(20f, 6f), UITheme.Fade(d.MinorLine, 0.5f), 3f);
-            f.Rect(art, "GlintPink", 45f, 188f, V(24f, 8f), UITheme.Fade(t.Low, 0.45f), 4f);
+        /// <summary>Tumba de Pakal: the vault's corbel courses stepping in toward the capstone, the sarcophagus, its lid
+        /// tilted up on the hydraulics, and the jade mask's hologram above it.</summary>
+        static void CryptPicture(UiFactory f, RectTransform art, ScenarioDefinition d, Vector2 size, float horizon)
+        {
+            Color edge = UITheme.Fade(d.MinorLine, 0.7f);
+            for (int i = 0; i < 6; i++)
+            {
+                float y = horizon - 16f * (i + 1), width = 24f + 15f * i;
+                f.Box(art, $"CourseL{i}", 0f, y, V(width, 16f), d.MinorGround, edge, 1f);
+                f.Box(art, $"CourseR{i}", size.x - width, y, V(width, 16f), d.MinorGround, edge, 1f);
+            }
+
+            f.Box(art, "Sarcophagus", size.x * 0.5f - 44f, horizon - 14f, V(88f, 14f), d.MinorGround, edge, 1f);
+            RectTransform lid = f.Box(art, "Lid", size.x * 0.5f - 22f, horizon - 78f, V(44f, 62f), d.MinorSkyTop, UITheme.Fade(d.MinorLine, 0.9f), 2f);
+            lid.localEulerAngles = new Vector3(0f, 0f, -14f);
+            f.Rect(art, "Mask", size.x * 0.5f - 13f, 14f, V(26f, 30f), UITheme.Fade(d.MinorLine, 0.55f), 13f);
+            f.Rect(art, "MaskEyeL", size.x * 0.5f - 8f, 24f, V(5f, 3f), UITheme.Fade(Color.white, 0.8f));
+            f.Rect(art, "MaskEyeR", size.x * 0.5f + 3f, 24f, V(5f, 3f), UITheme.Fade(Color.white, 0.8f));
+            f.Rect(art, "Beam", size.x * 0.5f - 1f, 44f, V(2f, 20f), UITheme.Fade(d.MinorLine, 0.35f));
+        }
+
+        /// <summary>Kiosco de Jovel: the kiosk on its plinth (the café's warm windows, the bandstand's railing and columns,
+        /// the umbrella roof with its rosa valance, the drum, the red onion dome and the spire), papel picado strung out to
+        /// the sides and strings of lights tented from the dome.</summary>
+        static void KioskPicture(UiFactory f, RectTransform art, ScenarioDefinition d, Vector2 size, float horizon)
+        {
+            UITheme t = f.Theme;
+            float cx = size.x * 0.5f;
+            Color edge = UITheme.Fade(t.Presence, 0.75f);
+            Color warm = new Color(1f, 0.71f, 0.35f, 0.9f);
+
+            // Strings of lights from the dome out to the corners, behind the kiosk.
+            for (int s = 0; s < 4; s++)
+            {
+                float endX = s < 2 ? -6f + 46f * s : size.x + 6f - 46f * (s - 2);
+                for (int k = 1; k <= 7; k++)
+                {
+                    float u = k / 8f, x = Mathf.Lerp(cx, endX, u), y = Mathf.Lerp(30f, 92f, u) + 10f * u * (1f - u);
+                    f.Rect(art, $"Light{s}_{k}", x - 1f, y - 1f, V(2f, 2f), k % 2 == 0 ? warm : UITheme.Fade(t.Click, 0.9f));
+                }
+            }
+
+            f.Box(art, "Plinth", cx - 76f, horizon - 10f, V(152f, 10f), d.MinorGround, UITheme.Fade(t.Low, 0.6f), 1f);
+            f.Box(art, "Body", cx - 46f, horizon - 32f, V(92f, 22f), d.MinorSkyTop, edge, 1f);
+            for (int i = 0; i < 3; i++) f.Rect(art, $"Window{i}", cx - 30f + 24f * i, horizon - 26f, V(12f, 12f), warm);
+            f.Rect(art, "Deck", cx - 56f, horizon - 36f, V(112f, 4f), UITheme.Fade(t.Presence, 0.5f));
+            f.Rect(art, "Railing", cx - 54f, horizon - 44f, V(108f, 2f), edge);
+            for (int i = 0; i < 5; i++) f.Rect(art, $"Column{i}", cx - 53f + 26f * i, horizon - 58f, V(2f, 22f), edge);
+
+            float[] roof = { 132f, 106f, 82f, 58f, 36f };
+            for (int i = 0; i < roof.Length; i++)
+                f.Box(art, $"Roof{i}", cx - roof[i] * 0.5f, horizon - 63f - 5f * i, V(roof[i], 5f), d.MinorGround, UITheme.Fade(t.Presence, 0.5f), 1f);
+            f.Rect(art, "Valance", cx - 66f, horizon - 59f, V(132f, 2f), UITheme.Fade(t.Click, 0.95f));
+            f.Box(art, "Drum", cx - 10f, horizon - 92f, V(20f, 8f), d.MinorSkyTop, edge, 1f);
+            f.Rect(art, "Dome", cx - 12f, horizon - 116f, V(24f, 26f), t.Low, 12f);
+            f.Rect(art, "Finial", cx - 3f, horizon - 121f, V(6f, 7f), t.Low, 3f);
+            f.Rect(art, "Spire", cx - 1f, 0f, V(2f, horizon - 120f), UITheme.Fade(t.Mid, 0.9f));
+
+            // Papel picado strung from the eave out to both sides, in the six reactive colours.
+            Color[] papel = { t.Low, t.Lowmid, t.Mid, t.Presence, t.Brilliance, t.Click };
+            for (int side = 0; side < 2; side++)
+            {
+                for (int k = 0; k < 8; k++)
+                {
+                    float u = (k + 0.5f) / 8f, x0 = side == 0 ? cx - 66f : cx + 66f, x1 = side == 0 ? -4f : size.x + 4f;
+                    float x = Mathf.Lerp(x0, x1, u), y = Mathf.Lerp(horizon - 58f, horizon - 50f, u) + 8f * u * (1f - u);
+                    f.Rect(art, $"Papel{side}_{k}", x - 3f, y, V(6f, 7f), papel[(k + side * 3) % papel.Length]);
+                }
+            }
         }
 
         // ---------------------------------------------------------------- Pause + Controls (UI-05, mockup "Pause menu")
@@ -899,7 +995,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             UiSlider instrument = f.Slider(page, "Instrument", "Instrument", 768f, 119f, 431f);
             UiSlider ambience = f.Slider(page, "Ambience", "Ambience", 301f, 218f, 431f);
             UiSlider metronome = f.Slider(page, "Metronome", "Metronome", 768f, 218f, 431f);
-            ToggleRow(f, page, "ReverbRow", 320f, "World reverb", "The forest's own space around you.", out UiToggle reverb);
+            ToggleRow(f, page, "ReverbRow", 320f, "World reverb", "Each world's own space around you.", out UiToggle reverb);
             ToggleRow(f, page, "VibrationRow", 414f, "Vibration", "Controller buzz on every hit.", out UiToggle vibration);
 
             SetupUtils.Wire(view, "_master", master);

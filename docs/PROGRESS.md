@@ -1,8 +1,20 @@
 # Neon Marimba — Progress
 
-PRD: docs/PRD.md (v2.1; v2.0 archived in docs/archive/PRD_v2.0.md, v1.1 in docs/archive/PRD_v1.1.md)
+PRD: docs/PRD.md (v2.2; v2.1 archived in docs/archive/PRD_v2.1.md, v2.0 in docs/archive/PRD_v2.0.md, v1.1 in docs/archive/PRD_v1.1.md)
 
 ## PRD versions
+- **v2.2 (2026-11-20): Kiosco de Jovel.** A third shipping world: the 1897 kiosk in the Parque Central of San Cristóbal de las Casas on a fiesta night, the player on its bandstand. It's built from its reference standalone (`05_MarimbaSimulator/Reference/kiosco_de_jovel_src`, `marimba_kiosco_de_jovel_standalone.html`).
+  - The human's choices: the player on the bandstand; a night fiesta (paper flowers, papel picado, a castillo for the Surge); the standalone first; the name. For the port: the art pipeline of the other two worlds, the interfaces a third world needs, and every reference updated; a raised texture cap (256 → 320 MB) rather than a squeezed plaza; one card picture per world.
+  - It's a feature in three parts, not numbered phases, each its own branch and PR: the third world and its gray box; the plaza; motion and the castillo.
+  - New: 2.4, GM-35 (the plaza's elements, lighting, fog, playing, Surge, Idle, comfort, ambience), "Feature — Kiosco de Jovel", R26, R27.
+  - Changed: §1, 0.8, 2.2, §3, GM-19 (an open world's sky), GM-21 – GM-24 (Kiosco = 6, seed 6007), GM-25 (three worlds), GM-29, UI-04 (three cards with their own pictures; the line counted in words), UI-05, UI-06 (the World reverb line made generic), UI-09, AUD-02 (City), AUD-03, TECH-10 (worlds through interfaces), TECH-11, PERF-09 (320 MB), 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, §6, Q9, Appendix A.
+  - **Affected completed work:**
+    - Phase 4: switching over three worlds.
+    - Phase 8: three cards, one picture per world, the generic reverb line.
+    - Phases 14–16: the crypt's look and light pools are now read through the interfaces. Nothing changes on screen.
+    - Phase 10: Selva's look unchanged.
+    - The app icon's renderer takes its config from the scenario definition.
+  - The product PRD (`NeonMarimba_Product_PRD_v2.2.md`), the external copy (`NeonMarimba_PRD_v2.2.md`) and the UI mockups were updated to match. In the mockups: World select's third card with a kiosk picture, its banner and line, and the pointer moved onto it; Hold B over three worlds; Options › Sound's reverb line; the title. The backup is "(backup before Kiosco de Jovel)".
 - **v2.1 (2026-10-28): Tumba de Pakal.** A second shipping world, Pakal's crypt under the Temple of the Inscriptions with a cyber twist, built from its reference standalone (`05_MarimbaSimulator/Reference/tumba_de_pakal_src`, `marimba_tumba_de_pakal_standalone.html`).
   - The human's choices: Pause › Choose a world plus the B/Y quick switch (the first run still plays straight into Selva, and later runs reopen the last world); the crypt as Phases 14–16, with Phase 13 (store) keeping its number and waiting for the store items; the lid's line drawing as public-domain art, with no line-art fallback.
   - New: 2.3, GM-30 (the crypt's elements, lighting, fog, playing, Surge, Idle, comfort), Phases 14–16, R24, R25. Changed: GM-19 (an enclosed world's sky), GM-25, XR-11, UI-04, UI-05, UI-09, AUD-02, TECH-03, TECH-10 (planned shader modes), TECH-11 (WORLD_TOUR waits for Phase 13), PERF-02/07 (per world), 5.2, 5.3, 5.4, 5.5, 5.7, §6, Q9.
@@ -1849,3 +1861,91 @@ Human, in the Editor:
 - [ ] The Project window has no Scenario_SynthHorizon, Scenario_Abyss, Scenario_CrystalCavern or Scenario_Celestial, and Tools › NeonMarimba › Setup has no Phase 5.
 - [ ] Play from Bootstrap: it boots into the last world. Pause › Choose a world shows Selva Lacandona and Tumba de Pakal, and B/Y switches between them.
 - [ ] Run the EditMode tests when you're ready (skipped here at your request).
+
+## Feature: Kiosco de Jovel, part 1 of 3 — the third world, its interfaces and the gray box (2026-11-20)
+- **The request:** the human asked for a third world inspired by the kiosk of San Cristóbal de las Casas, then "Plan the Unity port".
+- **What it is:** a feature after the texture-quality pass, not a numbered phase. It's on branch `feature/kiosco-world` (from `main` at 4ba19ef), with no APK.
+- **The design:** the world was designed first as a standalone, `05_MarimbaSimulator/Reference/marimba_kiosco_de_jovel_standalone.html` with its sources in `kiosco_de_jovel_src/`. The human approved it ("looks good, refine it").
+- **The plan:** three parts like Pakal's Phases 14–16, each its own branch and PR, each stopping for the human.
+  1. This part: the PRD and every reference, the plumbing, the interfaces and the gray box.
+  2. The plaza: the Blender kit under the texture-quality rules, the world builder and the bake.
+  3. Motion: the flowers, the castillo Surge, Idle's mist and the plaza's bed.
+
+- **The world (GM-35):**
+  - `ScenarioId.Kiosco = 6` (seed 6007; GM-21's rule that new worlds take numbers from 6).
+  - SetupPhase3 defines it: shipping, reverb City, its palettes from plaza.js. It's the third in catalog order, and Selva stays the first-run world.
+  - `KioscoConfig` (`Assets/Config/KioscoConfig.asset`) holds the standalone's light:
+    - fog #34374A at 0.011, blended 15 % toward the horizon;
+    - the key light over the chandelier, at (0, 4.2, 0.2);
+    - a trilight ambient: sky #444A5E, ground #473E34;
+    - the eleven lights to bake: the chandelier, four café lights, four lamp groups, the cathedral's floodlight and the castillo;
+    - four light pools: the chandelier and the lamps ahead on rms, the cathedral on the low band, the castillo on the onset;
+    - lightmaps at 10 texels/m near and 3 far.
+  - `KioscoLayout` (plain C#) is plaza.js's LAYOUT with z negated, so the cathedral is straight ahead. The octagon's face 0 looks at it, the columns stand at 22.5° + k × 45°, and the castillo is front-right at azimuth +43.5°.
+  - `KioscoLayoutExport` writes `ArtSource/kiosco_layout.json` through `LayoutJsonWriter`.
+- **Interfaces (TECH-10):** `IWorldLookSource` and `ILightPoolSource`, in `Runtime/Config/WorldSources.cs`.
+  - SelvaConfig is a look source; PakalConfig and KioscoConfig are both.
+  - `WorldLook.TryRead` reads any look source. Before, it switched on Selva and Pakal, and any other config silently got Selva's look.
+  - `LightPoolsView._config` is any ScriptableObject that carries pools. It's the same field, so Scenario_Pakal's reference holds.
+  - `EditorGlobals` pushes any world's pools.
+  - `AppIconRenderer` takes the config from the scenario definition, and its `World` gains Kiosco.
+- **Choose a world (UI-04):** three cards, each with its own picture (the human's choice). The row is 848 of the panel's 1440 units.
+  - `Thumbnail` draws the shared background, then the world's own picture:
+    - `TemplePicture` (Selva): the mandala over the stepped temple.
+    - `CryptPicture` (Pakal): the corbelled vault, the lid tilted on its struts, the mask and its beam.
+    - `KioskPicture`: the café's glow, the plinth, the body with its windows, the deck, the railing and columns, the umbrella roof in five rings, the valance, the drum, the onion dome, the finial and spire, and papel picado.
+  - The line counts the worlds in words: "All three are open from the start. Every note you play changes the one you’re in."
+- **Elsewhere in the UI:** the pause eyebrow ("Kiosco de Jovel · Plaza") and the title card come from the definition. Options › Sound's World reverb line is now "Each world's own space around you." (it was "The forest's…").
+- **Ambience:** `AmbienceGenerator` renders `PH_Amb_Kiosco`, unpitched:
+  - a crowd's murmur: brown noise low-passed at 350 Hz with a slow swell;
+  - crickets: band-passed 4–6 kHz, gated at 14 Hz;
+  - wind;
+  - a distant cohete every 4–11 s.
+
+  Before, a world it didn't know threw and stopped Run All at Phase 4.
+- **Gray box:** `SetupKiosco` (Tools/NeonMarimba/Setup/Kiosco - The third world; Run All runs it after `SetupTour`):
+  - creates KioscoConfig and writes the layout json;
+  - builds `Scenario_Kiosco.unity` from PH_Kiosco_ meshes: the octagonal deck, railing, columns, umbrella roof, dome and spire, body, plinth with steps, the plaza at y −4.3, the garland's twelve discs lane-stamped C → B, and blocks for the cathedral, castillo, portales and trees, under an NM_Sky dome;
+  - uses the unlit gray-box shaders, as the crypt's gray box did;
+  - wires `ScenarioRoot._definition`;
+  - sets Build Settings to Bootstrap, Selva, Pakal and Kiosco.
+- **Texture cap (PERF-09):** raised from 256 to 320 MB (`PerformanceBudgetTests.TextureMemory_WholeBuild_Under320MB`). The build measures **217.1 MB** today (Selva 143.3 MB of it), so a plaza within its 96 MB keeps the build near 313 MB.
+
+### Interpretations and deviations
+- **Kiosco = 6:** the ids aren't renumbered (GM-21 – GM-24). The visited mask gains bit 6.
+- **The castillo's pinwheels (planned for part 3):** fireworks spin fast. XR-06's ≤ 2°/s is for set pieces that fill the view. These stand 28 m away, and the largest covers about 5° of view, so the PRD has the audit take them by their size in view. The human may prefer slow wheels.
+- **The pause boards in the mockups** keep Selva as their example eyebrow. The PRD lists all three eyebrows.
+- **No lighting in part 1:** the gray box is unlit, like the crypt's was. KioscoLighting and the bake come in part 2.
+- **Bootstrap's two InputActionReference fileIDs**, rewritten by the setup on Unity 6.3, were reverted as noise (memory: run-all noise).
+
+### Results
+- Compiles in the open 6000.3.25f1 Editor with no errors or warnings from our code. The setups ran clean: SetupPhase3, SetupPhase8, SetupSongs, SetupTour, SetupKiosco.
+- **EditMode: 494/494**, run in the open Editor through the Test Runner API, twice: after the setup, and again after the select line's wording.
+  - New: `KioscoLayoutTests` ×6. They check the z flip, the castillo front-right facing the kiosk, the garland C → B left to right inside the eave, the octagon with face 0 ahead, moving elements outside the still radius, and `LayoutJson_UpToDate`.
+  - Extended: `ShippingTests`, `ScenarioSwitcherTests`, `PersistenceTests` (`Kiosco_RecordedAndKept`), `UiPrefabTests`, `WorldLookTests`, `WorldLayoutTests`, `SceneWiringTests` and `PerformanceBudgetTests`.
+    - `ShippingTests`: three worlds in order, four build scenes, the look and City reverb.
+    - `ScenarioSwitcherTests`: the three-world cycle.
+    - `UiPrefabTests`: three cards, each with its own picture, and the line.
+    - `WorldLookTests`: the plaza's look and pools, and every shipping config a look source.
+    - `WorldLayoutTests`: the plaza's bed.
+    - `SceneWiringTests`: Scenario_Kiosco.
+    - `PerformanceBudgetTests`: 320 MB.
+  - Selva's and the crypt's world, budget and lightmap tests pass unchanged. No rebake was needed.
+- **Docs:**
+  - The PRD v2.2, with v2.1 archived, and its external copy.
+  - The product PRD v2.2.
+  - The UI mockups (boards 03, 07, 13–17, the title), checked with headless Edge.
+  - `CLAUDE.md`'s summary line, the README (refreshed: three worlds, the phases and features since v2.0), `docs/ART_PIPELINE.md`'s layout (`kit/Kiosco`, `kiosco_layout.json`), and the standalone's CONCEPT.md ("For Unity").
+
+Human, on the Swan devkit (needs an APK built from this branch; I didn't build one):
+- [ ] Pause › Choose a world shows three cards, each with its own picture, under "All three are open from the start."
+- [ ] Selecting Kiosco de Jovel fades to the plaza's gray box:
+  - the octagonal bandstand round you;
+  - the plaza 4.3 m below;
+  - the cathedral's block straight ahead and the castillo front-right;
+  - its fog and the title card KIOSCO DE JOVEL;
+  - City reverb and the placeholder crowd-and-crickets bed.
+- [ ] B and Y cycle Selva → Pakal → Kiosco and round again, both ways.
+- [ ] The pause eyebrow reads KIOSCO DE JOVEL · PLAZA. Options › Sound › World reverb reads "Each world's own space around you."
+- [ ] Relaunch: the last world played opens.
+- [ ] Selva and the crypt look and sound as before: their fog, the crypt's light pools.
