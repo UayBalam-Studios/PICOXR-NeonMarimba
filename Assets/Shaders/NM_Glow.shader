@@ -16,7 +16,8 @@
 // ends. _SurgeRise: the glow fills along its strip from 0 up to the Surge envelope (the lords' beams); _SurgeBoost lifts
 // it by 1 + boost × the envelope (the holo cone's peak).
 // GM-35 (the kiosk's chandelier): channel 24 is the harmony (the strongest pitch class's level, as NM_Lit reads it), and
-// colour source Harmony lights in that pitch class's lane colour.
+// colour source Harmony lights in that pitch class's lane colour. A negative drift speed falls instead (the castillo's
+// sparks): the kit stands each one its phase × the height below its rest point, and it sinks from there.
 Shader "NeonMarimba/NM_Glow"
 {
     Properties
@@ -49,7 +50,7 @@ Shader "NeonMarimba/NM_Glow"
         _WaveAmplitude ("Vertical Wave Amplitude (m)", Float) = 0
         _WaveHz ("Wave Frequency (Hz)", Float) = 0.08
         _WaveCycles ("Wave Cycles Along The Strip", Float) = 2
-        _Drift ("Drift (speed m/s, height m, sway m; height 0 = off)", Vector) = (0, 0, 0, 0)
+        _Drift ("Drift (speed m/s, negative falls; height m; sway m; height 0 = off)", Vector) = (0, 0, 0, 0)
         [Toggle] _SurgeRise ("Fill Along To The Surge Envelope", Float) = 0
         _SurgeBoost ("Surge Boost (× envelope)", Float) = 0
         [Toggle] _Billboard ("Billboard", Float) = 0
@@ -153,8 +154,8 @@ Shader "NeonMarimba/NM_Glow"
                         // The mote's height above its base: its phase at rest, rising and wrapping as time passes.
                         float time = _NM_Time.y;
                         float start = input.uv.x * _Drift.y;
-                        float height = fmod(start + time * _Drift.x * (0.5 + input.uv.y), _Drift.y);
-                        positionWS.y += height - start;
+                        float height = fmod(start + time * abs(_Drift.x) * (0.5 + input.uv.y), _Drift.y);
+                        positionWS.y += (_Drift.x < 0.0 ? -1.0 : 1.0) * (height - start);
                         positionWS.x += sin(time * 0.6 + input.uv.x * 41.0) * _Drift.z;
                         positionWS.z += cos(time * 0.45 + input.uv.x * 27.0) * _Drift.z;
                         drift = smoothstep(0.0, 0.12 * _Drift.y, height) * (1.0 - smoothstep(0.8 * _Drift.y, _Drift.y, height));

@@ -97,6 +97,28 @@
         14.1,
         20.0
       ]
+    },
+    {
+      "name": "Sparks",
+      "mesh": "KioscoCastillo_Sparks",
+      "lod1": "",
+      "triangles": 1800,
+      "budget": 2000,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "Burst",
+      "mesh": "KioscoCastillo_Burst",
+      "lod1": "",
+      "triangles": 640,
+      "budget": 700,
+      "isStatic": false,
+      "anchors": [
+        19.0,
+        36.1,
+        20.0
+      ]
     }
   ]
 }

@@ -4,6 +4,7 @@ using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Editor.Art;
 using UayBalam.NeonMarimba.Reactive;
 using UayBalam.NeonMarimba.Scenarios.Common;
+using UayBalam.NeonMarimba.Scenarios.Kiosco;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -18,9 +19,12 @@ namespace UayBalam.NeonMarimba.Editor.Setup
     /// (<see cref="SelvaMaterials"/> by area), static and lightmapped; the cut-outs (the lattice, the lace, the papel
     /// picado, the leaves) and the far hills lit by the probes; the additive glows (NM_Glow), the small lights merged into a
     /// few renderers with their channels per vertex; the vane and the castillo's wheels and crown on pivots at their
-    /// anchors (the feature's third part moves them); the eleven baked lights; the probes; and the light pools
-    /// (<see cref="LightPoolsView"/>). Unity writes the reactive channels: the garland's pitch classes and the lampposts'
-    /// bands (TEXCOORD3), the glows' channels (UV1). Every object updates in place by name. Idempotent.
+    /// anchors; the eleven baked lights; the probes; and the light pools (<see cref="LightPoolsView"/>). Unity writes the
+    /// reactive channels: the garland's pitch classes and the lampposts' bands (TEXCOORD3), the glows' channels (UV1).
+    /// Part 3, the motion: the flowers open on their pitch classes (NM_Lit's pump), the vane sways, the globos rise and the
+    /// mist thickens in Idle (NM_Glow's drift and Idle channel), and the castillo's Surge (<see cref="CastilloSurge"/>:
+    /// the wheels, the crown, the falling sparks, the burst and the Surge's globos). Every object updates in place by
+    /// name. Idempotent.
     /// </summary>
     public static class KioscoWorldBuilder
     {
@@ -33,6 +37,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         {
             "KioscoBandstand", "KioscoRoof", "KioscoChandelier", "KioscoGarland", "KioscoBody", "KioscoPlaza", "KioscoTrees",
             "KioscoStreetLife", "KioscoPapel", "KioscoCathedral", "KioscoPortales", "KioscoCastillo", "KioscoValley", "KioscoSky",
+            "KioscoMotion",
         };
 
         /// <summary>One module: its kit, module, World group, material and lightmap scale (× the near density).</summary>
@@ -157,10 +162,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         static readonly (string Kit, string Module, string Group, string Material)[] StaticGlows =
         {
             ("KioscoChandelier", "Crystals", "Chandelier", "AR_KioscoCrystals"), ("KioscoCathedral", "Flood", "Cathedral", "AR_KioscoFlood"),
+            ("KioscoMotion", "Globos", "Motion", "AR_KioscoGlobos"), ("KioscoMotion", "Mist", "Motion", "AR_KioscoMist"),
         };
-
-        /// <summary>The castillo's wheels, bottom to top, and its crown: built round their own origins, placed at their anchors.</summary>
-        public static readonly string[] CastilloPieces = { "Wheel1", "Wheel2", "Wheel3", "Wheel4", "Wheel5", "Crown" };
 
         // ---------------------------------------------------------------- materials
 
@@ -171,7 +174,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             new() { Name = name, Area = Area, TextureSet = set, Mode = EmissionMode.Slots, Rows = rows, Pools = true };
 
         /// <summary>The plaza's NM_Lit materials (GM-35): texture set, mode, rows, options.</summary>
-        static IEnumerable<SelvaMaterialSpec> LitSpecs()
+        static IEnumerable<SelvaMaterialSpec> LitSpecs(KioscoConfig config)
         {
             // The bandstand's floor: GM-19's ripples run out across the cement tiles from each strike.
             SelvaMaterialSpec tiles = Spec("AR_KioscoTiles", "KioscoTiles", "AR_KioscoTiles");
@@ -223,11 +226,17 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             yield return Spec("AR_KioscoTrim", "KioscoTrim", "AR_KioscoTrim");
             yield return Spec("AR_KioscoPlaster", "KioscoPlaster", "AR_KioscoPlaster");
             yield return Spec("AR_KioscoRed", "KioscoRed", "AR_KioscoRed");
-            // The garland's twelve flowers, each in its pitch class's colour (TEXCOORD3, GM-19), dimmed outside the scale (GM-28).
+            // The garland's twelve flowers, each in its pitch class's colour (TEXCOORD3, GM-19), dimmed outside the scale (GM-28);
+            // each opens toward the player on a strike of its own pitch class (the pump along TEXCOORD3.zw, the tips most).
             yield return new SelvaMaterialSpec
             {
                 Name = "AR_KioscoGarland", Area = Area, TextureSet = "KioscoPaper", Mode = EmissionMode.VChannel, Rows = new[] { "AR_KioscoFlowers" },
                 Pools = true,
+                React = new ReactSpec
+                {
+                    Mode = ReactMode.Pump, Match = StrikeMatch.PerVertex, Amplitude = config.FlowerOpen, Hz = config.FlowerOpenHz,
+                    Tau = config.FlowerOpenTau, Lag = 0f, VertexAxis = true,
+                },
             };
             yield return Spec("AR_KioscoPaper", "KioscoPaper", "AR_KioscoPaper");
             yield return Spec("AR_KioscoFlagstone", "KioscoFlagstone", "AR_KioscoFlagstone");
@@ -269,11 +278,12 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         }
 
         /// <summary>The plaza's additive glows (NM_Glow), after the standalone's additive materials.</summary>
-        static Dictionary<string, Material> BuildGlows()
+        static Dictionary<string, Material> BuildGlows(KioscoConfig config)
         {
             var glows = new Dictionary<string, Material>();
             void Glow(string name, string hex, float intensity, int shape, int channel = -1, float channelBase = 1f, float gain = 0f,
-                float alongFade = 0f, int colorSource = 0, bool vertexChannel = false)
+                float alongFade = 0f, int colorSource = 0, bool vertexChannel = false, Vector3 drift = default, bool surge = false,
+                float fogScale = 1f)
             {
                 SetupUtils.EnsureFolder(SelvaMaterials.FolderOf(Area));
                 Material material = SetupUtils.EnsureMaterial(SelvaMaterials.MaterialPath(Area, name), GlowShader);
@@ -291,9 +301,11 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 ScenarioSetupUtils.SetFloat(material, "_Softness", 0.5f);
                 ScenarioSetupUtils.SetFloat(material, "_EndSoftness", 0f);
                 ScenarioSetupUtils.SetFloat(material, "_Fog", 1f);
-                ScenarioSetupUtils.SetFloat(material, "_FogScale", 1f);
-                if (material.GetVector("_Drift") != Vector4.zero) material.SetVector("_Drift", Vector4.zero);
-                ScenarioSetupUtils.SetFloat(material, "_SurgeDrive", 0f);
+                ScenarioSetupUtils.SetFloat(material, "_FogScale", fogScale);
+                var driftVector = new Vector4(drift.x, drift.y, drift.z, 0f);
+                if (material.GetVector("_Drift") != driftVector) material.SetVector("_Drift", driftVector);
+                ScenarioSetupUtils.SetFloat(material, "_SurgeDrive", surge ? 1f : 0f);
+                ScenarioSetupUtils.SetFloat(material, "_SurgeAlpha", 1f);
                 ScenarioSetupUtils.SetFloat(material, "_SurgeRise", 0f);
                 ScenarioSetupUtils.SetFloat(material, "_SurgeBoost", 0f);
                 EditorUtility.SetDirty(material);
@@ -312,8 +324,17 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             Glow("AR_KioscoCrystals", "#FFFFFF", 1f, Flat, ChannelState.Harmony, 0.9f, 4.1f, colorSource: 5);
             // The cathedral's floodlight, washing up the façade from its foot.
             Glow("AR_KioscoFlood", "#FFBF6A", 0.18f, Flat, alongFade: 1f);
-            // The castillo's pinwheels and crown, steady until the Surge (the feature's third part).
+            // The castillo's pinwheels and crown: steady until the Surge lights them (CastilloSurge raises each one's
+            // intensity through a property block); the crown's burst, lit only in its flight's last moments.
             Glow("AR_KioscoWheels", "#FFFFFF", 1f, Flat);
+            Glow("AR_KioscoBurst", "#FFFFFF", 0f, Flat);
+            // The wheels' sparks fall through the Surge (a negative drift), in their wheels' colours.
+            Glow("AR_KioscoSparks", "#FFFFFF", 2.4f, Flat, drift: config.SparksDrift, surge: true);
+            // The globos de cantoya rise always (rms, 0.8 → 1.8), and many more in the Surge.
+            Glow("AR_KioscoGlobos", "#FFFFFF", 1f, Flat, ChannelState.Rms, 0.8f, 1f, drift: config.GlobosDrift);
+            Glow("AR_KioscoGlobosSurge", "#FFFFFF", 1.4f, Flat, drift: config.GlobosSurgeDrift, surge: true);
+            // The highland mist thickens as Idle rises (the Idle channel: 0.2 → 0.85), thinly fogged itself.
+            Glow("AR_KioscoMist", "#FFFFFF", 1f, Round, ChannelState.Idle, config.MistBase, config.MistGain, fogScale: 0.7f);
             return glows;
         }
 
@@ -322,8 +343,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         public static void Build(GameObject world, KioscoConfig config, ReactiveMaterialTable table)
         {
             var materials = new Dictionary<string, Material>();
-            foreach (SelvaMaterialSpec spec in LitSpecs()) materials[spec.Name] = SelvaMaterials.Build(spec, table);
-            foreach (KeyValuePair<string, Material> glow in BuildGlows()) materials[glow.Key] = glow.Value;
+            foreach (SelvaMaterialSpec spec in LitSpecs(config)) materials[spec.Name] = SelvaMaterials.Build(spec, table);
+            foreach (KeyValuePair<string, Material> glow in BuildGlows(config)) materials[glow.Key] = glow.Value;
             UseSkyMap(materials["AR_KioscoSky"]);
 
             var kits = new Dictionary<string, Dictionary<string, ArtMeshBaker.BakedModule>>();
@@ -387,17 +408,10 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             GameObject vaneBody = ProbeRenderer(vanePivot, "KioscoRoof_VaneBody", vane.Lod0, materials["AR_KioscoTrim"]);
             vaneBody.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
             ScenarioSetupUtils.RemoveUnexpectedChildren(vanePivot, new HashSet<string> { vaneBody.name });
+            Configure(SetupUtils.EnsureComponent<SinusoidSweep>(vanePivot),
+                sweep => sweep.Configure(Vector3.up, config.VaneSwayDegrees, config.VaneSwayHz, 0f));
 
-            // The castillo's wheels face the kiosk (built facing their local −Z in Unity's axes) and its crown sits upright.
-            Quaternion facing = Quaternion.LookRotation(new Vector3(Layout.CastilloBase.x, 0f, Layout.CastilloBase.z));
-            foreach (string piece in CastilloPieces)
-            {
-                ArtMeshBaker.BakedModule module = Module(kits, "KioscoCastillo", piece);
-                GameObject pivot = Pivot(Group("Castillo"), $"{piece}Pivot", Anchor(module), piece == "Crown" ? Quaternion.identity : facing);
-                Expect("Castillo", pivot.name);
-                GameObject glow = GlowRenderer(pivot, $"KioscoCastillo_{piece}", module.Lod0, materials["AR_KioscoWheels"]);
-                ScenarioSetupUtils.RemoveUnexpectedChildren(pivot, new HashSet<string> { glow.name });
-            }
+            BuildCastillo(kits, materials, config, Group, Expect);
 
             GameObject sky = Unlit(Group("Sky"), "KioscoSky_Sky", Module(kits, "KioscoSky", "Sky").Lod0, materials["AR_KioscoSky"]);
             sky.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
@@ -410,6 +424,76 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             SetupUtils.Wire(SetupUtils.EnsureComponent<LightPoolsView>(world), "_config", config);
             var expectedGroups = new HashSet<string>(groups.Keys) { "Lighting" };
             ScenarioSetupUtils.RemoveUnexpectedChildren(world, expectedGroups);
+        }
+
+        /// <summary>
+        /// The castillo (GM-35): its wheels on pivots facing the kiosk (built facing their local −Z in Unity's axes), the
+        /// wheels' sparks in one renderer in place (they don't turn with the wheels), the crown upright on its pivot, the burst
+        /// at the top of the crown's flight, and <see cref="CastilloSurge"/> on the group driving them; the sparks, the burst
+        /// and the Surge's globos show only while the Surge plays.
+        /// </summary>
+        static void BuildCastillo(Dictionary<string, Dictionary<string, ArtMeshBaker.BakedModule>> kits, Dictionary<string, Material> materials,
+            KioscoConfig config, Func<string, GameObject> group, Action<string, string> expect)
+        {
+            GameObject castillo = group("Castillo");
+            Quaternion facing = Quaternion.LookRotation(new Vector3(Layout.CastilloBase.x, 0f, Layout.CastilloBase.z));
+            (GameObject Pivot, Renderer Renderer) Piece(string module, string material, Quaternion rotation)
+            {
+                ArtMeshBaker.BakedModule baked = Module(kits, "KioscoCastillo", module);
+                GameObject pivot = Pivot(castillo, $"{module}Pivot", Anchor(baked), rotation);
+                expect("Castillo", pivot.name);
+                GameObject glow = GlowRenderer(pivot, $"KioscoCastillo_{module}", baked.Lod0, materials[material]);
+                ScenarioSetupUtils.RemoveUnexpectedChildren(pivot, new HashSet<string> { glow.name });
+                return (pivot, glow.GetComponent<MeshRenderer>());
+            }
+
+            int wheelCount = Layout.CastilloWheels.Length;
+            var wheels = new Object[wheelCount];
+            var wheelRenderers = new Object[wheelCount];
+            var shown = new List<Object>();
+            for (int k = 0; k < wheelCount; k++)
+            {
+                (GameObject pivot, Renderer renderer) = Piece($"Wheel{k + 1}", "AR_KioscoWheels", facing);
+                wheels[k] = pivot.transform;
+                wheelRenderers[k] = renderer;
+            }
+
+            GameObject sparks = GlowRenderer(castillo, "KioscoCastillo_Sparks", Module(kits, "KioscoCastillo", "Sparks").Lod0,
+                materials["AR_KioscoSparks"]);
+            expect("Castillo", sparks.name);
+            var sparksRenderer = sparks.GetComponent<MeshRenderer>();
+            sparksRenderer.enabled = false;
+            shown.Add(sparksRenderer);
+
+            (GameObject crown, Renderer crownRenderer) = Piece("Crown", "AR_KioscoWheels", Quaternion.identity);
+            (GameObject burst, Renderer burstRenderer) = Piece("Burst", "AR_KioscoBurst", Quaternion.identity);
+            burst.transform.localScale = Vector3.one * 0.01f;
+            burstRenderer.enabled = false;
+            shown.Add(burstRenderer);
+
+            GameObject globos = GlowRenderer(group("Motion"), "KioscoMotion_GlobosSurge", Module(kits, "KioscoMotion", "GlobosSurge").Lod0,
+                materials["AR_KioscoGlobosSurge"]);
+            expect("Motion", globos.name);
+            var globosRenderer = globos.GetComponent<MeshRenderer>();
+            globosRenderer.enabled = false;
+            shown.Add(globosRenderer);
+
+            CastilloSurge surge = SetupUtils.EnsureComponent<CastilloSurge>(castillo);
+            SetupUtils.Wire(surge, "_config", config);
+            ScenarioSetupUtils.WireArray(surge, "_wheels", wheels);
+            ScenarioSetupUtils.WireArray(surge, "_wheelRenderers", wheelRenderers);
+            SetupUtils.Wire(surge, "_crown", crown.transform);
+            SetupUtils.Wire(surge, "_crownRenderer", crownRenderer);
+            SetupUtils.Wire(surge, "_burst", burst.transform);
+            SetupUtils.Wire(surge, "_burstRenderer", burstRenderer);
+            ScenarioSetupUtils.WireArray(surge, "_renderers", shown.ToArray());
+            EditorUtility.SetDirty(surge);
+        }
+
+        static void Configure<T>(T component, Action<T> configure) where T : Component
+        {
+            configure(component);
+            EditorUtility.SetDirty(component);
         }
 
         /// <summary>The sky's own map (sRGB, so its dark gradient keeps its precision) in AR_KioscoSky's emission slot.</summary>

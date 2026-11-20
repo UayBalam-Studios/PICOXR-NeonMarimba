@@ -63,12 +63,14 @@
       ]
     },
     "Kiosco/KioscoCastillo": {
-      "inputs": "df89450743dfca98945ae62f3acdfc641d7b450e714a30d4e6706d23e31aecb4",
+      "inputs": "39139dc904d9c9c1e5e44a387526383de63d81c06adea931da2cae318de53198",
       "outputs": [
         "Assets/Art/Models/Kiosco/KioscoCastillo.json",
+        "Assets/Art/Models/Kiosco/KioscoCastillo_Burst.fbx",
         "Assets/Art/Models/Kiosco/KioscoCastillo_Cane.fbx",
         "Assets/Art/Models/Kiosco/KioscoCastillo_Chase.fbx",
         "Assets/Art/Models/Kiosco/KioscoCastillo_Crown.fbx",
+        "Assets/Art/Models/Kiosco/KioscoCastillo_Sparks.fbx",
         "Assets/Art/Models/Kiosco/KioscoCastillo_Wheel1.fbx",
         "Assets/Art/Models/Kiosco/KioscoCastillo_Wheel2.fbx",
         "Assets/Art/Models/Kiosco/KioscoCastillo_Wheel3.fbx",
@@ -120,7 +122,7 @@
       ]
     },
     "Kiosco/KioscoGarland": {
-      "inputs": "045231723bb9b2ec2ad78d683a61f177f25adb5ec75098a52ece4d085e7f723a",
+      "inputs": "37d6722e1d3de07266eeea011e979b817910c2c175b7b7d256cf015917be60e8",
       "outputs": [
         "Assets/Art/Models/Kiosco/KioscoGarland.json",
         "Assets/Art/Models/Kiosco/KioscoGarland_Cores.fbx",
@@ -130,6 +132,15 @@
         "Assets/Art/Textures/Kiosco/KioscoPaper_Emissive.png",
         "Assets/Art/Textures/Kiosco/KioscoPaper_Normal.png",
         "Assets/Art/Textures/Kiosco/KioscoPaper_ORM.png"
+      ]
+    },
+    "Kiosco/KioscoMotion": {
+      "inputs": "a58561a13cff0d982b9c070b5a85e3d63f8b945e7cd316bfb1aae58c1de27b99",
+      "outputs": [
+        "Assets/Art/Models/Kiosco/KioscoMotion.json",
+        "Assets/Art/Models/Kiosco/KioscoMotion_Globos.fbx",
+        "Assets/Art/Models/Kiosco/KioscoMotion_GlobosSurge.fbx",
+        "Assets/Art/Models/Kiosco/KioscoMotion_Mist.fbx"
       ]
     },
     "Kiosco/KioscoPapel": {

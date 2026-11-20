@@ -6,12 +6,14 @@ namespace UayBalam.NeonMarimba.Config
     /// Kiosco de Jovel's world tunables (GM-35): the highland night's fog, the key light for dynamic objects, the ambient,
     /// the eleven baked lights, the light pools that carry the channel-driven lights' reactive part, and the lightmap
     /// densities, from the reference standalone (Reference/kiosco_de_jovel_src: plaza.js's env and lights, z flipped to
-    /// Unity's forward). The motion, the castillo's Surge and the Idle mist are added with the feature's third part.
+    /// Unity's forward); and the feature's third part: Idle's fog, the flowers opening, the vane's sway, the globos', sparks'
+    /// and mist's drift and light, and the castillo's Surge (<see cref="Scenarios.Kiosco.CastilloModel"/>'s timings).
     /// </summary>
     [CreateAssetMenu(menuName = "NeonMarimba/Config/Kiosco Config", fileName = "KioscoConfig")]
     public sealed class KioscoConfig : ScriptableObject, IWorldLookSource, ILightPoolSource
     {
-        public WorldLook Look => new WorldLook(FogColor, FogDensity, FogHorizonBlend, KeyLightPosition, KeyLightIntensity);
+        public WorldLook Look => new WorldLook(FogColor, FogDensity, FogHorizonBlend, KeyLightPosition, KeyLightIntensity, IdleFogColor,
+            IdleFogDensity);
         LightPool[] ILightPoolSource.Pools => Pools;
 
         [Header("Fog (GM-35)")]
@@ -20,6 +22,10 @@ namespace UayBalam.NeonMarimba.Config
         [Tooltip("Exponential (the standalone's): transmittance = exp(−density × distance). The cathedral, 44 m ahead, keeps about 60%.")]
         public float FogDensity = 0.011f;
         [Range(0f, 1f)] public float FogHorizonBlend = 0.15f;
+        [Tooltip("Idle (GM-35): the fog closes in and turns a lamplit grey-violet (the standalone's FOG_IDLE, linear 0.075, " +
+                 "0.072, 0.115) as Idle rises; playing clears it as Idle falls.")]
+        public Color IdleFogColor = new Color32(0x4E, 0x4D, 0x5F, 0xFF);
+        public float IdleFogDensity = 0.03f;
 
         [Header("Key light (GM-18)")]
         [Tooltip("The chandelier over the marimba (the standalone's (0, 4.2, −0.2), z flipped).")]
@@ -68,5 +74,52 @@ namespace UayBalam.NeonMarimba.Config
         public float NearTexelsPerMeter = 10f;
         public float FarTexelsPerMeter = 3f;
         public int MaxLightmapSize = 2048;
+
+        [Header("Motion (GM-35, XR-06; part 3)")]
+        [Tooltip("The garland's flowers open toward the player on each strike of their pitch class (NM_Lit's pump, the tips " +
+                 "most): metres, ≤ XR-06's 0.08.")]
+        public float FlowerOpen = 0.04f;
+        public float FlowerOpenHz = 1.2f;
+        public float FlowerOpenTau = 0.5f;
+        [Tooltip("The vane's slow sway about its spindle (the standalone's 0.25 rad × sin(0.07 t)): peak 1°/s, within XR-06's 2°/s.")]
+        public float VaneSwayDegrees = 14.3f;
+        public float VaneSwayHz = 0.0111f;
+        [Tooltip("NM_Glow's drift (speed m/s, height m, sway m): the globos rise always, more of them in the Surge; the " +
+                 "wheels' sparks fall (a negative speed) in the Surge. The kit stands each at its phase × the height.")]
+        public Vector3 GlobosDrift = new Vector3(0.42f, 75f, 1.4f);
+        public Vector3 GlobosSurgeDrift = new Vector3(0.9f, 60f, 1.2f);
+        public Vector3 SparksDrift = new Vector3(-1.3f, 6.5f, 0.3f);
+        [Tooltip("The mist sheets on the Idle channel: base + gain × Idle^1.4 (the standalone's 0.2 → 0.85).")]
+        public float MistBase = 0.2f;
+        public float MistGain = 0.65f;
+
+        [Header("The castillo's Surge (GM-35; part 3)")]
+        [Tooltip("Each wheel lights WheelStagger s after the one below it, over WheelLightUp s, and goes dark between " +
+                 "WheelFadeStart and WheelFadeEnd s into the Surge.")]
+        public float WheelStagger = 0.7f;
+        public float WheelLightUp = 0.6f;
+        public float WheelFadeStart = 8f;
+        public float WheelFadeEnd = 9f;
+        [Tooltip("Spin, rad/s: the wheels turn slowly always and fast when lit (alternate wheels the other way).")]
+        public float WheelIdleSpin = 0.15f;
+        public float WheelSurgeSpin = 7.5f;
+        [Tooltip("A lit wheel's glow over its resting glow (the standalone's 0.35 → 7).")]
+        public float WheelSurgeGlow = 20f;
+        [Tooltip("The crown lights at CrownLit s, rises CrownRise m between CrownRiseStart and CrownRiseEnd s, spinning at " +
+                 "CrownSpin rad/s, and is gone at CrownEnd s.")]
+        public float CrownLit = 3.8f;
+        public float CrownRiseStart = 4.6f;
+        public float CrownRiseEnd = 7.2f;
+        public float CrownRise = 22f;
+        public float CrownSpin = 9f;
+        public float CrownIdleSpin = 0.2f;
+        public float CrownEnd = 9.5f;
+        [Tooltip("The crown's glow lit over its resting glow (the standalone's 0.5 → 7).")]
+        public float CrownSurgeGlow = 14f;
+        [Tooltip("The burst at the top of the crown's flight: from CrownRiseEnd for BurstSeconds, growing to " +
+                 "0.5 + BurstScale × √t m and fading from BurstGlow.")]
+        public float BurstSeconds = 2.5f;
+        public float BurstScale = 9f;
+        public float BurstGlow = 6f;
     }
 }

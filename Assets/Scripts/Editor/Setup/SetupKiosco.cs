@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Editor.Art;
+using UayBalam.NeonMarimba.Editor.Audio;
 using UayBalam.NeonMarimba.Reactive;
 using UayBalam.NeonMarimba.Scenarios.Common;
 using UayBalam.NeonMarimba.Scenarios.MeshGen;
@@ -27,7 +28,10 @@ namespace UayBalam.NeonMarimba.Editor.Setup
     /// standalone's reactive materials; large areas read safe channels, GM-15), and Scenario_Kiosco's World is built from
     /// the Kiosco kit (<see cref="KioscoWorldBuilder"/>) under ScenarioRoot/World, replacing the gray box (once the World
     /// exists, the gray box isn't built). Its baked lights, probes and LightingSettings live in the scene; the bake runs on
-    /// demand (<see cref="KioscoLighting"/>): the setup only warns when the lightmaps are stale. Idempotent.
+    /// demand (<see cref="KioscoLighting"/>): the setup only warns when the lightmaps are stale.
+    /// Part 3, the motion: the world's motion, drift, Idle mist and the castillo's Surge are part of what
+    /// <see cref="KioscoWorldBuilder"/> builds; AUD-03: the plaza's own bed (<see cref="KioscoBedGenerator"/>, generated once)
+    /// becomes the Kiosco ambience, replacing part 1's placeholder PH_Amb_Kiosco. Idempotent.
     /// </summary>
     public static class SetupKiosco
     {
@@ -59,6 +63,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             }
 
             var config = SetupUtils.EnsureAsset<KioscoConfig>(KioscoConfigPath);
+            EditorUtility.SetDirty(config); // new fields serialize with their defaults
             SetupPhase7.SetWorld(catalog.Get(ScenarioId.Kiosco), config);
             KioscoLayoutExport.Write();
             BuildMeshes();
@@ -72,8 +77,24 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             AddNewRows(table);
             AssetDatabase.SaveAssets();
             BuildWorld();
+            BuildBed();
             AssetDatabase.SaveAssets();
-            Debug.Log("[Setup] Kiosco de Jovel (the third world, the plaza) complete.");
+            Debug.Log("[Setup] Kiosco de Jovel (the third world, the plaza, its motion) complete.");
+        }
+
+        /// <summary>AUD-03: the plaza's bed (generated once) is Kiosco de Jovel's ambience.</summary>
+        static void BuildBed()
+        {
+            KioscoBedGenerator.GenerateIfMissing();
+            // Opening a scene in Single mode unloads unreferenced assets: load the definition again.
+            ScenarioDefinition definition = AssetDatabase.LoadAssetAtPath<ScenarioCatalog>(CatalogPath).Get(ScenarioId.Kiosco);
+            var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(KioscoBedGenerator.Path);
+            if (clip == null) throw new InvalidOperationException($"[Setup] Missing {KioscoBedGenerator.Path}.");
+            if (definition.AmbienceClip == clip) return;
+            var serialized = new SerializedObject(definition);
+            serialized.FindProperty(nameof(ScenarioDefinition.AmbienceClip)).objectReferenceValue = clip;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            Debug.Log("[Setup] Kiosco de Jovel's ambience is the plaza bed.");
         }
 
         // ---------------------------------------------------------------- part 2: the plaza's rows and world

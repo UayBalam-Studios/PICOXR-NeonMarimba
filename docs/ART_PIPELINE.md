@@ -249,7 +249,12 @@ Then import in Unity: open the project (or run `Tools/NeonMarimba/Setup/Run All`
   - **Cut-outs.** The lattice, the lace and valance, the papel picado and the leaves are alpha-clipped (`_AlbedoA`) and
     two-sided (each face built twice, back to back: NM_Lit culls), probe-lit and shadowless.
   - **Moving pieces** are built round their pivots with anchors: the vane, the castillo's five wheels (in their own
-    plane, facing the kiosk once Unity turns them) and its crown.
+    plane, facing the kiosk once Unity turns them), its crown and the crown's burst.
+  - **The moving lights** (part 3) are NM_Glow meshes the shader moves, as the crypt's motes: `KioscoMotion.py`'s globos
+    (each corner on one UV0 = (its phase, its speed), standing its phase × the drift's height above its base) and the
+    mist sheets; the castillo's sparks fall, so each stands its phase × the height *below* its rest point and their
+    material's drift speed is negative. The garland's petals carry a Motion weight (UV2: 0 at a flower's heart, 1 at its
+    tips) for NM_Lit's pump.
   - **Unity writes the channels:** `KioscoWorldBuilder` writes the garland's TEXCOORD3 (the nearest flower's pitch
     class and the way it faces) and the lampposts' collars' (the band of the plaza's sector they stand in), and merges
     the small lights into three NM_Glow renderers with their channels in UV1 (`Kiosco_Halos`, `Kiosco_Lights`,

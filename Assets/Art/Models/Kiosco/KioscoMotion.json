@@ -1,0 +1,33 @@
+{
+  "asset": "KioscoMotion",
+  "set": "",
+  "modules": [
+    {
+      "name": "Globos",
+      "mesh": "KioscoMotion_Globos",
+      "lod1": "",
+      "triangles": 1104,
+      "budget": 1500,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "GlobosSurge",
+      "mesh": "KioscoMotion_GlobosSurge",
+      "lod1": "",
+      "triangles": 1920,
+      "budget": 2500,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "Mist",
+      "mesh": "KioscoMotion_Mist",
+      "lod1": "",
+      "triangles": 76,
+      "budget": 100,
+      "isStatic": false,
+      "anchors": []
+    }
+  ]
+}
