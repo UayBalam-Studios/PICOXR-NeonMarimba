@@ -30,6 +30,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
     {
         public const string Area = "Kiosco";
         const string GlowShader = "NeonMarimba/NM_Glow";
+        const string SkyShader = "NeonMarimba/NM_Sky";
         const string MergedFolder = "Assets/Art/Meshes/Kiosco/Merged";
 
         /// <summary>The kit's scripts (kit/Kiosco), in build order.</summary>
@@ -64,7 +65,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             new("KioscoBandstand", "Deck", "Bandstand", "AR_KioscoTiles", Deck),
             new("KioscoBandstand", "Brocade", "Bandstand", "AR_KioscoBrocade", Near),
             new("KioscoBandstand", "Iron", "Bandstand", "AR_KioscoIron", Near),
-            new("KioscoBandstand", "Leds", "Bandstand", "AR_KioscoFlow", Near),
             new("KioscoBandstand", "Globes", "Bandstand", "AR_KioscoLamps", Near),
             new("KioscoRoof", "Underside", "Roof", "AR_KioscoRoof", Near),
             new("KioscoRoof", "Top", "Roof", "AR_KioscoRoofSteel", Far),
@@ -131,7 +131,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         /// </summary>
         public static readonly (string Kit, string Module, string Group, string Material)[] Probe =
         {
-            ("KioscoBandstand", "Lattice", "Bandstand", "AR_KioscoLattice"), ("KioscoBandstand", "Lace", "Bandstand", "AR_KioscoLace"),
+            ("KioscoBandstand", "Lace", "Bandstand", "AR_KioscoLace"),
             ("KioscoBody", "FenceLattice", "Body", "AR_KioscoLattice"), ("KioscoPlaza", "FenceLattice", "Plaza", "AR_KioscoLattice"),
             ("KioscoPlaza", "Shrubs", "Plaza", "AR_KioscoFoliage"), ("KioscoTrees", "Leaves", "Trees", "AR_KioscoFoliage"),
             ("KioscoStreetLife", "BenchLattice", "StreetLife", "AR_KioscoLattice"), ("KioscoPapel", "Flags", "Papel", "AR_KioscoPapel"),
@@ -180,18 +180,25 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             SelvaMaterialSpec tiles = Spec("AR_KioscoTiles", "KioscoTiles", "AR_KioscoTiles");
             tiles.Ripples = true;
             yield return tiles;
-            yield return Spec("AR_KioscoIron", "KioscoIron", "AR_KioscoIron");
-            // The railing's lattice lights from within on lowmid, leaning toward the notes' colours; the fences don't light.
-            SelvaMaterialSpec lattice = Slots("AR_KioscoLattice", "KioscoLattice", "AR_KioscoRailingGlow");
+            // The iron, lit by real fixtures (the Kiosco realism feature), each light falling off per vertex from its fixture
+            // (the kit writes the weights): the railing's scrollwork from the LED strip under the handrail (lowmid), the columns
+            // from the uplights at their feet (rms), the spandrels from the cove under the beam (mid); warm, leaning toward the
+            // notes' colours, the strikes' pulses running out from the deck. Its emissive map is the paint lit, so the iron
+            // reads lit, not outlined; the roof's, the chandelier's, the fences' and the lampposts' iron carries no weights.
+            SelvaMaterialSpec iron = Slots("AR_KioscoIron", "KioscoIron", "AR_KioscoRailingGlow", "AR_KioscoColumnLeds", "AR_KioscoArches");
+            iron.Tint = new TintSpec { Amount = 0.45f, SwellLift = 0.3f, Slots = new Vector4(1f, 1f, 1f, 0f) };
+            iron.Pulse = new PulseSpec { Axis = PulseSpec.PulseAxis.DistanceFromDeck, Match = StrikeMatch.Any, Gain = 1.5f, Slots = Vector3.one };
+            yield return iron;
+            // The fences' lattice (round the body, the planters, the benches): cut iron that doesn't light.
+            SelvaMaterialSpec lattice = Spec("AR_KioscoLattice", "KioscoLattice", "AR_KioscoLattice");
             lattice.AlphaClip = true;
             lattice.Lightmapped = false;
-            lattice.Tint = new TintSpec { Amount = 0.7f, SwellLift = 0.3f, Slots = new Vector4(1f, 0f, 0f, 0f) };
             yield return lattice;
-            // The lace arches (mid, the strikes' pulses running out along their lines) and the valance's rosa edge (brilliance).
-            SelvaMaterialSpec lace = Slots("AR_KioscoLace", "KioscoLace", "AR_KioscoArches", "AR_KioscoValance");
+            // The valance: a pressed, pierced sheet lit from behind the eave (brilliance), leaning toward the notes' colours.
+            SelvaMaterialSpec lace = Slots("AR_KioscoLace", "KioscoLace", "AR_KioscoValance");
             lace.AlphaClip = true;
             lace.Lightmapped = false;
-            lace.Pulse = new PulseSpec { Axis = PulseSpec.PulseAxis.DistanceFromDeck, Match = StrikeMatch.Any, Gain = 2f, Slots = new Vector3(1f, 0f, 0f) };
+            lace.Tint = new TintSpec { Amount = 0.4f, SwellLift = 0.3f, Slots = new Vector4(1f, 0f, 0f, 0f) };
             yield return lace;
             // The brocade: the deck's fascia (lowmid), the eave frieze (mid), the medallions and the stalls' textiles (presence).
             SelvaMaterialSpec brocade = Slots("AR_KioscoBrocade", "KioscoBrocade", "AR_KioscoFascia", "AR_KioscoEaveFrieze", "AR_KioscoPresence");
@@ -270,11 +277,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             hills.Lightmapped = false;
             hills.FogScale = 0.25f;
             yield return hills;
-            yield return new SelvaMaterialSpec
-            {
-                Name = "AR_KioscoSky", Area = Area, TextureSet = "KioscoSky", Rows = new[] { "AR_KioscoSky" }, Lightmapped = false, FogScale = 0f,
-                MetaEmissionScale = 0f,
-            };
         }
 
         /// <summary>The plaza's additive glows (NM_Glow), after the standalone's additive materials.</summary>
@@ -345,7 +347,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             var materials = new Dictionary<string, Material>();
             foreach (SelvaMaterialSpec spec in LitSpecs(config)) materials[spec.Name] = SelvaMaterials.Build(spec, table);
             foreach (KeyValuePair<string, Material> glow in BuildGlows(config)) materials[glow.Key] = glow.Value;
-            UseSkyMap(materials["AR_KioscoSky"]);
+            Material skyMaterial = SkyMaterial();
 
             var kits = new Dictionary<string, Dictionary<string, ArtMeshBaker.BakedModule>>();
             foreach (string kit in Kits) kits[kit] = ArtMeshBaker.BakeKit(Area, kit, Channels(kit));
@@ -413,7 +415,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
             BuildCastillo(kits, materials, config, Group, Expect);
 
-            GameObject sky = Unlit(Group("Sky"), "KioscoSky_Sky", Module(kits, "KioscoSky", "Sky").Lod0, materials["AR_KioscoSky"]);
+            GameObject sky = Unlit(Group("Sky"), "KioscoSky_Sky", Module(kits, "KioscoSky", "Sky").Lod0, skyMaterial);
             sky.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
             Expect("Sky", sky.name);
 
@@ -436,7 +438,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             KioscoConfig config, Func<string, GameObject> group, Action<string, string> expect)
         {
             GameObject castillo = group("Castillo");
-            Quaternion facing = Quaternion.LookRotation(new Vector3(Layout.CastilloBase.x, 0f, Layout.CastilloBase.z));
+            // The wheels face the player's spot (the Kiosco realism feature), not the kiosk's centre.
+            Quaternion facing = Quaternion.LookRotation(new Vector3(Layout.CastilloBase.x - Layout.PlayerSpot.x, 0f,
+                Layout.CastilloBase.z - Layout.PlayerSpot.z));
             (GameObject Pivot, Renderer Renderer) Piece(string module, string material, Quaternion rotation)
             {
                 ArtMeshBaker.BakedModule baked = Module(kits, "KioscoCastillo", module);
@@ -496,14 +500,34 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             EditorUtility.SetDirty(component);
         }
 
-        /// <summary>The sky's own map (sRGB, so its dark gradient keeps its precision) in AR_KioscoSky's emission slot.</summary>
-        static void UseSkyMap(Material sky)
+        /// <summary>
+        /// The sky (the Kiosco realism feature): NM_Sky with the night's own map at full weight (the Milky Way, the clouds, the
+        /// moon, the town's glow) and its three layers of stars, thickest where the map's alpha says (the Milky Way) and none
+        /// under cloud; a thin haze at the horizon; it barely answers the music (a quiet sky reads real).
+        /// </summary>
+        static Material SkyMaterial()
         {
             const string path = "Assets/Art/Textures/Kiosco/KioscoSky_Sky.png";
             var map = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
             if (map == null) throw new InvalidOperationException($"[Setup] Missing {path}. Build the art first (docs/ART_PIPELINE.md).");
-            if (sky.GetTexture("_EmissionMap") != map) sky.SetTexture("_EmissionMap", map);
-            EditorUtility.SetDirty(sky);
+            Material material = SetupUtils.EnsureMaterial(SelvaMaterials.MaterialPath(Area, "AR_KioscoSky"), SkyShader);
+            if (material.shaderKeywords.Length > 0) material.shaderKeywords = Array.Empty<string>(); // NM_Lit's, from before
+            if (material.GetTexture("_SkyMap") != map) material.SetTexture("_SkyMap", map);
+            ScenarioSetupUtils.SetFloat(material, "_SkyMapWeight", 1f);
+            ScenarioSetupUtils.SetFloat(material, "_HazeHeight", 0.05f);
+            ScenarioSetupUtils.SetFloat(material, "_HazeBoost", 1.1f);
+            ScenarioSetupUtils.SetFloat(material, "_BelowFade", 0.04f);
+            ScenarioSetupUtils.SetFloat(material, "_StarLayers", 1f);
+            ScenarioSetupUtils.SetFloat(material, "_StarGrid", 220f);
+            ScenarioSetupUtils.SetFloat(material, "_StarRadius", 0.03f);
+            ScenarioSetupUtils.SetFloat(material, "_StarRadiusBright", 0.045f);
+            ScenarioSetupUtils.SetFloat(material, "_StarLayerDensity", 1f);
+            ScenarioSetupUtils.SetFloat(material, "_StarColorSpread", 0.6f);
+            ScenarioSetupUtils.SetFloat(material, "_MapStarGain", 2.4f);
+            ScenarioSetupUtils.SetFloat(material, "_StarBrightness", 1.4f);
+            ScenarioSetupUtils.SetFloat(material, "_SafeGain", 0.05f);
+            EditorUtility.SetDirty(material);
+            return material;
         }
 
         static ArtMeshBaker.BakedModule Module(Dictionary<string, Dictionary<string, ArtMeshBaker.BakedModule>> kits, string kit, string module)

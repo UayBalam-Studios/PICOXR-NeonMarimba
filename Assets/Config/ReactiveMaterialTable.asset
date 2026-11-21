@@ -1388,9 +1388,9 @@ MonoBehaviour:
     Note: -1
     LargeArea: 0
     SafeChannel: -1
-    EmissionColor: {r: 0.028426038, g: 0.7835379, b: 0.26225072, a: 1}
-    EmissionIdle: 0.12
-    EmissionPeak: 1.3
+    EmissionColor: {r: 1, g: 0.76052463, b: 0.4341537, a: 1}
+    EmissionIdle: 0.5
+    EmissionPeak: 2
     AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
     AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
   - Name: AR_KioscoArches
@@ -1398,9 +1398,9 @@ MonoBehaviour:
     Note: -1
     LargeArea: 0
     SafeChannel: -1
-    EmissionColor: {r: 1, g: 0.5394796, b: 0.04231141, a: 1}
-    EmissionIdle: 0.2
-    EmissionPeak: 1.1
+    EmissionColor: {r: 1, g: 0.76052463, b: 0.4341537, a: 1}
+    EmissionIdle: 0.5
+    EmissionPeak: 1.8
     AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
     AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
   - Name: AR_KioscoValance
@@ -1408,9 +1408,9 @@ MonoBehaviour:
     Note: -1
     LargeArea: 0
     SafeChannel: -1
-    EmissionColor: {r: 1, g: 0.027320892, b: 0.2462014, a: 1}
-    EmissionIdle: 0.6
-    EmissionPeak: 3.5
+    EmissionColor: {r: 1, g: 0.76052463, b: 0.4341537, a: 1}
+    EmissionIdle: 0.5
+    EmissionPeak: 1.6
     AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
     AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
   - Name: AR_KioscoFascia
@@ -1419,8 +1419,8 @@ MonoBehaviour:
     LargeArea: 0
     SafeChannel: -1
     EmissionColor: {r: 1, g: 1, b: 1, a: 1}
-    EmissionIdle: 0.9
-    EmissionPeak: 3
+    EmissionIdle: 0.25
+    EmissionPeak: 0.9
     AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
     AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
   - Name: AR_KioscoEaveFrieze
@@ -1429,8 +1429,8 @@ MonoBehaviour:
     LargeArea: 0
     SafeChannel: -1
     EmissionColor: {r: 1, g: 1, b: 1, a: 1}
-    EmissionIdle: 0.9
-    EmissionPeak: 2.4
+    EmissionIdle: 0.25
+    EmissionPeak: 0.9
     AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
     AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
   - Name: AR_KioscoPresence
@@ -1449,8 +1449,8 @@ MonoBehaviour:
     LargeArea: 0
     SafeChannel: -1
     EmissionColor: {r: 1, g: 0.76052463, b: 0.4341537, a: 1}
-    EmissionIdle: 0.2
-    EmissionPeak: 1.4
+    EmissionIdle: 0.6
+    EmissionPeak: 2
     AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
     AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
   - Name: AR_KioscoRibs
@@ -1811,5 +1811,15 @@ MonoBehaviour:
     EmissionColor: {r: 1, g: 1, b: 1, a: 1}
     EmissionIdle: 1.3
     EmissionPeak: 1.3
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoLattice
+    Channel: -1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0
+    EmissionPeak: 0
     AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
     AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}

@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace UayBalam.NeonMarimba.Config
 {
     /// <summary>
@@ -16,5 +18,9 @@ namespace UayBalam.NeonMarimba.Config
     public interface ILightPoolSource
     {
         LightPool[] Pools { get; }
+
+        /// <summary>Where the world's root stands in the scene: its pools are in the world's own frame (Kiosco's World is
+        /// offset so the player stands off the kiosk's centre, the Kiosco realism feature).</summary>
+        Vector3 PoolOrigin { get; }
     }
 }

@@ -42,7 +42,7 @@ namespace UayBalam.NeonMarimba.Tests
             try
             {
                 Assert.IsTrue(WorldLook.TryRead(kiosco, out WorldLook look));
-                Assert.AreEqual(0.011f, look.FogDensity, 1e-6f, "the standalone's highland fog");
+                Assert.AreEqual(0.008f, look.FogDensity, 1e-6f, "the thin highland haze (the Kiosco realism feature; the standalone's was 0.011)");
                 Assert.AreEqual(new Vector3(0f, 4.2f, 0.2f), look.KeyLightPosition, "the chandelier over the marimba, z flipped");
                 Assert.IsInstanceOf<ILightPoolSource>(kiosco, "the plaza's channel-driven lights become pools");
                 LightPool[] pools = ((ILightPoolSource)kiosco).Pools;

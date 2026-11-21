@@ -132,6 +132,14 @@ namespace UayBalam.NeonMarimba.Scenarios.Kiosco
         /// <summary>XR-06: nothing within this radius of the player moves.</summary>
         public const float StillRadius = 2.5f;
 
+        /// <summary>
+        /// Where the player stands on the bandstand (the Kiosco realism feature): 1.5 m from the kiosk's centre toward the
+        /// cathedral, so the front railing is about 2.9 m ahead and the plaza in view, every garland flower more than 2.5 m
+        /// from the eyes. The layout stays in the kiosk's frame; the World stands at −PlayerSpot, so the player (the XR rig,
+        /// and the marimba placed in front of it) is at the scene's origin.
+        /// </summary>
+        public static readonly Vector3 PlayerSpot = new Vector3(0f, 0f, 1.5f);
+
         // ---------------------------------------------------------------- helpers
 
         /// <summary>A point at azimuth <paramref name="degrees"/> (clockwise from +Z, the player's right positive), <paramref name="distance"/> out, at height y.</summary>

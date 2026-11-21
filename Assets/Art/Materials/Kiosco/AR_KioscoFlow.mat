@@ -52,11 +52,11 @@ Material:
     - _Channel3: 7
     - _Channel4: -1
     - _Cutoff: 0.5
-    - _EmissionIdle: 0.2
+    - _EmissionIdle: 0.6
     - _EmissionIdle2: 0.4
     - _EmissionIdle3: 0.3
     - _EmissionIdle4: 0
-    - _EmissionPeak: 1.4
+    - _EmissionPeak: 2
     - _EmissionPeak2: 1.6
     - _EmissionPeak3: 1.6
     - _EmissionPeak4: 0

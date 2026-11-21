@@ -13,7 +13,11 @@ namespace UayBalam.NeonMarimba.Scenarios.Common
         public const int Capacity = 4;
 
         /// <summary>Fills <paramref name="positions"/> and <paramref name="colors"/> (each <see cref="Capacity"/> long) from the pools.</summary>
-        public static void Fill(LightPool[] pools, Vector4[] positions, Vector4[] colors)
+        public static void Fill(LightPool[] pools, Vector4[] positions, Vector4[] colors) => Fill(pools, Vector3.zero, positions, colors);
+
+        /// <summary>As <see cref="Fill(LightPool[], Vector4[], Vector4[])"/>, the pools (in their world's frame) placed from the
+        /// world's root at <paramref name="origin"/>.</summary>
+        public static void Fill(LightPool[] pools, Vector3 origin, Vector4[] positions, Vector4[] colors)
         {
             int count = pools != null ? Mathf.Min(pools.Length, Capacity) : 0;
             for (int i = 0; i < Capacity; i++)
@@ -27,7 +31,7 @@ namespace UayBalam.NeonMarimba.Scenarios.Common
 
                 LightPool pool = pools[i];
                 Color linear = pool.Color.linear * pool.Gain;
-                positions[i] = new Vector4(pool.Position.x, pool.Position.y, pool.Position.z, pool.Range);
+                positions[i] = new Vector4(pool.Position.x + origin.x, pool.Position.y + origin.y, pool.Position.z + origin.z, pool.Range);
                 colors[i] = new Vector4(linear.r, linear.g, linear.b, pool.SafeChannel);
             }
         }

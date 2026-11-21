@@ -1,0 +1,173 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using UayBalam.NeonMarimba.Config;
+using UayBalam.NeonMarimba.Editor.Art;
+using UayBalam.NeonMarimba.Editor.Setup;
+using UayBalam.NeonMarimba.Reactive;
+using UayBalam.NeonMarimba.Scenarios.Common;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using Layout = UayBalam.NeonMarimba.Scenarios.Kiosco.KioscoLayout;
+
+namespace UayBalam.NeonMarimba.Tests
+{
+    /// <summary>
+    /// The Kiosco realism feature (GM-35 revised): the player stands 1.5 m from the kiosk's centre toward the cathedral (the
+    /// World offset, the pools with it, the flowers and the castillo's wheels still within XR-06), the bandstand's iron lit
+    /// by real fixtures (per-vertex falloff on warm rows, no outlines), the sky under NM_Sky with its layered stars, and the
+    /// config's air migrated.
+    /// </summary>
+    public class KioscoRealismTests
+    {
+        const string TablePath = "Assets/Config/ReactiveMaterialTable.asset";
+        static readonly Vector3 Eye = Layout.PlayerSpot + Vector3.up * 1.6f;
+
+        static Transform OpenWorld(out Scene scene)
+        {
+            scene = EditorSceneManager.OpenScene(SetupKiosco.KioscoScenePath, OpenSceneMode.Additive);
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                Transform world = root.transform.Find(SetupKiosco.WorldRoot);
+                if (world != null) return world;
+            }
+
+            return null;
+        }
+
+        static Material Material(string name) =>
+            AssetDatabase.LoadAssetAtPath<Material>(SelvaMaterials.MaterialPath(KioscoWorldBuilder.Area, name));
+
+        [Test]
+        public void PlayerSpot_OffTheCentre_TheRailingAboutThreeMetresAhead()
+        {
+            Assert.AreEqual(0f, Layout.PlayerSpot.x);
+            Assert.AreEqual(0f, Layout.PlayerSpot.y);
+            Assert.AreEqual(1.5f, Layout.PlayerSpot.z, 1e-6f, "toward the cathedral");
+            float railing = Layout.Apothem(Layout.RailRadius) - Layout.PlayerSpot.z;
+            Assert.That(railing, Is.InRange(2.8f, 3.0f), "the front railing ahead");
+            Assert.Greater(Layout.CathedralZ - Layout.PlayerSpot.z, 40f, "the cathedral still across the plaza");
+        }
+
+        [Test]
+        public void World_StandsAtMinusTheSpot_PlayerAtTheOrigin()
+        {
+            Transform world = OpenWorld(out Scene scene);
+            try
+            {
+                Assert.IsNotNull(world);
+                Assert.AreEqual(-Layout.PlayerSpot, world.localPosition);
+                Assert.AreEqual(Quaternion.identity, world.localRotation);
+                Assert.AreEqual(Vector3.zero, world.parent.position, "ScenarioRoot at the origin");
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        [Test]
+        public void LightPools_FollowTheWorld()
+        {
+            var config = AssetDatabase.LoadAssetAtPath<KioscoConfig>(SetupKiosco.KioscoConfigPath);
+            var source = (ILightPoolSource)config;
+            Assert.AreEqual(-Layout.PlayerSpot, source.PoolOrigin);
+            var positions = new Vector4[LightPools.Capacity];
+            var colors = new Vector4[LightPools.Capacity];
+            LightPools.Fill(source.Pools, source.PoolOrigin, positions, colors);
+            for (int i = 0; i < config.Pools.Length; i++)
+            {
+                Vector3 expected = config.Pools[i].Position - Layout.PlayerSpot;
+                Assert.AreEqual(expected.x, positions[i].x, 1e-5f, config.Pools[i].Name);
+                Assert.AreEqual(expected.y, positions[i].y, 1e-5f, config.Pools[i].Name);
+                Assert.AreEqual(expected.z, positions[i].z, 1e-5f, config.Pools[i].Name);
+            }
+
+            Assert.AreEqual(Vector3.zero, ((ILightPoolSource)ScriptableObject.CreateInstance<PakalConfig>()).PoolOrigin, "the crypt stays put");
+        }
+
+        [Test]
+        public void Garland_BeyondTheStillRadius_FromTheSpot()
+        {
+            // XR-06: the flowers keep opening; from the new spot the nearest is still over 3 m from the eyes.
+            for (int pc = 0; pc < Layout.FlowerCount; pc++)
+                Assert.Greater(Vector3.Distance(Layout.Flower(pc), Eye), Layout.StillRadius + 0.5f, $"pitch class {pc}");
+        }
+
+        [Test]
+        public void Iron_LitByItsFixtures_PerVertex_Warm()
+        {
+            Material iron = Material("AR_KioscoIron");
+            Assert.IsTrue(iron.IsKeywordEnabled("_NM_EMISSIVE_SLOTS"), "slot weights per vertex");
+            CollectionAssert.AreEqual(new[] { "AR_KioscoRailingGlow", "AR_KioscoColumnLeds", "AR_KioscoArches" }, SelvaMaterials.RowsOf(iron));
+            var table = AssetDatabase.LoadAssetAtPath<ReactiveMaterialTable>(TablePath);
+            foreach (string row in SelvaMaterials.RowsOf(iron))
+            {
+                Assert.IsTrue(table.TryGet(row, out ReactiveMaterialTable.Entry entry), row);
+                Assert.Greater(entry.EmissionColor.r, entry.EmissionColor.b, $"{row}: warm light, not neon");
+                Assert.Greater(entry.EmissionIdle, 0f, $"{row}: the fixtures are on");
+            }
+
+            // The bandstand's iron carries each fixture's falloff; the beam and the brackets of the globes carry none.
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(ArtMeshBaker.MeshPath("Kiosco", "KioscoBandstand_Iron"));
+            var colors = new List<Color>();
+            mesh.GetColors(colors);
+            Assert.AreEqual(mesh.vertexCount, colors.Count);
+            int rail = 0, column = 0, bracket = 0, dark = 0, graded = 0;
+            foreach (Color c in colors)
+            {
+                if (c.r > 0.01f) rail++;
+                if (c.g > 0.01f) column++;
+                if (c.b > 0.01f) bracket++;
+                if (c.r + c.g + c.b < 0.01f) dark++;
+                if ((c.r > 0.01f && c.r < 0.95f) || (c.g > 0.01f && c.g < 0.95f)) graded++;
+            }
+
+            Assert.Greater(rail, 1000, "the railing");
+            Assert.Greater(column, 1000, "the columns");
+            Assert.Greater(bracket, 500, "the spandrels");
+            Assert.Greater(dark, 500, "unlit iron");
+            Assert.Greater(graded, colors.Count / 10, "light that falls off, not a flat glow");
+            Assert.Null(AssetDatabase.LoadAssetAtPath<Mesh>(ArtMeshBaker.MeshPath("Kiosco", "KioscoBandstand_Lattice")), "no railing cards");
+            Assert.Null(AssetDatabase.LoadAssetAtPath<Mesh>(ArtMeshBaker.MeshPath("Kiosco", "KioscoBandstand_Leds")), "no column strips");
+        }
+
+        [Test]
+        public void Sky_NMSky_LayeredStarsByItsMap()
+        {
+            Transform world = OpenWorld(out Scene scene);
+            try
+            {
+                var renderer = world.Find("Sky/KioscoSky_Sky").GetComponent<MeshRenderer>();
+                Material sky = renderer.sharedMaterial;
+                Assert.AreEqual("NeonMarimba/NM_Sky", sky.shader.name);
+                Assert.AreEqual(1f, sky.GetFloat("_StarLayers"), "three layers of stars");
+                Assert.AreEqual(1f, sky.GetFloat("_SkyMapWeight"), "the night's own map");
+                var map = (Texture2D)sky.GetTexture("_SkyMap");
+                Assert.AreEqual(4096, map.width);
+                Assert.AreEqual(2048, map.height);
+                var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(map));
+                Assert.AreEqual(TextureImporterAlphaSource.FromInput, importer.alphaSource, "its alpha says where the stars show");
+                Assert.IsFalse(importer.mipmapEnabled, "mip 0 only: no seam");
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        [Test]
+        public void Config_AirMigrated_IdleFogStillDenser()
+        {
+            var config = AssetDatabase.LoadAssetAtPath<KioscoConfig>(SetupKiosco.KioscoConfigPath);
+            Assert.AreEqual(KioscoConfig.CurrentRevision, config.Revision);
+            var defaults = ScriptableObject.CreateInstance<KioscoConfig>();
+            Assert.AreEqual(defaults.FogDensity, config.FogDensity);
+            Assert.AreEqual(defaults.FogColor, config.FogColor);
+            Assert.AreEqual(defaults.AmbientSky, config.AmbientSky);
+            Assert.Less(config.FogDensity, config.IdleFogDensity, "Idle still closes the fog in");
+            Object.DestroyImmediate(defaults);
+        }
+    }
+}

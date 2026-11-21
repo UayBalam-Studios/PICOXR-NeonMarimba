@@ -244,10 +244,11 @@ Then import in Unity: open the project (or run `Tools/NeonMarimba/Setup/Run All`
     (`KioscoWorldBuilder.Static`, `Probe`, the glows); a texture set is painted by one script and mapped by the others
     through the bands and regions `_kiosco.py` fixes: `TRIM` (wire, wood, canvas, cane, steel, gilt, awning, white),
     `LEDS` (strip, neon, lens, window, letters), `PAPER_COLUMNS` (the fiesta's paper and the balloons' latex), `FOLIAGE`,
-    the brocade's frieze and medallion, the lace's arch and valance rows, the papel picado's cells, and each slot
+    the brocade's frieze and medallion, the valance's sheet, the papel picado's cells, and each slot
     material's slots. LED strips run u in metres from the marimba along their path, so the pulses travel out.
-  - **Cut-outs.** The lattice, the lace and valance, the papel picado and the leaves are alpha-clipped (`_AlbedoA`) and
-    two-sided (each face built twice, back to back: NM_Lit culls), probe-lit and shadowless.
+  - **Cut-outs.** The fences' lattice, the valance's punched holes, the papel picado and the leaves are alpha-clipped
+    (`_AlbedoA`) and two-sided (each face built twice, back to back: NM_Lit culls), probe-lit and shadowless. The
+    bandstand's railing and spandrels are real iron since the realism feature.
   - **Moving pieces** are built round their pivots with anchors: the vane, the castillo's five wheels (in their own
     plane, facing the kiosk once Unity turns them), its crown and the crown's burst.
   - **The moving lights** (part 3) are NM_Glow meshes the shader moves, as the crypt's motes: `KioscoMotion.py`'s globos
@@ -259,6 +260,32 @@ Then import in Unity: open the project (or run `Tools/NeonMarimba/Setup/Run All`
     class and the way it faces) and the lampposts' collars' (the band of the plaza's sector they stand in), and merges
     the small lights into three NM_Glow renderers with their channels in UV1 (`Kiosco_Halos`, `Kiosco_Lights`,
     `Kiosco_Sparkles`).
+  - **The realism pass (the Kiosco realism feature).** Real geometry where the standalone had cards, and light from
+    fixtures instead of outlines:
+    - `sweep(part, path, section, up)`: a section swept along a path (parallel frames, mitred corners, caps). With `up`
+      the plane's normal, a planar path keeps its section's width in the plane and its depth out of it. `bar2d` sweeps
+      2D points through a `plane`. Sections are `rect(w, d, chamfer)`, `BAR` (12 × 16 mm) and `SQUARE`.
+    - `scroll_path(body, r0, r1)`: a scroll, a body (`c_body`, a C; `s_body`, an S) with an `eye` at each end that
+      carries on the body's own turn.
+    - `moulding(profile, poly)`: a profile mitred round a horizontal polygon (the handrail, the beam, cornices).
+    - `fluted`: a shaft with concave flutes and a swell. `leaf`: a cast acanthus leaf that rolls its tip over.
+      `lathe_at`: a turned piece with true-scale UVs. `rhombus_path`: the PEJEL rosettes.
+    - Detail goes where the player looks closely. The railing's full scrollwork is on the three faces in front of
+      the player (`KioscoLayout.PlayerSpot`, in the layout file as `player`), a medium pattern beside, a light one
+      behind.
+    - **Washes.** `KPart.washing(fn)` sets each corner's slot weights from `fn(point)`, the light of a fixture falling
+      off across what it lights:
+      - the railing's scrollwork from the LED strip under the handrail;
+      - each column from the uplight at its foot;
+      - the spandrels from a cove under the beam;
+      - the valance from behind the eave.
+
+      The iron's and the valance's emissive map is the paint lit (six times its albedo), so lit iron reads as iron,
+      warm, on AR_KioscoIron's three rows (no glowing lines).
+    - **The sky** is an NM_Sky map, 4096 × 2048, so `ArtTextureImporter` takes a `_Sky` map up to 4096 with its alpha:
+      - built in direction space (3D value noise, so no seam or pole streaks): the town's glow, the Milky Way with
+        its rift, perspective cloud layers, the moon;
+      - its alpha is where NM_Sky's layered stars show (none under cloud).
 - **UI icons:** `kit/UI/LineIcons.py` holds each icon as the mockups' 24 × 24 SVG path data (stroke 2, round caps and
   joins), flattens it with a small SVG path reader (M L H V C S A Z) and rasterizes the stroke's coverage at 96 px with
   `bpy.data.images` (white, alpha = coverage). Add an icon there and to `UiIcon`; the theme picks it up by name.

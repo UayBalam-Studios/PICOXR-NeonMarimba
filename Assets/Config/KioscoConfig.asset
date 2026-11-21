@@ -12,16 +12,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dd781a5528e5de64a9c7e49c337cec85, type: 3}
   m_Name: KioscoConfig
   m_EditorClassIdentifier: NeonMarimba.Runtime::UayBalam.NeonMarimba.Config.KioscoConfig
-  FogColor: {r: 0.20392157, g: 0.21568628, b: 0.2901961, a: 1}
-  FogDensity: 0.011
-  FogHorizonBlend: 0.15
+  Revision: 2
+  FogColor: {r: 0.17254902, g: 0.1882353, b: 0.22745098, a: 1}
+  FogDensity: 0.008
+  FogHorizonBlend: 0.1
   IdleFogColor: {r: 0.30588236, g: 0.3019608, b: 0.37254903, a: 1}
   IdleFogDensity: 0.03
   KeyLightPosition: {x: 0, y: 4.2, z: 0.2}
   KeyLightIntensity: 1
-  AmbientSky: {r: 0.26666668, g: 0.2901961, b: 0.36862746, a: 1}
-  AmbientGround: {r: 0.2784314, g: 0.24313726, b: 0.20392157, a: 1}
-  AmbientIntensity: 1
+  AmbientSky: {r: 0.18431373, g: 0.21568628, b: 0.28627452, a: 1}
+  AmbientGround: {r: 0.2901961, g: 0.23921569, b: 0.1882353, a: 1}
+  AmbientIntensity: 0.85
   PointLights:
   - Name: Chandelier
     Position: {x: 0, y: 4.2, z: 0.2}

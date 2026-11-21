@@ -2,7 +2,7 @@
   "version": 1,
   "assets": {
     "Kiosco/KioscoBandstand": {
-      "inputs": "877816e6f9f3b285d1ea152f965ba794ff5926c443aa9566221771aad0f8073a",
+      "inputs": "761d93084f176681190dd07850b88fd96f4b99488721c2a54a40da7fe2f93dec",
       "outputs": [
         "Assets/Art/Models/Kiosco/KioscoBandstand.json",
         "Assets/Art/Models/Kiosco/KioscoBandstand_Brocade.fbx",
@@ -11,8 +11,6 @@
         "Assets/Art/Models/Kiosco/KioscoBandstand_Halos.fbx",
         "Assets/Art/Models/Kiosco/KioscoBandstand_Iron.fbx",
         "Assets/Art/Models/Kiosco/KioscoBandstand_Lace.fbx",
-        "Assets/Art/Models/Kiosco/KioscoBandstand_Lattice.fbx",
-        "Assets/Art/Models/Kiosco/KioscoBandstand_Leds.fbx",
         "Assets/Art/Textures/Kiosco/KioscoBrocade_Albedo.png",
         "Assets/Art/Textures/Kiosco/KioscoBrocade_Emissive.png",
         "Assets/Art/Textures/Kiosco/KioscoBrocade_Normal.png",
@@ -40,7 +38,7 @@
       ]
     },
     "Kiosco/KioscoBody": {
-      "inputs": "04438a3e29f95d93e49f83b52cdaae24e08a3ac0fbbcf985dfacb03694fef68f",
+      "inputs": "f3254bbc54e5b602e2df40fc59dd3ddedbde18eb74b2748d9aac3b3db06623d6",
       "outputs": [
         "Assets/Art/Models/Kiosco/KioscoBody.json",
         "Assets/Art/Models/Kiosco/KioscoBody_FenceLattice.fbx",
@@ -63,7 +61,7 @@
       ]
     },
     "Kiosco/KioscoCastillo": {
-      "inputs": "39139dc904d9c9c1e5e44a387526383de63d81c06adea931da2cae318de53198",
+      "inputs": "69aa08d6657c61e63d4b867360d079fd7d207759fd54fe5da85f7fa6111d3169",
       "outputs": [
         "Assets/Art/Models/Kiosco/KioscoCastillo.json",
         "Assets/Art/Models/Kiosco/KioscoCastillo_Burst.fbx",
@@ -79,7 +77,7 @@
       ]
     },
     "Kiosco/KioscoCathedral": {
-      "inputs": "b5c3f14d3ce0e9184a7f5d65ae656b98190b42d4655d69bb6dd06c9063ce9edf",
+      "inputs": "58a5a90a6c2d0552d3c7ab5b0e8b488752036d1d1df8670a6d8cd26f37369c88",
       "outputs": [
         "Assets/Art/Models/Kiosco/KioscoCathedral.json",
         "Assets/Art/Models/Kiosco/KioscoCathedral_Atrium.fbx",
@@ -107,7 +105,7 @@
       ]
     },
     "Kiosco/KioscoChandelier": {
-      "inputs": "5b103f4def8e708fe58a5ee1530e8f72ce66886ddda6bfd92e2af46a14e0b6c2",
+      "inputs": "3a30911823b776bd857d998773e828332b4809e641ca6297546c2f93e807a14f",
       "outputs": [
         "Assets/Art/Models/Kiosco/KioscoChandelier.json",
         "Assets/Art/Models/Kiosco/KioscoChandelier_Candles.fbx",
@@ -122,7 +120,7 @@
       ]
     },
     "Kiosco/KioscoGarland": {
-      "inputs": "37d6722e1d3de07266eeea011e979b817910c2c175b7b7d256cf015917be60e8",
+      "inputs": "6baa5234177c77dff021a07b85ad3d08a114dcc071680c2cfe760ae405180348",
       "outputs": [
         "Assets/Art/Models/Kiosco/KioscoGarland.json",
         "Assets/Art/Models/Kiosco/KioscoGarland_Cores.fbx",
@@ -135,7 +133,7 @@
       ]
     },
     "Kiosco/KioscoMotion": {
-      "inputs": "a58561a13cff0d982b9c070b5a85e3d63f8b945e7cd316bfb1aae58c1de27b99",
+      "inputs": "4ef6add1cfd83675de76a92c6072b982a6dd2ecc3eb2cb9d8f0837f47329e02c",
       "outputs": [
         "Assets/Art/Models/Kiosco/KioscoMotion.json",
         "Assets/Art/Models/Kiosco/KioscoMotion_Globos.fbx",
@@ -144,7 +142,7 @@
       ]
     },
     "Kiosco/KioscoPapel": {
-      "inputs": "d0df9393946974057f2a2c7252164c4194f8937f284033ca09262aacdd34f888",
+      "inputs": "97523a3be0ba5cebc00e39943e8d76360b133e56ea2352e70a1160f0412633ee",
       "outputs": [
         "Assets/Art/Models/Kiosco/KioscoPapel.json",
         "Assets/Art/Models/Kiosco/KioscoPapel_Fairy.fbx",
@@ -158,7 +156,7 @@
       ]
     },
     "Kiosco/KioscoPlaza": {
-      "inputs": "b505e9cbf1106e8cedb8ec3fb96bcd349b48889406436fccbdd56689b0bee216",
+      "inputs": "464081bbd7b68843ec6311b855dfbb48f2dcf00cdca23d784c56fab4891d6370",
       "outputs": [
         "Assets/Art/Models/Kiosco/KioscoPlaza.json",
         "Assets/Art/Models/Kiosco/KioscoPlaza_CurbFaces.fbx",
@@ -186,7 +184,7 @@
       ]
     },
     "Kiosco/KioscoPortales": {
-      "inputs": "796c5be05c6bbac3dde8e9c690afb87b03f37afa73bb1bef74353c6accc0cd4b",
+      "inputs": "20a07c10fdc9045e451d1ae10c55224a6610494427e49b9eb8e8a75d8330668d",
       "outputs": [
         "Assets/Art/Models/Kiosco/KioscoPortales.json",
         "Assets/Art/Models/Kiosco/KioscoPortales_Fronts.fbx",
@@ -199,7 +197,7 @@
       ]
     },
     "Kiosco/KioscoRoof": {
-      "inputs": "c4680bc7e0aafb48bc7f3d9b027200af4e1a4db26114ca96b37c7a1737b1fcd8",
+      "inputs": "4c49d2a3091ee31d9c35d3a8bd96f014d5df91860291cdaa147bbead46eded36",
       "outputs": [
         "Assets/Art/Models/Kiosco/KioscoRoof.json",
         "Assets/Art/Models/Kiosco/KioscoRoof_Dome.fbx",
@@ -228,19 +226,15 @@
       ]
     },
     "Kiosco/KioscoSky": {
-      "inputs": "68b269b9c0557b90d3891ad4f1ec78cd77037b30d16cfa9e051579e4179320aa",
+      "inputs": "6fe3fd0e3fac8bc6fc583028022871fbf1a62212cc0830dee03c26cc6c952822",
       "outputs": [
         "Assets/Art/Models/Kiosco/KioscoSky.json",
         "Assets/Art/Models/Kiosco/KioscoSky_Sky.fbx",
-        "Assets/Art/Textures/Kiosco/KioscoSky_Albedo.png",
-        "Assets/Art/Textures/Kiosco/KioscoSky_Emissive.png",
-        "Assets/Art/Textures/Kiosco/KioscoSky_Normal.png",
-        "Assets/Art/Textures/Kiosco/KioscoSky_ORM.png",
         "Assets/Art/Textures/Kiosco/KioscoSky_Sky.png"
       ]
     },
     "Kiosco/KioscoStreetLife": {
-      "inputs": "92e487a8f9a94ad8a191be39e2a99bbddfe94b537c1568288b70ee9534b44203",
+      "inputs": "4164166fd70a5de99891e8815cbd37842d6ecde8ed21e83df480d156c0de0e80",
       "outputs": [
         "Assets/Art/Models/Kiosco/KioscoStreetLife.json",
         "Assets/Art/Models/Kiosco/KioscoStreetLife_Balloons.fbx",
@@ -256,7 +250,7 @@
       ]
     },
     "Kiosco/KioscoTrees": {
-      "inputs": "6b952c6e3e004f7801da5fdf957db2cb436fd3701d03547f7a361c9862a31ecf",
+      "inputs": "ac99d247c814c68d200e069f86443d71efc4cc25f0167e55a611f35d3e9c2bcb",
       "outputs": [
         "Assets/Art/Models/Kiosco/KioscoTrees.json",
         "Assets/Art/Models/Kiosco/KioscoTrees_Leaves.fbx",
@@ -274,7 +268,7 @@
       ]
     },
     "Kiosco/KioscoValley": {
-      "inputs": "c717cdeda46d5071459307c9b4011a967da7cc36b496d04e124e82518bfa3521",
+      "inputs": "2915c60b25f17ca80873d782d172897e7cb71575b8c98c7b469ef62da4ca2bea",
       "outputs": [
         "Assets/Art/Models/Kiosco/KioscoValley.json",
         "Assets/Art/Models/Kiosco/KioscoValley_Churches.fbx",

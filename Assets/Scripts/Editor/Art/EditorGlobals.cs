@@ -109,7 +109,8 @@ namespace UayBalam.NeonMarimba.Editor.Art
             Shader.SetGlobalFloat(ShaderIds.ScaleMask, ScaleMath.AllPitchClasses);
             var pools = new Vector4[LightPools.Capacity];
             var poolColors = new Vector4[LightPools.Capacity];
-            LightPools.Fill(world is ILightPoolSource poolSource ? poolSource.Pools : null, pools, poolColors);
+            if (world is ILightPoolSource poolSource) LightPools.Fill(poolSource.Pools, poolSource.PoolOrigin, pools, poolColors);
+            else LightPools.Clear(pools, poolColors);
             Shader.SetGlobalVectorArray(ShaderIds.Pools, pools);
             Shader.SetGlobalVectorArray(ShaderIds.PoolColors, poolColors);
             // A flat scope: the bake's reflection probe captures the console's screen, which reads it (an unset array poisoned

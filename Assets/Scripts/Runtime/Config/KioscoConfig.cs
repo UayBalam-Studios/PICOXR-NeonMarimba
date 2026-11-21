@@ -15,13 +15,22 @@ namespace UayBalam.NeonMarimba.Config
         public WorldLook Look => new WorldLook(FogColor, FogDensity, FogHorizonBlend, KeyLightPosition, KeyLightIntensity, IdleFogColor,
             IdleFogDensity);
         LightPool[] ILightPoolSource.Pools => Pools;
+        /// <summary>The World stands at −PlayerSpot, so the player is at the scene's origin, 1.5 m from the kiosk's centre.</summary>
+        Vector3 ILightPoolSource.PoolOrigin => -Scenarios.Kiosco.KioscoLayout.PlayerSpot;
+
+        /// <summary>The config's tuning revision: 2 since the Kiosco realism feature retuned the air (SetupKiosco migrates an
+        /// older asset's fog and ambient to the new defaults once).</summary>
+        public const int CurrentRevision = 2;
+
+        [HideInInspector] public int Revision;
 
         [Header("Fog (GM-35)")]
-        [Tooltip("Gamma (the standalone's linear 0.03, 0.034, 0.065: the indigo of the highland night); blended toward the palette horizon by FogHorizonBlend (GM-17).")]
-        public Color FogColor = new Color32(0x34, 0x37, 0x4A, 0xFF);
-        [Tooltip("Exponential (the standalone's): transmittance = exp(−density × distance). The cathedral, 44 m ahead, keeps about 60%.")]
-        public float FogDensity = 0.011f;
-        [Range(0f, 1f)] public float FogHorizonBlend = 0.15f;
+        [Tooltip("Gamma: a thin blue-grey highland haze (the Kiosco realism feature; the standalone's was an indigo-violet); " +
+                 "blended toward the palette horizon by FogHorizonBlend (GM-17).")]
+        public Color FogColor = new Color32(0x2C, 0x30, 0x3A, 0xFF);
+        [Tooltip("Exponential: transmittance = exp(−density × distance). The cathedral, 44 m ahead, keeps about 70%.")]
+        public float FogDensity = 0.008f;
+        [Range(0f, 1f)] public float FogHorizonBlend = 0.1f;
         [Tooltip("Idle (GM-35): the fog closes in and turns a lamplit grey-violet (the standalone's FOG_IDLE, linear 0.075, " +
                  "0.072, 0.115) as Idle rises; playing clears it as Idle falls.")]
         public Color IdleFogColor = new Color32(0x4E, 0x4D, 0x5F, 0xFF);
@@ -33,10 +42,11 @@ namespace UayBalam.NeonMarimba.Config
         public float KeyLightIntensity = 1f;
 
         [Header("Ambient (5.2)")]
-        [Tooltip("The standalone's hemisphere ambient: the night sky and the sodium-warm stone (gamma).")]
-        public Color AmbientSky = new Color32(0x44, 0x4A, 0x5E, 0xFF);
-        public Color AmbientGround = new Color32(0x47, 0x3E, 0x34, 0xFF);
-        public float AmbientIntensity = 1f;
+        [Tooltip("The hemisphere ambient (gamma): a cool moonlit sky over the lamps' warm bounce from the stone, dimmer than the " +
+                 "standalone's so the fixtures carry the night (the Kiosco realism feature).")]
+        public Color AmbientSky = new Color32(0x2F, 0x37, 0x49, 0xFF);
+        public Color AmbientGround = new Color32(0x4A, 0x3D, 0x30, 0xFF);
+        public float AmbientIntensity = 0.85f;
 
         [Header("Baked lights (GM-35, 5.2)")]
         [Tooltip("plaza.js's eleven point lights, all Baked (z flipped), converted as Pakal's are: the colour is the standalone's " +

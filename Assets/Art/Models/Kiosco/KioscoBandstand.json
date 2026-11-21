@@ -24,44 +24,26 @@
       "name": "Iron",
       "mesh": "KioscoBandstand_Iron",
       "lod1": "",
-      "triangles": 25264,
-      "budget": 30000,
+      "triangles": 73008,
+      "budget": 76000,
       "isStatic": true,
-      "anchors": []
-    },
-    {
-      "name": "Lattice",
-      "mesh": "KioscoBandstand_Lattice",
-      "lod1": "",
-      "triangles": 64,
-      "budget": 300,
-      "isStatic": false,
       "anchors": []
     },
     {
       "name": "Lace",
       "mesh": "KioscoBandstand_Lace",
       "lod1": "",
-      "triangles": 64,
-      "budget": 400,
+      "triangles": 3360,
+      "budget": 4000,
       "isStatic": false,
-      "anchors": []
-    },
-    {
-      "name": "Leds",
-      "mesh": "KioscoBandstand_Leds",
-      "lod1": "",
-      "triangles": 16,
-      "budget": 100,
-      "isStatic": true,
       "anchors": []
     },
     {
       "name": "Globes",
       "mesh": "KioscoBandstand_Globes",
       "lod1": "",
-      "triangles": 2304,
-      "budget": 3000,
+      "triangles": 2624,
+      "budget": 3500,
       "isStatic": true,
       "anchors": []
     },

@@ -14,6 +14,7 @@ namespace UayBalam.NeonMarimba.Config
     {
         public WorldLook Look => new WorldLook(FogColor, FogDensity, FogHorizonBlend, KeyLightPosition, KeyLightIntensity);
         LightPool[] ILightPoolSource.Pools => Pools;
+        Vector3 ILightPoolSource.PoolOrigin => Vector3.zero;
 
         [Header("Fog (GM-30)")]
         [Tooltip("Gamma (the standalone's linear 0.012, 0.022, 0.02); blended toward the palette horizon by FogHorizonBlend (GM-17).")]

@@ -93,6 +93,8 @@ def L_():
             "cerrito": [j["cerrito"]["x"], -j["cerrito"]["z"], j["cerrito"]["height"]],
             "guadalupe": [j["guadalupe"]["x"], -j["guadalupe"]["z"], j["guadalupe"]["height"]],
             "stillRadius": j["stillRadius"],
+            # Where the player stands on the bandstand (the Kiosco realism feature: 1.5 m toward the cathedral).
+            "spot": ([j["player"]["x"], j["player"]["y"], -j["player"]["z"]] if "player" in j else [0.0, 0.0, -1.5]),
             "palette": {name: value for name, value in j["palette"].items()},
             "bands": list(j["bandColors"]),
         }
@@ -213,13 +215,37 @@ class KPart(pk.Part):
     def __init__(self, name, tile=1.0, uv=None, channel_layer=False, glow=False, double=False):
         super().__init__(name, tile=tile, uv=uv, channel_layer=channel_layer, glow=glow)
         self.double = double
+        self.wash = None
 
     def _face(self, verts, uvs, normal):
         face = super()._face(verts, uvs, normal)
+        self._apply_wash(face)
         if self.double:
             twins = [self.b.vert(tuple(v.co)) for v in verts]
-            super()._face(twins[::-1], list(uvs)[::-1], [-normal[0], -normal[1], -normal[2]])
+            self._apply_wash(super()._face(twins[::-1], list(uvs)[::-1], [-normal[0], -normal[1], -normal[2]]))
         return face
+
+    def _apply_wash(self, face):
+        """With a wash set, each corner's slot weights come from wash(point) (standalone frame) instead of the constant
+        slots: a fixture's light falling off across what it lights."""
+        if self.wash is None or face is None:
+            return
+        layer = self.b.slots
+        for loop in face.loops:
+            co = loop.vert.co
+            w = self.wash([co.x, co.z, -co.y])
+            loop[layer] = (w[0], w[1], w[2], loop[layer][3])
+
+    @contextlib.contextmanager
+    def washing(self, wash):
+        """Faces built inside take their slot weights per corner from wash(point) -> (w1, w2, w3), the point in the
+        standalone frame (world, not the local frame)."""
+        previous = self.wash
+        self.wash = wash
+        try:
+            yield self
+        finally:
+            self.wash = previous
 
     @contextlib.contextmanager
     def frame(self, t=None, q=None, s=None):
@@ -386,6 +412,249 @@ def band_box(part, x0, y0, z0, x1, y1, z1, bands, name):
     return part
 
 
+# ---------------------------------------------------------------- the realism pass: ironwork and mouldings
+#
+# The Kiosco realism feature replaces the standalone's cards with real geometry: profiles swept along paths (`sweep`),
+# the scrolls of cast and wrought iron (`scroll_path`: a body with an eye curling at each end), mouldings mitred round
+# the octagon (`moulding`), fluted shafts (`fluted`), cast leaves (`leaf`), and rosettes. Sections and profiles are in
+# metres; UVs are true scale (u along, v round the section, in metres), so a part's `tile` maps them onto a sheet.
+
+BAR = [(-0.006, -0.008), (0.006, -0.008), (0.006, 0.008), (-0.006, 0.008)]          # a 12 × 16 mm scroll bar
+SQUARE = [(-0.01, -0.01), (0.01, -0.01), (0.01, 0.01), (-0.01, 0.01)]               # a 20 mm square baluster
+
+
+def rect(w, d, chamfer=0.0):
+    """A w × d section (x across, y deep), counter-clockwise, its corners chamfered by `chamfer` (eight sides)."""
+    x, y, c = w / 2.0, d / 2.0, chamfer
+    if c <= 0.0:
+        return [(-x, -y), (x, -y), (x, y), (-x, y)]
+    return [(-x + c, -y), (x - c, -y), (x, -y + c), (x, y - c), (x - c, y), (-x + c, y), (-x, y - c), (-x, -y + c)]
+
+
+def circle2(r, n):
+    return [(r * math.cos(TAU * k / n), r * math.sin(TAU * k / n)) for k in range(n)]
+
+
+def _n2(v):
+    length = math.hypot(v[0], v[1]) or 1.0
+    return (v[0] / length, v[1] / length)
+
+
+def eye(p, t, side, r0, turns, n):
+    """A scroll's eye after point p (2D), heading along the unit tangent t and curling to the left of travel (side +1)
+    or the right (−1): a spiral round a fixed centre from radius r0, tightening smoothly to a quarter of it."""
+    nrm = (-t[1] * side, t[0] * side)
+    c = (p[0] + nrm[0] * r0, p[1] + nrm[1] * r0)
+    a0 = math.atan2(p[1] - c[1], p[0] - c[0])
+    out = []
+    for k in range(1, n + 1):
+        s = k / n
+        r = r0 * (1.0 - 0.75 * s * s * (3.0 - 2.0 * s))
+        a = a0 + side * TAU * turns * s
+        out.append((c[0] + r * math.cos(a), c[1] + r * math.sin(a)))
+    return out
+
+
+def _turn(a, b, c):
+    """+1 when a -> b -> c turns left (counter-clockwise), −1 when it turns right."""
+    cross = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])
+    return 1 if cross >= 0.0 else -1
+
+
+def scroll_path(body, r0, r1, turns0=1.1, turns1=1.1, n_eye=14):
+    """A scroll: the 2D `body` points with an eye at each end that carries on the body's own turn (r0 at the start,
+    r1 at the end; 0 for a plain end)."""
+    pts = list(body)
+    if r1 > 0.0:
+        t = _n2((pts[-1][0] - pts[-2][0], pts[-1][1] - pts[-2][1]))
+        pts = pts + eye(pts[-1], t, _turn(pts[-3], pts[-2], pts[-1]), r1, turns1, n_eye)
+    if r0 > 0.0:
+        t = _n2((pts[0][0] - pts[1][0], pts[0][1] - pts[1][1]))
+        pts = eye(pts[0], t, _turn(pts[2], pts[1], pts[0]), r0, turns0, n_eye)[::-1] + pts
+    return pts
+
+
+def c_body(p0, p1, bulge, n=10):
+    """A C-scroll's body: a quadratic arc from p0 to p1 bowing `bulge` m to the left of p0 -> p1 (right when negative)."""
+    dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+    length = math.hypot(dx, dy) or 1.0
+    c = ((p0[0] + p1[0]) / 2.0 - dy / length * bulge * 2.0, (p0[1] + p1[1]) / 2.0 + dx / length * bulge * 2.0)
+    return quad_points(p0, c, p1, n)
+
+
+def s_body(p0, p1, bulge, n=12):
+    """An S-scroll's body: a cubic from p0 to p1 bowing left of the chord first, then right."""
+    dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+    length = math.hypot(dx, dy) or 1.0
+    q = (-dy / length * bulge * 1.5, dx / length * bulge * 1.5)
+    c1 = (p0[0] + dx / 3.0 + q[0], p0[1] + dy / 3.0 + q[1])
+    c2 = (p0[0] + 2.0 * dx / 3.0 - q[0], p0[1] + 2.0 * dy / 3.0 - q[1])
+    return bezier_points(p0, c1, c2, p1, n)
+
+
+def plane(origin, a, b):
+    """2D (x, y) -> 3D: origin + a·x + b·y (a, b unit vectors in the standalone frame)."""
+    return lambda q: [origin[i] + a[i] * q[0] + b[i] * q[1] for i in range(3)]
+
+
+def sweep(part, path, section, up, closed=False, caps=True, u0=0.0):
+    """`section` [(x, y)] (counter-clockwise) swept along `path` (standalone-frame points, local to the part's frame):
+    x along S = T × up, y along D = S × T, so with `up` a plane's normal a planar path's section keeps its x in the
+    plane (what's seen face on) and its y out of it (its depth). Sharp corners are mitred. u is metres along, v metres
+    round the section; flat caps on an open path. Returns the length."""
+    n = len(path)
+    pts = list(path) + ([path[0]] if closed else [])
+    m = len(pts)
+    edges = [vnorm(vsub(pts[k + 1], pts[k])) for k in range(m - 1)]
+    rings, sides = [], []
+    for k in range(m):
+        if closed and (k == 0 or k == m - 1):
+            e0, e1 = edges[-1], edges[0]
+        else:
+            e0 = edges[max(0, k - 1)]
+            e1 = edges[min(m - 2, k)]
+        T = vnorm(vadd(e0, e1)) if vdot(vadd(e0, e1), vadd(e0, e1)) > 1e-12 else e1
+        S = vnorm(vcross(T, up))
+        D = vcross(S, T)
+        se = vnorm(vcross(e1, up))
+        scale = 1.0 / max(0.35, vdot(S, se))
+        rings.append([vadd(pts[k], vadd(vscale(S, x * scale), vscale(D, y))) for x, y in section])
+        sides.append((S, D))
+    along = [0.0]
+    for k in range(1, m):
+        along.append(along[-1] + math.dist(pts[k], pts[k - 1]))
+    perim = [0.0]
+    loop = list(section) + [section[0]]
+    for j in range(1, len(loop)):
+        perim.append(perim[-1] + math.dist(loop[j], loop[j - 1]))
+    rows, uvs, normals = [], [], []
+    for k in range(m):
+        rows.append(rings[k] + [rings[k][0]])
+        uvs.append([(u0 + along[k], perim[j]) for j in range(len(loop))])
+        S, D = sides[k]
+        n_row = []
+        for j in range(len(section)):
+            (x0, y0), (x1, y1) = loop[j], loop[j + 1]
+            nx, ny = y1 - y0, -(x1 - x0)
+            n_row.append(vadd(vscale(S, nx), vscale(D, ny)))
+        normals.append(n_row)
+    # grid() takes the rows as its outer index: rings along the path, corners round the section.
+    part.grid(rows, uvs, normals[:-1])
+    if caps and not closed:
+        for k, sign in ((0, -1.0), (m - 1, 1.0)):
+            ring = rings[k]
+            c = [sum(p[i] for p in ring) / len(ring) for i in range(3)]
+            T = vscale(edges[0] if k == 0 else edges[-1], sign)
+            for j in range(len(ring)):
+                part.face([c, ring[j], ring[(j + 1) % len(ring)]], [(u0, 0.0), (u0 + 0.01, 0.0), (u0, 0.01)], facing=T)
+    return along[-1]
+
+
+def bar2d(part, to3d, pts2d, up, section=BAR, caps=True):
+    """A bar along 2D points through a plane (`plane`), its section's depth along `up` (the plane's normal)."""
+    return sweep(part, [to3d(q) for q in pts2d], section, up, caps=caps)
+
+
+def moulding(part, profile, poly, closed=True, u0=0.0):
+    """A moulding: `profile` [(x, y)] (x out from the polygon's middle, y up; listed so its exposed side is to the right
+    of travel) swept round the horizontal polygon `poly` (standalone points) with mitred corners. u is metres along
+    the polygon, v metres along the profile."""
+    m = len(poly)
+    cx = sum(p[0] for p in poly) / m
+    cz = sum(p[2] for p in poly) / m
+
+    def outward(a, b):
+        d = vnorm([b[0] - a[0], 0.0, b[2] - a[2]])
+        o = [d[2], 0.0, -d[0]]
+        mid = [(a[0] + b[0]) / 2.0 - cx, 0.0, (a[2] + b[2]) / 2.0 - cz]
+        return o if vdot(o, mid) >= 0.0 else vscale(o, -1.0)
+
+    pts = list(poly) + ([poly[0]] if closed else [])
+    k_edges = len(pts) - 1
+    outs = [outward(pts[k], pts[k + 1]) for k in range(k_edges)]
+    rows, uvs = [], []
+    along = 0.0
+    prof_len = [0.0]
+    for j in range(1, len(profile)):
+        prof_len.append(prof_len[-1] + math.dist(profile[j], profile[j - 1]))
+    for k in range(len(pts)):
+        if closed:
+            o0, o1 = outs[(k - 1) % k_edges], outs[k % k_edges]
+        else:
+            o0, o1 = outs[max(0, k - 1)], outs[min(k_edges - 1, k)]
+        mdir = vnorm(vadd(o0, o1))
+        scale = 1.0 / max(0.35, vdot(mdir, o1))
+        if k:
+            along += math.dist(pts[k], pts[k - 1])
+        rows.append([vadd(pts[k], vadd(vscale(mdir, x * scale), [0.0, y, 0.0])) for x, y in profile])
+        uvs.append([(u0 + along, prof_len[j]) for j in range(len(profile))])
+    normals = []
+    for k in range(k_edges):
+        o = outs[k]
+        n_row = []
+        for j in range(len(profile) - 1):
+            (x0, y0), (x1, y1) = profile[j], profile[j + 1]
+            n_row.append(vadd(vscale(o, y1 - y0), [0.0, -(x1 - x0), 0.0]))
+        normals.append(n_row)
+    part.grid(rows, uvs, normals)
+    return along
+
+
+def fluted(part, base, y0, y1, r0, r1, flutes, around, up_rows, depth=0.1, entasis=0.004, tile=1.0):
+    """A fluted shaft standing at `base` (standalone point) from y0 to y1: radius r0 to r1 with a slight swell (entasis),
+    `flutes` concave flutes `depth` of the radius deep; true-scale UVs at `tile` m a repeat."""
+    def f(s, t):
+        a = s * TAU
+        r = lerp(r0, r1, t) + entasis * math.sin(math.pi * min(1.0, t * 1.4))
+        phase = (s * flutes) % 1.0 if flutes else 0.0
+        x = (phase - 0.5) / 0.42
+        groove = math.sqrt(max(0.0, 1.0 - x * x)) if flutes else 0.0
+        rr = r * (1.0 - depth * groove)
+        return vadd(base, [rr * math.cos(a), lerp(y0, y1, t), rr * math.sin(a)]), (s * TAU * r0 / tile, t * (y1 - y0) / tile)
+    part.surface(around, up_rows, f, flip=True)
+
+
+def leaf(part, base, out, width, length, curl, n_w=2, n_l=5, tile=1.0, lobes=3, lean=0.12):
+    """A cast acanthus leaf rising from `base` (standalone point) against its bell, leaning out along the horizontal unit
+    `out` by `lean` and rolling its tip over and down (`curl`: the tip's turn in half turns): a broad, slightly cupped
+    blade with a rounded, lobed edge; two-sided by the part's `double`."""
+    side = [-out[2], 0.0, out[0]]
+    steps = 24
+
+    def spine(t):
+        x = y = 0.0
+        for i in range(int(round(t * steps))):
+            ti = (i + 0.5) / steps
+            a = lean + curl * math.pi * max(0.0, (ti - 0.5) / 0.5) ** 1.6
+            x += math.sin(a) * length / steps
+            y += math.cos(a) * length / steps
+        return x, y
+
+    def f(s, t):
+        u = 2.0 * s - 1.0
+        w = width * math.sqrt(max(0.0, math.sin(math.pi * (0.06 + 0.92 * t)))) * (1.0 + 0.1 * math.sin(t * math.pi * 2 * lobes) * abs(u))
+        x, y = spine(t)
+        cup = 0.22 * w * (1.0 - u * u)
+        p = vadd(base, vadd(vscale(side, u * w), vadd([0.0, y, 0.0], vscale(out, x + cup))))
+        return p, ((u * w) / tile, t * length / tile)
+    part.surface(n_w, n_l, f)
+
+
+def lathe_at(part, base, profile, seg, tile=1.0, axis_q=None):
+    """A lathe standing up at `base` (its axis +y unless axis_q turns it), true-scale UVs (u round the widest
+    circumference, v along the profile, `tile` m a repeat)."""
+    rmax = max(r for r, _ in profile)
+    length = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(profile[:-1], profile[1:]))
+    with part.frame(base, axis_q if axis_q is not None else qx(-math.pi / 2)):
+        with part.using(lambda u, v, prev=part.uv: prev(u, v * length / tile)):
+            part.lathe(profile, seg, u_range=(0.0, TAU * rmax / tile))
+
+
+def rhombus_path(c, half_w, half_h):
+    """A rhombus's corners round a 2D point c: left, top, right, bottom."""
+    return [(c[0] - half_w, c[1]), (c[0], c[1] + half_h), (c[0] + half_w, c[1]), (c[0], c[1] - half_h)]
+
+
 # ---------------------------------------------------------------- atlases and bands shared by several scripts
 #
 # A band is (v0, v1, tile, span) as _trim.BANDS: its rows on the sheet (canvas v: 0 at the top), the metres one u repeat
@@ -439,10 +708,8 @@ def frieze_uv(u_offset=0.0):
     return lambda u, v: (u_offset + u, v0 + (v1 - v0) * min(1.0, max(0.0, v)))
 
 
-# KioscoLace (1024 × 512, KioscoBandstand paints it): the lace arch (u 0..1 across a face, v 0..1 down from the beam) in
-# the top rows, the valance (two repeats of 0.6 m across the sheet, so u = repeats / 2) below.
-LACE_ARCH_ROWS = (0.0, 0.4375)
-LACE_VALANCE_ROWS = (0.5, 0.9375)
+# KioscoLace (1024 × 512, KioscoBandstand paints it): the valance's pressed sheet, four scallops across, v from the eave
+# down to the scallops' lowest points.
 
 # KioscoPaper (1024², KioscoGarland paints it): crepe paper and latex in 8 columns × 2 rows. Row 0: the fiesta's paper
 # colours (the last, neutral, for the garland's flowers, which take their pitch class's colour from NM_Lit's per-vertex
@@ -495,8 +762,9 @@ FLOW_COLUMNS, FLOW_RIBS, FLOW_CHASE = SLOT1, SLOT2, SLOT3            # AR_Kiosco
 NEON_CURB, NEON_DOME, NEON_STALL = SLOT1, SLOT2, SLOT3              # AR_KioscoNeon: low (safe), low, lowmid (pulses by distance)
 LAMP_LANTERN, LAMP_WINDOW, LAMP_STEADY = SLOT1, SLOT2, SLOT3        # AR_KioscoLamps: rms, rms (windows), steady
 BROCADE_FASCIA, BROCADE_EAVE, BROCADE_PRESENCE = SLOT1, SLOT2, SLOT3  # AR_KioscoBrocade: lowmid, mid, presence
-LATTICE_RAILING, LATTICE_FENCE = SLOT1, NONE                         # AR_KioscoLattice: lowmid (the railing only)
-LACE_ARCH, LACE_VALANCE = SLOT1, SLOT2                               # AR_KioscoLace: mid, brilliance
+LATTICE_FENCE = NONE                                                 # AR_KioscoLattice: the fences don't light
+LACE_VALANCE = SLOT1                                                 # AR_KioscoLace: the valance (brilliance)
+IRON_RAIL, IRON_COLUMN, IRON_BRACKET = SLOT1, SLOT2, SLOT3          # AR_KioscoIron's washes: lowmid, rms, mid
 FACADE_LIGHTS, FACADE_SIGN = SLOT1, SLOT2                            # AR_KioscoFacades: steady, rms
 HILL_LIGHTS = SLOT1                                                   # AR_KioscoHills: steady
 
