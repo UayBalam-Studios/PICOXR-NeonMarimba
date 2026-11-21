@@ -36,8 +36,9 @@ SHEET_M = 2.0
 FIESTA_COLOURS = ("rosa", "cempasuchil", "turquesa", "ambar", "violeta", "dome")   # plaza.js's festMats
 # The crepe flowers (_kiosco.crepe_flower's rings: petals, length, cup, twist, lift, width): large (along the plinth, round
 # the doors) and small (the festoon).
-CREPE_LARGE = ((12, 1.0, 0.26, 0.0, 0.0, 1.0), (9, 0.72, 0.45, 0.5, 0.014, 1.0), (6, 0.46, 0.7, 0.25, 0.03, 0.95))
-CREPE_SMALL = ((9, 1.0, 0.3, 0.0, 0.0, 1.0), (6, 0.62, 0.6, 0.5, 0.02, 0.95))
+CREPE_LARGE = ((10, 1.0, 0.26, 0.0, 0.0, 1.15), (7, 0.72, 0.45, 0.5, 0.014, 1.15), (5, 0.46, 0.7, 0.25, 0.03, 1.05))
+CREPE_SMALL = ((7, 1.0, 0.3, 0.0, 0.0, 1.15), (5, 0.62, 0.6, 0.5, 0.02, 1.05))   # (the visual-quality pass: broader,
+# fewer petals, the triangles to the cathedral)
 
 
 def build(ctx):
@@ -153,11 +154,11 @@ def plinth(parts, K, PL):
 
 
 def flower(part, r0, large, colour, seed):
-    """A crepe flower (_kiosco.crepe_flower) mapped onto a KioscoPaper colour cell: large (three rings, 2 × 3 a petal) or
-    small (two rings, 2 × 2)."""
+    """A crepe flower (_kiosco.crepe_flower) mapped onto a KioscoPaper colour cell: large (three rings) or small (two),
+    2 × 2 a petal."""
     with part.using(kk.paper_uv(colour)):
         if large:
-            kk.crepe_flower(part, r0, CREPE_LARGE, nu=2, nv=3, seed=seed)
+            kk.crepe_flower(part, r0, CREPE_LARGE, nu=2, nv=2, seed=seed)
         else:
             kk.crepe_flower(part, r0, CREPE_SMALL, nu=2, nv=2, seed=seed)
 

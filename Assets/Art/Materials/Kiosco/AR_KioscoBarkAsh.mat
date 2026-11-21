@@ -1,0 +1,138 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: AR_KioscoBarkAsh
+  m_Shader: {fileID: 4800000, guid: 3bedcb6e99095c240a2ebd3888bf66a5, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _NM_EMISSIVE_SLOTS
+  - _NM_LIGHTMAP
+  - _NM_POOLS
+  m_InvalidKeywords: []
+  m_LightmapFlags: 2
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap:
+    NMRows: AR_KioscoBarkLit
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 9f464b587b3670345aa8b5c8c01f9a64, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 2800000, guid: ec970e5294c3fb1408a71203861caf47, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NormalMap:
+        m_Texture: {fileID: 2800000, guid: 8c1223b5330e80d41b679bec7d345c72, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ORMMap:
+        m_Texture: {fileID: 2800000, guid: 18858885001c39143858c3ddc392fd97, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AlphaClip: 0
+    - _Channel: -1
+    - _Channel2: -1
+    - _Channel3: -1
+    - _Channel4: -1
+    - _Cutoff: 0.5
+    - _EmissionIdle: 0.8
+    - _EmissionIdle2: 0
+    - _EmissionIdle3: 0
+    - _EmissionIdle4: 0
+    - _EmissionPeak: 0.8
+    - _EmissionPeak2: 0
+    - _EmissionPeak3: 0
+    - _EmissionPeak4: 0
+    - _EqGain: 4
+    - _EqPalette: 0
+    - _Equalizer: 0
+    - _FillBase: 0
+    - _FillBoost: 0
+    - _FillHeight: 0
+    - _FillIntensity: 1.5
+    - _FillSoft: 2
+    - _FillSwell: 0.3
+    - _FogScale: 1
+    - _Inlay: 0
+    - _InlayUseMap: 0
+    - _InlayWhiten: 0.6
+    - _KeyLightSpecular: 1
+    - _Lightmapped: 1
+    - _MetaEmissionScale: 1
+    - _MetallicScale: 1
+    - _NormalScale: 1
+    - _OutOfScaleScale: 0.45
+    - _Pools: 1
+    - _Pulse: 0
+    - _PulseAxis: 0
+    - _PulseGain: 3
+    - _PulseMatch: 0
+    - _PulseOffset: 0
+    - _PulseScale: 1
+    - _PulseUseMap: 1
+    - _PulseValue: 0
+    - _React: 0
+    - _ReactAmplitude: 0.05
+    - _ReactHz: 2.5
+    - _ReactLag: 0.1
+    - _ReactMatch: 0
+    - _ReactMode: 0
+    - _ReactTau: 0.5
+    - _ReactValue: 0
+    - _ReactVertexAxis: 0
+    - _ReactWave: 0
+    - _RippleGain: 1
+    - _Ripples: 0
+    - _Ripples3D: 0
+    - _RoughnessScale: 1
+    - _SafeChannel: -1
+    - _SafeChannel2: -1
+    - _SafeChannel3: -1
+    - _SafeChannel4: -1
+    - _Slots: 1
+    - _SwellLift: 0
+    - _TintAmount: 0
+    - _VChannel: 0
+    - _Wind: 0
+    - _WindAmplitude: 0.05
+    - _WindHz: 0.1
+    - _Zones: 0
+    m_Colors:
+    - _AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    - _AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 1, g: 0.8862745, b: 0.6901961, a: 1}
+    - _EmissionColor2: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor3: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor4: {r: 1, g: 1, b: 1, a: 1}
+    - _EqColor0: {r: 1, g: 1, b: 1, a: 1}
+    - _EqColor1: {r: 1, g: 1, b: 1, a: 1}
+    - _EqColor2: {r: 1, g: 1, b: 1, a: 1}
+    - _EqColor3: {r: 1, g: 1, b: 1, a: 1}
+    - _EqColor4: {r: 1, g: 1, b: 1, a: 1}
+    - _EqColor5: {r: 1, g: 1, b: 1, a: 1}
+    - _EqRect: {r: 0, g: 1, b: 0, a: 1}
+    - _EqSlots: {r: 1, g: 0, b: 0, a: 0}
+    - _PulseSlots: {r: 1, g: 1, b: 1, a: 0}
+    - _ScopeColor: {r: 0.03, g: 0.9, b: 0.39999998, a: 1}
+    - _ScopeRect: {r: 0, g: 0, b: 0, a: 1}
+    - _SurgeFlood: {r: 0, g: 0, b: 0, a: 0}
+    - _TintSlots: {r: 1, g: 1, b: 1, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

@@ -21,11 +21,92 @@
       "anchors": []
     },
     {
-      "name": "Iron",
-      "mesh": "KioscoBandstand_Iron",
+      "name": "Iron1",
+      "mesh": "KioscoBandstand_Iron1",
       "lod1": "",
-      "triangles": 73008,
-      "budget": 76000,
+      "triangles": 15660,
+      "budget": 17000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Iron2",
+      "mesh": "KioscoBandstand_Iron2",
+      "lod1": "",
+      "triangles": 15660,
+      "budget": 17000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Iron3",
+      "mesh": "KioscoBandstand_Iron3",
+      "lod1": "",
+      "triangles": 10060,
+      "budget": 17000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Iron4",
+      "mesh": "KioscoBandstand_Iron4",
+      "lod1": "",
+      "triangles": 8812,
+      "budget": 17000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Iron5",
+      "mesh": "KioscoBandstand_Iron5",
+      "lod1": "",
+      "triangles": 8812,
+      "budget": 17000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Iron6",
+      "mesh": "KioscoBandstand_Iron6",
+      "lod1": "",
+      "triangles": 8812,
+      "budget": 17000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Iron7",
+      "mesh": "KioscoBandstand_Iron7",
+      "lod1": "",
+      "triangles": 10060,
+      "budget": 17000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Iron8",
+      "mesh": "KioscoBandstand_Iron8",
+      "lod1": "",
+      "triangles": 15660,
+      "budget": 17000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "IronRing",
+      "mesh": "KioscoBandstand_IronRing",
+      "lod1": "",
+      "triangles": 1968,
+      "budget": 2500,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Gilt",
+      "mesh": "KioscoBandstand_Gilt",
+      "lod1": "",
+      "triangles": 6432,
+      "budget": 9000,
       "isStatic": true,
       "anchors": []
     },

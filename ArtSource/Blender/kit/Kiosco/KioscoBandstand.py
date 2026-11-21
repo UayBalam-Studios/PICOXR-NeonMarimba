@@ -16,8 +16,10 @@ Texture sets (all canvas rows, row 0 = v 0):
 - KioscoTiles (2048², 1.6 m a repeat: 8 × 8 tiles of 20 cm): a two-colour Jovel rosette in oxblood and charcoal on a
   cream field with ochre petals and a sage border line, each tile a little uneven in tint and level, the glaze worn
   pale where feet go, the grout sunk and dirty, fine scuffs.
-- KioscoIron (1024², 1 m per repeat): dark green paint over cast iron, its orange peel, sand-cast pitting under it, chips
-  to bare iron with rust in them and streaks running from them; its emissive map is the paint lit (the fixtures' washes).
+- KioscoIron (1024², 1 m per repeat): dark green enamel over cast iron, glossy (since the visual-quality pass's third
+  round, so the bars carry the plaza's lights in their highlights as painted iron does), its orange peel, sand-cast
+  pitting under it, its edges and chips worn through to the iron with rust in the deeper ones and streaks running from
+  them; its emissive map is the paint lit (the fixtures' washes).
 - KioscoLattice (512², one repeat across a panel bay): the PEJEL lattice's bars (AlbedoA) for the fences round the
   kiosk's body, the planters and the benches; no glowing lines.
 - KioscoLace (1024 × 512): the valance's pressed sheet, four scallops across (1.2 m), v from the eave down: embossed
@@ -30,8 +32,17 @@ Texture sets (all canvas rows, row 0 = v 0):
 Modules (standalone frame through KPart):
 - Deck (AR_KioscoTiles): the top fan (UV p / 1.6) and the soffit, lightmapped.
 - Brocade (AR_KioscoBrocade): the fascia's frieze (slot FASCIA) and the eave beam's (slot EAVE, inner face).
-- Iron (AR_KioscoIron, slots RAIL / COLUMN / BRACKET washed): the deck's edge bars, the railing, the columns and their
-  uplights' bodies, the beam, the spandrels, the valance's drops, the globes' brackets. True-scale UVs (1 m a repeat).
+- Iron1 … Iron8 (AR_KioscoIron, slots RAIL / COLUMN / BRACKET washed; since the visual-quality pass's third round one
+  per face, so only the sectors in view are drawn): face k's railing, the column at corner k with its globe's bracket
+  and uplight, and the spandrel over face k. Every piece touches its neighbours as a casting's do: a centre bar runs
+  rail to rail through each bay's rosette, the oval's C-scrolls spring from the rosette's corners and arrive along the
+  rails, the scrolls by the balusters are collared to them, the spandrels' chords spring from the shafts and their
+  scrolls, rings and rosette stand from the inner chord to the beam, and the capitals' acanthus is cast in relief on
+  the bell, the volutes rising off it to the abacus. The bars are flattened hexagons, so their front facets catch the
+  light. True-scale UVs (1 m a repeat).
+- IronRing (AR_KioscoIron): the deck's edge bars, the eave beam and the valance's drops, round the whole bandstand.
+- Gilt (AR_KioscoTrim's gilt band, as the chandelier's brass): the rosettes' bosses, the bosses where the ovals meet
+  the rosettes, the columns' collars and astragals, a bead under each abacus, the spandrels' drops.
 - Lace (AR_KioscoLace, two-sided, probe-lit): the valance (slot VALANCE, washed from the eave).
 - Globes (AR_KioscoLamps, slot STEADY): the opal globes and the uplights' lenses on the lens's bright stretch.
 - Halos (AR_KioscoHalo glow, Round): a 1 m card behind each globe, facing the middle; vertex colour #ffd9a0."""
@@ -46,7 +57,8 @@ import _selva as selva
 import nm_blender as nm
 
 SEED = 6101
-BUDGETS = {"Deck": 600, "Brocade": 200, "Iron": 76000, "Lace": 4000, "Globes": 3500, "Halos": 50}
+BUDGETS = {"Deck": 600, "Brocade": 200, "Iron": 17000, "IronRing": 2500, "Gilt": 9000, "Lace": 4000, "Globes": 3500,
+           "Halos": 50}
 IRON_TILE = 1.0
 TILE_REPEAT = 1.6        # metres per KioscoTiles repeat (8 × 8 tiles of 20 cm)
 FRIEZE_H = 0.16          # the eave frieze's height (plaza.js fH)
@@ -71,7 +83,11 @@ def build(ctx):
     K = L["kiosk"]
     entries = [kk.export(ctx, deck(K), "Deck", BUDGETS["Deck"])]
     entries.append(kk.export(ctx, brocade_part(K), "Brocade", BUDGETS["Brocade"]))
-    entries.append(kk.export(ctx, iron(K, L), "Iron", BUDGETS["Iron"]))
+    gilt = kk.KPart("Gilt")
+    for k in range(8):
+        entries.append(kk.export(ctx, iron_sector(K, L, k, gilt), f"Iron{k + 1}", BUDGETS["Iron"]))
+    entries.append(kk.export(ctx, iron_ring(K), "IronRing", BUDGETS["IronRing"]))
+    entries.append(kk.export(ctx, gilt, "Gilt", BUDGETS["Gilt"]))
     entries.append(kk.export(ctx, lace(K), "Lace", BUDGETS["Lace"], lightmapped=False))
     entries.append(kk.export(ctx, globes(K), "Globes", BUDGETS["Globes"]))
     entries.append(kk.export(ctx, halos(K), "Halos", BUDGETS["Halos"], lightmapped=False))
@@ -155,25 +171,30 @@ def brocade_part(K):
     return p
 
 
-def iron(K, L):
-    p = kk.KPart("Iron", tile=IRON_TILE)
+def iron_sector(K, L, k, gilt):
+    """Sector k of the bandstand's iron (the visual-quality pass's third round: eight sectors, so the bandstand's iron is
+    drawn only where it is in view): railing face k, the column at corner k with its globe's bracket and uplight, and
+    the spandrel over face k."""
+    p = kk.KPart(f"Iron{k + 1}", tile=IRON_TILE)
     spot = L["spot"]
-    deck_edge(p, K)
+    az = kk.f_az(k)
+    centre = kk.at_az(az, kk.apo(K["railR"]), 0.0)
+    d = math.hypot(centre[0] - spot[0], centre[2] - spot[2])
     with p.washing(rail_wash):
-        for k in range(8):
-            az = kk.f_az(k)
-            centre = kk.at_az(az, kk.apo(K["railR"]), 0.0)
-            d = math.hypot(centre[0] - spot[0], centre[2] - spot[2])
-            railing_face(p, K, az, 0 if d < 4.0 else 1 if d < 5.0 else 2)
-    for k in range(8):
-        column(p, K, kk.v_az(k))
-    beam(p, K)
+        railing_face(p, gilt, K, az, 0 if d < 4.0 else 1 if d < 5.0 else 2)
+    column(p, gilt, K, kk.v_az(k))
+    globe_bracket(p, K, kk.v_az(k))
     with p.washing(bracket_wash):
-        for k in range(8):
-            spandrel(p, K, kk.f_az(k))
+        spandrel(p, gilt, K, az)
+    return p
+
+
+def iron_ring(K):
+    """What runs round the whole bandstand: the deck's edge bars, the eave beam, the valance's drops (no fixture's wash)."""
+    p = kk.KPart("IronRing", tile=IRON_TILE)
+    deck_edge(p, K)
+    beam(p, K)
     valance_drops(p, K)
-    for k in range(8):
-        globe_bracket(p, K, kk.v_az(k))
     return p
 
 
@@ -189,67 +210,131 @@ def deck_edge(p, K):
 
 HANDRAIL = [(-0.035, -0.012), (-0.028, -0.022), (-0.012, -0.026), (0.012, -0.026), (0.028, -0.022), (0.035, -0.012),
             (0.036, 0.004), (0.03, 0.016), (0.018, 0.024), (0.0, 0.027), (-0.018, 0.024), (-0.03, 0.016), (-0.036, 0.004)]
+# Cast bars as flattened hexagons (12 mm across the pattern's plane, 16 mm deep): the two front facets catch the light as
+# a round casting does, where a square section reads flat.
+SCROLL = [(-0.006, 0.0), (-0.003, -0.008), (0.003, -0.008), (0.006, 0.0), (0.003, 0.008), (-0.003, 0.008)]
+FINE = [(-0.0045, 0.0), (-0.0022, -0.0065), (0.0022, -0.0065), (0.0045, 0.0), (0.0022, 0.0065), (-0.0022, 0.0065)]
+STEM = [(-0.007, 0.0), (-0.0035, -0.009), (0.0035, -0.009), (0.007, 0.0), (0.0035, 0.009), (-0.0035, 0.009)]
+FLAT = kk.rect(0.012, 0.016)      # the same bars, square, on the faces beside and behind the player (seen from further)
+FLAT_FINE = kk.rect(0.009, 0.013)
 
 
-def railing_face(p, K, az, level):
+def _max_abs_x(pts):
+    return max(abs(q[0]) for q in pts)
+
+
+def _solve(f, lo, hi, target, steps=28):
+    """f increasing in its parameter: the parameter in [lo, hi] at which f reaches target."""
+    for _ in range(steps):
+        mid = (lo + hi) / 2.0
+        if f(mid) < target:
+            lo = mid
+        else:
+            hi = mid
+    return (lo + hi) / 2.0
+
+
+def oval_quarter(sx, sy, rhw, top, reach, n=12):
+    """A quarter of the bay's oval, from the rosette's side corner (sx·rhw, 0) out and round to the top (or bottom) rail
+    beside the centre bar, arriving along the rail; its widest point at |x| = reach."""
+    p0, p1 = (sx * rhw, 0.0), (sx * 0.006, sy * top)
+
+    def path(s):
+        c1 = (p0[0] + sx * 0.55 * s, p0[1] + sy * 0.32 * s)
+        c2 = (p1[0] + sx * 0.75 * s, p1[1])
+        return kk.bezier_points(p0, c1, c2, p1, n)
+    s = _solve(lambda s: _max_abs_x(path(s)), 0.05, 2.0, reach)
+    return path(s)
+
+
+def railing_face(p, gilt, K, az, level):
     """One face of the railing, in the face's frame (x along it, y up, z out): the handrail on its top rail, the bottom
     rail, the balusters between four bays, and each bay's cast pattern (level 0 the full one, in front of the player;
-    1 beside, 2 behind)."""
+    1 beside, 2 behind). Every piece touches its neighbours, as a casting does (the visual-quality pass's third round)."""
     rh = K["railH"]
     hw = kk.half_w(K["railR"]) - 0.085
     out = [0.0, 0.0, 1.0]
-    with p.frame(kk.at_az(az, kk.apo(K["railR"]), 0.0), kk.out_q(az)):
+    with p.frame(kk.at_az(az, kk.apo(K["railR"]), 0.0), kk.out_q(az)), gilt.frame(kk.at_az(az, kk.apo(K["railR"]), 0.0), kk.out_q(az)):
         kk.sweep(p, [[-hw, rh, 0.0], [hw, rh, 0.0]], HANDRAIL, UP)
         kk.sweep(p, [[-hw, rh - 0.048, 0.0], [hw, rh - 0.048, 0.0]], kk.rect(0.012, 0.04), UP)
         kk.sweep(p, [[-hw, 0.11, 0.0], [hw, 0.11, 0.0]], kk.rect(0.016, 0.044, 0.003), UP)
         bays = 4
-        y0, y1 = 0.133, rh - 0.068
+        y0, y1 = 0.132, rh - 0.068
         to3d = kk.plane([0.0, 0.0, 0.0], [1.0, 0.0, 0.0], UP)
         for b in range(1, bays):
             x = -hw + 2 * hw * b / bays
-            kk.sweep(p, [[x, y0, 0.0], [x, y1, 0.0]], kk.rect(0.02, 0.02, 0.002), out)
-            p.box(x - 0.016, 0.5, -0.016, x + 0.016, 0.56, 0.016)
+            kk.sweep(p, [[x, y0 - 0.004, 0.0], [x, y1 + 0.004, 0.0]], kk.rect(0.02, 0.02, 0.002), out)
         for b in range(bays):
             xl, xr = -hw + 2 * hw * b / bays, -hw + 2 * hw * (b + 1) / bays
-            bay(p, to3d, out, (xl + xr) / 2.0, (y0 + y1) / 2.0, xr - xl, y1 - y0, level)
+            bay(p, gilt, to3d, out, (xl + xr) / 2.0, (y0 + y1) / 2.0, xr - xl, y1 - y0, level,
+                (b == 0, b == bays - 1))
 
 
-def rosette(p, to3d, out, cx, cy, hw, hh):
-    """A cast PEJEL rosette: a rhombus in a rhombus round a boss, its four eyes curling off the outer rhombus's sides."""
+def rosette(p, gilt, to3d, out, cx, cy, hw, hh, through=True, section=FINE):
+    """A cast PEJEL rosette: a rhombus in a rhombus, tied corner to corner (the centre bar runs through its top and
+    bottom corners when `through`; spokes join the side corners), a gilt boss, its four eyes curling off the outer
+    rhombus's sides."""
     for f in (1.0, 0.5):
-        kk.sweep(p, [to3d(q) for q in kk.rhombus_path((cx, cy), hw * f, hh * f)], kk.rect(0.01, 0.014), out, closed=True)
-    centre = to3d((cx, cy))
-    p.sphere(centre, 0.018, 6, 4)
+        kk.sweep(p, [to3d(q) for q in kk.rhombus_path((cx, cy), hw * f, hh * f)], section, out, closed=True)
+    for sx in (-1, 1):
+        kk.bar2d(p, to3d, [(cx + sx * hw * 0.5, cy), (cx + sx * hw, cy)], out, section)
+    if not through:
+        for sy in (-1, 1):
+            kk.bar2d(p, to3d, [(cx, cy + sy * hh * 0.5), (cx, cy + sy * hh)], out, section)
+    with gilt.band("gilt", kk.TRIM):
+        gilt.sphere(to3d((cx, cy)), 0.02, 8, 4)
     for sx in (-1, 1):
         for sy in (-1, 1):
             a = (cx + sx * hw * 0.5, cy + sy * hh * 0.5)
-            pts = [a] + kk.eye(a, kk._n2((sx * 0.7, sy * 0.7)), sx * sy, 0.022, 0.9, 5)
-            kk.bar2d(p, to3d, pts, out, kk.rect(0.008, 0.012))
+            pts = [a] + kk.eye(a, kk._n2((sx * 0.7, sy * 0.7)), sx * sy, 0.022, 0.9, 6)
+            kk.bar2d(p, to3d, pts, out, section)
 
 
-def bay(p, to3d, out, cx, cy, bw, bh, level):
-    """A bay of the railing: the rosette in the middle; at level 0 a C-scroll in each quarter with its back to the frame;
-    at levels 0 and 1 a C-scroll against each baluster with its eyes curling in; at levels 1 and 2 a bar from the
-    rosette to each rail."""
+def collar(p, x0, x1, y, h=0.03, depth=0.024):
+    """A cast collar binding bars where they touch (a band round them, in the face's frame)."""
+    p.box(min(x0, x1), y - h / 2.0, -depth / 2.0, max(x0, x1), y + h / 2.0, depth / 2.0)
+
+
+def bay(p, gilt, to3d, out, cx, cy, bw, bh, level, ends=(False, False)):
+    """A bay of the railing, joined throughout: a centre bar from rail to rail through the rosette; an oval of four
+    C-scrolls from the rosette's side corners round to the rails; at levels 0 and 1 a C-scroll against each baluster
+    (or the column, at the face's ends), its back collared to it, its eyes curling in; at level 0 small scrolls sprouting
+    from the centre bar inside the oval."""
     rhw, rhh = min(0.11, bw * 0.13), min(0.13, bh * 0.17)
-    rosette(p, to3d, out, cx, cy, rhw, rhh)
-    hx, hy = bw / 2.0, bh / 2.0
+    hy = bh / 2.0
+    clear = bw / 2.0 - 0.01                       # the baluster's face (half a 20 mm baluster)
+    bar, fine = (SCROLL, FINE) if level == 0 else (FLAT, FLAT_FINE)
+    # the centre bar, rail to rail, through the rosette
+    kk.bar2d(p, to3d, [(cx, cy - hy - 0.004), (cx, cy + hy + 0.004)], out, STEM)
+    rosette(p, gilt, to3d, out, cx, cy, rhw, rhh, section=fine)
+    reach = clear - (0.13 if level < 2 else 0.006)
+    n = 12 if level == 0 else 9
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            q = oval_quarter(sx, sy, rhw, hy - 0.006, reach, n)
+            kk.bar2d(p, to3d, [(cx + u, cy + v) for u, v in q], out, bar)
+            if level == 2:
+                i = max(range(len(q)), key=lambda j: abs(q[j][0]))
+                collar(p, cx + sx * (clear - 0.012), cx + sx * (clear + 0.01), cy + q[i][1], 0.024)
+        with gilt.band("gilt", kk.TRIM):   # a gilt boss where the oval's scrolls meet the rosette
+            gilt.sphere(to3d((cx + sx * rhw, cy)), 0.012, 6, 3)
+    if level < 2:
+        bulge = 0.06
+        span = 0.25 if level == 0 else 0.28
+        for sx in (-1, 1):
+            edge = ends[0] if sx < 0 else ends[1]
+            back = clear + (0.008 if edge else 0.0)   # at the face's end the column stands a little further out
+            xc = cx + sx * (back - 0.006 - bulge)
+            body = kk.c_body((xc, cy + span), (xc, cy - span), sx * bulge, 8)
+            kk.bar2d(p, to3d, kk.scroll_path(body, 0.04, 0.04, 1.1, 1.1, 8 if level == 0 else 6), out, bar)
+            collar(p, cx + sx * (back - 0.016), cx + sx * (back + (0.004 if edge else 0.012)), cy)
     if level == 0:
         for sx in (-1, 1):
             for sy in (-1, 1):
-                a = (cx + sx * (rhw + 0.03), cy + sy * 0.035)
-                b = (cx + sx * 0.04, cy + sy * (hy - 0.06))
-                bulge = -0.06 if sx * sy > 0 else 0.06
-                kk.bar2d(p, to3d, kk.scroll_path(kk.c_body(a, b, bulge, 6), 0.034, 0.042, 1.05, 1.15, 9), out)
-    for sx in ((-1, 1) if level < 2 else ()):
-        top = (cx + sx * (hx - 0.075), cy + hy * (0.62 if level == 0 else 0.7))
-        bottom = (cx + sx * (hx - 0.075), cy - hy * (0.62 if level == 0 else 0.7))
-        bulge = -0.05 if sx < 0 else 0.05
-        kk.bar2d(p, to3d, kk.scroll_path(kk.c_body(top, bottom, bulge, 6), 0.04, 0.04, 1.1, 1.1, 9 if level == 0 else 7), out)
-    if level > 0:
-        # The lighter pattern behind the player: a straight bar from the rosette to each rail instead of the quarters.
-        for sy in (-1, 1):
-            kk.sweep(p, [to3d((cx, cy + sy * rhh)), to3d((cx, cy + sy * hy))], kk.rect(0.012, 0.016), out)
+                a = (cx + sx * 0.006, cy + sy * (rhh + 0.045))
+                b = (cx + sx * 0.075, cy + sy * (rhh + 0.14))
+                body = kk.c_body(a, b, -sx * sy * 0.018, 5)
+                kk.bar2d(p, to3d, kk.scroll_path(body, 0.0, 0.026, 0.0, 1.05, 8), out, FINE)
 
 
 COLUMN_BASE = [(0.155, 0.06), (0.16, 0.072), (0.16, 0.098), (0.15, 0.112), (0.128, 0.118), (0.122, 0.135), (0.128, 0.152),
@@ -260,7 +345,37 @@ ASTRAGAL = [(0.0685, 2.79), (0.077, 2.8), (0.08, 2.82), (0.077, 2.84), (0.066, 2
 BELL = [(0.066, 2.85), (0.069, 2.94), (0.08, 3.06), (0.1, 3.18), (0.125, 3.28), (0.148, 3.34), (0.15, 3.36)]
 
 
-def column(p, K, az):
+def bell_r(y):
+    """The bell's radius at a height (BELL, linearly between its points)."""
+    for (r0, y0), (r1, y1) in zip(BELL[:-1], BELL[1:]):
+        if y <= y1:
+            return r0 + (r1 - r0) * max(0.0, (y - y0) / (y1 - y0))
+    return BELL[-1][0]
+
+
+def acanthus(s, y):
+    """How far the cast acanthus stands proud of the bell (m) round it (s, 0..1) at a height: a lower ring of eight
+    leaves and an upper ring between them, each leaf a lobed blade swelling to a turned-out tip."""
+    out = 0.0
+    for ring, (ya, yb, offset, proud) in enumerate(((2.86, 3.12, 0.0, 0.02), (2.95, 3.3, 0.5, 0.03))):
+        t = (y - ya) / (yb - ya)
+        if not 0.0 <= t <= 1.0:
+            continue
+        phase = (s * 8.0 + offset) % 1.0 - 0.5            # -0.5..0.5 across a leaf
+        # broad to near its top, then a rounded tip (a leaf that turns over, not a spike)
+        half = 0.44 * math.sin(math.pi * min(1.0, 0.04 + 0.96 * t)) ** 0.3
+        if half < 1e-3 or abs(phase) > half:
+            continue
+        across = 1.0 - (phase / half) ** 2
+        lobes = 1.0 + 0.16 * math.cos(t * math.pi * 6.0) * abs(phase / half)
+        midrib = math.exp(-(phase / 0.04) ** 2)
+        # standing proud most where the tip turns out (t about 0.8), rolling back over it toward the bell
+        swell = 0.35 + 0.65 * (t / 0.8) ** 1.5 if t < 0.8 else 1.0 - 0.75 * ((t - 0.8) / 0.2) ** 2
+        out = max(out, proud * swell * (across ** 0.7) * lobes + 0.003 * midrib)
+    return out
+
+
+def column(p, gilt, K, az):
     base = kk.at_az(az, K["colR"], 0.0)
     radial = [math.sin(az), 0.0, -math.cos(az)]
     with p.washing(column_wash):
@@ -268,28 +383,34 @@ def column(p, K, az):
             p.rbox(-0.17, 0.0, -0.17, 0.17, 0.06, 0.17, 0.008, 1)
         kk.lathe_at(p, base, COLUMN_BASE, 16, IRON_TILE)
         kk.fluted(p, base, 0.3, 2.79, 0.081, 0.0685, 16, 48, 4, depth=0.12, tile=IRON_TILE)
-        kk.lathe_at(p, base, COLLAR, 16, IRON_TILE)
-        kk.lathe_at(p, base, ASTRAGAL, 16, IRON_TILE)
-        kk.lathe_at(p, base, BELL, 16, IRON_TILE)
-        # Two rings of cast acanthus round the bell, the upper ring between the lower's leaves and curling further.
-        p.double = True
-        for ring, (y, r, length, width, curl, lean, offset) in enumerate(((2.85, 0.068, 0.2, 0.036, 0.55, 0.1, 0.0),
-                                                                          (2.95, 0.074, 0.27, 0.042, 0.75, 0.22, 0.5))):
-            for i in range(8):
-                a = (i + offset) * kk.TAU / 8
-                d = [math.cos(a), 0.0, math.sin(a)]
-                kk.leaf(p, kk.vadd(base, [d[0] * r, y, d[2] * r]), d, width, length, curl, 2, 5, IRON_TILE, lean=lean)
-        p.double = False
-        # The volutes under the abacus's corners: an eye curling down from each corner, in the corner's vertical plane.
+        # The bell carries its acanthus cast in one piece with it (the visual-quality pass's third round: solid leaves in
+        # relief that turn out at their tips, where loose cards had splayed like shards).
+        y0, y1 = BELL[0][1], BELL[-1][1]
+
+        def bell(s, t):
+            y = y0 + (y1 - y0) * t
+            r = bell_r(y) + acanthus(s, y)
+            a = s * kk.TAU
+            return kk.vadd(base, [r * math.cos(a), y, r * math.sin(a)]), (s * kk.TAU * 0.1 / IRON_TILE, (y - y0) / IRON_TILE)
+        p.surface(40, 13, bell, flip=True)
+        # The volutes under the abacus's corners: each rises off the bell and curls out, its crown touching the abacus.
         for i in range(4):
             a = az + kk.TAU * (i + 0.5) / 4
             d = [math.sin(a), 0.0, -math.cos(a)]
             n = [math.cos(a), 0.0, math.sin(a)]
             to3d = kk.plane(base, d, UP)
-            body = [(0.1, 3.15), (0.165, 3.26), (0.215, 3.33)]
-            kk.bar2d(p, to3d, kk.scroll_path(body, 0.0, 0.042, 0.0, 1.25, 9), n, kk.rect(0.016, 0.024))
+
+            def volute(top):
+                return kk.scroll_path([(bell_r(3.12) - 0.004, 3.12), (0.165, top - 0.09), (0.215, top - 0.035)], 0.0, 0.04, 0.0, 1.2, 9)
+            top = _solve(lambda t: max(q[1] for q in volute(t)), 3.2, 3.5, 3.36 - 0.006)
+            kk.bar2d(p, to3d, volute(top), n, kk.rect(0.016, 0.024, 0.003))
         with p.frame(kk.vadd(base, [0.0, 3.36, 0.0]), kk.in_q(az)):
             p.rbox(-0.18, 0.0, -0.18, 0.18, K["colH"] - 3.36, 0.18, 0.008, 1)
+    # gilt bands: the collar, the astragal, a bead under the abacus
+    with gilt.band("gilt", kk.TRIM):
+        kk.lathe_at(gilt, base, [(r + 0.002, y) for r, y in COLLAR], 12, 0.5)
+        kk.lathe_at(gilt, base, [(r + 0.002, y) for r, y in ASTRAGAL], 12, 0.5)
+        kk.lathe_at(gilt, base, [(0.149, 3.335), (0.157, 3.343), (0.157, 3.357), (0.149, 3.365)], 12, 0.5)
     # The uplight at the column's foot, on the bandstand's side, tilted up at the shaft.
     foot = kk.vadd(base, vscale_(radial, -0.27))
     head = kk.vadd(foot, kk.vadd(vscale_(radial, 0.035), [0.0, 0.07, 0.0]))
@@ -312,48 +433,65 @@ def beam(p, K):
     kk.moulding(p, profile, kk.octagon(K["colR"], 0.0), closed=True)
 
 
-def spandrel(p, K, az):
-    """The pierced spandrel between two columns: an arched chord (doubled), a C-scroll and an S-scroll in each haunch,
-    a rosette at the crown, a turned drop under it."""
-    h = K["colH"]
-    hw = kk.half_w(K["colR"]) - 0.08
+def spandrel(p, gilt, K, az):
+    """The pierced spandrel between two columns, riveted together as a casting is (the visual-quality pass's third
+    round): an arched chord springing from both columns' shafts, an inner chord that merges into it at the haunches; in
+    each haunch a C-scroll and an S-scroll rising off the inner chord to touch the beam; a gallery of rings standing on
+    the inner chord under the beam; a rosette from chord to beam at the crown with a gilt boss; a turned drop under it."""
+    h = K["colH"] - 0.002
+    span = kk.half_w(K["colR"])
+    hw = span - 0.066                                   # the chord springs from the shaft (r about 0.07 there)
     out = [0.0, 0.0, 1.0]
 
-    def chord(x, lift=0.0):
-        u = x / hw
-        return h - ARCH_H * (1.0 - 0.72 * math.sqrt(max(0.0, 1.0 - u * u))) + lift
+    def chord(x):
+        u = min(1.0, abs(x) / hw)
+        return h - ARCH_H * (1.0 - 0.72 * math.sqrt(max(0.0, 1.0 - u * u)))
 
-    with p.frame(kk.at_az(az, kk.apo(K["colR"]), 0.0), kk.out_q(az)):
+    def inner(x):
+        u = min(1.0, abs(x) / hw)
+        return chord(x) + 0.075 * (1.0 - u ** 2.5)
+
+    with p.frame(kk.at_az(az, kk.apo(K["colR"]), 0.0), kk.out_q(az)), gilt.frame(kk.at_az(az, kk.apo(K["colR"]), 0.0), kk.out_q(az)):
         to3d = kk.plane([0.0, 0.0, 0.0], [1.0, 0.0, 0.0], UP)
-        xs = [-hw + 2 * hw * k / 16 for k in range(17)]
-        kk.sweep(p, [to3d((x, chord(x))) for x in xs], kk.rect(0.014, 0.022), out)
-        inner = [x * 0.93 for x in xs]
-        kk.sweep(p, [to3d((x, chord(x / 0.93, 0.075))) for x in inner], kk.rect(0.01, 0.016), out)
+        xs = [-hw + 2 * hw * k / 18 for k in range(19)]
+        kk.sweep(p, [to3d((x, chord(x))) for x in xs], kk.rect(0.014, 0.022, 0.002), out)
+        kk.sweep(p, [to3d((x, inner(x))) for x in xs[1:-1]], kk.rect(0.01, 0.016, 0.0015), out)
         for s in (-1, 1):
-            a = (s * hw * 0.94, chord(hw * 0.94, 0.13))
-            b = (s * hw * 0.66, h - 0.075)
-            kk.bar2d(p, to3d, kk.scroll_path(kk.c_body(a, b, -0.07 * s, 6), 0.07, 0.05, 1.15, 1.1, 9), out)
-            c = (s * hw * 0.6, chord(hw * 0.6, 0.1))
-            d = (s * hw * 0.17, h - 0.055)
-            kk.bar2d(p, to3d, kk.scroll_path(kk.s_body(c, d, -0.03 * s, 8), 0.036, 0.03, 1.1, 1.0, 7), out,
-                     kk.rect(0.01, 0.014))
-        crown = chord(0.0, 0.075)
-        rosette(p, to3d, out, 0.0, (crown + h) / 2.0, 0.085, (h - crown) * 0.42)
-        # A gallery of cast rings in the band between the inner chord and the beam, either side of the rosette.
-        x = 0.16
-        while x < hw * 0.5:
-            gap = h - 0.012 - chord(x / 0.93, 0.075)
-            r = min(0.05, gap / 2.0 - 0.006)
+            # the haunch's C-scroll: from the inner chord out toward the column and up, its eye's crown at the beam
+            a = (s * hw * 0.9, inner(hw * 0.9) + 0.004)
+
+            def c_scroll(top):
+                return kk.scroll_path(kk.c_body(a, (s * hw * 0.64, top), -0.07 * s, 7), 0.0, 0.05, 0.0, 1.1, 9)
+            top = _solve(lambda t: max(q[1] for q in c_scroll(t)), inner(hw * 0.64), h + 0.1, h - 0.006)
+            kk.bar2d(p, to3d, c_scroll(top), out, SCROLL)
+            # the S-scroll: off the inner chord further in, its eye's crown at the beam beside the rings
+            c = (s * hw * 0.58, inner(hw * 0.58) + 0.004)
+
+            def s_scroll(top):
+                return kk.scroll_path(kk.s_body(c, (s * hw * 0.35, top), -0.03 * s, 9), 0.0, 0.032, 0.0, 1.0, 8)
+            top = _solve(lambda t: max(q[1] for q in s_scroll(t)), inner(hw * 0.35), h + 0.1, h - 0.005)
+            kk.bar2d(p, to3d, s_scroll(top), out, FINE)
+        crown = inner(0.0)
+        rosette(p, gilt, to3d, out, 0.0, (crown + h) / 2.0, 0.085, (h - crown) / 2.0 - 0.002, through=False)
+        # A gallery of cast rings standing on the inner chord, each touching it, the beam and its neighbour.
+        x = 0.088
+        while x < hw * 0.3:
+            r = (h - inner(x)) / 2.0
             if r < 0.026:
                 break
+            x += r
+            if x + r > hw * 0.3:
+                break
             for s in (-1, 1):
-                cy = chord(x / 0.93, 0.075) + 0.006 + r
-                kk.sweep(p, [to3d((s * x + r * math.cos(kk.TAU * i / 8), cy + r * math.sin(kk.TAU * i / 8))) for i in range(8)],
-                         kk.rect(0.008, 0.012), out, closed=True)
-            x += 2.0 * r + 0.012
+                r_here = (h - inner(x)) / 2.0
+                cy = inner(x) + r_here
+                kk.sweep(p, [to3d((s * x + r_here * math.cos(kk.TAU * i / 12), cy + r_here * math.sin(kk.TAU * i / 12)))
+                             for i in range(12)], FINE, out, closed=True)
+            x += r
         drop = to3d((0.0, chord(0.0)))
-        kk.lathe_at(p, drop, [(0.0, 0.0), (0.012, -0.006), (0.018, -0.03), (0.011, -0.06), (0.02, -0.09), (0.014, -0.12),
-                              (0.0, -0.14)], 6, IRON_TILE)
+        with gilt.band("gilt", kk.TRIM):
+            kk.lathe_at(gilt, drop, [(0.0, 0.0), (0.012, -0.006), (0.018, -0.03), (0.011, -0.06), (0.02, -0.09),
+                                     (0.014, -0.12), (0.0, -0.14)], 6, 0.5)
 
 
 def scallops(K, k):
@@ -522,14 +660,14 @@ def iron_maps(ctx):
     the washes of the fixtures that light the iron (the slot weights carry the falloff), so lit iron reads as iron."""
     n = 1024
     texel = IRON_TILE * 1000.0 / n
-    paint = lin_hex("#1c2c23")
-    bare = lin_hex("#2d2b28")
+    paint = lin_hex("#18251e")
+    bare = lin_hex("#56544f")   # bare cast iron where the enamel has worn through
     rust = lin_hex("#5a2e18")
     casting = selva.blur(kk.noise((n, n), SEED + 11, beta=2.6, low_cut=6.0), 1.2)
     peel = selva.blur(kk.noise((n, n), SEED + 17, beta=2.0, low_cut=40.0), 1.5)
     f1, _, _ = selva.cells((n, n), (40, 40), np.random.default_rng(SEED + 12))
     pits = selva.smoothstep(0.16, 0.05, f1) * selva.smoothstep(0.45, 0.6, kk.noise((n, n), SEED + 13, beta=3.0, low_cut=3.0))
-    chips = kk.paint_chips((n, n), SEED + 14, coverage=0.025)
+    chips = kk.paint_chips((n, n), SEED + 14, coverage=0.045)
     rusty = chips * selva.smoothstep(0.5, 0.7, kk.noise((n, n), SEED + 15, beta=3.0, low_cut=4.0))
     streaks = selva.blur(selva.run_down(rusty, 90.0, down=-1), (3.0, 1.0)) * (1.0 - chips) * 0.3
     tone = kk.noise((n, n), SEED + 16, beta=3.5, low_cut=2.0)
@@ -540,10 +678,12 @@ def iron_maps(ctx):
     albedo = albedo * (1.0 - 0.45 * pits[..., None]) + 0.45 * pits[..., None] * rust
     height = 0.15 * (1.0 - chips) - 0.3 * pits + 0.05 * (casting - 0.5) + 0.03 * (peel - 0.5)
     albedo, occlusion = kk.surface_detail(height, (texel, texel), albedo, strength=0.5)
-    roughness = np.clip(0.38 + 0.08 * (tone - 0.5) + 0.1 * (peel - 0.5) + 0.15 * chips + 0.3 * rusty + 0.25 * pits, 0.05, 1.0)
-    metallic = np.clip(0.25 * (1.0 - chips) + 0.85 * chips * (1.0 - rusty) + 0.1 * rusty, 0.0, 1.0)
+    # (the visual-quality pass's third round) a glossy enamel: the bars mirror the plaza's lights along their edges, the
+    # worn iron bright and metallic, the rust dull
+    roughness = np.clip(0.22 + 0.05 * (tone - 0.5) + 0.06 * (peel - 0.5) + 0.1 * chips + 0.4 * rusty + 0.25 * pits, 0.05, 1.0)
+    metallic = np.clip(0.95 * chips * (1.0 - rusty) + 0.1 * rusty, 0.0, 1.0)
     # The paint lit: its own colour (not the chips' rust, which would glow orange), dimmer on bare and rusty iron.
-    emissive = np.clip(paint[None, None, :] * 6.0 * (0.9 + 0.2 * (tone - 0.5))[..., None] * (1.0 - 0.8 * chips)[..., None], 0.0, 1.0)
+    emissive = np.clip(paint[None, None, :] * 4.0 * (0.9 + 0.2 * (tone - 0.5))[..., None] * (1.0 - 0.8 * chips)[..., None], 0.0, 1.0)
     kk.save_set(ctx, "KioscoIron", albedo, height, occlusion, roughness, metallic=metallic, emissive=emissive,
                 texel_mm=(texel, texel))
 

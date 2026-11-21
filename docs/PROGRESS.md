@@ -2502,3 +2502,179 @@ Human, on the Swan devkit (an APK on request):
 - [ ] The curbs and stalls show warm LED strips, with no red or orange neon.
 - [ ] The trees are lit from below, green and warm, not black silhouettes.
 - [ ] Comfort and frame rate hold looking round the whole plaza.
+
+## Feature: Kiosco visual quality (2026-11-21)
+- **The request:** after the realism feature, the human listed what still looked wrong:
+  - the castillo "is not centered on the street";
+  - the cathedral "looks very bad and low-quality … improve the texturing and give it more detail … place neon ornaments and lights that make it feel more alive";
+  - the lamps "look very bad and out of place";
+  - the trees' textures, "specifically to the bark";
+  - at the corners the user "can see that there is nothing there";
+  - the hanging LED lights "more color diverse, similar to the papel picado";
+  - the kiosk's roof, which the user might focus on, "the quality should be very good".
+  Mid-way: "Place another castillo as well on each walk, so that the scene feels more populated." And: "Please use the Blender MCP for this."
+- **Where:** branch `feature/kiosco-visual-quality`, from main f92c97a.
+- **How:** every kit was built and previewed in the live Blender through the Blender MCP (the bridge on 9876; a helper runs a kit's `build()` with `nm.reset_scene` clearing only the build's objects, exports to the scratchpad, long builds in a timer job), then exported into the project with `build_all.py`.
+
+### The castillos
+- The castillo stood 0.7 m off its diagonal walk's centreline, against the planter: `KioscoLayout.CastilloBase` is now (19.5, 19.5), on the walk's centre (about 1 m clear of the planters each side).
+- A castillo stands on each of the other three diagonal walks (`KioscoLayout.CastilloOthers`, in the layout file as `castilloOthers`): the same tower, five pinwheels, hubs and crown in cane, one static mesh each (Tower2–4, 5,164 triangles). They stand unlit; only the front-right castillo fires in the Surge (more fire would cost draws and transparent passes past PERF-07).
+
+### The cathedral
+- The façade's map at 2048 (its albedo and relief; the ORM and zones at 1024): the argamasa, the panels' flowers and the stone sharper.
+- Relief: the argamasa panels stand out from the render; the remate's scrolls and the óculo's ring in stone.
+- Dressed for the fiesta:
+  - festoon bulbs (Bulbs, merged into Kiosco_Sparkles, brilliance) in the papel picado's colours along the three cornices, up the outer pilasters, along the remate's outline and on every pinnacle (324 bulbs, 20 cm across);
+  - neon ornaments (Neon, AR_KioscoChurchNeon, NM_Glow, mid): an ámbar star crowning the remate, a turquesa ring round the óculo, the portal's arch in rosa, brocade stars in green and violet by the choir window, the cross outlined in warm white.
+
+### The lampposts
+- Colonial cast-iron faroles: turned posts (a stepped plinth, a torus base, a slim shaft, a capital) at 8 segments, scrolled arms with a curl, and square lanterns tapering out to the top: four glazed panes on the window band (glazing bars, the light behind), corner posts, a pyramid roof with a drip and a ball finial. Iron 15,968 and glass 640 triangles (12,608 and 2,880 before).
+
+### The trees
+- **Bark:** corky plates between deep fissures running up the trunk that part and rejoin in long diamonds, fibres, cross-cracks, worn grey ridges, dark reddish fissure floors, crusts of lichen.
+- **Palms:** each leaf base a weathered scar (a raised rim, a dished fibrous face, the petiole's stub, its own size and tint) in matted fibre; the Washingtonias' skirts a thatch of dead fronds.
+- **Leaves:** leafy twig clusters: the laurel's glossy pointed leaves, the ash's pinnate leaves (paired leaflets), the shrubs'; each leaf with a midrib, side veins and a dome, crowded round eleven twigs.
+- **Trunks** flare into five buttress roots and lean a little (Trunks 10,512 triangles).
+
+### The corners and the town
+- A taller corner house (12 m) fills each gap between two rows, its face across the gap turned to the kiosk: an arcade below, two storeys of balconied windows, a belvedere tower with arched, lit openings and a tiled dome.
+- Behind every row the town goes on: blocks 10.5–15 m high set back 12–19 m, their fronts on four town cells (windows lit here and there), tiled roofs, side walls, and two church towers; none behind the cathedral.
+
+### The festoon bulbs
+- The strings over the plaza, the trees' and palms' bulbs, the stalls' and the cathedral's: painted glass in the papel picado's six colours (rosa, cempasúchil, green, turquesa, ámbar, violeta), in turn.
+
+### The roof's underside
+- 2048² (a texel about 5 mm): tongue-and-groove boards of varnished cedar at 11 cm, each its own honey to amber, the grain and knots, V-grooves, nails, damp near the eave, a satin varnish (a glossier one mirrored the night's dark probe and greyed the wood).
+- Painted borders on a cream ground with gilt pinstripes (metallic) along the hips, either side of the mid rafters and a wider frieze along the eave, each with the PEJEL chain in oxblood and indigo; a stencilled brocade star medallion in each half-face.
+- The cove's wash is golden now (#FFBE5C), so the cedar stays honey; the zones at 1024.
+
+### Interpretations and deviations
+- **"Each walk":** the four diagonal walks, where the castillo stood; the axes' walks stay clear (the cathedral's view, the steps).
+- **The cathedral's neon** answers the human's new request on top of the realism feature's floodlights; the rest of the plaza keeps real fixtures.
+- **Kept as they were:** the valley, the paving, the benches.
+
+### Results
+- **Art:** seven Kiosco kits rebuilt: Castillo (Tower2–4), Cathedral (White 10,732, Bulbs, Neon 960), StreetLife, Trees, Papel, Roof, Portales (Fronts 9,730, Roofs 1,350).
+- **Setup and bake:** `SetupKiosco.Run`, the meshes unloaded and the scene reopened, then baked (three lightmaps now); the reflection probe's faces are clean (max 3.0).
+- **EditMode:** 562/562 in the open Editor; new: `KioscoVisualQualityTests` (4) and `KioscoLayoutTests.Castillos_OneOnEachDiagonalWalk_Centred`.
+- **Budgets:**
+
+  | Budget | Measured | Cap | Before |
+  |---|---|---|---|
+  | Kiosco worst view | 283,534 triangles (heading 0°), 82 draws | 300k, 100 draws | 268,686, 81 |
+  | Whole frame | 323,508 triangles, 131 draws, 38 transparent | 400k, 150, 40 | 308,660, 130, 37 |
+  | Plaza textures | 93.3 MB | 96 MB | 79.6 MB |
+  | Build textures | 309.8 MB | 320 MB | 296.3 MB |
+- **APK:** built in the open Editor (17.4 min, 217.2 MB; no tracked settings changed) and installed on the Swan devkit with `adb install -r` (Success).
+- **Not checked:** nothing seen on the headset yet; not in the emulator. The plaza's texture budget is nearly spent (2.7 MB left).
+
+Human, on the Swan devkit (an APK on request):
+- [ ] A castillo stands on the centre of each diagonal walk; in a Surge only the front-right one fires.
+- [ ] The cathedral looks finely carved and alive: coloured festoon bulbs along its lines, the neon star, ring, arch, stars and cross, all swelling with the music.
+- [ ] The lampposts read as colonial faroles with glazed lanterns, at home in the plaza.
+- [ ] The trees' bark and leaves hold up when you look at them.
+- [ ] Turning to each corner shows a house with a domed tower and the town's roofs beyond, never the edge.
+- [ ] The hanging bulbs are as colourful as the papel picado.
+- [ ] Looking up, the roof is warm cedar with painted, gilt borders and star medallions, sharp.
+
+### Round 2: every castillo turning, the cathedral carved (2026-11-21)
+- **The request**, after the APK on the Swan: "Only the original castillo is animated, can you animate all the remaining ones. As well, the cathedral still feels too cartoonish. Can you make the mesh more complex? And also, imrpve the textures to make it look more realistic."
+- **The castillos:**
+  - Tower2–4 are now each standing castillo's tower and hubs (static, 2,236 triangles), with six anchors: its five wheels' and its crown's.
+  - `KioscoWorldBuilder` hangs WheelCane1–5 and CrownCane (the front-right one's meshes) on pivots at those anchors, facing the kiosk as the tower does.
+  - `CastilloSurge` turns them: wheel k of each as the front-right one's wheel k, the crowns with its crown's spin. They don't fly; only the front-right one's crown rises and bursts.
+  - Each one's fire is one glow in place (Fire2–4, 1,616 triangles: its wheels' rings and jets in their colours, its crown's ring), dark at rest and lit through the Surge on the middle wheel's timing (`CastilloModel.OthersGlow`); their sparks (24 a wheel) fall with the front-right one's in Sparks (3,240).
+  - Each standing castillo is about 7k triangles and 8 draws.
+  - XR-06: measured from the pivots (they stand out in front of the towers), the bottom wheels were 6.12° across, over the audit's 6°. The bottom wheel is now 1.3 m in radius (1.35 before), and every wheel of all four castillos is audited from its pivot.
+- **The cathedral's carved stone:**
+  - The stone is real geometry now, not boxes carrying the façade's painted relief (White 24,780 triangles, 10,732 before):
+    - the paired Solomonic columns on pedestals and turned bases under bell capitals;
+    - the three cornices carved with their dentils and returns;
+    - the portal's three archivolts, jambs, imposts and keystone;
+    - the niches framed with pilasters, finials, keystones and ledges, their saints;
+    - the choir window's mouldings, sill and keystone;
+    - the argamasa's vines and rosettes in relief;
+    - the remate's coping, scrolls and the óculo's rings;
+    - turned pinnacles;
+    - the bell tower's cornices, pilasters, framed belfry, ribbed cupola and lantern.
+  - It stands on `AR_KioscoCathedralStone`, a slot material on the cathedral's three flood rows. Each vertex carries its storey's wash, brightest at its foot, the cornices' lips catching the most, so the carving is floodlit as the façade is. Its map is KioscoStone (512², the lime wash over cantera at 2 m a repeat, weathered; its emissive the stone lit).
+  - The façade's render is weathered: a cooler lime white and a deeper oxblood, trowel marks, grime settled in the relief's hollows, chips off the argamasa down to the render, soot under the three cornices.
+  - The façade's boxes now only carry the pilasters and the argamasa panels (Facade 134 triangles).
+- **Results:**
+  - **Art:** Castillo, Cathedral, Body and Trees rebuilt in the live Blender through the Blender MCP, then exported with `build_all.py`. The castillo was exported again after the wheel's change.
+  - **Setup and bake:** `SetupKiosco.Run`, the meshes unloaded and the scene reopened, then baked. The reflection probe's faces are clean (max 2.97). After the wheel's change only the setup ran again; the lighting was still current (the wheels aren't lightmapped).
+  - **EditMode:** 563/563 in the open Editor. New: `KioscoVisualQualityTests.Castillos_AllAnimated_FireInTheSurge`. `Cathedral_DressedForTheFiesta_FinerTexture` now also checks the carved stone (over 20k triangles, its storeys' washes, its slot material on the three flood rows).
+  - **Budgets:**
+
+    | Budget | Measured | Cap | Round 1 |
+    |---|---|---|---|
+    | Kiosco worst view | 291,508 triangles (heading 0°), 88 draws | 300k, 100 draws | 283,534, 82 |
+    | Whole frame | 331,482 triangles, 137 draws, 39 transparent | 400k, 150, 40 | 323,508, 131, 38 |
+    | Plaza textures | 94.2 MB | 96 MB | 93.3 MB |
+    | Build textures | 310.8 MB | 320 MB | 309.8 MB |
+  - **APK:** built in the open Editor on request (17.4 min, 218.9 MB, 0 errors) and installed on the Swan devkit with `adb install -r` (Success). The build left its preloaded XR and input settings in the saved `ProjectSettings.asset` (its domain reload cut off the post-build step) and reset the texture subtarget to Generic: the file was restored from git and the subtarget set back to ASTC.
+  - **Not checked:** nothing of round 2 seen on the headset yet (installed, not yet played); the castillos' turning only shows in Play mode or on the Swan. One transparent pass is left in the frame and 1.8 MB of the plaza's textures.
+
+Human, on the Swan devkit (round 2, an APK on request):
+- [ ] All four castillos' pinwheels and crowns turn slowly at rest; in a Surge all four take fire, and only the front-right one's crown flies and bursts.
+- [ ] No turning wheel feels large or uncomfortable from the bandstand.
+- [ ] The cathedral reads as carved, weathered stone, not a cartoon: deep cornices with dentils, framed niches, the portal's archivolts, the twisted columns, the bell tower's belfry and cupola, floodlit storey by storey.
+
+### Round 3: the castillos lit, the iron joined, real trees, the buildings in relief (2026-11-21)
+- **The request**, after looking at round 2 in the Editor: "The 3 castillos that were added later still don't have the lights that the original one has, so they still look dark. Can you give the same level of detail to all of other the other buildings, like the church? The others now feel a bit out of place with the cathedral having now more details." Then, during the work: "the kiosk metal bars and all of that don't look like metal at all now. Can you also improve its visual quality?"; "There's some parts of the metal bars in the kiosk that look like they're floating and not connected to the mesh. Can you remodel this so that it's joined together?"; "The same goes to the trees still, they don't feel real at all. They look very out of place now."; "Pleace make the bark texture realistic, this looks so bad." (with a screenshot of the laurels' and palms' trunks).
+- **The castillos:** the front-right one's light at rest is its Chase, the LEDs up its two front legs that run on the onsets. The standing three now have theirs, in the same Chase mesh (160 triangles, no more draws). Their fire (Fire2–4) carries the front-right one's rings, spokes and jets (2,872 triangles each, 1,616 before).
+- **The bandstand's iron:**
+  - **What floated:** on the faces in front of the player, each bay's rosette and its four C-scrolls touched nothing (no bar through the rosette, the scrolls stopping 3–6 cm short of the rosette and the rails). The spandrels' scrolls, rings and rosette hung between the chords and the beam, their inner chord ended in the air, and the chords stopped short of the columns. The capitals' acanthus were single-sided cards splaying out like shards.
+  - **Joined:**
+    - A centre bar runs rail to rail through every bay's rosette.
+    - An oval of four C-scrolls springs from the rosette's side corners (gilt bosses there) and arrives along the rails.
+    - The scrolls by the balusters are collared to them (to the column at a face's end).
+    - Small scrolls sprout from the centre bar inside the oval; behind the player the oval itself rests on the balusters, collared.
+  - **The spandrels:** the chord springs from both shafts, an inner chord merges into it at the haunches, and each haunch's C- and S-scroll rises off the inner chord, its end solved so its crown touches the beam. The rings stand between the inner chord and the beam, touching both and each other; the rosette runs from chord to beam.
+  - **The capitals:** the bell is cast with its acanthus in relief, two rings of leaves turning out at rounded tips; the volutes rise off the bell to the abacus.
+  - **Metal:** the enamel is glossy (roughness about 0.22) and dielectric, so the bars mirror the plaza's lights along their edges, as painted iron does. It wears through at 4.5 % to bare iron (metallic, 0.3), with rust in the deeper chips; its lit wash is two-thirds what it was. The bars in front are flattened hexagons whose two front facets catch the light (square behind the player). Gilt accents sit on AR_KioscoTrim's gilt band, as the chandelier's brass: the rosettes' bosses, the bosses where the ovals meet the rosettes, the columns' collars and astragals, a bead under each abacus, the spandrels' drops.
+  - **Sectors:** Iron1–8 (one face's railing, column, bracket and spandrel each; 15,660 in front, 10,060 beside, 8,812 behind), IronRing (the beam, the deck's edge, the valance's drops, 1,968) and Gilt (6,432). The old single Iron mesh (73k) counted whole in every view; the view ahead now draws about 47k of iron.
+- **The trees:**
+  - **The bark:** each broadleaf species has its own sheet, 1024², 1 m a repeat both ways, tiling round the trunk at true scale. Before, one band was squeezed round every trunk and branch, and the palms carried a diamond grid five round that read as a woven basket.
+    - KioscoBarkAsh: corky ridges interlacing between deep fissures (warped Worley cells 17 by 4 cm), the plates' shallow fissures, cross-checks, pale grey ridge tops, cinnamon walls, dark floors, grey-green and yellow lichen, moss in the fissures.
+    - KioscoBarkLaurel: smooth pale grey mottled fawn and green-grey, lenticels as short raised dashes round the trunk, folds round it, lichen crusts, a fused stem's seam.
+    - The palms' bands on KioscoBark: the Canary's leaf bases 26 rows by 13 round, overlapping like shingles, each standing out at its upper edge as the cut petiole; the Washingtonia's ringed, fissured trunk; the skirt.
+    - The ORM and emissive maps at 512.
+  - **The trees themselves:**
+    - Each trunk is a lofted surface that flares smoothly into the bed (the laurel's fluted into five buttresses, the ash's nearly round); no spike roots.
+    - It forks at 42 % of the height into three limbs and a leader that curve up and out, each limb parting into the branches that carry the canopy's clusters. The canopy and its lights stay where the standalone hung them (the same draws).
+    - The laurels' aerial roots run down their trunks.
+  - **Modules:** TrunksAsh (5,152), TrunksLaurel (5,920), Trunks (the palms, 5,104).
+- **The portales and the town:**
+  - **Fronts:** in real relief:
+    - a stepped archivolt and a keystone round every arch;
+    - imposts at the spring, and a pilaster on a plinth up each pier;
+    - architraves, hoods and keystones round the windows and doors;
+    - quoins up the fronts' ends;
+    - a classical cornice, its dentils carved in the wall cells' relief.
+  - **Colour:** every dressing projects onto its front's cell, where the trims are painted to match.
+  - **Belvederes and towers:** the belvederes and the town's two church towers gain corner pilasters, a moulded cornice, a balustrade and turned finials. The towers' shafts get corner pilasters and a cornice, and the town's blocks a cornice.
+  - **Sectors:** the fronts are in eight sectors round the plaza (Fronts1–8, 31.3k in all, 9.7k before).
+- **Texture memory:** the cathedral's normal map is back at 1024 (its carved stone carries the relief), which paid for the two barks.
+- **Results:**
+  - **Art:** Castillo, Bandstand, Trees, Portales and Cathedral rebuilt. The iron and the barks were previewed in the live Blender through the Blender MCP, the iron flat-on in Workbench and the barks lit by their own normals. The old KioscoBandstand_Iron and KioscoPortales_Fronts outputs were removed (their sectors replace them). Two exports first failed while the Editor was compiling ("Invalid argument"); they passed on a re-run.
+  - **Setup and bake:** `SetupKiosco.Run` (179 s), the meshes unloaded and the scene reopened, then baked (223 s). The reflection probe's faces are clean (max 3.03).
+  - **EditMode:** 567/567 in the open Editor. New in `KioscoVisualQualityTests`: Castillos_AllLit_AsTheFrontRightOne, Bandstand_Iron_InSectors_WithGilt, Trees_TheirOwnBark_BranchesIntoTheCanopy, Portales_DressedInRelief_InSectors. The realism tests read the iron and the fronts across their sectors.
+  - **Budgets:**
+
+    | Budget | Measured | Cap | Round 2 |
+    |---|---|---|---|
+    | Kiosco worst view | 285,048 triangles (heading 0°), 97 draws | 300k, 100 draws | 291,508, 88 |
+    | Whole frame | 325,022 triangles, 146 draws, 39 transparent | 400k, 150, 40 | 331,482, 137, 39 |
+    | Plaza textures | 93.6 MB | 96 MB | 94.2 MB |
+    | Build textures | 310.1 MB | 320 MB | 310.8 MB |
+  - **APK:** built in the open Editor on request (21.0 min, 221.2 MB, 0 errors) and installed on the Swan devkit with `adb install -r` (Success). As before, the build reset the texture subtarget to Generic (set back to ASTC) and left its preloaded assets in the saved `ProjectSettings.asset` (restored from git).
+  - **Not checked:** nothing of round 3 seen on the headset yet (installed, not yet played).
+- **Follow-up, the castillos' light** (the human, on the Swan: "The wheels in the castillos are still not lit like the original one..."): the front-right castillo stands in a baked rosa point light (`KioscoConfig.PointLights` "Castillo", #FF2E88, 1.91, 14 m, 3 m in front of its tower) that colours its cane tower and wheels at rest; the standing three had none, so they stood dark. Each now has its own (Castillo2–4, the same colour, intensity and range, mirrored to its walk; the front-right one's moved 0.6 m onto its centred tower's diagonal, its pool with it). `KioscoConfig` revision 3: `SetupKiosco.MigrateConfig` takes the new lights and pools into the asset once. The onset pool (the castillo's pink flash on each note) stays on the front-right one: the shader takes four pools at most and all four are used; the standing castillos flash with their LEDs. Setup, then baked (37 s), probe clean (max 3.03); the scene's light test now expects fourteen baked lights, and `Castillos_AllLit_AsTheFrontRightOne` checks each castillo's light. Rendered in the Editor at rest: the front-left castillo's tower and wheels lit rosa as the front-right one's. APK built in the open Editor on request (0 errors, 221.2 MB) and installed on the Swan devkit (`adb install -r`, Success); the subtarget set back to ASTC and `ProjectSettings.asset` restored from git, as after every in-Editor build. Not yet played on the headset. The draws are close to their caps (3 left in the worst view, 4 in the frame), and one transparent pass is left.
+
+Human, on the Swan devkit (round 3, an APK on request):
+- [ ] All four castillos' LEDs chase up their legs as you play; none stands dark. In a Surge the standing three's fire is as full as the front-right one's.
+- [ ] The railing, columns and spandrels read as painted cast iron: glossy, worn at the edges, gilt bosses and collars catching the light.
+- [ ] No piece of the iron floats: the rosettes, scrolls, rings and capitals all touch what they hang from.
+- [ ] The trees look real: smooth grey laurels and fissured ash on flared trunks forking into the canopy, palms with shingled leaf bases.
+- [ ] The portales and the town's towers carry relief to match the cathedral's.

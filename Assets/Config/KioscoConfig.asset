@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dd781a5528e5de64a9c7e49c337cec85, type: 3}
   m_Name: KioscoConfig
   m_EditorClassIdentifier: NeonMarimba.Runtime::UayBalam.NeonMarimba.Config.KioscoConfig
-  Revision: 2
+  Revision: 3
   FogColor: {r: 0.17254902, g: 0.1882353, b: 0.22745098, a: 1}
   FogDensity: 0.008
   FogHorizonBlend: 0.1
@@ -85,7 +85,25 @@ MonoBehaviour:
     Range: 24
     AtBollards: 0
   - Name: Castillo
-    Position: {x: 16.93, y: 2.7, z: 17.83}
+    Position: {x: 17.38, y: 2.7, z: 17.38}
+    Color: {r: 1, g: 0.18039216, b: 0.53333336, a: 1}
+    Intensity: 1.91
+    Range: 14
+    AtBollards: 0
+  - Name: Castillo2
+    Position: {x: -17.38, y: 2.7, z: 17.38}
+    Color: {r: 1, g: 0.18039216, b: 0.53333336, a: 1}
+    Intensity: 1.91
+    Range: 14
+    AtBollards: 0
+  - Name: Castillo3
+    Position: {x: -17.38, y: 2.7, z: -17.38}
+    Color: {r: 1, g: 0.18039216, b: 0.53333336, a: 1}
+    Intensity: 1.91
+    Range: 14
+    AtBollards: 0
+  - Name: Castillo4
+    Position: {x: 17.38, y: 2.7, z: -17.38}
     Color: {r: 1, g: 0.18039216, b: 0.53333336, a: 1}
     Intensity: 1.91
     Range: 14
@@ -110,7 +128,7 @@ MonoBehaviour:
     Range: 24
     SafeChannel: 0
   - Name: Castillo
-    Position: {x: 16.93, y: 2.7, z: 17.83}
+    Position: {x: 17.38, y: 2.7, z: 17.38}
     Color: {r: 1, g: 0.18039216, b: 0.53333336, a: 1}
     Gain: 9
     Range: 14

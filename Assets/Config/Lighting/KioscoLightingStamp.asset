@@ -12,5 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d6fa3864df6bebe41b2a0f4e604e0e7a, type: 3}
   m_Name: KioscoLightingStamp
   m_EditorClassIdentifier: NeonMarimba.Editor::UayBalam.NeonMarimba.Editor.Setup.LightingStamp
-  InputsHash: e23af2a62c900a92898086c3148b7f2e
+  InputsHash: b659f5570c449861fdb53159ea3d790f
   Formula: 2

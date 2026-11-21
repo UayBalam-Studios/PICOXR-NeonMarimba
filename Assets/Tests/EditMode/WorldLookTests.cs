@@ -48,7 +48,7 @@ namespace UayBalam.NeonMarimba.Tests
                 LightPool[] pools = ((ILightPoolSource)kiosco).Pools;
                 Assert.LessOrEqual(pools.Length, LightPools.Capacity);
                 foreach (LightPool pool in pools) Assert.That(pool.SafeChannel, Is.InRange(0, 7), $"{pool.Name}: a flash-limited channel (GM-15)");
-                Assert.AreEqual(11, kiosco.PointLights.Length, "plaza.js's eleven lights");
+                Assert.AreEqual(14, kiosco.PointLights.Length, "plaza.js's eleven lights and a light for each standing castillo");
             }
             finally
             {

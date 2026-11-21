@@ -9,12 +9,14 @@ drum with round windows, the red onion dome (the "kiosco morisco") with eight gl
 balls, the fixed N S E O arms with their letters and the weathervane's arrow, which turns (part 3).
 
 Texture sets (canvas rows, row 0 = v 0):
-- KioscoRoof (1024², a zones set): four 512 quadrants, one per zone (quadrant k is zone k: the faces k and k + 4 share
-  it). Albedo: the underside's painted boards, cream planks running from the eave to the drum at a constant 15 cm with
-  V-grooved joints, the grain showing through the paint, a row of nails at each purlin, damp stains near the eave; a
-  stencilled border (a chain of PEJEL rhombi with hooks) along the hips, either side of the mid rafter and along the
-  eave, in muted oxblood and indigo. Zones: the cove's wash, brightest at the eave and fading up the slope, a little
-  spill from the lantern at the top, and the stencils a touch brighter, in that quadrant's channel.
+- KioscoRoof (2048², a zones set; the visual-quality pass): four 1024 quadrants, one per zone (quadrant k is zone k: the
+  faces k and k + 4 share it). Albedo: the underside's boards of varnished cedar, each its own honey to amber, running
+  from the eave to the drum at a constant 11 cm with V-grooved joints, the grain and a knot here and there, a row of
+  nails at each purlin, damp stains near the eave; painted borders on a cream ground with gilt pinstripes along the hips,
+  either side of the mid rafter and a wider frieze along the eave, each with a chain of PEJEL rhombi with hooks in muted
+  oxblood and indigo; in each half-face a stencilled brocade star medallion ringed in gilt (the gilt metallic). Zones
+  (1024²): the cove's wash, brightest at the eave and fading up the slope, a little spill from the lantern at the top,
+  and the painted work a touch brighter, in that quadrant's channel.
 - KioscoRoofSteel (512², 1.4 m a repeat): plaza.js's seams: green steel with a raised seam every 17.5 cm, weathered.
 - KioscoDome (1024²): u 0–0.75 the dome's red glazed scales (u once round, v up the profile), the scales' faint glow in
   the emissive map; u 0.75–1, v 0–0.25 the oculus (plaza.js's oculus canvas: a radial glow, three rings and eight
@@ -292,12 +294,15 @@ def lin_hex(colour):
 
 
 def roof_maps(ctx):
-    """The underside's quadrants: painted tongue-and-groove boards at a constant 15 cm (so they converge in the quadrant's
-    (s, t) space toward the drum), V-grooved joints, the grain under the paint, a row of nails at each purlin, damp near
-    the eave; a stencilled border along the hips, either side of the mid rafter and along the eave. The zones: a
-    concealed warm cove along the eave washing up the boards (brightest at the eave, fading up the slope), a little
-    spill from the lantern at the top, the stencils a touch brighter."""
-    n, H = 1024, 512
+    """The underside's quadrants (the visual-quality pass: 2048², a texel about 5 mm): tongue-and-groove boards of
+    varnished cedar at a constant 11 cm (so they converge in the quadrant's (s, t) space toward the drum), each its own
+    honey to amber, the grain running up it with a knot here and there, V-grooved joints, a row of nails at each purlin,
+    damp near the eave; painted borders on a cream ground with gilt pinstripes along the hips, either side of the mid
+    rafter and a wider frieze along the eave, each carrying the PEJEL chain in oxblood and indigo; in each half-face a
+    stencilled brocade star medallion ringed in gilt. The zones (1024²): a concealed warm cove along the eave washing up
+    the boards (brightest at the eave, fading up the slope), a little spill from the lantern at the top, the painted work
+    a touch brighter."""
+    n, H = 2048, 1024
     eave, drum_c = 2 * 5.75 * math.sin(22.5 * kk.DEG), 2 * 1.15 * math.sin(22.5 * kk.DEG)
     slope = math.hypot(5.75 - 1.15, 5.9 - 3.62)
     texel = slope * 1000.0 / H          # mm a texel along t
@@ -306,65 +311,133 @@ def roof_maps(ctx):
     S, T = np.meshgrid(s, t)
     chord = eave + (drum_c - eave) * T
     x_m = (S - 0.5) * chord             # metres across the face from its axis
-    board = x_m / 0.15
+    board = x_m / 0.11
     idx = np.floor(board).astype(np.int64)
     frac = board - idx
-    px_per_board = 0.15 / (chord / H)
+    px_per_board = 0.11 / (chord / H)
     jd = np.minimum(frac, 1.0 - frac) * px_per_board
-    groove = np.clip(1.0 - jd / 2.2, 0.0, 1.0)                    # the V-groove, about 1 cm wide at the eave
-    lip = np.clip(1.0 - np.abs(jd - 2.6) / 1.2, 0.0, 1.0)         # the board's chamfered edge catching the light
+    groove = np.clip(1.0 - jd / 2.6, 0.0, 1.0)                    # the V-groove
+    lip = np.clip(1.0 - np.abs(jd - 3.2) / 1.6, 0.0, 1.0)         # the board's chamfered edge catching the light
     rng = np.random.default_rng(SEED + 1)
     tone = selva.ids_random(idx + 64, rng, 256)
-    grain = selva.blur(kk.noise((H, H), SEED + 2, beta=2.4, low_cut=6.0, stretch=(1.0, 6.0)), 0.8)
-    damp = selva.smoothstep(0.45, 0.0, T) * selva.smoothstep(0.5, 0.65, kk.noise((H, H), SEED + 3, beta=3.4, low_cut=2.0))
-    # nails: a row across every board at each purlin (t 0.3 and 0.62) and near the eave and the drum
+    tone2 = selva.ids_random(idx * 7 + 3 + 512, rng, 1024)
+    # the grain: fine fibres up the board (each board shifted by its own offset), a few wavy figure lines, knots
+    fib = kk.noise((H, H), SEED + 2, beta=1.8, low_cut=60.0, stretch=(1.0, 14.0))
+    figure = kk.noise((H, H), SEED + 4, beta=2.6, low_cut=4.0, stretch=(1.0, 3.0))
+    rings = 0.5 + 0.5 * np.sin((frac * 6.0 + figure * 9.0 + tone2 * 6.0) * math.pi)
+    knots = np.zeros((H, H))
+    kr = kk.rng(SEED + 5)
+    for _ in range(26):
+        ks, kt = kr(), 0.05 + 0.9 * kr()
+        d = np.hypot((S - ks) * H / 5.0, (T - kt) * H / 9.0)
+        knots = np.maximum(knots, np.clip(1.0 - d / 1.3, 0.0, 1.0))
+    knot_rings = knots * (0.5 + 0.5 * np.cos(knots * 18.0))
+    damp = selva.smoothstep(0.4, 0.0, T) * selva.smoothstep(0.5, 0.65, kk.noise((H, H), SEED + 3, beta=3.4, low_cut=2.0))
     nails = np.zeros((H, H))
     for tn in (0.04, 0.3, 0.62, 0.95):
-        row = np.exp(-((T - tn) * H / 2.0) ** 2)
+        row = np.exp(-((T - tn) * H / 3.0) ** 2)
         for side in (0.3, 0.7):
-            nails += row * np.exp(-(((frac - side) * px_per_board) / 1.4) ** 2)
+            nails += row * np.exp(-(((frac - side) * px_per_board) / 2.0) ** 2)
     nails = np.clip(nails, 0.0, 1.0)
-    base = lin_hex("#e6ddca")
-    quad_albedo = base * (0.9 + 0.08 * tone + 0.06 * (grain - 0.5))[..., None]
-    quad_albedo = quad_albedo * (1.0 - 0.5 * groove[..., None]) * (1.0 + 0.06 * lip[..., None]) * (1.0 - 0.18 * damp[..., None])
-    quad_albedo = quad_albedo * (1.0 - 0.5 * nails[..., None])
-    quad_height = -0.9 * groove + 0.15 * lip + 0.05 * (grain - 0.5) + 0.1 * nails
-    # the stencil: a chain of PEJEL rhombi with hooks, along the hips, either side of the mid rafter and along the eave
+    honey, amber = lin_hex("#a8703c"), lin_hex("#7e4a24")
+    wood = honey * (1.0 - tone[..., None]) + amber * tone[..., None]
+    wood = wood * (0.86 + 0.16 * (fib[..., None] - 0.5) * 2.0) * (0.92 + 0.1 * rings[..., None]) * (1.0 - 0.45 * knot_rings[..., None])
+    quad_albedo = wood * (1.0 - 0.45 * groove[..., None]) * (1.0 + 0.08 * lip[..., None]) * (1.0 - 0.2 * damp[..., None])
+    quad_albedo = quad_albedo * (1.0 - 0.6 * nails[..., None])
+    quad_height = -1.1 * groove + 0.2 * lip + 0.12 * (fib - 0.5) - 0.25 * knot_rings + 0.12 * nails
+    quad_rough = np.clip(0.6 + 0.2 * groove + 0.08 * (fib - 0.5) + 0.15 * damp, 0.05, 1.0)   # an old satin varnish (the night sky's
+    # reflection greys a glossier one)
+    # the painted work: borders on a cream ground with gilt pinstripes, the PEJEL chains, the medallions
+    ground = kk.Canvas(H, H, "#000000", alpha=0.0)
+    gilt = kk.Canvas(H, H, "#000000", alpha=0.0)
     cv = kk.Canvas(H, H)
     ink = kk.Canvas(H, H)
+
+    def band(x0, y0, x1, y1, width):
+        dx, dy = x1 - x0, y1 - y0
+        length = math.hypot(dx, dy)
+        nx, ny = -dy / length * width / 2, dx / length * width / 2
+        ground.fill_poly([(x0 + nx, y0 + ny), (x1 + nx, y1 + ny), (x1 - nx, y1 - ny), (x0 - nx, y0 - ny)], "#FFFFFF")
+        for f in (0.92, 0.72):
+            gilt.stroke([(x0 + nx * f, y0 + ny * f), (x1 + nx * f, y1 + ny * f)], 1.6 if f > 0.8 else 1.0, "#FFFFFF")
+            gilt.stroke([(x0 - nx * f, y0 - ny * f), (x1 - nx * f, y1 - ny * f)], 1.6 if f > 0.8 else 1.0, "#FFFFFF")
 
     def chain(x0, y0, x1, y1, n_links, size):
         for i in range(n_links):
             f = (i + 0.5) / n_links
             cx, cy = x0 + (x1 - x0) * f, y0 + (y1 - y0) * f
             ang = math.atan2(y1 - y0, x1 - x0)
-            pen = kk.Pen(cv, cx, cy, size, ang, 0.09)
+            pen = kk.Pen(cv, cx, cy, size, ang, 0.085)
             pen.rhombus(0, 0, 0.9, 0.55)
             pen.rhombus(0, 0, 0.35, 0.22)
             pen.spiral(-0.95, 0.45, 0.28, 1.0, 1)
             pen.spiral(0.95, -0.45, 0.28, 1.0, 1)
-            ipen = kk.Pen(ink, cx, cy, size, ang, 0.09)
+            ipen = kk.Pen(ink, cx, cy, size, ang, 0.085)
             ipen.dot(0, 0, 0.16)
 
     for x in (0.045, 0.955, 0.465, 0.535):
-        chain(x * H, 0.08 * H, x * H, 0.96 * H, 26, 0.022 * H)
-    chain(0.06 * H, 0.055 * H, 0.94 * H, 0.055 * H, 22, 0.02 * H)
+        band(x * H, 0.11 * H, x * H, 0.985 * H, 0.05 * H)
+        chain(x * H, 0.13 * H, x * H, 0.965 * H, 30, 0.02 * H)
+    band(0.0, 0.06 * H, H, 0.06 * H, 0.1 * H)
+    chain(0.07 * H, 0.06 * H, 0.93 * H, 0.06 * H, 26, 0.024 * H)
+
+    medallion = kk.Canvas(H, H, "#000000", alpha=0.0)
+    med_ink = kk.Canvas(H, H, "#000000", alpha=0.0)
+    for mx in (0.25, 0.75):
+        cx, cy = mx * H, 0.42 * H
+        rad = 0.11 * H
+        ground.fill_circle(cx, cy, rad * 1.08, "#FFFFFF")
+        gilt.stroke(kk.arc_points(cx, cy, rad * 1.03, 0, kk.TAU, 96), 2.0, "#FFFFFF", closed=True)
+        gilt.stroke(kk.arc_points(cx, cy, rad * 0.93, 0, kk.TAU, 96), 1.1, "#FFFFFF", closed=True)
+        star = []
+        for k in range(16):   # the brocade's eight-pointed star
+            a = k * kk.TAU / 16 - math.pi / 2
+            rr = rad * (0.88 if k % 2 == 0 else 0.48)
+            star.append((cx + math.cos(a) * rr, cy + math.sin(a) * rr))
+        medallion.fill_poly(star, "#FFFFFF")
+        gilt.stroke(star, 1.3, "#FFFFFF", closed=True)
+        inner = kk.Pen(med_ink, cx, cy, rad * 0.5, 0.0, 0.08)
+        inner.rhombus(0, 0, 0.8, 0.8)
+        inner.rhombus(0, 0, 0.42, 0.42)
+        inner.dot(0, 0, 0.14)
+        for k in range(8):
+            a = k * kk.TAU / 8
+            inner.dot(math.cos(a) * 1.3, math.sin(a) * 1.3, 0.09)
+    g_cover = np.clip(ground.a, 0.0, 1.0)
+    gilt_cover = np.clip(gilt.a, 0.0, 1.0)
     stencil = np.clip(cv.coverage() + ink.coverage(), 0.0, 1.0)
-    paint = np.where((np.floor(T * 26) % 2 == 0)[..., None], lin_hex("#6b2c22"), lin_hex("#2c3552"))
-    quad_albedo = quad_albedo * (1.0 - 0.85 * stencil[..., None]) + 0.85 * stencil[..., None] * paint * (0.9 + 0.1 * tone)[..., None]
-    quad_height = quad_height + 0.05 * stencil
+    star_cover = np.clip(medallion.a, 0.0, 1.0)
+    star_ink = np.clip(med_ink.a, 0.0, 1.0)
+    paint_wear = selva.smoothstep(0.6, 0.72, kk.noise((H, H), SEED + 6, beta=3.0, low_cut=8.0))
+    cream = lin_hex("#e8dcc2") * (0.95 + 0.06 * (fib[..., None] - 0.5))
+    quad_albedo = quad_albedo * (1.0 - g_cover[..., None]) + cream * g_cover[..., None] * (1.0 - 0.35 * groove[..., None])
+    paint = np.where((np.floor(T * 30) % 2 == 0)[..., None], lin_hex("#6b2c22"), lin_hex("#2c3552"))
+    quad_albedo = quad_albedo * (1.0 - 0.88 * stencil[..., None]) + 0.88 * stencil[..., None] * paint
+    quad_albedo = quad_albedo * (1.0 - 0.9 * star_cover[..., None]) + 0.9 * star_cover[..., None] * lin_hex("#7a2a20")
+    quad_albedo = quad_albedo * (1.0 - 0.9 * star_ink[..., None]) + 0.9 * star_ink[..., None] * lin_hex("#283a66")
+    gold = lin_hex("#c9a24a")
+    quad_albedo = quad_albedo * (1.0 - gilt_cover[..., None]) + gold * gilt_cover[..., None]
+    quad_albedo = quad_albedo * (1.0 - 0.25 * paint_wear[..., None] * g_cover[..., None]) + wood * 0.25 * paint_wear[..., None] * g_cover[..., None]
+    quad_height = quad_height + 0.06 * stencil + 0.05 * star_cover + 0.08 * gilt_cover
+    quad_rough = quad_rough * (1.0 - g_cover) + 0.7 * g_cover
+    quad_rough = quad_rough * (1.0 - gilt_cover) + 0.25 * gilt_cover
+    metal = 0.85 * gilt_cover
     albedo = np.tile(quad_albedo, (2, 2, 1))
     height = np.tile(quad_height, (2, 2))
-    # the zones: the cove's warm wash up the slope, the lantern's spill at the top, the stencils a touch brighter
+    # the zones: the cove's warm wash up the slope, the lantern's spill at the top, the painted work a touch brighter
     wash = 0.75 * (1.0 - T) ** 1.8 + 0.25 * np.exp(-((T - 1.0) / 0.08) ** 2)
-    quad_zone = np.clip(wash * (1.0 - 0.6 * groove) * (1.0 - 0.4 * nails) + 0.35 * stencil * (0.4 + 0.6 * wash), 0.0, 1.0)
-    zones = np.zeros((n, n, 4))
+    painted = np.clip(stencil + star_cover + gilt_cover, 0.0, 1.0)
+    quad_zone = np.clip(wash * (1.0 - 0.6 * groove) * (1.0 - 0.4 * nails) * (1.0 - 0.35 * star_cover) + 0.08 * painted * wash, 0.0, 1.0)
+    zh = H // 2
+    small = quad_zone.reshape(zh, 2, zh, 2).mean(axis=(1, 3))
+    zones = np.zeros((n // 2, n // 2, 4))
     for q in range(4):
-        i0, j0 = (q % 2) * H, (q >> 1) * H
-        zones[j0:j0 + H, i0:i0 + H, q] = quad_zone
+        i0, j0 = (q % 2) * zh, (q >> 1) * zh
+        zones[j0:j0 + zh, i0:i0 + zh, q] = small
     albedo, occlusion = kk.surface_detail(height, (texel, texel), albedo, strength=0.5)
-    roughness = np.clip(0.7 + 0.15 * np.tile(groove, (2, 2)) - 0.1 * np.tile(stencil, (2, 2)), 0.05, 1.0)
-    kk.save_set(ctx, "KioscoRoof", albedo, height, occlusion, roughness, texel_mm=(texel, texel), zones=zones)
+    roughness = np.tile(quad_rough, (2, 2))
+    kk.save_set(ctx, "KioscoRoof", albedo, height, occlusion, roughness, metallic=np.tile(metal, (2, 2)), texel_mm=(texel, texel),
+                zones=zones)
 
 
 def steel_maps(ctx):

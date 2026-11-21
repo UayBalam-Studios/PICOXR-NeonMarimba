@@ -3,11 +3,74 @@
   "set": "KioscoFacades",
   "modules": [
     {
-      "name": "Fronts",
-      "mesh": "KioscoPortales_Fronts",
+      "name": "Fronts1",
+      "mesh": "KioscoPortales_Fronts1",
       "lod1": "",
-      "triangles": 8310,
-      "budget": 17000,
+      "triangles": 3006,
+      "budget": 11000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Fronts2",
+      "mesh": "KioscoPortales_Fronts2",
+      "lod1": "",
+      "triangles": 3954,
+      "budget": 11000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Fronts3",
+      "mesh": "KioscoPortales_Fronts3",
+      "lod1": "",
+      "triangles": 5102,
+      "budget": 11000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Fronts4",
+      "mesh": "KioscoPortales_Fronts4",
+      "lod1": "",
+      "triangles": 5454,
+      "budget": 11000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Fronts5",
+      "mesh": "KioscoPortales_Fronts5",
+      "lod1": "",
+      "triangles": 4954,
+      "budget": 11000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Fronts6",
+      "mesh": "KioscoPortales_Fronts6",
+      "lod1": "",
+      "triangles": 2214,
+      "budget": 11000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Fronts7",
+      "mesh": "KioscoPortales_Fronts7",
+      "lod1": "",
+      "triangles": 2276,
+      "budget": 11000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Fronts8",
+      "mesh": "KioscoPortales_Fronts8",
+      "lod1": "",
+      "triangles": 4310,
+      "budget": 11000,
       "isStatic": true,
       "anchors": []
     },
@@ -15,8 +78,8 @@
       "name": "Roofs",
       "mesh": "KioscoPortales_Roofs",
       "lod1": "",
-      "triangles": 54,
-      "budget": 300,
+      "triangles": 1350,
+      "budget": 2400,
       "isStatic": true,
       "anchors": []
     },
@@ -24,8 +87,8 @@
       "name": "Sides",
       "mesh": "KioscoPortales_Sides",
       "lod1": "",
-      "triangles": 108,
-      "budget": 300,
+      "triangles": 376,
+      "budget": 900,
       "isStatic": true,
       "anchors": []
     },
@@ -33,8 +96,8 @@
       "name": "Balconies",
       "mesh": "KioscoPortales_Balconies",
       "lod1": "",
-      "triangles": 792,
-      "budget": 2500,
+      "triangles": 1008,
+      "budget": 3000,
       "isStatic": true,
       "anchors": []
     }

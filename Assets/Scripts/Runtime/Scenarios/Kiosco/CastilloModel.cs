@@ -26,6 +26,12 @@ namespace UayBalam.NeonMarimba.Scenarios.Kiosco
         /// <summary>Wheel k's fire: its resting glow (dark: the cane shows) rising to its Surge glow as it lights.</summary>
         public static float WheelGlow(KioscoConfig c, int k, float seconds) => Mathf.Lerp(c.WheelRestGlow, c.WheelSurgeGlow, WheelOn(c, k, seconds));
 
+        /// <summary>
+        /// A standing castillo's fire (the visual-quality pass): one glow for its five wheels and its crown, dark at rest,
+        /// lighting and fading with the middle wheel's timing.
+        /// </summary>
+        public static float OthersGlow(KioscoConfig c, float seconds) => Mathf.Lerp(c.WheelRestGlow, c.WheelSurgeGlow, WheelOn(c, 2, seconds));
+
         /// <summary>How far the crown has flown up (m).</summary>
         public static float CrownHeight(KioscoConfig c, float seconds) =>
             seconds < 0f || seconds >= c.CrownEnd ? 0f : c.CrownRise * Smooth(c.CrownRiseStart, c.CrownRiseEnd, seconds);

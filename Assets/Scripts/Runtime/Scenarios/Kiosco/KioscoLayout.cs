@@ -109,13 +109,20 @@ namespace UayBalam.NeonMarimba.Scenarios.Kiosco
         public const float CathedralHeight = 19f;
         public const float CathedralAtrium = 6f;
 
-        /// <summary>The castillo stands front-right (azimuth ≈ +43.5°), facing the kiosk.</summary>
-        public static readonly Vector3 CastilloBase = new Vector3(19f, Floor, 20f);
+        /// <summary>The castillo stands front-right, centred on the diagonal walk (azimuth 45°; the visual-quality pass moved it
+        /// off the planter's edge), facing the kiosk.</summary>
+        public static readonly Vector3 CastilloBase = new Vector3(19.5f, Floor, 19.5f);
+        /// <summary>A castillo on each of the other diagonal walks (the visual-quality pass), the same distance out: front-left,
+        /// back-left, back-right. They stand unlit, in cane; the front-right one fires in the Surge.</summary>
+        public static readonly Vector3[] CastilloOthers =
+        {
+            new Vector3(-19.5f, Floor, 19.5f), new Vector3(-19.5f, Floor, -19.5f), new Vector3(19.5f, Floor, -19.5f),
+        };
         public const float CastilloHeight = 18f;
         /// <summary>The wheels up its front: height above its base and radius.</summary>
         public static readonly Vector2[] CastilloWheels =
         {
-            new Vector2(3.2f, 1.35f), new Vector2(6.4f, 1.25f), new Vector2(9.4f, 1.1f), new Vector2(12.2f, 0.95f), new Vector2(14.8f, 0.8f),
+            new Vector2(3.2f, 1.3f), new Vector2(6.4f, 1.25f), new Vector2(9.4f, 1.1f), new Vector2(12.2f, 0.95f), new Vector2(14.8f, 0.8f),
         };
 
         /// <summary>The vendors' stalls along the plaza's right edge (x), facing the kiosk; and the balloon seller's bunch.</summary>

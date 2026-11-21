@@ -91,16 +91,27 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         {
             if (config.Revision >= KioscoConfig.CurrentRevision) return;
             var defaults = ScriptableObject.CreateInstance<KioscoConfig>();
-            config.FogColor = defaults.FogColor;
-            config.FogDensity = defaults.FogDensity;
-            config.FogHorizonBlend = defaults.FogHorizonBlend;
-            config.AmbientSky = defaults.AmbientSky;
-            config.AmbientGround = defaults.AmbientGround;
-            config.AmbientIntensity = defaults.AmbientIntensity;
+            if (config.Revision < 2)
+            {
+                config.FogColor = defaults.FogColor;
+                config.FogDensity = defaults.FogDensity;
+                config.FogHorizonBlend = defaults.FogHorizonBlend;
+                config.AmbientSky = defaults.AmbientSky;
+                config.AmbientGround = defaults.AmbientGround;
+                config.AmbientIntensity = defaults.AmbientIntensity;
+            }
+
+            if (config.Revision < 3)
+            {
+                // The visual-quality pass: every castillo lit by its own baked rosa light, as the front-right one.
+                config.PointLights = (BakedPointLight[])defaults.PointLights.Clone();
+                config.Pools = (LightPool[])defaults.Pools.Clone();
+            }
+
             config.Revision = KioscoConfig.CurrentRevision;
             Object.DestroyImmediate(defaults);
             EditorUtility.SetDirty(config);
-            Debug.Log($"[Setup] KioscoConfig: revision {KioscoConfig.CurrentRevision} (the realism feature's fog and ambient).");
+            Debug.Log($"[Setup] KioscoConfig: revision {KioscoConfig.CurrentRevision} (the realism feature's fog and ambient; the castillos' lights).");
         }
 
         /// <summary>AUD-03: the plaza's bed (generated once) is Kiosco de Jovel's ambience.</summary>
@@ -169,11 +180,11 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             Row("AR_KioscoSteadyLamps", None, 3.2f, 3.2f, "#FFF0D6"),
             Row("AR_KioscoCollars", None, 0.6f, 5f),
             // The realism feature, part 2: the roof's zones are a concealed cove's warm wash up the boards (still leaning
-            // toward the notes' colours), softly on at rest.
-            Row("AR_KioscoRoof_Low", ChannelState.BandLow, 0.22f, 0.75f, Warm, largeArea: true),
-            Row("AR_KioscoRoof_LowMid", ChannelState.BandLowMid, 0.22f, 0.75f, Warm, largeArea: true),
-            Row("AR_KioscoRoof_Mid", ChannelState.BandMid, 0.22f, 0.75f, Warm, largeArea: true),
-            Row("AR_KioscoRoof_Presence", ChannelState.BandPresence, 0.22f, 0.75f, Warm, largeArea: true),
+            // toward the notes' colours), softly on at rest; golden since the visual-quality pass, so the cedar stays honey.
+            Row("AR_KioscoRoof_Low", ChannelState.BandLow, 0.22f, 0.75f, Floodlight, largeArea: true),
+            Row("AR_KioscoRoof_LowMid", ChannelState.BandLowMid, 0.22f, 0.75f, Floodlight, largeArea: true),
+            Row("AR_KioscoRoof_Mid", ChannelState.BandMid, 0.22f, 0.75f, Floodlight, largeArea: true),
+            Row("AR_KioscoRoof_Presence", ChannelState.BandPresence, 0.22f, 0.75f, Floodlight, largeArea: true),
             Row("AR_KioscoRoofSteel", None, 0f, 0f),
             Row("AR_KioscoDome", ChannelState.BandLow, 1f, 4f, Layout.Palette.Dome, largeArea: true),
             Row("AR_KioscoTrim", None, 0f, 0f),
@@ -186,6 +197,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             Row("AR_KioscoSoil", None, 0f, 0f),
             Row("AR_KioscoFoliage", None, 0f, 0f),
             Row("AR_KioscoBark", None, 0f, 0f),
+            Row("AR_KioscoBarkAsh", None, 0f, 0f),
+            Row("AR_KioscoBarkLaurel", None, 0f, 0f),
             // The realism feature, part 3: the trees lit from uplights in their planters (the kit writes each vertex's share).
             Row("AR_KioscoFoliageLit", None, 0.8f, 0.8f, Warm),
             Row("AR_KioscoBarkLit", None, 0.8f, 0.8f, Warm),

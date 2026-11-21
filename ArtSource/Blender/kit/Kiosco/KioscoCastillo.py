@@ -17,8 +17,9 @@ Modules:
 - WheelCane1 … WheelCane5, CrownCane (AR_KioscoTrim, probe-lit on the wheels' and the crown's pivots): the pinwheels
   themselves, in cane (a rim, ten spokes; the crown's ring, struts and post) with ten paper firework tubes on each
   wheel's rim (the wood band), built and anchored as their wheels and crown; what shows at rest.
-- Chase (AR_KioscoFlow, slot CHASE, onset): the LEDs up the front legs; UV0.x is metres from the marimba along the path
-  (u0 = the castillo's distance, 27.6 m), as the columns' and the ribs' strips (AR_KioscoFlow's pulses run in metres),
+- Chase (AR_KioscoFlow, slot CHASE, onset): the LEDs up the front legs of all four castillos (the standing ones' since
+  the visual-quality pass's third round, in the same mesh: no more draws); UV0.x is metres from the marimba along the
+  path (u0 = each castillo's distance, about 27.6 m), as the columns' and the ribs' strips (AR_KioscoFlow's pulses run in metres),
   and v the strip band's middle row.
 - Wheel1 … Wheel5 (AR_KioscoWheels, NM_Glow): each built around its own origin in its own plane (the standalone's XY
   plane, its front toward the standalone's +Z, which is Unity's −Z), in its colour (rosa, cempasúchil, hierro,
@@ -31,7 +32,14 @@ Modules:
   phase, its speed) and stands its phase × the drift's height (DRIFT_HEIGHT, KioscoConfig.SparksDrift.y) *below* its
   rest point, as NM_Glow's falling drift (a negative speed) expects, so the mesh fills the space they fall through.
 - Burst (AR_KioscoBurst, NM_Glow, part 3): the crown's burst, 160 points on a unit sphere (rng(99)) round its own
-  origin; Unity scales it as it bursts. Anchor = 22 m over the crown, where the crown flies to."""
+  origin; Unity scales it as it bursts. Anchor = 22 m over the crown, where the crown flies to.
+- Tower2 … Tower4 (AR_KioscoTrim, static, lightmapped; the Kiosco visual-quality pass): a castillo standing on each of
+  the other diagonal walks (`castilloOthers` in the layout file), the same tower and hubs, facing the kiosk. Their
+  pinwheels and crowns turn as the front-right one's do: Unity hangs WheelCane1–5 and CrownCane on pivots at each
+  tower's anchors (the five wheels', then the crown's). The front-right one moved onto its walk's centreline (19.5, 19.5).
+- Fire2 … Fire4 (AR_KioscoWheels, NM_Glow): each standing castillo's fire in one glow in place, as the front-right
+  one's (its five wheels' rings, spokes and jets in their colours; its crown's ring, struts, jets and post), dark at
+  rest, lit through the Surge; their sparks are in Sparks (24 a wheel), falling with the front-right one's."""
 
 import math
 
@@ -39,7 +47,8 @@ import _kiosco as kk
 import nm_blender as nm
 
 SEED = 6123
-BUDGETS = {"Cane": 3500, "Chase": 300, "Wheel": 900, "WheelCane": 700, "Crown": 800, "CrownCane": 500, "Sparks": 2000, "Burst": 700}
+BUDGETS = {"Cane": 3500, "Chase": 300, "Wheel": 900, "WheelCane": 700, "Crown": 800, "CrownCane": 500, "Sparks": 4000, "Burst": 700,
+           "Tower": 3000, "Fire": 3200}
 DRIFT_HEIGHT = 6.5   # the sparks fall this far (KioscoConfig.SparksDrift.y)
 CROWN_FLIGHT = 22.0  # the crown rises this far in the Surge (KioscoConfig.CrownRise)
 WHEEL_COLOURS = ("rosa", "cempasuchil", "hierro", "turquesa", "ambar")
@@ -53,38 +62,10 @@ def build(ctx):
     yaw = kk.yaw_to(-base[0], -base[2])
     height = CS["height"]
 
-    def half_at(y):
-        return kk.lerp(1.25, 0.55, y / height)
-
-    def to_c(p):
-        return kk.vadd(base, kk.rot_y(p, yaw))
-
     cane = kk.KPart("Cane")
     s0, s1, _, _ = kk.LEDS["strip"]
     chase = kk.KPart("Chase", uv=lambda u, v: (u, 0.5 * (s0 + s1)))
-    with chase.slot(kk.FLOW_CHASE), cane.band("cane", kk.TRIM):
-        for sx in (-1, 1):
-            for sz in (-1, 1):
-                pts = [to_c([sx * half_at(t * height), t * height, sz * half_at(t * height)]) for t in (0.0, 0.5, 1.0)]
-                for bx, bz in ((0.035, 0.0), (-0.02, 0.03), (-0.02, -0.03)):   # a bundle of three canes
-                    cane.tube([kk.vadd(p, kk.rot_y([bx, 0.0, bz], yaw)) for p in pts], 0.028, 5)
-                if sz > 0:
-                    chase.tube([kk.vadd(p, kk.rot_y([sx * 0.07, 0.0, 0.07], yaw)) for p in pts], 0.022, 5,
-                               u0=math.hypot(base[0], base[2]))
-        y = 1.2
-        while y < height:   # (accumulated as the standalone does, so the top ring lands where it does there)
-            h = half_at(y)
-            c4 = [[-h, -h], [h, -h], [h, h], [-h, h]]
-            for k in range(4):
-                a, b = c4[k], c4[(k + 1) % 4]
-                cane.cyl(to_c([a[0], y, a[1]]), to_c([b[0], y, b[1]]), 0.03, 0.03, 5)
-            if y + 1.2 < height:   # crossed braces on every face of every level
-                hn = half_at(y + 1.2)
-                for k in range(4):
-                    a, b = c4[k], c4[(k + 1) % 4]
-                    cane.cyl(to_c([a[0], y, a[1]]), to_c([b[0] * hn / h, y + 1.2, b[1] * hn / h]), 0.018, 0.018, 4)
-                    cane.cyl(to_c([b[0], y, b[1]]), to_c([a[0] * hn / h, y + 1.2, a[1] * hn / h]), 0.018, 0.018, 4)
-            y += 1.2
+    to_c, half_at = tower(cane, chase, base, yaw, height)
 
     entries = []
     spark_part = kk.KPart("Sparks", glow=True)
@@ -116,20 +97,93 @@ def build(ctx):
     crown_at = to_c([0.0, height + 0.4, 0.0])
     print(f"[KioscoCastillo] yaw {yaw:.4f} rad, crown anchor (standalone) {[round(c, 3) for c in crown_at]}")
 
-    entries = [kk.export(ctx, cane, "Cane", BUDGETS["Cane"]),
-               kk.export(ctx, chase, "Chase", BUDGETS["Chase"])] + entries
+    entries = [kk.export(ctx, cane, "Cane", BUDGETS["Cane"])] + entries
     entries.append(kk.export(ctx, crown, "Crown", BUDGETS["Crown"], lightmapped=False, anchors=[crown_at]))
     entries.append(kk.export(ctx, crown_cane(), "CrownCane", BUDGETS["CrownCane"], lightmapped=False, anchors=[crown_at]))
+    # The standing castillos on the other diagonal walks (the layout file's Unity frame: the standalone's z is −z): each
+    # tower and its hubs static, its wheels' and crown's anchors for Unity's pivots, its fire one glow, its sparks with
+    # the front-right one's.
+    for i, other in enumerate(kk.layout()["castilloOthers"]):
+        o_base = [other["x"], other["y"], -other["z"]]
+        o_yaw = kk.yaw_to(-o_base[0], -o_base[2])
+        part = kk.KPart(f"Tower{i + 2}")
+        fire = kk.KPart(f"Fire{i + 2}", glow=True)
+        o_to_c, o_half = tower(part, chase, o_base, o_yaw, height)   # their LEDs chase up their legs as its do
+        anchors = []
+        for k, (wy, rad) in enumerate(CS["wheels"]):
+            at = o_to_c([0.0, wy, o_half(wy) + 0.3])
+            anchors.append(at)
+            with part.band("cane", kk.TRIM):
+                part.sphere(at, 0.09, 10, 6)
+            with fire.frame(at, kk.qy(o_yaw)):   # the front-right one's wheel fire (four sides to a tube at 25 m)
+                fire.slots = tuple(c * 0.35 for c in kk.palette(WHEEL_COLOURS[k]))
+                fire.tube([[x, z, 0.0] for x, _, z in kk.closed_circle(rad, 40)], 0.03, 4)
+                for s in range(10):
+                    a = s * kk.TAU / 10
+                    fire.cyl([0.0, 0.0, 0.0], [rad * math.cos(a), rad * math.sin(a), 0.0], 0.018, 0.018, 4)
+                    fire.octa([rad * math.cos(a + 0.3) * 1.05, rad * math.sin(a + 0.3) * 1.05, 0.0], 0.07, (0.5, 0.5))
+            with spark_part.frame(at, kk.qy(o_yaw)):
+                sparks(spark_part, k, rad, count=24, seed=170 + 10 * i + k)
+        o_crown = o_to_c([0.0, height + 0.4, 0.0])
+        anchors.append(o_crown)
+        with fire.frame(o_crown):   # the front-right one's crown fire
+            fire.slots = tuple(c * 0.5 for c in kk.palette("ambar"))
+            fire.tube([[x, 0.0, z] for x, _, z in kk.closed_circle(0.75, 32)], 0.035, 4)
+            for k in range(8):
+                a = k * kk.TAU / 8
+                fire.cyl([0.75 * math.cos(a), 0.0, 0.75 * math.sin(a)], [0.62 * math.cos(a), 0.55, 0.62 * math.sin(a)], 0.025, 0.012, 4, caps=True)
+                fire.octa([0.62 * math.cos(a), 0.6, 0.62 * math.sin(a)], 0.07, (0.5, 0.5))
+            fire.cyl([0.0, -0.4, 0.0], [0.0, 0.3, 0.0], 0.04, 0.04, 6, caps=True)
+        entries.append(kk.export(ctx, part, f"Tower{i + 2}", BUDGETS["Tower"], anchors=anchors))
+        entries.append(kk.export(ctx, fire, f"Fire{i + 2}", BUDGETS["Fire"], lightmapped=False))
+    entries.insert(1, kk.export(ctx, chase, "Chase", BUDGETS["Chase"]))
     entries.append(kk.export(ctx, spark_part, "Sparks", BUDGETS["Sparks"], lightmapped=False))
     entries.append(kk.export(ctx, burst(), "Burst", BUDGETS["Burst"], lightmapped=False,
                              anchors=[kk.vadd(crown_at, [0.0, CROWN_FLIGHT, 0.0])]))
     kk.write_sidecar(ctx, entries, "")
 
 
-def wheel_cane(k, rad):
+def tower(cane, chase, base, yaw, height):
+    """A castillo's tower at `base`, its front turned by `yaw` toward the kiosk: each leg a bundle of three canes, a ring
+    every 1.2 m, crossed braces on every face of every level; with `chase`, the LEDs up its two front legs (u in metres
+    from the marimba). Returns (to_c, half_at): the tower's local frame and its half-width at a height."""
+    def half_at(y):
+        return kk.lerp(1.25, 0.55, y / height)
+
+    def to_c(p):
+        return kk.vadd(base, kk.rot_y(p, yaw))
+
+    with cane.band("cane", kk.TRIM):
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                pts = [to_c([sx * half_at(t * height), t * height, sz * half_at(t * height)]) for t in (0.0, 0.5, 1.0)]
+                for bx, bz in ((0.035, 0.0), (-0.02, 0.03), (-0.02, -0.03)):   # a bundle of three canes
+                    cane.tube([kk.vadd(p, kk.rot_y([bx, 0.0, bz], yaw)) for p in pts], 0.028, 5)
+                if sz > 0 and chase is not None:
+                    with chase.slot(kk.FLOW_CHASE):
+                        chase.tube([kk.vadd(p, kk.rot_y([sx * 0.07, 0.0, 0.07], yaw)) for p in pts], 0.022, 5,
+                                   u0=math.hypot(base[0], base[2]))
+        y = 1.2
+        while y < height:   # (accumulated as the standalone does, so the top ring lands where it does there)
+            h = half_at(y)
+            c4 = [[-h, -h], [h, -h], [h, h], [-h, h]]
+            for k in range(4):
+                a, b = c4[k], c4[(k + 1) % 4]
+                cane.cyl(to_c([a[0], y, a[1]]), to_c([b[0], y, b[1]]), 0.03, 0.03, 5)
+            if y + 1.2 < height:   # crossed braces on every face of every level
+                hn = half_at(y + 1.2)
+                for k in range(4):
+                    a, b = c4[k], c4[(k + 1) % 4]
+                    cane.cyl(to_c([a[0], y, a[1]]), to_c([b[0] * hn / h, y + 1.2, b[1] * hn / h]), 0.018, 0.018, 4)
+                    cane.cyl(to_c([b[0], y, b[1]]), to_c([a[0] * hn / h, y + 1.2, a[1] * hn / h]), 0.018, 0.018, 4)
+            y += 1.2
+    return to_c, half_at
+
+
+def wheel_cane(k, rad, part=None):
     """Wheel k's pinwheel in cane round its own origin, in its plane as its fire: a rim, ten spokes, and ten paper
-    firework tubes laid along the rim where the fire's jets are."""
-    part = kk.KPart(f"WheelCane{k + 1}")
+    firework tubes laid along the rim where the fire's jets are (into `part` when given, in its current frame)."""
+    part = part or kk.KPart(f"WheelCane{k + 1}")
     with part.band("cane", kk.TRIM):
         part.tube([[x, z, 0.0] for x, _, z in kk.closed_circle(rad, 24)], 0.025, 5)
         for s in range(10):
@@ -144,9 +198,9 @@ def wheel_cane(k, rad):
     return part
 
 
-def crown_cane():
-    """The crown in cane round its own origin, as its fire: the ring, eight struts, the post."""
-    part = kk.KPart("CrownCane")
+def crown_cane(part=None):
+    """The crown in cane round its own origin, as its fire: the ring, eight struts, the post (into `part` when given)."""
+    part = part or kk.KPart("CrownCane")
     with part.band("cane", kk.TRIM):
         part.tube([[x, 0.0, z] for x, _, z in kk.closed_circle(0.75, 24)], 0.03, 5)
         for k in range(8):
@@ -156,13 +210,13 @@ def crown_cane():
     return part
 
 
-def sparks(part, k, rad):
-    """plaza.js's sparks for wheel k, in the wheel's frame: 90 round the rim in its plane (the standalone mirrors them in
-    y and lets them drift; here each stands below its rest point by its phase × the drift's height, for NM_Glow's falling
-    drift)."""
-    r = kk.rng(70 + k)
+def sparks(part, k, rad, count=90, seed=None):
+    """plaza.js's sparks for wheel k, in the wheel's frame: `count` (90) round the rim in its plane (the standalone
+    mirrors them in y and lets them drift; here each stands below its rest point by its phase × the drift's height, for
+    NM_Glow's falling drift)."""
+    r = kk.rng(70 + k if seed is None else seed)
     part.slots = tuple(kk.palette(WHEEL_COLOURS[k]))
-    for _ in range(90):
+    for _ in range(count):
         a = r() * kk.TAU
         rr = rad * (0.8 + 0.3 * r())
         z = (r() - 0.5) * 0.3

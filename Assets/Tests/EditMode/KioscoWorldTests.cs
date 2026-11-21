@@ -213,13 +213,14 @@ namespace UayBalam.NeonMarimba.Tests
         }
 
         [Test]
-        public void Lights_ElevenBaked_NoRealtime()
+        public void Lights_AllBaked_NoRealtime()
         {
+            // plaza.js's eleven, and since the visual-quality pass a rosa light for each standing castillo (fourteen).
             Transform world = OpenWorld(out Scene scene);
             try
             {
                 Light[] lights = world.GetComponentsInChildren<Light>(true);
-                Assert.AreEqual(11, lights.Length);
+                Assert.AreEqual(14, lights.Length);
                 foreach (Light light in lights) Assert.AreEqual(LightmapBakeType.Baked, light.lightmapBakeType, light.name);
             }
             finally

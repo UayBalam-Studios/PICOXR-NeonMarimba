@@ -110,11 +110,19 @@ namespace UayBalam.NeonMarimba.Tests
                 Assert.Greater(entry.EmissionIdle, 0f, $"{row}: the fixtures are on");
             }
 
-            // The bandstand's iron carries each fixture's falloff; the beam and the brackets of the globes carry none.
-            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(ArtMeshBaker.MeshPath("Kiosco", "KioscoBandstand_Iron"));
+            // The bandstand's iron (eight sectors since the visual-quality pass's third round, and the ring round them)
+            // carries each fixture's falloff; the beam and the brackets of the globes carry none.
             var colors = new List<Color>();
-            mesh.GetColors(colors);
-            Assert.AreEqual(mesh.vertexCount, colors.Count);
+            foreach (string module in new[] { "Iron1", "Iron2", "Iron3", "Iron4", "Iron5", "Iron6", "Iron7", "Iron8", "IronRing" })
+            {
+                var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(ArtMeshBaker.MeshPath("Kiosco", "KioscoBandstand_" + module));
+                Assert.IsNotNull(mesh, module);
+                var some = new List<Color>();
+                mesh.GetColors(some);
+                Assert.AreEqual(mesh.vertexCount, some.Count, module);
+                colors.AddRange(some);
+            }
+
             int rail = 0, column = 0, bracket = 0, dark = 0, graded = 0;
             foreach (Color c in colors)
             {
@@ -130,6 +138,7 @@ namespace UayBalam.NeonMarimba.Tests
             Assert.Greater(bracket, 500, "the spandrels");
             Assert.Greater(dark, 500, "unlit iron");
             Assert.Greater(graded, colors.Count / 10, "light that falls off, not a flat glow");
+            Assert.Null(AssetDatabase.LoadAssetAtPath<Mesh>(ArtMeshBaker.MeshPath("Kiosco", "KioscoBandstand_Iron")), "the iron in sectors, not one mesh");
             Assert.Null(AssetDatabase.LoadAssetAtPath<Mesh>(ArtMeshBaker.MeshPath("Kiosco", "KioscoBandstand_Lattice")), "no railing cards");
             Assert.Null(AssetDatabase.LoadAssetAtPath<Mesh>(ArtMeshBaker.MeshPath("Kiosco", "KioscoBandstand_Leds")), "no column strips");
         }
@@ -235,12 +244,23 @@ namespace UayBalam.NeonMarimba.Tests
         [Test]
         public void Part3_Portales_Arcades_Balconies_NoNeonCards()
         {
-            var fronts = AssetDatabase.LoadAssetAtPath<Mesh>(ArtMeshBaker.MeshPath("Kiosco", "KioscoPortales_Fronts"));
-            Assert.Greater(fronts.GetIndexCount(0) / 3, 6000, "arches, soffits, walks and windows set back, not painted cards");
+            // (the fronts in eight sectors since the visual-quality pass's third round)
+            long triangles = 0;
+            var vertices = new List<Vector3>();
+            for (int k = 1; k <= 8; k++)
+            {
+                var fronts = AssetDatabase.LoadAssetAtPath<Mesh>(ArtMeshBaker.MeshPath("Kiosco", $"KioscoPortales_Fronts{k}"));
+                Assert.IsNotNull(fronts, $"sector {k}");
+                triangles += fronts.GetIndexCount(0) / 3;
+                vertices.AddRange(fronts.vertices);
+            }
+
+            Assert.Greater(triangles, 6000, "arches, soffits, walks and windows set back, not painted cards");
             // The side rows' fronts stand 41 m out; their walks run back from the arches to the shops beyond.
-            float depth = 0f;
-            foreach (Vector3 v in fronts.vertices)
-                if (v.y < fronts.bounds.min.y + 6f && Mathf.Abs(v.z) < 30f) depth = Mathf.Max(depth, Mathf.Abs(v.x) - 41f);
+            float depth = 0f, floor = float.MaxValue;
+            foreach (Vector3 v in vertices) floor = Mathf.Min(floor, v.y);
+            foreach (Vector3 v in vertices)
+                if (v.y < floor + 6f && Mathf.Abs(v.z) < 30f) depth = Mathf.Max(depth, Mathf.Abs(v.x) - 41f);
             Assert.Greater(depth, 2.5f, "the walk runs back from the arches to the shops");
             CollectionAssert.Contains(KioscoWorldBuilder.Probe, ("KioscoPortales", "Balconies", "Portales", "AR_KioscoLattice"));
             Transform world = OpenWorld(out Scene scene);
@@ -288,7 +308,8 @@ namespace UayBalam.NeonMarimba.Tests
         [Test]
         public void Part3_Trees_UplitFromTheirPlanters()
         {
-            foreach ((string material, string row) in new[] { ("AR_KioscoFoliage", "AR_KioscoFoliageLit"), ("AR_KioscoBark", "AR_KioscoBarkLit") })
+            foreach ((string material, string row) in new[] { ("AR_KioscoFoliage", "AR_KioscoFoliageLit"), ("AR_KioscoBark", "AR_KioscoBarkLit"),
+                                                              ("AR_KioscoBarkAsh", "AR_KioscoBarkLit"), ("AR_KioscoBarkLaurel", "AR_KioscoBarkLit") })
             {
                 Material m = Material(material);
                 Assert.IsTrue(m.IsKeywordEnabled("_NM_EMISSIVE_SLOTS"), $"{material}: each vertex's share of the light");

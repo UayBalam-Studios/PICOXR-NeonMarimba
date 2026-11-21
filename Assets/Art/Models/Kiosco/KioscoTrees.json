@@ -3,11 +3,29 @@
   "set": "",
   "modules": [
     {
+      "name": "TrunksAsh",
+      "mesh": "KioscoTrees_TrunksAsh",
+      "lod1": "",
+      "triangles": 5152,
+      "budget": 8000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "TrunksLaurel",
+      "mesh": "KioscoTrees_TrunksLaurel",
+      "lod1": "",
+      "triangles": 5920,
+      "budget": 9000,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
       "name": "Trunks",
       "mesh": "KioscoTrees_Trunks",
       "lod1": "",
-      "triangles": 8432,
-      "budget": 11000,
+      "triangles": 5104,
+      "budget": 7000,
       "isStatic": true,
       "anchors": []
     },
@@ -15,7 +33,7 @@
       "name": "Leaves",
       "mesh": "KioscoTrees_Leaves",
       "lod1": "",
-      "triangles": 22048,
+      "triangles": 19488,
       "budget": 26000,
       "isStatic": false,
       "anchors": []
