@@ -17,7 +17,8 @@ namespace UayBalam.NeonMarimba.Tests
     /// The Kiosco realism feature (GM-35 revised): the player stands 1.5 m from the kiosk's centre toward the cathedral (the
     /// World offset, the pools with it, the flowers and the castillo's wheels still within XR-06), the bandstand's iron lit
     /// by real fixtures (per-vertex falloff on warm rows, no outlines), the sky under NM_Sky with its layered stars, and the
-    /// config's air migrated.
+    /// config's air migrated; part 2's canopy; part 3's plaza: the cathedral floodlit, the portales' arcades and balconies,
+    /// the castillo in cane (its fire only in the Surge), no neon on the curbs or the stalls, the trees uplit.
     /// </summary>
     public class KioscoRealismTests
     {
@@ -203,6 +204,110 @@ namespace UayBalam.NeonMarimba.Tests
             float lowest = float.MaxValue;
             foreach (Vector3 v in dome.vertices) lowest = Mathf.Min(lowest, v.y);
             Assert.Greater(lowest, Layout.DrumHeight.y - 0.01f, "the dome starts at the drum's top: no oculus disc under the lantern");
+        }
+
+        [Test]
+        public void Part3_Cathedral_FloodlitStoreys_WarmWashes()
+        {
+            var table = AssetDatabase.LoadAssetAtPath<ReactiveMaterialTable>(TablePath);
+            Material cathedral = Material("AR_KioscoCathedral");
+            foreach (string row in SelvaMaterials.RowsOf(cathedral))
+            {
+                Assert.IsTrue(table.TryGet(row, out ReactiveMaterialTable.Entry entry), row);
+                Assert.Greater(entry.EmissionColor.r, entry.EmissionColor.b, $"{row}: floodlight, not neon");
+                Assert.IsTrue(entry.LargeArea, $"{row}: a large area on its safe channel");
+            }
+
+            // Each storey's wash covers its storey (light lines covered a few percent of it): read the zones map's file.
+            var zones = (Texture2D)cathedral.GetTexture("_EmissionMap");
+            var copy = new Texture2D(2, 2);
+            Assert.IsTrue(copy.LoadImage(System.IO.File.ReadAllBytes(AssetDatabase.GetAssetPath(zones))));
+            Color32[] px = copy.GetPixels32();
+            int w = copy.width, h = copy.height, lit = 0, all = 0;
+            // Storey 1 (y 0.5–5.5 m of the façade's 24 m sheet: v = (19 − y) / 24, row r at v = r / h), x within ±10 m.
+            for (int y = (int)(h * 13.5f / 24f); y < (int)(h * 18.5f / 24f); y++)
+                for (int x = (int)(w * 2f / 24f); x < (int)(w * 22f / 24f); x++, all++)
+                    if (px[y * w + x].r > 20) lit++;
+            Object.DestroyImmediate(copy);
+            Assert.Greater(lit, all / 2, "storey 1 is washed with light, not outlined");
+        }
+
+        [Test]
+        public void Part3_Portales_Arcades_Balconies_NoNeonCards()
+        {
+            var fronts = AssetDatabase.LoadAssetAtPath<Mesh>(ArtMeshBaker.MeshPath("Kiosco", "KioscoPortales_Fronts"));
+            Assert.Greater(fronts.GetIndexCount(0) / 3, 6000, "arches, soffits, walks and windows set back, not painted cards");
+            // The side rows' fronts stand 41 m out; their walks run back from the arches to the shops beyond.
+            float depth = 0f;
+            foreach (Vector3 v in fronts.vertices)
+                if (v.y < fronts.bounds.min.y + 6f && Mathf.Abs(v.z) < 30f) depth = Mathf.Max(depth, Mathf.Abs(v.x) - 41f);
+            Assert.Greater(depth, 2.5f, "the walk runs back from the arches to the shops");
+            CollectionAssert.Contains(KioscoWorldBuilder.Probe, ("KioscoPortales", "Balconies", "Portales", "AR_KioscoLattice"));
+            Transform world = OpenWorld(out Scene scene);
+            try
+            {
+                Assert.IsNotNull(world.Find("Portales/KioscoPortales_Balconies"), "the balconies' iron");
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        [Test]
+        public void Part3_Castillo_Cane_FireOnlyInTheSurge()
+        {
+            var config = AssetDatabase.LoadAssetAtPath<KioscoConfig>(SetupKiosco.KioscoConfigPath);
+            Assert.AreEqual(0f, UayBalam.NeonMarimba.Scenarios.Kiosco.CastilloModel.WheelGlow(config, 0, -1f), "the wheels dark at rest");
+            Assert.AreEqual(0f, UayBalam.NeonMarimba.Scenarios.Kiosco.CastilloModel.CrownGlow(config, -1f), "the crown dark at rest");
+            Transform world = OpenWorld(out Scene scene);
+            try
+            {
+                for (int k = 0; k < Layout.CastilloWheels.Length; k++)
+                {
+                    Transform cane = world.Find($"Castillo/Wheel{k + 1}Pivot/KioscoCastillo_WheelCane{k + 1}");
+                    Assert.IsNotNull(cane, $"wheel {k + 1}'s cane");
+                    Assert.AreEqual("AR_KioscoTrim", cane.GetComponent<MeshRenderer>().sharedMaterial.name);
+                }
+
+                Assert.IsNotNull(world.Find("Castillo/CrownPivot/KioscoCastillo_CrownCane"), "the crown's cane");
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+            }
+
+            var table = AssetDatabase.LoadAssetAtPath<ReactiveMaterialTable>(TablePath);
+            foreach (string row in new[] { "AR_KioscoCurbNeon", "AR_KioscoStallNeon" })
+            {
+                Assert.IsTrue(table.TryGet(row, out ReactiveMaterialTable.Entry entry), row);
+                Assert.Greater(entry.EmissionColor.b, 0.3f * entry.EmissionColor.r, $"{row}: a warm white LED, not red or orange neon");
+            }
+        }
+
+        [Test]
+        public void Part3_Trees_UplitFromTheirPlanters()
+        {
+            foreach ((string material, string row) in new[] { ("AR_KioscoFoliage", "AR_KioscoFoliageLit"), ("AR_KioscoBark", "AR_KioscoBarkLit") })
+            {
+                Material m = Material(material);
+                Assert.IsTrue(m.IsKeywordEnabled("_NM_EMISSIVE_SLOTS"), $"{material}: each vertex's share of the light");
+                CollectionAssert.AreEqual(new[] { row }, SelvaMaterials.RowsOf(m));
+            }
+
+            var trunks = AssetDatabase.LoadAssetAtPath<Mesh>(ArtMeshBaker.MeshPath("Kiosco", "KioscoTrees_Trunks"));
+            var colors = new List<Color>();
+            trunks.GetColors(colors);
+            var vertices = trunks.vertices;
+            float low = 0f, high = 0f;
+            int nLow = 0, nHigh = 0;
+            for (int i = 0; i < colors.Count; i++)
+            {
+                if (vertices[i].y < trunks.bounds.min.y + 1.5f) { low += colors[i].r; nLow++; }
+                else if (vertices[i].y > trunks.bounds.min.y + 8f) { high += colors[i].r; nHigh++; }
+            }
+
+            Assert.Greater(low / Mathf.Max(1, nLow), 2f * high / Mathf.Max(1, nHigh), "brightest at their feet, fading up");
         }
 
         static string KioscoMaterialOf(string kit, string module)

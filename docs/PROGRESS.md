@@ -2435,3 +2435,70 @@ Human, on the Swan devkit (an APK on request):
 - [ ] The small lights over the plaza, in the trees and on the palms are soft warm bulbs; no coloured confetti.
 - [ ] Look up: painted boards with stencilled borders, iron rafters with light strips, a plaster rose round a warm glazed lantern; the cove's warm light swells with the music.
 - [ ] The chandelier: gilt arms with scrolls and leaves, candles with flame bulbs, crystal swags and drops glowing in the strongest note's colour.
+
+## Feature: Kiosco realism, part 3 of 3 — the plaza round the kiosk (2026-11-21)
+- **The request:** "Start Part 3".
+- **Where:** branch `feature/kiosco-realism-3`, stacked on `feature/kiosco-realism-2` (part 2, 52eeab6) and part 1 (fd24c70), none merged yet.
+- **Goal (PRD "Feature — Kiosco realism", part 3):** the cathedral, the portales, the castillo, the trees and the plaza's last neon as the real things.
+
+### The cathedral
+- **The façade's map:**
+  - weathered ochre lime render: a patchy wash, grime run down from every cornice and sill, the splash and salts at its foot, hairline cracks;
+  - the argamasa's vines, leaves and rosettes in white and their frames in oxblood, standing proud in the relief; the doors, niches and windows set back;
+  - no outlines: the relief's own shading draws it.
+- **Its light (the four zones):**
+  - three floodlight washes, each storey lit from below and brightest at its foot, on the white and on the relief's undersides: storey 1 from eight floods on the atrium (low), storey 2 from uplights on the first cornice (lowmid), the upper band and the remate from the upper cornices (mid);
+  - the fourth zone is what is lit from within: the choir window's leaded glass, the óculo, the niches' candlelight and the doors' crack (presence);
+  - the rows are golden (#FFBE5C, idle 0.42, peak 1.4), so the ochre still reads under them; the glass #FFC98A. All still large areas on their safe channels.
+- **Its geometry:** paired Solomonic columns (`solomonic`: the shaft's axis wound round a helix, two grooves wound with it) on turned bases under bell capitals; a carved saint in each niche (`saint`) with candles at its feet; the belfry's two bronze bells on their yokes; drips and bed mouldings on the cornices; the eight floodlights on the atrium.
+
+### The portales
+- **Arcades:**
+  - round arches in a 0.6 m wall, with their soffits and jambs, on pillars with imposts;
+  - a 3 m walk under a beamed ceiling, a glass lantern in every bay, and the lit shops at its back: a café, a bakery, textiles, crafts, amber and jade, a restaurant, a grocer, one closed for the night;
+  - fronts without an arcade have their doors set back: carved, ajar onto a lit hall, a lit glass shop door.
+- **Upstairs:** windows set back in the wall with frames and mullions (lit curtains, lace, shutters, dark glass, a lamp behind half-open shutters), most on a stone balcony slab with an iron railing (new module Balconies, the PEJEL lattice, probe-lit); a string course at the floor and a moulded cornice.
+- **KioscoFacades** (2048 × 1024):
+  - each front's wall in its colour, its trims round the arches and windows, weathered, with the arcade's lantern light spilling out round its arches and the street lamps low on the wall;
+  - shared cells: eight shops, eight windows, four doors, the walk's ceiling and floor, the lantern's glass;
+  - the signs painted boards washed by a lamp (cream letters on green, oxblood, navy, brown); ÁMBAR, the jewellers', a real neon in amber.
+
+### The castillo
+- Lashed carrizo: each leg a bundle of three canes, a ring every 1.2 m, crossed braces on every face of every level.
+- The five pinwheels and the crown in cane (new modules WheelCane1–5 and CrownCane, probe-lit on their pivots, turning with them), with ten paper firework tubes on each wheel's rim.
+- Their fire is dark at rest (`KioscoConfig.WheelRestGlow` and `CrownRestGlow`, 0) and lights in the Surge as before; the chase up the legs is a fuse's faint glow at rest (idle 0.1).
+
+### The plaza
+- **No neon:** the curbs' neon is a 5 cm warm LED strip set in the paving 0.3 m inside the curb, the planters' a 4 cm strip along their lips; the stalls' a warm LED strip under each awning's edge. Their rows are warm white (the curbs still a large area on its safe channel).
+- **The trees** are lit from uplights in their planters: the leaves' and bark's emissive maps are their own colours, and each vertex carries its share of the light (`uplit`), the trunks brightest at their feet, the canopies from below, the palms' fronds from under the crown. AR_KioscoFoliage and AR_KioscoBark are slot materials on new warm rows (AR_KioscoFoliageLit, AR_KioscoBarkLit, steady 0.8).
+- **The kiosk's fiesta flowers** are crepe flowers like the garland's: three rings for the plinth's large flowers, two for the doors' and the festoon's, at the same triangles.
+
+### Interpretations and deviations
+- **Kept as they were:** the valley and its lights, the plaza's paving, the lampposts and benches, and the lightmaps' size. The triangles went to what stands in view.
+- **No baked spots:** the floodlights and uplights are in the zone maps and the vertices, so they cost nothing at run time and react with the music.
+- **The cathedral's colour:** a zones map's light isn't multiplied by the albedo, so warm-white washes turned the ochre cream; the rows are golden instead, and the washes carry the relief and the render's lightness.
+- **One neon:** of the portales' signs only ÁMBAR stays a neon (the jewellers', in amber), as the plan's "a few real neon shop signs".
+
+### Results
+- **Art:** `build_all.py` rebuilt seven Kiosco assets: Cathedral (White 9,628, Wood 300, Rails 408), Portales (Fronts 8,310, Balconies 792), Castillo (Cane 2,236, WheelCane 520 each, CrownCane 328), Plaza, StreetLife, Trees, Body (Fiesta 18,000).
+- **Setup:** `SetupKiosco.Run` (62 s, then 56 s after the golden rows), the meshes unloaded and the scene reopened before each bake.
+- **Bake:** 23 s, then 20 s; the reflection probe's faces are clean (max 3.0).
+- **EditMode:** 557/557 in the open Editor; new: `KioscoRealismTests` +4.
+- **Budgets:**
+
+  | Budget | Measured | Cap | After part 2 |
+  |---|---|---|---|
+  | Kiosco worst view | 268,686 triangles (heading 0°), 81 draws | 300k, 100 draws | 249,588, 74 |
+  | Whole frame | 308,660 triangles, 130 draws, 37 transparent | 400k, 150, 40 | 289,562, 123, 37 |
+  | Plaza textures | 79.6 MB | 96 MB | 73.1 MB |
+  | Build textures | 296.3 MB | 320 MB | 289.8 MB |
+- **Renders (my own check, from the spot):** the cathedral floodlit in gold with its columns, saints and lit glass; the portales' arches onto lit shops, balconies and windows; the castillo a dark cane tower; the trees green and warm from below.
+- **Not checked:** nothing on the Swan or in the emulator; no APK built.
+
+Human, on the Swan devkit (an APK on request):
+- [ ] The cathedral reads as floodlit ochre stone, not a drawing: twisted columns, saints and candles in the niches, the choir window glowing; each storey's light swells with its part of the music.
+- [ ] The portales have depth: arches onto lit shops, a lantern in each walk, balconies with iron railings, lit windows; painted signs, one amber neon.
+- [ ] The castillo is a cane tower with cane wheels, dark at rest; in a Surge the wheels and crown take fire, spin and burst.
+- [ ] The curbs and stalls show warm LED strips, with no red or orange neon.
+- [ ] The trees are lit from below, green and warm, not black silhouettes.
+- [ ] Comfort and frame rate hold looking round the whole plaza.

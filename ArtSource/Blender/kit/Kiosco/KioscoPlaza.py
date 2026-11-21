@@ -1,7 +1,8 @@
 """Kiosco de Jovel's plaza (PRD GM-35; the Kiosco feature, part 2), after the standalone's "the plaza" and "planters":
-wet flagstones to ±30 m, a red curb with its neon, the cobbled street ring to 38 m and the sidewalk beyond; and the eight
-planters between the walks (the ring walk at 11 m, the axes' walks 7 m wide, the diagonals' 4.5 m), each with its plaster
-curb, a strip of red neon round its top, dark soil, a low iron fence with the lattice, shrubs, and nochebuenas or
+wet flagstones to ±30 m, a red curb with a warm LED strip set in the paving inside it (the Kiosco realism feature, part
+3: no neon), the cobbled street ring to 38 m and the sidewalk beyond; and the eight planters between the walks (the ring
+walk at 11 m, the axes' walks 7 m wide, the diagonals' 4.5 m), each with its plaster curb, a warm LED strip along its
+lip, dark soil, a low iron fence with the lattice, shrubs, and nochebuenas or
 agapanthus, seeded as the standalone seeds them (rng 2024), so they stand where they stood there.
 
 Texture sets: KioscoFlagstone (the standalone's paving: ashlar flagstones 0.55–1.3 m in five rows per 4 m, tinted,
@@ -9,7 +10,7 @@ chamfered, scuffed by feet, wet: puddles filling the joints and low slabs, gloss
 setts 0.16–0.3 m in ten rows per 2 m, worn proud; 512²), KioscoSoil (dark planter soil with leaf litter and clods, 3 m per
 repeat, 256²).
 Modules: Paving (AR_KioscoFlagstone, planar lightmap), Street (AR_KioscoCobble, planar), CurbFaces (AR_KioscoRed), Neon
-(AR_KioscoNeon, slot CURB: the plaza's and the planters' curb neon), Curbs (AR_KioscoPlaster), Soil (AR_KioscoSoil),
+(AR_KioscoNeon, slot CURB: the plaza's in-ground LED strip and the planters' lip strips, on the LED strip band), Curbs (AR_KioscoPlaster), Soil (AR_KioscoSoil),
 Fences (AR_KioscoIron), FenceLattice (AR_KioscoLattice, slot FENCE; probe-lit, two-sided), Shrubs (AR_KioscoFoliage:
 shrub cards two-sided, nochebuena cards facing up; probe-lit) and Flowers (AR_KioscoPaper: agapanthus heads, six of the
 standalone's ten florets each as tetrahedra, on stems)."""
@@ -56,8 +57,8 @@ UP = [0.0, 1.0, 0.0]
 
 
 def neon_uvs(length):
-    """The neon band across a flat strip `length` m long: outer edge v0, inner edge v1 (the tube's core in the middle)."""
-    v0, v1, tile, _ = kk.LEDS["neon"]
+    """The LED strip band across a flat strip `length` m long: outer edge v0, inner edge v1 (the diffuser's bright middle)."""
+    v0, v1, tile, _ = kk.LEDS["strip"]
     return [(0, v0), (length / tile, v0), (length / tile, v1), (0, v1)]
 
 
@@ -88,11 +89,11 @@ def ground(parts, Z, PL):
             length = math.hypot(x1 - x0, z1 - z0)
             faces.quad_out([[x0, y0, z0], [x1, y0, z1], [x1, y1, z1], [x0, y1, z0]],
                            [(0, y0 / 2), (length / 2, y0 / 2), (length / 2, y1 / 2), (0, y1 / 2)], out)
-            if glow:
-                inn = kk.vscale(out, -0.16)
+            if glow:   # the LED strip set in the paving 0.3 m inside the curb, 5 cm wide
+                a, b = kk.vscale(out, -0.3), kk.vscale(out, -0.35)
                 with neon.slot(kk.NEON_CURB):
-                    neon.quad_out([[x0, PL + 0.021, z0], [x1, PL + 0.021, z1], [x1 + inn[0], PL + 0.021, z1 + inn[2]],
-                                   [x0 + inn[0], PL + 0.021, z0 + inn[2]]], neon_uvs(length), UP)
+                    neon.quad_out([[x0 + a[0], PL + 0.004, z0 + a[2]], [x1 + a[0], PL + 0.004, z1 + a[2]],
+                                   [x1 + b[0], PL + 0.004, z1 + b[2]], [x0 + b[0], PL + 0.004, z0 + b[2]]], neon_uvs(length), UP)
 
 
 def planter_local(Z):
@@ -143,7 +144,7 @@ def planters(parts, Z, PL):
                 dist = math.hypot(cx - x, cz - z)
                 out.append([x + (cx - x) / dist * d, z + (cz - z) / dist * d])
             return out
-        inset, inset2 = inset_by(0.16), inset_by(0.3)
+        inset, inset2, lip = inset_by(0.16), inset_by(0.3), inset_by(0.05)
         for k in range(n):
             (x0, z0), (x1, z1) = poly[k], poly[(k + 1) % n]
             out = kk.vnorm([z1 - z0, 0.0, -(x1 - x0)])
@@ -153,8 +154,11 @@ def planters(parts, Z, PL):
             curbs.quad_out([[x0, PL, z0], [x1, PL, z1], [x1, bed_y, z1], [x0, bed_y, z0]],
                            [(0, PL / 2), (length / 2, PL / 2), (length / 2, bed_y / 2), (0, bed_y / 2)], out)
             (ix0, iz0), (ix1, iz1) = inset[k], inset[(k + 1) % n]
-            with neon.slot(kk.NEON_CURB):
-                neon.quad_out([[x0, bed_y + 0.004, z0], [x1, bed_y + 0.004, z1], [ix1, bed_y + 0.004, iz1], [ix0, bed_y + 0.004, iz0]],
+            (lx0, lz0), (lx1, lz1) = lip[k], lip[(k + 1) % n]
+            mx0, mz0 = kk.lerp(lx0, ix0, 0.36), kk.lerp(lz0, iz0, 0.36)
+            mx1, mz1 = kk.lerp(lx1, ix1, 0.36), kk.lerp(lz1, iz1, 0.36)
+            with neon.slot(kk.NEON_CURB):   # a 4 cm LED strip along the lip
+                neon.quad_out([[lx0, bed_y + 0.004, lz0], [lx1, bed_y + 0.004, lz1], [mx1, bed_y + 0.004, mz1], [mx0, bed_y + 0.004, mz0]],
                               neon_uvs(length), UP)
             (fx0, fz0), (fx1, fz1) = inset2[k], inset2[(k + 1) % n]
             flen = math.hypot(fx1 - fx0, fz1 - fz0)

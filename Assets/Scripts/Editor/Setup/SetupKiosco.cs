@@ -135,6 +135,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
         const int None = -1;
         const string Warm = "#FFE2B0";
+        const string Floodlight = "#FFBE5C";   // the cathedral's golden floods, so the ochre still reads under them
 
         /// <summary>
         /// The plaza's rows (GM-35), transcribed from the standalone's reactive materials (plaza.js's extras.reactive: channel,
@@ -157,10 +158,12 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             Row("AR_KioscoPresence", ChannelState.BandPresence, 0.7f, 3f),
             Row("AR_KioscoColumnLeds", ChannelState.Rms, 0.6f, 2f, Warm),
             Row("AR_KioscoRibs", ChannelState.BandMid, 0.4f, 1.6f, Layout.Palette.Ambar),
-            Row("AR_KioscoChase", ChannelState.Onset, 0.3f, 1.6f, Layout.Palette.Ambar),
-            Row("AR_KioscoCurbNeon", ChannelState.BandLow, 0.4f, 1.6f, "#FF2A2A", largeArea: true),
+            // The realism feature, part 3: the castillo's chase a fuse's faint glow at rest; the curbs' neon a warm LED strip
+            // set in the paving (still a large area on its safe channel); the stalls' neon a warm LED strip under the awning.
+            Row("AR_KioscoChase", ChannelState.Onset, 0.1f, 1.6f, Layout.Palette.Ambar),
+            Row("AR_KioscoCurbNeon", ChannelState.BandLow, 0.3f, 1.4f, Warm, largeArea: true),
             Row("AR_KioscoDomeRibs", ChannelState.BandLow, 0.6f, 3f, Layout.Palette.Cempasuchil),
-            Row("AR_KioscoStallNeon", ChannelState.BandLowMid, 1f, 3f, Layout.Palette.Cempasuchil),
+            Row("AR_KioscoStallNeon", ChannelState.BandLowMid, 0.6f, 2f, Warm),
             Row("AR_KioscoLanterns", ChannelState.Rms, 2.4f, 3.6f, Layout.Palette.Sodium),
             Row("AR_KioscoWindows", ChannelState.Rms, 1.4f, 2.2f, "#FFB45A"),
             Row("AR_KioscoSteadyLamps", None, 3.2f, 3.2f, "#FFF0D6"),
@@ -183,11 +186,16 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             Row("AR_KioscoSoil", None, 0f, 0f),
             Row("AR_KioscoFoliage", None, 0f, 0f),
             Row("AR_KioscoBark", None, 0f, 0f),
+            // The realism feature, part 3: the trees lit from uplights in their planters (the kit writes each vertex's share).
+            Row("AR_KioscoFoliageLit", None, 0.8f, 0.8f, Warm),
+            Row("AR_KioscoBarkLit", None, 0.8f, 0.8f, Warm),
             Row("AR_KioscoPapel", ChannelState.BandPresence, 0.4f, 0.8f),
-            Row("AR_KioscoCathedral_Low", ChannelState.BandLow, 0.45f, 1.7f, Layout.Palette.Ambar, largeArea: true),
-            Row("AR_KioscoCathedral_LowMid", ChannelState.BandLowMid, 0.45f, 1.7f, Layout.Palette.Ambar, largeArea: true),
-            Row("AR_KioscoCathedral_Mid", ChannelState.BandMid, 0.45f, 1.7f, Layout.Palette.Ambar, largeArea: true),
-            Row("AR_KioscoCathedral_Presence", ChannelState.BandPresence, 0.45f, 1.7f, Layout.Palette.Cempasuchil, largeArea: true),
+            // The realism feature, part 3: the façade floodlit storey by storey (warm washes, always on), its glass and
+            // niches lit from within.
+            Row("AR_KioscoCathedral_Low", ChannelState.BandLow, 0.42f, 1.4f, Floodlight, largeArea: true),
+            Row("AR_KioscoCathedral_LowMid", ChannelState.BandLowMid, 0.42f, 1.4f, Floodlight, largeArea: true),
+            Row("AR_KioscoCathedral_Mid", ChannelState.BandMid, 0.42f, 1.4f, Floodlight, largeArea: true),
+            Row("AR_KioscoCathedral_Presence", ChannelState.BandPresence, 0.6f, 1.8f, "#FFC98A", largeArea: true),
             Row("AR_KioscoOchre", None, 0f, 0f),
             Row("AR_KioscoClayTiles", None, 0f, 0f),
             Row("AR_KioscoFacadeLights", None, 0.9f, 0.9f),

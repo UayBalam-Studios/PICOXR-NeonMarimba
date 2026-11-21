@@ -16,7 +16,11 @@ rng still draws all 230 so the lights stay where they hung), fronds as 1 × 6 st
 probe-lit), Lights (AR_KioscoSparkles: the fairy lights in warm white, soft warm and ámbar, and a bulb at each frond's
 tip) and Wraps (AR_KioscoSparkles: the palms' trunk wraps, warm white and ámbar), all soft round bulbs turned to the
 player (`kk.bulb`, the Kiosco realism feature, part 2). The glows' vertex colours are their colours × the standalone's
-strength / 2 (fairy 0.8, tips 0.4, wraps 0.5)."""
+strength / 2 (fairy 0.8, tips 0.4, wraps 0.5).
+The realism feature, part 3: every tree is lit from uplights in its planter, as the plaza's are at night. The leaves'
+and the bark's emissive maps are their own colours, and each vertex's first slot holds how much of the uplight reaches it
+(`KPart.washing`): the trunks brightest at their feet, the canopies on their undersides, the palms' fronds from below,
+fading up (AR_KioscoFoliage and AR_KioscoBark: Slots, one warm steady row each)."""
 
 import math
 
@@ -85,6 +89,18 @@ def plants(Z):
     return out
 
 
+def uplit(y0, reach, floor, centre=None):
+    """An uplight's wash for KPart.washing: full at height y0, falling off over `reach` m above it to `floor`; with a
+    canopy's centre, the leaves facing down and out from it a little brighter than those on top."""
+    def wash(p):
+        w = floor + (1.0 - floor) * math.exp(-max(0.0, p[1] - y0) / reach)
+        if centre is not None:
+            d = kk.vnorm(kk.vsub(p, centre))
+            w *= 0.75 + 0.25 * max(0.0, -d[1] + 0.3)
+        return (min(1.0, w), 0.0, 0.0)
+    return wash
+
+
 def glow(hex_colour, strength):
     return tuple(c * strength / 2.0 for c in kk.lin(hex_colour))
 
@@ -96,7 +112,8 @@ def tree(parts, x, z, H, CR, seed, bed_y, leaf):
     trunks, leaves, lights = parts["Trunks"], parts["Leaves"], parts["Lights"]
     base = [x, bed_y, z]
     top = [x + (r() - 0.5) * 0.6, bed_y + H * 0.42, z + (r() - 0.5) * 0.6]
-    with trunks.band("bark", BANDS):
+    trunk_lit = uplit(bed_y, 3.2, 0.12)
+    with trunks.band("bark", BANDS), trunks.washing(trunk_lit):
         trunks.tube([base, [x, bed_y + H * 0.2, z], top], 0.26, 10, radius=lambda s, k: (1.15, 0.9, 0.75)[k])
     cc = [top[0], bed_y + H * 0.68, top[2]]
     clusters = []
@@ -105,12 +122,14 @@ def tree(parts, x, z, H, CR, seed, bed_y, leaf):
         d = CR * (0.35 + 0.25 * r())
         clusters.append([cc[0] + math.cos(a) * d, cc[1] + (r() - 0.3) * H * 0.18, cc[2] + math.sin(a) * d])
     clusters.append([cc[0], cc[1] + H * 0.16, cc[2]])
-    with trunks.band("bark", BANDS):
+    with trunks.band("bark", BANDS), trunks.washing(trunk_lit):
         for cl in clusters:
             mid = [kk.lerp(top[0], cl[0], 0.5), kk.lerp(top[1], cl[1], 0.6), kk.lerp(top[2], cl[2], 0.5)]
             trunks.tube([top, mid, cl], 0.1, 6, radius=lambda s, k: (1.0, 0.7, 0.35)[k])
     centre = [cc[0], cc[1] - H * 0.1, cc[2]]
-    with leaves.using(kk.foliage_uv(leaf)):
+    under = cc[1] - H * 0.22                     # the canopy's underside, where the uplight lands
+    canopy_lit = uplit(under, H * 0.16, 0.1, centre)
+    with leaves.using(kk.foliage_uv(leaf)), leaves.washing(canopy_lit):
         for k in range(230):
             cl = clusters[k % len(clusters)]
             th, ph, rad = r() * kk.TAU, (r() - 0.35) * math.pi, 0.4 + 0.6 * math.sqrt(r())
@@ -145,17 +164,18 @@ def palm(parts, x, z, H, seed, bed_y):
     trunks, leaves, lights, wraps = parts["Trunks"], parts["Leaves"], parts["Lights"], parts["Wraps"]
     lean = [(r() - 0.5) * 0.8, (r() - 0.5) * 0.8]
     pts = [[x + lean[0] * t * t, bed_y + H * t, z + lean[1] * t * t] for t in (i / 8 for i in range(9))]
-    with trunks.band("palm", BANDS):
+    with trunks.band("palm", BANDS), trunks.washing(uplit(bed_y, 3.6, 0.15)):
         trunks.tube(pts, 0.42, 14, radius=lambda s, k: 1.3 if k == 0 else 1.0 - 0.1 * k / 8)
         crown = pts[8]
         trunks.sphere(crown, 0.62, 12, 8)
+    frond_lit = uplit(crown[1] - 1.5, 2.5, 0.2)
     for i in range(46):
         a = i * 2.39996
         rise = 0.95 - 1.6 * (i / 46) + (r() - 0.5) * 0.25
         length = 4.2 + r() * 0.9
         d = [math.cos(a), 0.0, math.sin(a)]
         side = [-d[2], 0.0, d[0]]
-        with leaves.using(kk.foliage_uv("frond")):
+        with leaves.using(kk.foliage_uv("frond")), leaves.washing(frond_lit):
             leaves.surface(1, 6, lambda s, t: (frond_point(crown, d, side, rise, length, s, t), (s, t)))
         lights.slots = glow("#FFE2B0", 0.8)
         kk.bulb(lights, frond_point(crown, d, side, rise, length, 0.5, 1.0), 0.09)
@@ -171,24 +191,25 @@ def washingtonia(parts, x, z, H, bed_y):
     """plaza.js's Washingtonia: a tall slender trunk, the skirt of dead fronds under the crown, 26 fan leaves on stems."""
     trunks, leaves = parts["Trunks"], parts["Leaves"]
     pts = [[x + 0.3 * t * t, bed_y + H * t, z] for t in (i / 10 for i in range(11))]
-    with trunks.band("palm", BANDS):
+    with trunks.band("palm", BANDS), trunks.washing(uplit(bed_y, 5.0, 0.12)):
         trunks.tube(pts, 0.24, 10, radius=lambda s, k: 1.4 if k == 0 else 1.0 - 0.15 * k / 10)
     top = pts[10]
-    with trunks.band("skirt", BANDS), trunks.frame(kk.vadd(top, [0, -2.6, 0]), kk.qx(-math.pi / 2)):
+    crown_lit = uplit(top[1] - 2.8, 2.5, 0.15)
+    with trunks.band("skirt", BANDS), trunks.frame(kk.vadd(top, [0, -2.6, 0]), kk.qx(-math.pi / 2)), trunks.washing(crown_lit):
         trunks.lathe([(0.3, 0.0), (0.75, 1.0), (0.9, 2.2), (0.55, 2.7)], 14)
     for i in range(26):
         a = i * 2.39996
         el = 0.5 - 0.9 * (i / 26)
         d = [math.cos(a) * math.cos(el), math.sin(el), math.sin(a) * math.cos(el)]
         stem = kk.vadd(top, kk.vscale(d, 1.3))
-        with trunks.band("bark", BANDS):
+        with trunks.band("bark", BANDS), trunks.washing(crown_lit):
             trunks.cyl(top, stem, 0.03, 0.02, 4)
         nrm = kk.vnorm([d[0] * -math.sin(el) * 0.2 + 0.01, math.cos(el), d[2] * -math.sin(el) * 0.2])
         side = kk.vnorm(kk.vcross(d, [0, 1, 0]))
 
         def P(u, w):
             return kk.vadd(stem, kk.vadd(kk.vscale(side, u * 0.75), kk.vscale(d, w * 1.5)))
-        with leaves.using(kk.foliage_uv("fan")):
+        with leaves.using(kk.foliage_uv("fan")), leaves.washing(crown_lit):
             leaves.face([P(-1, -0.05), P(1, -0.05), P(1, 1), P(-1, 1)], [(0, 1), (1, 1), (1, 0), (0, 0)], facing=nrm)
 
 
@@ -324,7 +345,8 @@ def foliage_maps(ctx):
     texel = 1.0
     albedo, occlusion = kk.surface_detail(height, (texel, texel), linear, strength=0.8, wrap=False, crease=0.25)
     roughness = np.where(alpha > 0.5, 0.78, 0.9)
-    kk.save_set(ctx, "KioscoFoliage", albedo, height, occlusion, roughness, texel_mm=(texel, texel), wrap=False, alpha=alpha)
+    kk.save_set(ctx, "KioscoFoliage", albedo, height, occlusion, roughness, emissive=np.clip(albedo * 3.0, 0.0, 1.0),
+                texel_mm=(texel, texel), wrap=False, alpha=alpha)
 
 
 def bark_maps(ctx):
@@ -389,4 +411,4 @@ def bark_maps(ctx):
     kk.save_canvas(ctx, "KioscoBark", "Albedo", albedo)
     kk.save_canvas(ctx, "KioscoBark", "Normal", normal)
     kk.save_canvas(ctx, "KioscoBark", "ORM", np.stack([occlusion, rough, np.zeros((n, n))], axis=2))
-    kk.save_canvas(ctx, "KioscoBark", "Emissive", np.zeros((8, 8)))
+    kk.save_canvas(ctx, "KioscoBark", "Emissive", np.clip(albedo * 2.5, 0.0, 1.0))   # the bark lit (the uplights' wash)

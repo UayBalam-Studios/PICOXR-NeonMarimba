@@ -6,8 +6,8 @@
       "name": "Facade",
       "mesh": "KioscoCathedral_Facade",
       "lod1": "",
-      "triangles": 64,
-      "budget": 200,
+      "triangles": 124,
+      "budget": 300,
       "isStatic": true,
       "anchors": []
     },
@@ -15,8 +15,8 @@
       "name": "White",
       "mesh": "KioscoCathedral_White",
       "lod1": "",
-      "triangles": 3820,
-      "budget": 9000,
+      "triangles": 9628,
+      "budget": 10000,
       "isStatic": true,
       "anchors": []
     },
@@ -33,8 +33,8 @@
       "name": "Wood",
       "mesh": "KioscoCathedral_Wood",
       "lod1": "",
-      "triangles": 12,
-      "budget": 50,
+      "triangles": 300,
+      "budget": 400,
       "isStatic": true,
       "anchors": []
     },
@@ -51,8 +51,8 @@
       "name": "Windows",
       "mesh": "KioscoCathedral_Windows",
       "lod1": "",
-      "triangles": 36,
-      "budget": 100,
+      "triangles": 116,
+      "budget": 300,
       "isStatic": true,
       "anchors": []
     },
@@ -69,8 +69,8 @@
       "name": "Rails",
       "mesh": "KioscoCathedral_Rails",
       "lod1": "",
-      "triangles": 312,
-      "budget": 800,
+      "triangles": 408,
+      "budget": 1000,
       "isStatic": true,
       "anchors": []
     },
@@ -87,7 +87,7 @@
       "name": "Candles",
       "mesh": "KioscoCathedral_Candles",
       "lod1": "",
-      "triangles": 160,
+      "triangles": 192,
       "budget": 300,
       "isStatic": false,
       "anchors": []

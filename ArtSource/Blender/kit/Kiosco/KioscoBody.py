@@ -14,8 +14,10 @@ the plinth's top and steps), Rails (AR_KioscoIron: the fence), FenceLattice (AR_
 two-sided) and Fiesta (AR_KioscoPaper: the paper flowers in their colour cells, the festoon's leaf balls). All lightmapped
 but the lattice.
 
-The petals face their flowers' front (+z, the cup's inside), as kk.paper_flower builds them: the standalone draws them
-two-sided; NM_Lit culls, and one side is half the triangles."""
+The petals face their flowers' front (+z, the cup's inside), as kk.crepe_flower builds them: the standalone draws them
+two-sided; NM_Lit culls, and one side is half the triangles. The Kiosco realism feature (part 3) folds them as the
+garland's are, in crepe paper (rounded, cupped, creased petals, every one its own): three rings for the plinth's large
+flowers, two for the doors' and the festoon's, at about the triangles the simple flowers had."""
 
 import math
 
@@ -27,11 +29,15 @@ import nm_blender as nm
 
 SEED = 6111
 BUDGETS = {"Plaster": 1500, "Red": 1500, "Wood": 400, "Windows": 300, "Medallions": 100, "Paving": 400, "Rails": 3000,
-           "FenceLattice": 300, "Fiesta": 18000}
+           "FenceLattice": 300, "Fiesta": 19000}
 PLASTER_MAP = 1024
 RED_MAP = 512
 SHEET_M = 2.0
 FIESTA_COLOURS = ("rosa", "cempasuchil", "turquesa", "ambar", "violeta", "dome")   # plaza.js's festMats
+# The crepe flowers (_kiosco.crepe_flower's rings: petals, length, cup, twist, lift, width): large (along the plinth, round
+# the doors) and small (the festoon).
+CREPE_LARGE = ((12, 1.0, 0.26, 0.0, 0.0, 1.0), (9, 0.72, 0.45, 0.5, 0.014, 1.0), (6, 0.46, 0.7, 0.25, 0.03, 0.95))
+CREPE_SMALL = ((9, 1.0, 0.3, 0.0, 0.0, 1.0), (6, 0.62, 0.6, 0.5, 0.02, 0.95))
 
 
 def build(ctx):
@@ -146,10 +152,14 @@ def plinth(parts, K, PL):
             p.pop()
 
 
-def flower(part, r0, rings, nu, nv, colour):
-    """_kiosco.paper_flower mapped onto a KioscoPaper colour cell."""
+def flower(part, r0, large, colour, seed):
+    """A crepe flower (_kiosco.crepe_flower) mapped onto a KioscoPaper colour cell: large (three rings, 2 × 3 a petal) or
+    small (two rings, 2 × 2)."""
     with part.using(kk.paper_uv(colour)):
-        kk.paper_flower(part, r0, rings, nu, nv)
+        if large:
+            kk.crepe_flower(part, r0, CREPE_LARGE, nu=2, nv=3, seed=seed)
+        else:
+            kk.crepe_flower(part, r0, CREPE_SMALL, nu=2, nv=2, seed=seed)
 
 
 def fiesta(p, K, PL):
@@ -165,12 +175,12 @@ def fiesta(p, K, PL):
             colour = FIESTA_COLOURS[fn % len(FIESTA_COLOURS)]
             fn += 1
             with p.frame(kk.at_az(az, kk.apo(K["plinthR"]) + 0.02, PL + 0.6), kk.out_q(az)), p.frame([x, 0.0, 0.03]):
-                flower(p, 0.3 + 0.06 * math.sin(fn * 2.1), kk.SIMPLE, 3, 2, colour)
+                flower(p, 0.3 + 0.06 * math.sin(fn * 2.1), True, colour, 300 + fn)
         for x, y, size in ((-0.95, by0 + 2.25, 0.2), (0.95, by0 + 2.25, 0.2), (0.0, by0 + 2.72, 0.17)):
             colour = FIESTA_COLOURS[fn % len(FIESTA_COLOURS)]
             fn += 1
             with p.frame(kk.at_az(az, kk.apo(K["bodyR"]) + 0.06, 0.0), kk.out_q(az)), p.frame([x, y, 0.0]):
-                flower(p, size, kk.SIMPLE, 2, 2, colour)
+                flower(p, size, False, colour, 300 + fn)
         A = kk.at_az(kk.v_az(k - 1), K["deckR"] + 0.06, -0.06)
         B = kk.at_az(kk.v_az(k), K["deckR"] + 0.06, -0.06)
         for i, pt in enumerate(kk.catenary(A, B, 0.32, 16)):
@@ -182,7 +192,7 @@ def fiesta(p, K, PL):
                 fn += 1
                 if i % 4 == 0:
                     with p.frame(pt, kk.out_q(az)):
-                        flower(p, 0.1, kk.SIMPLE, 2, 2, colour)
+                        flower(p, 0.1, False, colour, 300 + fn)
 
 
 # ---------------------------------------------------------------- maps

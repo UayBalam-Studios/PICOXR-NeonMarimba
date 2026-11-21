@@ -21,7 +21,7 @@ Built phase by phase, then feature by feature, from [`docs/PRD.md`](docs/PRD.md)
 | Features: songs and lessons, launch fixes, drum loops, menus at eye level and the tour, texture quality | Built; checks on the headset pending |
 | Feature: Kiosco de Jovel (three parts: the third world and its gray box; the plaza; motion and the castillo) | Built; checks on the headset pending |
 | Feature: the menu ray (reaches and shows over the menus) and mallet slides (play each bar a mallet slides onto; a ceiling on every note) | Built; checks on the headset pending |
-| Feature: Kiosco realism (three parts: the spot, the bandstand and the sky; the canopy overhead; the plaza round the kiosk) | Parts 1 and 2 built; part 3 to come |
+| Feature: Kiosco realism (three parts: the spot, the bandstand and the sky; the canopy overhead; the plaza round the kiosk) | All three parts built |
 
 PRD v2.0 refocused v1 on one hand-crafted world, v2.1 added Tumba de Pakal and v2.2 adds Kiosco de Jovel. The four other worlds built in Phases 3–5 (Synth Horizon, Bioluminescent Abyss, Crystal Cavern, Celestial Observatory) were removed from the project on 2026-11-19; git history keeps them.
 
