@@ -38,14 +38,14 @@ Material:
     - _EndSoftness: 0
     - _Fog: 1
     - _FogScale: 1
-    - _Intensity: 1.5
+    - _Intensity: 2
     - _Lane: 0
     - _LaneBase: 0
     - _RingWidth: 0.08
     - _SafeBase: 1
     - _SafeChannel: 3
     - _SafeGain: 1
-    - _Shape: 3
+    - _Shape: 1
     - _Softness: 0.5
     - _SurgeAlpha: 1
     - _SurgeBoost: 0

@@ -175,7 +175,7 @@
       "name": "Bulbs",
       "mesh": "KioscoStreetLife_Bulbs",
       "lod1": "",
-      "triangles": 260,
+      "triangles": 130,
       "budget": 300,
       "isStatic": false,
       "anchors": []

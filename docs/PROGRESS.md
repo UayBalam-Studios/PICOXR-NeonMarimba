@@ -2362,3 +2362,76 @@ Human, on the Swan devkit (an APK on request):
 - [ ] Look up past the eave: thousands of stars, the Milky Way overhead from the front-left, clouds and the moon front-right, with no seam or shimmer as you turn your head.
 - [ ] The fog is a thin blue-grey haze (no purple); Idle still closes it in.
 - [ ] The garland's flowers and the castillo's wheels still face you; comfort holds.
+
+## Feature: Kiosco realism, part 2 of 3 — the canopy overhead (2026-11-21)
+- **The request:** "Start Part 2". During part 1, looking at the paper flowers and papel picado, the human wrote: "These still look very low poly and bad quality. Can you improve the stars color papers?" and "Give them more details", then "Then wait until Part 2".
+- **Where:** branch `feature/kiosco-realism-2`, stacked on `feature/kiosco-realism-1` (part 1, fd24c70, not yet merged).
+- **Goal (PRD "Feature — Kiosco realism", part 2):** the roof's underside, the chandelier, the garland, the papel picado and the small lights as the real things.
+
+### The paper
+- **The garland's twelve dahlias (`kk.crepe_flower`):**
+  - Five rings of broad oval petals (18, 15, 13, 10, 8): each cupped along its length, curled up at its edges and creased down its middle, with a rounded tip and a gentle wave across. Every petal has its own length, turn and cup.
+  - Round a fringed centre in ochre paper (`kk.fringe_centre`: two rows of strips over a domed button).
+  - They still open on their pitch class within XR-06, the tips most.
+- **The garland's twine and paper:**
+  - The rope is a twisted twine of two strands, a turn every 9 cm, with crepe leaves folded on their midribs every 17 cm.
+  - The crepe texture: crinkles running from the heart to the tips, a ridge about every 2 mm at the heart, spreading and smoothing toward the tip as the paper was stretched; the cut edges a hair lighter.
+  - The neutral paper is a warm white that the pitch class's light shines through, lit from within: the emissive is brightest at the heart and falls to a third at the tips.
+- **The papel picado:**
+  - 2048 × 1024 (256 px cells, twice before), each design cut as papel picado is: a row of holes along the fold, a border of triangles cut up and down, a lattice of small diamonds, a lace medallion (the SAT rhombi, PEJEL, the star or the flower), a scalloped hem with a hole in each scallop.
+  - Tissue: fibres, the crease where the stack was folded to cut it, a soft crumple; lit through.
+  - Each flag hangs from its fold, turned a little on the string, its lower half curling out at its own angle.
+
+### The lights
+- **Festoon bulbs (`kk.bulb`):** a soft round card turned to the player's eyes on the bandstand (NM_Glow's Round shape: AR_KioscoSparkles now Round at intensity 2), two triangles each.
+- **Where:**
+  - the strings tented from the dome (720 bulbs: mostly warm white, some ámbar, a soft rosa);
+  - the trees' fairy lights and the palms' wraps and frond tips (warm white, soft warm and ámbar; no more rosa, turquesa or neon-green confetti);
+  - the stalls' bulbs.
+- **Channels:** unchanged.
+
+### The roof and the chandelier
+- **The underside:**
+  - The rafters are iron I-beams swept along the roof's curve (`kk.sweep`, 15 cm on the hips, 11 on the mid-faces), with a slim LED diffuser under each bottom flange carrying the pulses into the lantern.
+  - A moulded plaster rose (new module Rose, AR_KioscoPlaster) follows the slope round the lantern.
+  - The lantern's glazed panes (the window band, radial) moved to the lamps (slot WINDOW, rms, warm), so the dome no longer glows red-orange over the bandstand.
+  - The boards are painted tongue-and-groove (V-grooves, the grain under the paint, nails at the purlins, damp at the eave), with a stencilled border, a chain of PEJEL rhombi with hooks in muted oxblood and indigo, along the hips, beside the mid rafters and along the eave.
+  - The four zones are a concealed cove's warm wash up the boards (brightest at the eave), the lantern's spill and the stencils; the zone rows are warm, softly on at rest (idle 0.22), still large areas on their safe channels.
+- **The chandelier:**
+  - A turned vase under a crown of eight small scrolls.
+  - Each arm smoother, curling into an eye at its root, with a cast leaf at its bend; bobeches, candle sleeves with a drip, flame-shaped bulbs.
+  - Two swags of crystal beads per bay with a pear drop where they meet, and cut teardrops with eight facets.
+
+### Interpretations and deviations
+- **The paper first:** the human's mid-part-1 request is part 2's heart, so the flowers carry most of the new triangles. Garland flowers 30,720 triangles (14k before), cores 2,328, rope 3,072.
+- **The flowers' size:** the petals stay 0.27 m (the dahlias about 0.54 m across); the PRD's 0.74 m was the standalone's sprite.
+- **No ring truss:** the purlins stay as they were; the I-beams and diffusers carry the structure.
+- **Budgets:** the chandelier's budgets rose to what it uses (gilt 8.9k, crystals 5.6k, flames 0.9k, candles 1.3k).
+
+### Results
+- **Art:** `build_all.py` rebuilt the 15 Kiosco assets (the shared helper changed):
+  - Garland: Flowers 30,720, Rope 3,072, Cores 2,328;
+  - Papel: Flags 3,120 (390 flags), Fairy 1,440 (720 bulbs);
+  - Roof: Rafters 6,720, Ribs 2,176, Rose 960, Lamps 336;
+  - Chandelier: Gilt 8,908, Crystals 5,584, Candles 1,344, Flames 896;
+  - Trees: Lights 2,976, Wraps 1,120.
+- **Setup:** `SetupKiosco.Run` (121 s). The meshes were then unloaded and the scene reopened before baking (the part 1 trap).
+- **Bake:** re-baked (23 s, then 13 s after the leaves' colour); the reflection probe's faces are clean (max 3.0).
+- **EditMode:** 553/553 in the open Editor; new: `KioscoRealismTests` +3.
+- **Budgets:**
+
+  | Budget | Measured | Cap | After part 1 |
+  |---|---|---|---|
+  | Kiosco worst view | 249,588 triangles (heading 0°), 74 draws | 300k, 100 draws | 229,142, 74 |
+  | Whole frame | 289,562 triangles, 123 draws, 37 transparent | 400k, 150, 40 | — |
+  | Plaza textures | 73.1 MB | 96 MB | 66.2 MB |
+  | Build textures | 289.8 MB | 320 MB | 282.9 MB |
+- **Renders (my own check, from the spot):** the dahlias read as layered crepe paper with fringed centres and a glow at the heart; the papel picado's lace and curl; warm round bulbs everywhere the confetti was; the painted ceiling, iron rafters and warm lantern; the chandelier's arms, candles and crystal.
+- **Not checked:** nothing on the Swan or in the emulator; no APK built.
+
+Human, on the Swan devkit (an APK on request):
+- [ ] The paper flowers up close: layers of cupped, crinkled crepe petals round a fringed centre, glowing from the heart in their notes' colours as you play, opening a little on each hit.
+- [ ] The papel picado shows its lace cuts (border, lattice, medallion, scalloped hem) and curls; no flat cards.
+- [ ] The small lights over the plaza, in the trees and on the palms are soft warm bulbs; no coloured confetti.
+- [ ] Look up: painted boards with stencilled borders, iron rafters with light strips, a plaster rose round a warm glazed lantern; the cove's warm light swells with the music.
+- [ ] The chandelier: gilt arms with scrolls and leaves, candles with flame bulbs, crystal swags and drops glowing in the strongest note's colour.

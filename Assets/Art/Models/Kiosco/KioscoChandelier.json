@@ -7,7 +7,7 @@
       "mesh": "KioscoChandelier_Iron",
       "lod1": "",
       "triangles": 498,
-      "budget": 600,
+      "budget": 700,
       "isStatic": true,
       "anchors": []
     },
@@ -15,8 +15,8 @@
       "name": "Gilt",
       "mesh": "KioscoChandelier_Gilt",
       "lod1": "",
-      "triangles": 3360,
-      "budget": 4000,
+      "triangles": 8908,
+      "budget": 9500,
       "isStatic": true,
       "anchors": []
     },
@@ -24,8 +24,8 @@
       "name": "Candles",
       "mesh": "KioscoChandelier_Candles",
       "lod1": "",
-      "triangles": 560,
-      "budget": 600,
+      "triangles": 1344,
+      "budget": 1400,
       "isStatic": true,
       "anchors": []
     },
@@ -33,8 +33,8 @@
       "name": "Crystals",
       "mesh": "KioscoChandelier_Crystals",
       "lod1": "",
-      "triangles": 1872,
-      "budget": 2500,
+      "triangles": 5584,
+      "budget": 6000,
       "isStatic": false,
       "anchors": []
     },
@@ -42,8 +42,8 @@
       "name": "Flames",
       "mesh": "KioscoChandelier_Flames",
       "lod1": "",
-      "triangles": 112,
-      "budget": 300,
+      "triangles": 896,
+      "budget": 1400,
       "isStatic": false,
       "anchors": []
     }

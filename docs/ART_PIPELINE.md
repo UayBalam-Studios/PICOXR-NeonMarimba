@@ -270,6 +270,10 @@ Then import in Unity: open the project (or run `Tools/NeonMarimba/Setup/Run All`
     - `moulding(profile, poly)`: a profile mitred round a horizontal polygon (the handrail, the beam, cornices).
     - `fluted`: a shaft with concave flutes and a swell. `leaf`: a cast acanthus leaf that rolls its tip over.
       `lathe_at`: a turned piece with true-scale UVs. `rhombus_path`: the PEJEL rosettes.
+    - Part 2: `crepe_flower` (a Mexican crepe-paper flower: rings of cupped, creased oval petals with rounded tips,
+      each petal seeded), `fringe_centre` (its fringed paper centre), and `bulb` (a small light as a soft round card,
+      UV 0..1, turned to the player's eyes for NM_Glow's Round shape; it replaced the confetti `tetra`s on the
+      festoon strings, the trees and the stalls).
     - Detail goes where the player looks closely. The railing's full scrollwork is on the three faces in front of
       the player (`KioscoLayout.PlayerSpot`, in the layout file as `player`), a medium pattern beside, a light one
       behind.

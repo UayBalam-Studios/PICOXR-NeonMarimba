@@ -165,10 +165,12 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             Row("AR_KioscoWindows", ChannelState.Rms, 1.4f, 2.2f, "#FFB45A"),
             Row("AR_KioscoSteadyLamps", None, 3.2f, 3.2f, "#FFF0D6"),
             Row("AR_KioscoCollars", None, 0.6f, 5f),
-            Row("AR_KioscoRoof_Low", ChannelState.BandLow, 0.14f, 0.75f, Layout.Palette.Dome, largeArea: true),
-            Row("AR_KioscoRoof_LowMid", ChannelState.BandLowMid, 0.14f, 0.75f, Layout.Palette.Cempasuchil, largeArea: true),
-            Row("AR_KioscoRoof_Mid", ChannelState.BandMid, 0.14f, 0.75f, Layout.Palette.Ambar, largeArea: true),
-            Row("AR_KioscoRoof_Presence", ChannelState.BandPresence, 0.14f, 0.75f, Layout.Palette.Hierro, largeArea: true),
+            // The realism feature, part 2: the roof's zones are a concealed cove's warm wash up the boards (still leaning
+            // toward the notes' colours), softly on at rest.
+            Row("AR_KioscoRoof_Low", ChannelState.BandLow, 0.22f, 0.75f, Warm, largeArea: true),
+            Row("AR_KioscoRoof_LowMid", ChannelState.BandLowMid, 0.22f, 0.75f, Warm, largeArea: true),
+            Row("AR_KioscoRoof_Mid", ChannelState.BandMid, 0.22f, 0.75f, Warm, largeArea: true),
+            Row("AR_KioscoRoof_Presence", ChannelState.BandPresence, 0.22f, 0.75f, Warm, largeArea: true),
             Row("AR_KioscoRoofSteel", None, 0f, 0f),
             Row("AR_KioscoDome", ChannelState.BandLow, 1f, 4f, Layout.Palette.Dome, largeArea: true),
             Row("AR_KioscoTrim", None, 0f, 0f),
