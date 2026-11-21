@@ -6,7 +6,7 @@
       "name": "Iron",
       "mesh": "KioscoStreetLife_Iron",
       "lod1": "",
-      "triangles": 12608,
+      "triangles": 16544,
       "budget": 17000,
       "isStatic": true,
       "anchors": []
@@ -15,7 +15,7 @@
       "name": "Lanterns",
       "mesh": "KioscoStreetLife_Lanterns",
       "lod1": "",
-      "triangles": 2880,
+      "triangles": 640,
       "budget": 4000,
       "isStatic": true,
       "anchors": []

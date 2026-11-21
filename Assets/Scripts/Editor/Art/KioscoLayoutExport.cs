@@ -51,6 +51,8 @@ namespace UayBalam.NeonMarimba.Editor.Art
                 ("height", Layout.CathedralHeight), ("atrium", Layout.CathedralAtrium)));
             json.Entry("castillo", LayoutJsonWriter.Point(Layout.CastilloBase, Layout.CastilloYaw, Layout.CastilloHeight, 0));
             json.List("castilloWheels", Layout.CastilloWheels.Length, i => LayoutJsonWriter.Fields(("y", Layout.CastilloWheels[i].x), ("radius", Layout.CastilloWheels[i].y)));
+            json.List("castilloOthers", Layout.CastilloOthers.Length, i => LayoutJsonWriter.Point(Layout.CastilloOthers[i],
+                UnityEngine.Mathf.Atan2(-Layout.CastilloOthers[i].x, -Layout.CastilloOthers[i].z) * UnityEngine.Mathf.Rad2Deg, Layout.CastilloHeight, i + 1));
             json.Number("stallX", Layout.StallX);
             json.List("stallZ", Layout.StallZ.Length, i => LayoutJsonWriter.Format(Layout.StallZ[i]));
             json.Entry("balloons", LayoutJsonWriter.Point(Layout.Balloons, 0f, 1f, 0));

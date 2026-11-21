@@ -15,7 +15,7 @@ along the fold; the tissue's fibres, the crease where the stack was folded to cu
 is the paper's own colour, lit through (the row emits white).
 Modules: Flags (AR_KioscoPapel: two-sided, probe-lit, cut out), Trim (AR_KioscoTrim: the wires on the wire band, the
 poles on the steel band), PoleLamps (AR_KioscoLamps, slot STEADY: the globes on the poles), Fairy (AR_KioscoSparkles,
-NM_Glow Round: soft round bulbs turned to the player, mostly warm white, some ámbar and a soft rosa; Unity writes their
+NM_Glow Round: soft round bulbs turned to the player, in the papel picado's six colours; Unity writes their
 channel, brilliance)."""
 
 import math
@@ -102,10 +102,9 @@ def build(ctx):
             y = K["eaveY"] - K["valance"] - 0.02
             string(kk.at_az(kk.v_az(k - 1), K["roofR"] + 0.1, y), kk.at_az(az, K["roofR"] + 0.1, y), 0.2)
 
-    # The strings of lights tented from the dome out over the plaza.
-    # Festoon bulbs, mostly warm white, now and then ámbar or a soft rosa (no rainbow).
-    colours = [tuple(kk.lin(c)) for c in (L["palette"]["warm"], L["palette"]["warm"], L["palette"]["ambar"], L["palette"]["warm"],
-                                          "#FFB0A0")]
+    # The strings of lights tented from the dome out over the plaza: festoon bulbs of painted glass in the papel
+    # picado's six colours (the visual-quality pass), each string starting one colour on.
+    colours = [tuple(kk.palette(name)) for name in kk.PAPEL_COLOURS]
     lights = 0
     for i in range(FL["strings"]):
         az = (i + 0.5) * kk.TAU / FL["strings"]

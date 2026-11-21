@@ -6,8 +6,8 @@
       "name": "Facade",
       "mesh": "KioscoCathedral_Facade",
       "lod1": "",
-      "triangles": 124,
-      "budget": 300,
+      "triangles": 134,
+      "budget": 500,
       "isStatic": true,
       "anchors": []
     },
@@ -15,8 +15,8 @@
       "name": "White",
       "mesh": "KioscoCathedral_White",
       "lod1": "",
-      "triangles": 9628,
-      "budget": 10000,
+      "triangles": 24780,
+      "budget": 26000,
       "isStatic": true,
       "anchors": []
     },
@@ -89,6 +89,24 @@
       "lod1": "",
       "triangles": 192,
       "budget": 300,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "Bulbs",
+      "mesh": "KioscoCathedral_Bulbs",
+      "lod1": "",
+      "triangles": 648,
+      "budget": 1000,
+      "isStatic": false,
+      "anchors": []
+    },
+    {
+      "name": "Neon",
+      "mesh": "KioscoCathedral_Neon",
+      "lod1": "",
+      "triangles": 960,
+      "budget": 3000,
       "isStatic": false,
       "anchors": []
     }

@@ -16,10 +16,11 @@ namespace UayBalam.NeonMarimba.Tests
         [Test]
         public void StandaloneLayout_ZFlipped()
         {
-            // plaza.js: the cathedral's façade at z −44, the castillo at (19, −4.3, −20), the balloons at (−9.2, ·, −13.2),
-            // the stalls at x 27.4, the plaza floor 4.3 m below the deck.
+            // plaza.js: the cathedral's façade at z −44, the balloons at (−9.2, ·, −13.2), the stalls at x 27.4, the plaza floor
+            // 4.3 m below the deck; the castillo (plaza.js's (19, −4.3, −20)) centred on its diagonal walk since the
+            // visual-quality pass.
             Assert.AreEqual(44f, Layout.CathedralZ, "the cathedral straight ahead");
-            Assert.AreEqual(new Vector3(19f, -4.3f, 20f), Layout.CastilloBase);
+            Assert.AreEqual(new Vector3(19.5f, -4.3f, 19.5f), Layout.CastilloBase);
             Assert.AreEqual(new Vector3(-9.2f, -4.3f, 13.2f), Layout.Balloons);
             Assert.AreEqual(-4.3f, Layout.Floor);
             Assert.AreEqual(Layout.Floor, Layout.CastilloBase.y);
@@ -33,6 +34,26 @@ namespace UayBalam.NeonMarimba.Tests
             Vector3 front = Quaternion.Euler(0f, Layout.CastilloYaw, 0f) * Vector3.forward;
             Vector3 toKiosk = new Vector3(-Layout.CastilloBase.x, 0f, -Layout.CastilloBase.z).normalized;
             Assert.Greater(Vector3.Dot(front, toKiosk), 0.999f, "its wheels face the bandstand");
+        }
+
+        [Test]
+        public void Castillos_OneOnEachDiagonalWalk_Centred()
+        {
+            // The diagonal walks run along |x| = |z|: each castillo stands on its centreline, one per walk, all the same
+            // distance out, beyond the still radius.
+            var all = new System.Collections.Generic.List<Vector3>(Layout.CastilloOthers) { Layout.CastilloBase };
+            Assert.AreEqual(4, all.Count);
+            var quadrants = new System.Collections.Generic.HashSet<(int, int)>();
+            foreach (Vector3 c in all)
+            {
+                Assert.AreEqual(Mathf.Abs(c.x), Mathf.Abs(c.z), 1e-4f, $"{c}: on its walk's centreline");
+                Assert.AreEqual(Layout.Floor, c.y);
+                Assert.AreEqual(new Vector2(Layout.CastilloBase.x, Layout.CastilloBase.z).magnitude, new Vector2(c.x, c.z).magnitude, 1e-4f);
+                Assert.Greater(new Vector2(c.x, c.z).magnitude, Layout.StillRadius);
+                quadrants.Add((System.Math.Sign(c.x), System.Math.Sign(c.z)));
+            }
+
+            Assert.AreEqual(4, quadrants.Count, "one on each walk");
         }
 
         [Test]

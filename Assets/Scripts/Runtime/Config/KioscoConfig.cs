@@ -20,7 +20,7 @@ namespace UayBalam.NeonMarimba.Config
 
         /// <summary>The config's tuning revision: 2 since the Kiosco realism feature retuned the air (SetupKiosco migrates an
         /// older asset's fog and ambient to the new defaults once).</summary>
-        public const int CurrentRevision = 2;
+        public const int CurrentRevision = 3;
 
         [HideInInspector] public int Revision;
 
@@ -51,7 +51,8 @@ namespace UayBalam.NeonMarimba.Config
         [Header("Baked lights (GM-35, 5.2)")]
         [Tooltip("plaza.js's eleven point lights, all Baked (z flipped), converted as Pakal's are: the colour is the standalone's " +
                  "normalised to its brightest channel (gamma), the intensity its brightest channel over π. The ones driven by " +
-                 "channels bake at their idle level; their reactive part is a light pool.")]
+                 "channels bake at their idle level; their reactive part is a light pool. Since the Kiosco visual-quality pass " +
+                 "each castillo has its own rosa light 3 m in front of its tower, as the front-right one's (Castillo2–4).")]
         public BakedPointLight[] PointLights =
         {
             new BakedPointLight { Name = "Chandelier", Position = new Vector3(0f, 4.2f, 0.2f), Color = new Color32(0xFF, 0xF1, 0xDD, 0xFF), Intensity = 0.83f, Range = 10f },
@@ -64,7 +65,10 @@ namespace UayBalam.NeonMarimba.Config
             new BakedPointLight { Name = "LampsBehind", Position = new Vector3(0f, -0.1f, -20f), Color = new Color32(0xFF, 0xCE, 0x97, 0xFF), Intensity = 2.23f, Range = 16f },
             new BakedPointLight { Name = "LampsLeft", Position = new Vector3(-20f, -0.1f, 0f), Color = new Color32(0xFF, 0xCE, 0x97, 0xFF), Intensity = 2.23f, Range = 16f },
             new BakedPointLight { Name = "Cathedral", Position = new Vector3(0f, -2.8f, 37f), Color = new Color32(0xFF, 0xC8, 0x80, 0xFF), Intensity = 14.6f, Range = 24f },
-            new BakedPointLight { Name = "Castillo", Position = new Vector3(16.93f, 2.7f, 17.83f), Color = new Color32(0xFF, 0x2E, 0x88, 0xFF), Intensity = 1.91f, Range = 14f },
+            new BakedPointLight { Name = "Castillo", Position = new Vector3(17.38f, 2.7f, 17.38f), Color = new Color32(0xFF, 0x2E, 0x88, 0xFF), Intensity = 1.91f, Range = 14f },
+            new BakedPointLight { Name = "Castillo2", Position = new Vector3(-17.38f, 2.7f, 17.38f), Color = new Color32(0xFF, 0x2E, 0x88, 0xFF), Intensity = 1.91f, Range = 14f },
+            new BakedPointLight { Name = "Castillo3", Position = new Vector3(-17.38f, 2.7f, -17.38f), Color = new Color32(0xFF, 0x2E, 0x88, 0xFF), Intensity = 1.91f, Range = 14f },
+            new BakedPointLight { Name = "Castillo4", Position = new Vector3(17.38f, 2.7f, -17.38f), Color = new Color32(0xFF, 0x2E, 0x88, 0xFF), Intensity = 1.91f, Range = 14f },
         };
 
         [Header("Light pools (GM-35, 5.5)")]
@@ -76,7 +80,7 @@ namespace UayBalam.NeonMarimba.Config
             new LightPool { Name = "Chandelier", Position = new Vector3(0f, 4.2f, 0.2f), Color = new Color32(0xFF, 0xF1, 0xDD, 0xFF), Gain = 1.56f, Range = 10f, SafeChannel = 6 },
             new LightPool { Name = "LampsAhead", Position = new Vector3(0f, -0.1f, 20f), Color = new Color32(0xFF, 0xCE, 0x97, 0xFF), Gain = 2.8f, Range = 16f, SafeChannel = 6 },
             new LightPool { Name = "Cathedral", Position = new Vector3(0f, -2.8f, 37f), Color = new Color32(0xFF, 0xC8, 0x80, 0xFF), Gain = 23f, Range = 24f, SafeChannel = 0 },
-            new LightPool { Name = "Castillo", Position = new Vector3(16.93f, 2.7f, 17.83f), Color = new Color32(0xFF, 0x2E, 0x88, 0xFF), Gain = 9f, Range = 14f, SafeChannel = 7 },
+            new LightPool { Name = "Castillo", Position = new Vector3(17.38f, 2.7f, 17.38f), Color = new Color32(0xFF, 0x2E, 0x88, 0xFF), Gain = 9f, Range = 14f, SafeChannel = 7 },
         };
 
         [Header("Lightmaps (5.2)")]

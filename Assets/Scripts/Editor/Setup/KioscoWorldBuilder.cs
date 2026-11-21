@@ -64,7 +64,18 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         {
             new("KioscoBandstand", "Deck", "Bandstand", "AR_KioscoTiles", Deck),
             new("KioscoBandstand", "Brocade", "Bandstand", "AR_KioscoBrocade", Near),
-            new("KioscoBandstand", "Iron", "Bandstand", "AR_KioscoIron", Near),
+            // The bandstand's iron in eight sectors (the visual-quality pass's third round), so only those in view are drawn;
+            // the ring that runs round it; its gilt accents on the trim's gilt band, as the chandelier's brass.
+            new("KioscoBandstand", "Iron1", "Bandstand", "AR_KioscoIron", Near),
+            new("KioscoBandstand", "Iron2", "Bandstand", "AR_KioscoIron", Near),
+            new("KioscoBandstand", "Iron3", "Bandstand", "AR_KioscoIron", Near),
+            new("KioscoBandstand", "Iron4", "Bandstand", "AR_KioscoIron", Near),
+            new("KioscoBandstand", "Iron5", "Bandstand", "AR_KioscoIron", Near),
+            new("KioscoBandstand", "Iron6", "Bandstand", "AR_KioscoIron", Near),
+            new("KioscoBandstand", "Iron7", "Bandstand", "AR_KioscoIron", Near),
+            new("KioscoBandstand", "Iron8", "Bandstand", "AR_KioscoIron", Near),
+            new("KioscoBandstand", "IronRing", "Bandstand", "AR_KioscoIron", Near),
+            new("KioscoBandstand", "Gilt", "Bandstand", "AR_KioscoTrim", Near),
             new("KioscoBandstand", "Globes", "Bandstand", "AR_KioscoLamps", Near),
             new("KioscoRoof", "Underside", "Roof", "AR_KioscoRoof", Near),
             new("KioscoRoof", "Top", "Roof", "AR_KioscoRoofSteel", Far),
@@ -99,6 +110,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             new("KioscoPlaza", "Soil", "Plaza", "AR_KioscoSoil", Far),
             new("KioscoPlaza", "Fences", "Plaza", "AR_KioscoIron", Far),
             new("KioscoPlaza", "Flowers", "Plaza", "AR_KioscoPaper", Far),
+            new("KioscoTrees", "TrunksAsh", "Trees", "AR_KioscoBarkAsh", Far),
+            new("KioscoTrees", "TrunksLaurel", "Trees", "AR_KioscoBarkLaurel", Far),
             new("KioscoTrees", "Trunks", "Trees", "AR_KioscoBark", Far),
             new("KioscoStreetLife", "Iron", "StreetLife", "AR_KioscoIron", Far),
             new("KioscoStreetLife", "Lanterns", "StreetLife", "AR_KioscoLamps", Far),
@@ -110,17 +123,30 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             new("KioscoPapel", "Trim", "Papel", "AR_KioscoTrim", Far),
             new("KioscoPapel", "PoleLamps", "Papel", "AR_KioscoLamps", Far),
             new("KioscoCathedral", "Facade", "Cathedral", "AR_KioscoCathedral", Far),
-            new("KioscoCathedral", "White", "Cathedral", "AR_KioscoPlaster", Far),
+            new("KioscoCathedral", "White", "Cathedral", "AR_KioscoCathedralStone", Far),
             new("KioscoCathedral", "Ochre", "Cathedral", "AR_KioscoOchre", Far),
             new("KioscoCathedral", "Wood", "Cathedral", "AR_KioscoTrim", Far),
             new("KioscoCathedral", "Roof", "Cathedral", "AR_KioscoClayTiles", Far),
             new("KioscoCathedral", "Windows", "Cathedral", "AR_KioscoLamps", Far),
             new("KioscoCathedral", "Atrium", "Cathedral", "AR_KioscoFlagstone", Far),
             new("KioscoCathedral", "Rails", "Cathedral", "AR_KioscoIron", Far),
-            new("KioscoPortales", "Fronts", "Portales", "AR_KioscoFacades", Far),
+            // The portales' fronts in eight sectors round the plaza (the visual-quality pass's third round), so only those in
+            // view are drawn.
+            new("KioscoPortales", "Fronts1", "Portales", "AR_KioscoFacades", Far),
+            new("KioscoPortales", "Fronts2", "Portales", "AR_KioscoFacades", Far),
+            new("KioscoPortales", "Fronts3", "Portales", "AR_KioscoFacades", Far),
+            new("KioscoPortales", "Fronts4", "Portales", "AR_KioscoFacades", Far),
+            new("KioscoPortales", "Fronts5", "Portales", "AR_KioscoFacades", Far),
+            new("KioscoPortales", "Fronts6", "Portales", "AR_KioscoFacades", Far),
+            new("KioscoPortales", "Fronts7", "Portales", "AR_KioscoFacades", Far),
+            new("KioscoPortales", "Fronts8", "Portales", "AR_KioscoFacades", Far),
             new("KioscoPortales", "Roofs", "Portales", "AR_KioscoClayTiles", Far),
             new("KioscoPortales", "Sides", "Portales", "AR_KioscoPlaster", Far),
             new("KioscoCastillo", "Cane", "Castillo", "AR_KioscoTrim", Far),
+            // The visual-quality pass: a castillo standing on each of the other diagonal walks, in cane, unlit.
+            new("KioscoCastillo", "Tower2", "Castillo", "AR_KioscoTrim", Far),
+            new("KioscoCastillo", "Tower3", "Castillo", "AR_KioscoTrim", Far),
+            new("KioscoCastillo", "Tower4", "Castillo", "AR_KioscoTrim", Far),
             new("KioscoCastillo", "Chase", "Castillo", "AR_KioscoFlow", Far),
             new("KioscoValley", "Churches", "Valley", "AR_KioscoPlaster", Far),
             new("KioscoValley", "Masts", "Valley", "AR_KioscoTrim", Far),
@@ -157,6 +183,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 {
                     ("KioscoTrees", "Lights", ChannelState.BandBrilliance, 1f), ("KioscoTrees", "Wraps", ChannelState.BandClick, 1f),
                     ("KioscoStreetLife", "Bulbs", ChannelState.BandBrilliance, 1f), ("KioscoPapel", "Fairy", ChannelState.BandBrilliance, 0.8f),
+                    ("KioscoCathedral", "Bulbs", ChannelState.BandBrilliance, 1f),
                 }),
         };
 
@@ -164,6 +191,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         static readonly (string Kit, string Module, string Group, string Material)[] StaticGlows =
         {
             ("KioscoChandelier", "Crystals", "Chandelier", "AR_KioscoCrystals"), ("KioscoCathedral", "Flood", "Cathedral", "AR_KioscoFlood"),
+            ("KioscoCathedral", "Neon", "Cathedral", "AR_KioscoChurchNeon"),
             ("KioscoMotion", "Globos", "Motion", "AR_KioscoGlobos"), ("KioscoMotion", "Mist", "Motion", "AR_KioscoMist"),
         };
 
@@ -258,6 +286,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             foliage.Lightmapped = false;
             yield return foliage;
             yield return Slots("AR_KioscoBark", "KioscoBark", "AR_KioscoBarkLit");
+            // Each broadleaf species its own bark at true scale (the visual-quality pass's third round), lit as the palms'.
+            yield return Slots("AR_KioscoBarkAsh", "KioscoBarkAsh", "AR_KioscoBarkLit");
+            yield return Slots("AR_KioscoBarkLaurel", "KioscoBarkLaurel", "AR_KioscoBarkLit");
             // The papel picado: presence, the pulses running outward along the strings.
             SelvaMaterialSpec papel = Spec("AR_KioscoPapel", "KioscoPapel", "AR_KioscoPapel");
             papel.AlphaClip = true;
@@ -273,6 +304,13 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 Rows = new[] { "AR_KioscoCathedral_Low", "AR_KioscoCathedral_LowMid", "AR_KioscoCathedral_Mid", "AR_KioscoCathedral_Presence" },
                 Tint = new TintSpec { Amount = 0.4f, SwellLift = 0.3f, Slots = Vector4.one },
             };
+            // The cathedral's carved stone (the visual-quality pass): lit by the floods as the façade is, each vertex carrying
+            // its storey's wash on the same three rows.
+            SelvaMaterialSpec stone = Slots("AR_KioscoCathedralStone", "KioscoStone", "AR_KioscoCathedral_Low", "AR_KioscoCathedral_LowMid",
+                "AR_KioscoCathedral_Mid");
+            stone.FogScale = 0.55f;
+            stone.Tint = new TintSpec { Amount = 0.4f, SwellLift = 0.3f, Slots = new Vector4(1f, 1f, 1f, 0f) };
+            yield return stone;
             SelvaMaterialSpec ochre = Spec("AR_KioscoOchre", "KioscoOchre", "AR_KioscoOchre");
             ochre.FogScale = 0.55f;
             yield return ochre;
@@ -331,6 +369,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             Glow("AR_KioscoCrystals", "#FFFFFF", 1f, Flat, ChannelState.Harmony, 0.9f, 4.1f, colorSource: 5);
             // The cathedral's floodlight, washing up the façade from its foot.
             Glow("AR_KioscoFlood", "#FFBF6A", 0.18f, Flat, alongFade: 1f);
+            // The fiesta's neon on the church (the visual-quality pass), in its colours in the vertices: swelling with the mids.
+            Glow("AR_KioscoChurchNeon", "#FFFFFF", 1f, Flat, ChannelState.BandMid, 1f, 1.6f);
             // The castillo's pinwheels' and crown's fire: dark at rest (the realism feature, part 3: the cane shows) until the
             // Surge lights them (CastilloSurge sets each one's intensity through a property block); the crown's burst, lit only
             // in its flight's last moments.
@@ -498,6 +538,38 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             globosRenderer.enabled = false;
             shown.Add(globosRenderer);
 
+            // The standing castillos (the visual-quality pass), animated: each tower static (a Static placement), its five
+            // pinwheels and crown in cane on pivots at the tower's anchors (the front-right one's meshes, built round their own
+            // origins), facing the kiosk as the tower does; its fire one glow in place, dark at rest.
+            var otherWheels = new List<Object>();
+            var otherCrowns = new List<Object>();
+            var otherFire = new List<Object>();
+            for (int i = 0; i < Layout.CastilloOthers.Length; i++)
+            {
+                ArtMeshBaker.BakedModule tower = Module(kits, "KioscoCastillo", $"Tower{i + 2}");
+                if (tower.Anchors.Length < wheelCount + 1) throw new InvalidOperationException($"[Setup] {tower.Name} needs {wheelCount + 1} anchors.");
+                Vector3 b = Layout.CastilloOthers[i];
+                Quaternion face = Quaternion.LookRotation(new Vector3(b.x, 0f, b.z));
+                GameObject Spinner(string name, Vector3 at, Quaternion rotation, string module)
+                {
+                    GameObject pivot = Pivot(castillo, name, at, rotation);
+                    expect("Castillo", pivot.name);
+                    GameObject body = ProbeRenderer(pivot, $"KioscoCastillo_{module}", Module(kits, "KioscoCastillo", module).Lod0,
+                        materials["AR_KioscoTrim"]);
+                    body.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+                    ScenarioSetupUtils.RemoveUnexpectedChildren(pivot, new HashSet<string> { body.name });
+                    return pivot;
+                }
+
+                for (int k = 0; k < wheelCount; k++)
+                    otherWheels.Add(Spinner($"Tower{i + 2}Wheel{k + 1}Pivot", tower.Anchors[k], face, $"WheelCane{k + 1}").transform);
+                otherCrowns.Add(Spinner($"Tower{i + 2}CrownPivot", tower.Anchors[wheelCount], Quaternion.identity, "CrownCane").transform);
+                GameObject fire = GlowRenderer(castillo, $"KioscoCastillo_Fire{i + 2}", Module(kits, "KioscoCastillo", $"Fire{i + 2}").Lod0,
+                    materials["AR_KioscoWheels"]);
+                expect("Castillo", fire.name);
+                otherFire.Add(fire.GetComponent<MeshRenderer>());
+            }
+
             CastilloSurge surge = SetupUtils.EnsureComponent<CastilloSurge>(castillo);
             SetupUtils.Wire(surge, "_config", config);
             ScenarioSetupUtils.WireArray(surge, "_wheels", wheels);
@@ -507,6 +579,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             SetupUtils.Wire(surge, "_burst", burst.transform);
             SetupUtils.Wire(surge, "_burstRenderer", burstRenderer);
             ScenarioSetupUtils.WireArray(surge, "_renderers", shown.ToArray());
+            ScenarioSetupUtils.WireArray(surge, "_otherWheels", otherWheels.ToArray());
+            ScenarioSetupUtils.WireArray(surge, "_otherCrowns", otherCrowns.ToArray());
+            ScenarioSetupUtils.WireArray(surge, "_otherFire", otherFire.ToArray());
             EditorUtility.SetDirty(surge);
         }
 
@@ -727,7 +802,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         // ---------------------------------------------------------------- light
 
         /// <summary>
-        /// KioscoConfig's eleven point lights, all Baked (5.2), and the standalone's hemisphere ambient, which the bake carries
+        /// KioscoConfig's point lights (plaza.js's eleven and, since the visual-quality pass, a rosa light for each standing
+        /// castillo), all Baked (5.2), and the standalone's hemisphere ambient, which the bake carries
         /// into the lightmaps and probes.
         /// </summary>
         static void BuildLights(GameObject world, KioscoConfig config)

@@ -281,6 +281,24 @@ Then import in Unity: open the project (or run `Tools/NeonMarimba/Setup/Run All`
       the lantern) in a 2048 × 1024 atlas; the trees' `uplit` washes over emissive maps that are the leaves' and bark's
       own colours. A zones map's light is not multiplied by the albedo, so the cathedral's washes carry the relief and
       the render's lightness in their coverage, and their rows a golden colour that keeps the ochre.
+    - The visual-quality pass: built and previewed in the live Blender through the Blender MCP (a helper that runs a
+      kit's `build()` with `nm.reset_scene` clearing only the build's objects, exports into the scratchpad, and long
+      builds in a `bpy.app.timers` job), then exported with `build_all.py`. Kits may keep CRLF line endings: patch
+      scripts normalise them. A low roughness mirrors the night's dark probe and greys a wood or a plaster: keep a
+      satin finish (≥ 0.6) on large surfaces under the cove's wash.
+    - Carved relief in front of a zones-lit façade can't share the façade's zones map (the boxes projected onto it
+      only suit shallow panels): it goes on a slot material on the façade's rows, each vertex washed with its
+      storey's light (`washing`), as the cathedral's carved stone on `AR_KioscoCathedralStone`. A part that turns in
+      Unity (a pinwheel, a crown) is built round its own origin and hung on a pivot at an anchor; copies of it reuse
+      the mesh at their own anchors (the standing castillos' Tower2–4).
+    - The third round: a mesh that rings the player (the bandstand's iron, the portales' fronts) goes in sectors (one
+      face, or an eighth of the plaza, each), so Unity draws only those in view: the budget's frustum counts a whole
+      mesh once any part shows. Pieces of a casting touch: solve a scroll's end point so its crown meets the bar
+      above (`_solve`), start it on the bar it springs from, collar it where it rests against another. Broadleaf
+      bark tiles both ways at true scale on its own sheet (1 m a repeat, the tube's v times the whole repeats round
+      it); a band on a shared sheet is squeezed round every trunk and branch alike. Smooth maps (ORM, the emissive
+      wash) can be saved at half size. If an export fails with "Invalid argument" or a file that can't be opened,
+      the open Editor is compiling or importing: wait for it and run the kit again.
     - Detail goes where the player looks closely. The railing's full scrollwork is on the three faces in front of
       the player (`KioscoLayout.PlayerSpot`, in the layout file as `player`), a medium pattern beside, a light one
       behind.

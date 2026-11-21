@@ -12,6 +12,10 @@ The realism feature builds them as the real thing instead of painted cards:
   most on a stone balcony slab with an iron railing; a string course at the floor and a moulded cornice under the
   barrel-tile roof.
 - Signs: painted boards over the arcades, washed by a lamp; the amber jewellers' (ÁMBAR) real neon, in amber.
+- The corners (the visual-quality pass): a taller corner house fills each gap between two rows, its face across the
+  gap turned to the kiosk, an arcade below and two storeys of balconied windows above, a belvedere tower with arched,
+  lit openings and a tiled dome on its roof. Behind every row the town goes on: blocks three and four storeys high,
+  their fronts' windows lit here and there, tiled roofs, and two church towers, so no view reaches the edge.
 
 Texture set: KioscoFacades (2048 × 1024): each front's wall (its colour, the trims round its arches and windows, the
 zócalo, string course and cornice, weathered: grime run down from the cornice and sills, the foot's splash, patches,
@@ -19,9 +23,16 @@ cracks) at the density that packs them all, and shared cells: eight shopfronts, 
 ceiling and floor, the lantern's glass, and a cell per sign; the emissive map holds the shops' and windows' light, the
 lanterns, the light they throw on the walk's ceiling, floor and back wall and spill out round the arches, the street
 lamps' glow low on the walls, and the signs.
-Modules: Fronts (AR_KioscoFacades: every front, slot LIGHTS; the signs, slot SIGN), Roofs (AR_KioscoClayTiles:
-barrel-tile roofs, 1.4 m a repeat), Sides (AR_KioscoPlaster: the fronts' end walls), Balconies (AR_KioscoLattice, slot
-FENCE: the balconies' iron railings, probe-lit, two-sided)."""
+The visual-quality pass's third round dresses the fronts as the cathedral is, in real relief: a stepped archivolt and a
+keystone round every arch, imposts at its spring and a pilaster on a plinth up each pier; architraves, hoods and
+keystones round the windows and doors; quoins up the fronts' ends; a classical cornice (bed moulding, the dentils' band
+with its dentils carved in the map, corona, cyma). The belvederes and the town's church towers gain corner pilasters, a
+moulded cornice, a balustrade and turned finials; the town's blocks a cornice.
+Modules: Fronts1 … Fronts8 (AR_KioscoFacades, since the visual-quality pass's third round in eight sectors round the
+plaza, so only those in view are drawn: every front, the corner houses, the towers' walls and the town's fronts, slot
+LIGHTS; the signs, slot SIGN), Roofs (AR_KioscoClayTiles: barrel-tile roofs, 1.4 m a repeat; the towers' domes), Sides
+(AR_KioscoPlaster: the fronts' end walls, the town's side walls), Balconies (AR_KioscoLattice, slot FENCE: the balconies'
+iron railings, probe-lit, two-sided)."""
 
 import math
 
@@ -31,7 +42,10 @@ import _kiosco as kk
 import nm_blender as nm
 
 SEED = 6124
-BUDGETS = {"Fronts": 17000, "Roofs": 300, "Sides": 300, "Balconies": 2500}
+BUDGETS = {"Fronts": 11000, "Roofs": 2400, "Sides": 900, "Balconies": 3000}
+CORNER_WALLS = (("#B3452F", "#E8DCC6"), ("#D9A441", "#7A3A1E"), ("#E9E1D0", "#2F5A44"), ("#3B5D8A", "#E8DCC6"))
+TOWN_M, TOWN_D = (10.0, 13.0), 9.0           # a town front's cell: metres, px a metre
+TOWER_M, TOWER_D = (3.6, 5.0), 40.0          # a belvedere's wall cell
 MAP_W, MAP_H = 2048, 1024
 PAD = 2
 WALLS = (("#C9873A", "#7A3A1E"), ("#A8402E", "#E8DCC6"), ("#E9E1D0", "#8A2D1F"), ("#3B5D8A", "#E8DCC6"), ("#C96A7B", "#E8DCC6"),
@@ -44,7 +58,11 @@ SIGN_H = 0.55                                 # a sign board's height (m)
 SIGN_D = 88.0                                 # px a metre on the signs
 DEPTH = 3.0                                   # the arcade's walk, front to the shops
 WALL_T = 0.6                                  # the arcade wall's thickness
-CORNICE = [(0.0, -0.45), (0.06, -0.45), (0.06, -0.38), (0.16, -0.3), (0.3, -0.13), (0.36, -0.13), (0.36, 0.0)]
+# (d out, y from the wall's top) the cornice's profile from its bed to its crown: a fillet, the frieze's bead, the bed
+# moulding, the dentils' band (the dentils carved in the map), an ovolo, the corona and its drip, the cyma.
+CORNICE = [(0.0, -0.62), (0.03, -0.62), (0.03, -0.56), (0.06, -0.53), (0.06, -0.45), (0.1, -0.43), (0.1, -0.33),
+           (0.16, -0.3), (0.22, -0.24), (0.36, -0.22), (0.36, -0.14), (0.4, -0.11), (0.44, -0.04), (0.44, 0.0)]
+CORNICE_H = 0.62
 SHOPS = ("cafe", "bakery", "textiles", "crafts", "closed", "jewels", "restaurant", "grocer")
 WINDOWS = ("curtain", "lace", "dark", "shutters", "half", "warm", "dusk", "plants")
 DOORS = ("carved", "open", "glass", "green")
@@ -122,6 +140,27 @@ def placements(L):
             building(a, b, h, R)
             a = b
 
+    # The corner houses (the visual-quality pass): each fills the gap between two rows' ends, its face from one end to
+    # the other turned toward the kiosk (the same hand as the rows: out = along × up).
+    ends = {0: ([-front, -36.0], [-front, 36.0]), 1: ([front, -36.0], [front, 36.0]), 2: ([36.0, front], [-36.0, front]),
+            3: ([-40.0, -front], [40.0, -front])}
+    for k, (ra, rb) in enumerate(((0, 3), (1, 3), (0, 2), (1, 2))):
+        A = min(ends[ra], key=lambda e: min(math.hypot(e[0] - q[0], e[1] - q[1]) for q in ends[rb]))   # the nearer ends
+        B = min(ends[rb], key=lambda e: math.hypot(e[0] - A[0], e[1] - A[1]))
+        u = [B[0] - A[0], B[1] - A[1]]
+        length = math.hypot(*u)
+        u = [u[0] / length, u[1] / length]
+        out = [u[1], -u[0]]                       # along × up in the standalone's (x, z)
+        mid = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]
+        if out[0] * -mid[0] + out[1] * -mid[1] < 0:   # keep the hand, face the kiosk
+            A, B = B, A
+            u, out = [-u[0], -u[1]], [-out[0], -out[1]]
+        R = {"row": (lambda A, u, out: lambda a, y, d: [A[0] + u[0] * a + out[0] * d, y, A[1] + u[1] * a + out[1] * d])(A, u, out),
+             "dir": (lambda u, out: lambda a, y, d: [u[0] * a + out[0] * d, y, u[1] * a + out[1] * d])(u, out), "corner": True}
+        wall, trim = CORNER_WALLS[k]
+        o = {"wall": wall, "trim": trim, "arcade": True, "floor": 4.2, "span": 2.6, "storeys": 2}
+        fronts.append({"x0": 0.0, "x1": length, "h": 12.0, "R": R, "o": o, "seed": 950 + k, "sign": None})
+
     for f in fronts:
         f["bays"] = bays_of(f)
     return fronts
@@ -140,8 +179,9 @@ def bays_of(f):
         ra = bw * 0.36
         top = o["floor"] - 0.75
         ww = min(1.25, bw * 0.45)
+        rows = [(o["floor"] + 0.9 + 3.4 * k, o["floor"] + 2.6 + 3.4 * k) for k in range(o.get("storeys", 1))]
         out.append({"x0": bx0, "x1": bx0 + bw, "cx": cx, "ra": ra, "top": top, "spring": top - ra,
-                    "ww": ww, "wy0": o["floor"] + 0.9, "wy1": o["floor"] + 2.6,
+                    "ww": ww, "wy0": rows[0][0], "wy1": rows[0][1], "rows": rows,
                     "shop": int(r() * len(SHOPS)) % len(SHOPS), "window": int(r() * len(WINDOWS)) % len(WINDOWS),
                     "door": int(r() * len(DOORS)) % len(DOORS), "balcony": r() < 0.72})
     return out
@@ -157,11 +197,15 @@ def build(ctx):
     fronts = placements(L)
     cells = facade_maps(ctx, fronts)
 
-    fronts_part = kk.KPart("Fronts")
+    sectors = [kk.KPart(f"Fronts{k + 1}") for k in range(8)]   # (round 3) drawn only where in view
+
+    def sector_of(q):
+        return int((math.atan2(q[2], q[0]) % kk.TAU) / (kk.TAU / 8)) % 8
     roofs = kk.KPart("Roofs")
     sides = kk.KPart("Sides")
     balconies = kk.KPart("Balconies", double=True)
     for i, f in enumerate(fronts):
+        fronts_part = sectors[sector_of(f["R"]["row"]((f["x0"] + f["x1"]) / 2.0, PL, 0.0))]
         with fronts_part.slot(kk.FACADE_LIGHTS):
             build_front(fronts_part, balconies, f, cells, i, PL)
         x0, x1, h, R = f["x0"], f["x1"], f["h"], f["R"]
@@ -186,10 +230,12 @@ def build(ctx):
             sides.quad_out([P(xe, PL, 0), P(xe, PL, -10), P(xe, PL + h, -10), P(xe, PL + h, 0)],
                            [(0, h / 2), (5, h / 2), (5, 0), (0, 0)], D(-1 if xe < (x0 + x1) / 2 else 1, 0, 0))
 
+    town(sectors, sector_of, roofs, sides, fronts, cells, PL)
+
     n_bays = sum(len(f["bays"]) for f in fronts)
     print(f"[KioscoPortales] {len(fronts)} fronts, {n_bays} bays, {sum(1 for f in fronts if f['sign'])} signs")
-    entries = [kk.export(ctx, fronts_part, "Fronts", BUDGETS["Fronts"]),
-               kk.export(ctx, roofs, "Roofs", BUDGETS["Roofs"]),
+    entries = [kk.export(ctx, s, f"Fronts{k + 1}", BUDGETS["Fronts"]) for k, s in enumerate(sectors)]
+    entries += [kk.export(ctx, roofs, "Roofs", BUDGETS["Roofs"]),
                kk.export(ctx, sides, "Sides", BUDGETS["Sides"]),
                kk.export(ctx, balconies, "Balconies", BUDGETS["Balconies"])]
     kk.write_sidecar(ctx, entries, "KioscoFacades")
@@ -250,6 +296,29 @@ def build_front(part, balconies, f, cells, i, PL):
                      (-math.cos(tm), -math.sin(tm), 0))
             face([(cx - ra, PL, 0.0), (cx - ra, PL, -WALL_T), (cx - ra, ys, -WALL_T), (cx - ra, ys, 0.0)], (1, 0, 0))
             face([(cx + ra, PL, -WALL_T), (cx + ra, PL, 0.0), (cx + ra, ys, 0.0), (cx + ra, ys, -WALL_T)], (-1, 0, 0))
+            # (round 3) the arch dressed in stone as the cathedral's: a stepped archivolt round it, its keystone, the
+            # imposts at its spring and a pilaster on a plinth up each pier
+            n_a = 10
+            for r_in, r_out, dd in ((ra, ra + 0.08, 0.035), (ra + 0.08, ra + 0.18, 0.06)):
+                for j in range(n_a):
+                    t0, t1 = math.pi * j / n_a, math.pi * (j + 1) / n_a
+                    tm = (t0 + t1) / 2.0
+                    q = [(cx + rr * math.cos(tt), ys + rr * math.sin(tt)) for rr, tt in ((r_in, t0), (r_out, t0), (r_out, t1), (r_in, t1))]
+                    face([(q[0][0], q[0][1], dd), (q[1][0], q[1][1], dd), (q[2][0], q[2][1], dd), (q[3][0], q[3][1], dd)], (0, 0, 1))
+                    face([(q[1][0], q[1][1], 0.0), (q[2][0], q[2][1], 0.0), (q[2][0], q[2][1], dd), (q[1][0], q[1][1], dd)],
+                         (math.cos(tm), math.sin(tm), 0))
+                    face([(q[0][0], q[0][1], dd), (q[3][0], q[3][1], dd), (q[3][0], q[3][1], 0.0), (q[0][0], q[0][1], 0.0)],
+                         (-math.cos(tm), -math.sin(tm), 0))
+            block(cx - 0.13, ys + ra + 0.02, 0.0, cx + 0.13, ys + ra + 0.32, 0.09, bottom=True)
+            pier = bw_half = (bx1 - bx0) / 2.0 - ra
+            for edge in ((bx0,) if b is not f["bays"][-1] else (bx0, bx1)):
+                lo, hi = max(x0, edge - pier - 0.04), min(x1, edge + pier + 0.04)
+                block(lo, ys - 0.09, 0.0, hi, ys + 0.07, 0.065, bottom=True)
+                half = min(0.2, pier - 0.08)
+                if half > 0.06:
+                    plo, phi = max(x0, edge - half), min(x1, edge + half)
+                    block(plo, PL + 0.45, 0.0, phi, ys - 0.09, 0.05, top=False)
+                    block(max(x0, plo - 0.05), PL, 0.0, min(x1, phi + 0.05), PL + 0.45, 0.08)
             # the walk behind: its beamed ceiling, its floor, the shop at its back, the lantern
             span = (bx0, bx1)
             face([(bx0, ceiling, -WALL_T), (bx1, ceiling, -WALL_T), (bx1, ceiling, -DEPTH), (bx0, ceiling, -DEPTH)], (0, -1, 0),
@@ -271,34 +340,172 @@ def build_front(part, balconies, f, cells, i, PL):
             face([(cx - dw / 2, PL, -dd), (cx + dw / 2, PL, -dd), (cx + dw / 2, PL + dh, -dd), (cx - dw / 2, PL + dh, -dd)], (0, 0, 1),
                  cell_uv(("door", b["door"]), cx - dw / 2, cx + dw / 2, PL, PL + dh))
             block(cx - dw / 2 - 0.12, PL, 0.0, cx + dw / 2 + 0.12, PL + 0.08, 0.12)   # the doorstep
+            # (round 3) its architrave, hood and keystone
+            block(cx - dw / 2 - 0.14, PL + 0.08, 0.0, cx - dw / 2, PL + dh + 0.14, 0.05, top=False)
+            block(cx + dw / 2, PL + 0.08, 0.0, cx + dw / 2 + 0.14, PL + dh + 0.14, 0.05, top=False)
+            block(cx - dw / 2 - 0.14, PL + dh, 0.0, cx + dw / 2 + 0.14, PL + dh + 0.14, 0.05, bottom=True)
+            block(cx - dw / 2 - 0.24, PL + dh + 0.14, 0.0, cx + dw / 2 + 0.24, PL + dh + 0.3, 0.12, bottom=True)
+            block(cx - 0.1, PL + dh - 0.04, 0.0, cx + 0.1, PL + dh + 0.24, 0.08, bottom=True)
 
-        # upstairs: the window set back in the wall, on its balcony or its sill
-        ww, wy0, wy1 = b["ww"], PL + b["wy0"], PL + b["wy1"]
+        # upstairs: each storey's window set back in the wall, on its balcony or its sill
+        ww = b["ww"]
         wx0, wx1, top = cx - ww / 2, cx + ww / 2, PL + h
         rect(bx0, floor, wx0, top)
         rect(wx1, floor, bx1, top)
-        rect(wx0, floor, wx1, wy0)
-        rect(wx0, wy1, wx1, top)
+        below = floor
         rd = 0.22
-        face([(wx0, wy0, 0.0), (wx0, wy0, -rd), (wx0, wy1, -rd), (wx0, wy1, 0.0)], (1, 0, 0))
-        face([(wx1, wy0, -rd), (wx1, wy0, 0.0), (wx1, wy1, 0.0), (wx1, wy1, -rd)], (-1, 0, 0))
-        face([(wx0, wy1, 0.0), (wx1, wy1, 0.0), (wx1, wy1, -rd), (wx0, wy1, -rd)], (0, -1, 0))
-        face([(wx0, wy0, -rd), (wx1, wy0, -rd), (wx1, wy0, 0.0), (wx0, wy0, 0.0)], (0, 1, 0))
-        face([(wx0, wy0, -rd), (wx1, wy0, -rd), (wx1, wy1, -rd), (wx0, wy1, -rd)], (0, 0, 1),
-             cell_uv(("window", b["window"]), wx0, wx1, wy0, wy1))
-        if b["balcony"]:
-            a0, a1, depth = wx0 - 0.3, wx1 + 0.3, 0.55
-            block(a0, wy0 - 0.14, 0.0, a1, wy0, depth, bottom=True)
-            railing(balconies, P, D, a0, a1, wy0, depth)
-        else:
-            block(wx0 - 0.08, wy0 - 0.1, 0.0, wx1 + 0.08, wy0, 0.1, bottom=True)
+        for k, (r0, r1) in enumerate(b["rows"]):
+            wy0, wy1 = PL + r0, PL + r1
+            rect(wx0, below, wx1, wy0)
+            below = wy1
+            face([(wx0, wy0, 0.0), (wx0, wy0, -rd), (wx0, wy1, -rd), (wx0, wy1, 0.0)], (1, 0, 0))
+            face([(wx1, wy0, -rd), (wx1, wy0, 0.0), (wx1, wy1, 0.0), (wx1, wy1, -rd)], (-1, 0, 0))
+            face([(wx0, wy1, 0.0), (wx1, wy1, 0.0), (wx1, wy1, -rd), (wx0, wy1, -rd)], (0, -1, 0))
+            face([(wx0, wy0, -rd), (wx1, wy0, -rd), (wx1, wy0, 0.0), (wx0, wy0, 0.0)], (0, 1, 0))
+            face([(wx0, wy0, -rd), (wx1, wy0, -rd), (wx1, wy1, -rd), (wx0, wy1, -rd)], (0, 0, 1),
+                 cell_uv(("window", (b["window"] + 3 * k) % len(WINDOWS)), wx0, wx1, wy0, wy1))
+            # (round 3) its architrave, its hood and keystone
+            block(wx0 - 0.13, wy0, 0.0, wx0, wy1 + 0.13, 0.045, top=False)
+            block(wx1, wy0, 0.0, wx1 + 0.13, wy1 + 0.13, 0.045, top=False)
+            block(wx0 - 0.13, wy1, 0.0, wx1 + 0.13, wy1 + 0.13, 0.045, bottom=True)
+            block(wx0 - 0.2, wy1 + 0.13, 0.0, wx1 + 0.2, wy1 + 0.24, 0.11, bottom=True)
+            block(cx - 0.08, wy1 - 0.03, 0.0, cx + 0.08, wy1 + 0.22, 0.075, bottom=True)
+            if b["balcony"] or k > 0:
+                a0, a1, depth = wx0 - 0.3, wx1 + 0.3, 0.55
+                block(a0, wy0 - 0.14, 0.0, a1, wy0, depth, bottom=True)
+                railing(balconies, P, D, a0, a1, wy0, depth)
+            else:
+                block(wx0 - 0.08, wy0 - 0.1, 0.0, wx1 + 0.08, wy0, 0.1, bottom=True)
+        rect(wx0, below, wx1, top)
 
-    # the string course and the cornice
+    # the string course and the cornice; (round 3) quoins up the front's ends
     block(x0, floor - 0.05, 0.0, x1, floor + 0.18, 0.1, bottom=True)
+    q0 = floor + 0.18 if o["arcade"] else PL + 0.6
+    for a0, a1 in ((x0, x0 + 0.36), (x1 - 0.36, x1)):
+        block(a0, q0, 0.0, a1, PL + h - CORNICE_H, 0.05, top=False)
     for (d_0, y_0), (d_1, y_1) in zip(CORNICE[:-1], CORNICE[1:]):
         nd, ny = (y_1 - y_0), -(d_1 - d_0)            # the profile's outward normal
         face([(x0, PL + h + y_0, d_0), (x1, PL + h + y_0, d_0), (x1, PL + h + y_1, d_1), (x0, PL + h + y_1, d_1)], (0, ny, nd))
     face([(x0, PL + h, 0.36), (x1, PL + h, 0.36), (x1, PL + h, 0.0), (x0, PL + h, 0.0)], (0, 1, 0))
+
+
+def belvedere(fronts_part, roofs, cells, c, size, height, yaw, dome=True):
+    """A belvedere tower standing on a roof at c (its foot): four walls each with an arched, lit opening (the tower
+    cell), a cornice band, and a tiled dome with a lantern and a ball (or a pyramid roof). Since the visual-quality pass's
+    third round in relief: pilasters at its corners, a moulded cornice under a balustrade with turned finials at its
+    corners (the cell's white and red)."""
+    s = size / 2
+    q = kk.qy(yaw)
+    white = cells[("tower",)](0.08, 0.5)
+    red = cells[("tower",)](0.5, 0.03)
+    with fronts_part.frame(c, q), fronts_part.slot(kk.FACADE_LIGHTS):
+        with fronts_part.using(lambda u, v: white):
+            for sx in (-1, 1):
+                for sz in (-1, 1):
+                    fronts_part.box(sx * s - 0.22, 0.0, sz * s - 0.22, sx * s + 0.22, height, sz * s + 0.22)
+            for k in range(4):   # the balustrade's posts, their rail
+                a = k * math.pi / 2
+                d, side = [math.cos(a), 0.0, math.sin(a)], [-math.sin(a), 0.0, math.cos(a)]
+                for i in range(1, 6):
+                    m = kk.vadd(kk.vscale(d, s + 0.18), kk.vscale(side, -s + 2.0 * s * i / 6.0))
+                    fronts_part.cyl(kk.vadd(m, [0.0, height + 0.36, 0.0]), kk.vadd(m, [0.0, height + 0.85, 0.0]), 0.05, 0.05, 4)
+        with fronts_part.using(lambda u, v: red):
+            corners = [[s + 0.3, 0.0, s + 0.3], [-s - 0.3, 0.0, s + 0.3], [-s - 0.3, 0.0, -s - 0.3], [s + 0.3, 0.0, -s - 0.3]]
+            kk.moulding(fronts_part, [(-0.32, height - 0.05), (0.0, height - 0.05), (0.06, height + 0.05), (0.12, height + 0.2),
+                                      (0.12, height + 0.32), (-0.32, height + 0.36)],
+                        [[x * (s + 0.12) / (s + 0.3), 0.0, z * (s + 0.12) / (s + 0.3)] for x, _, z in corners], closed=True)
+            kk.moulding(fronts_part, [(-0.06, height + 0.85), (0.02, height + 0.85), (0.02, height + 0.95), (-0.06, height + 0.95)],
+                        [[x * (s + 0.18) / (s + 0.3), 0.0, z * (s + 0.18) / (s + 0.3)] for x, _, z in corners], closed=True)
+            for x, _, z in corners:
+                kk.lathe_at(fronts_part, [x * 0.97, height + 0.36, z * 0.97],
+                            [(0.0, 0.0), (0.12, 0.0), (0.12, 0.1), (0.07, 0.2), (0.12, 0.42), (0.06, 0.6), (0.0, 0.7)], 6)
+    with fronts_part.frame(c, q), fronts_part.slot(kk.FACADE_LIGHTS), fronts_part.using(cells[("tower",)]):
+        for k in range(4):
+            a0, a1 = k * math.pi / 2 + math.pi / 4, (k + 1) * math.pi / 2 + math.pi / 4
+            r = s * math.sqrt(2.0)
+            p0, p1 = [r * math.cos(a0), 0.0, r * math.sin(a0)], [r * math.cos(a1), 0.0, r * math.sin(a1)]
+            mid = (a0 + a1) / 2
+            fronts_part.face([p0, p1, [p1[0], height, p1[2]], [p0[0], height, p0[2]]], [(0, 1), (1, 1), (1, 0), (0, 0)],
+                             facing=[math.cos(mid), 0.0, math.sin(mid)])
+    with roofs.frame(c, q):
+        with roofs.frame([0.0, height, 0.0], kk.qx(-math.pi / 2)):
+            if dome:
+                roofs.lathe([(s * 1.12, 0.0), (s * 1.12, 0.25), (s * 0.95, 0.3), (s * 0.92, 0.9), (s * 0.72, 1.6), (s * 0.4, 2.1),
+                             (0.22, 2.3), (0.22, 2.75), (0.3, 2.8), (0.0, 3.2)], 12)
+            else:
+                roofs.lathe([(s * 1.15, 0.0), (s * 1.15, 0.2), (0.0, 2.4)], 4)
+
+
+def town(sectors, sector_of, roofs, sides, fronts, cells, PL):
+    """The corner houses' belvederes, and behind every row the town (the visual-quality pass): blocks three and four
+    storeys high set back behind the portales, their fronts on the town cells (windows lit here and there), tiled roofs
+    and side walls; two church towers among them."""
+    r = kk.rng(SEED + 40)
+    for f in fronts:
+        if not f["R"].get("corner"):
+            continue
+        P, D = f["R"]["row"], f["R"]["dir"]
+        w = f["x1"] - f["x0"]
+        foot = P(w / 2, PL + f["h"], -3.2)
+        out = D(0, 0, 1)
+        belvedere(sectors[sector_of(foot)], roofs, cells, foot, 3.6, 5.0, math.atan2(out[0], out[2]))
+        # its roof behind the face, and its two side walls back to the block
+        roofs.quad_out([P(-0.1, PL + f["h"] + 0.02, 0.4), P(w + 0.1, PL + f["h"] + 0.02, 0.4), P(w + 0.1, PL + f["h"] + 2.0, -9.0),
+                        P(-0.1, PL + f["h"] + 2.0, -9.0)], [(0, 0), (w / 1.4, 0), (w / 1.4, 6.7), (0, 6.7)], [0, 1, 0])
+        for xe, s in ((0.0, -1), (w, 1)):
+            sides.quad_out([P(xe, PL, 0), P(xe, PL, -12), P(xe, PL + f["h"], -12), P(xe, PL + f["h"], 0)],
+                           [(0, f["h"] / 2), (6, f["h"] / 2), (6, 0), (0, 0)], D(s, 0, 0))
+    towers = {(0, 2), (1, 5)}
+    rows = []
+    seen = []
+    for f in fronts:
+        R = f["R"]
+        if R.get("corner") or any(R is s for s in seen):
+            continue
+        seen.append(R)
+        rows.append(R)
+    for ri, R in enumerate(rows):
+        P, D = R["row"], R["dir"]
+        a = R["from"] - 2.0
+        k = 0
+        while a < R["to"] + 2.0:
+            w = 8.0 + r() * 5.0
+            back = -12.0 - r() * 7.0
+            h = 10.5 + r() * 4.5
+            gap = R.get("gap")
+            if gap and a + w > gap[0] - 6.0 and a < gap[1] + 6.0:   # the cathedral, its nave and tower stand there
+                a = gap[1] + 6.0
+                continue
+            cell = cells[("town", int(r() * 4) % 4)]
+            fronts_part = sectors[sector_of(P(a + w / 2, PL, back))]
+            with fronts_part.slot(kk.FACADE_LIGHTS), fronts_part.using(cell):
+                fronts_part.quad_out([P(a, PL, back), P(a + w, PL, back), P(a + w, PL + h, back), P(a, PL + h, back)],
+                                     [(0, 1), (1, 1), (1, 0), (0, 0)], D(0, 0, 1))
+            trim_uv = cell(0.5, 0.02)
+            with fronts_part.slot(kk.FACADE_LIGHTS), fronts_part.using(lambda u, v: trim_uv):   # (round 3) its cornice
+                prof = [(0.0, -0.5), (0.05, -0.45), (0.05, -0.3), (0.22, -0.18), (0.3, -0.08), (0.3, 0.0)]
+                for (d_0, y_0), (d_1, y_1) in zip(prof[:-1], prof[1:]):
+                    nd, ny = (y_1 - y_0), -(d_1 - d_0)
+                    fronts_part.quad_out([P(a, PL + h + y_0, back + d_0), P(a + w, PL + h + y_0, back + d_0),
+                                          P(a + w, PL + h + y_1, back + d_1), P(a, PL + h + y_1, back + d_1)],
+                                         [(0, 0)] * 4, D(0, ny, nd))
+            roofs.quad_out([P(a - 0.2, PL + h, back + 0.5), P(a + w + 0.2, PL + h, back + 0.5), P(a + w + 0.2, PL + h + 2.2, back - 7.0),
+                            P(a - 0.2, PL + h + 2.2, back - 7.0)], [(0, 0), (w / 1.4, 0), (w / 1.4, 5.4), (0, 5.4)], [0, 1, 0])
+            for xe, s in ((a, -1), (a + w, 1)):
+                sides.quad_out([P(xe, PL + 6.0, back), P(xe, PL + 6.0, back - 8.0), P(xe, PL + h, back - 8.0), P(xe, PL + h, back)],
+                               [(0, h / 2), (4, h / 2), (4, 3), (0, 3)], D(s, 0, 0))
+            if (ri, k) in towers:   # a church tower rising over the roofs
+                foot = P(a + w / 2, PL + h, back - 3.0)
+                out = D(0, 0, 1)
+                with sides.frame(foot, kk.qy(math.atan2(out[0], out[2]))):
+                    sides.box(-2.2, -0.2, -2.2, 2.2, 6.0, 2.2, skip=("-y",))
+                    for sx in (-1, 1):   # (round 3) the shaft's corner pilasters and its stage's cornice
+                        for sz in (-1, 1):
+                            sides.box(sx * 2.2 - 0.25, -0.2, sz * 2.2 - 0.25, sx * 2.2 + 0.25, 6.0, sz * 2.2 + 0.25, skip=("-y",))
+                    sides.box(-2.45, 5.6, -2.45, 2.45, 6.0, 2.45)
+                belvedere(fronts_part, roofs, cells, kk.vadd(foot, [0.0, 6.0, 0.0]), 3.8, 4.6, math.atan2(out[0], out[2]))
+            a += w
+            k += 1
 
 
 def arch_point(cx, ys, ra, t):
@@ -438,8 +645,15 @@ def wall_cell(f, density):
     floor = o["floor"]
     c.box(0, 0, w, 0.6, trim, 10.0)                               # the zócalo
     c.box(0, floor - 0.05, w, floor + 0.18, trim, 14.0)           # the string course
-    c.box(0, h - 0.45, w, h, trim, 18.0)                          # the cornice
-    ledges = [h - 0.45, floor - 0.05]
+    c.box(0, h - 0.62, w, h, trim, 18.0)                          # the cornice
+    x = 0.04
+    while x + 0.07 < w:                                           # (round 3) its dentils, carved
+        c.box(x, h - 0.43, x + 0.07, h - 0.34, trim, 30.0)
+        x += 0.13
+    q0 = floor + 0.18 if o["arcade"] else 0.6
+    for a0, a1 in ((0.0, 0.36), (w - 0.36, w)):                   # the quoins
+        c.box(a0, q0, a1, h - 0.62, trim, 10.0)
+    ledges = [h - 0.62, floor - 0.05]
     for b in f["bays"]:
         cx = b["cx"] - x0
         if o["arcade"]:
@@ -450,21 +664,29 @@ def wall_cell(f, density):
             hole = [(c.X(cx - ra + 0.02), c.Y(0))] + [(c.X(cx + (ra - 0.02) * math.cos(t)), c.Y(ys + (ra - 0.02) * math.sin(t)))
                                                      for t in np.linspace(math.pi, 0.0, 33)] + [(c.X(cx + ra - 0.02), c.Y(0))]
             c.put(c.al.poly(hole), o["wall"], 0.0)                 # the soffit and jambs show the wall's colour
-            for a in (b["x0"] - x0, b["x1"] - x0):                 # the pillars' imposts and plinths
-                c.box(a - 0.5, ys - 0.08, a + 0.5, ys + 0.08, stone, 16.0)
+            for a in (b["x0"] - x0, b["x1"] - x0):                 # the pillars' imposts, pilasters and plinths
+                pier = (b["x1"] - b["x0"]) / 2.0 - ra
+                c.box(a - pier - 0.04, ys - 0.09, a + pier + 0.04, ys + 0.07, stone, 16.0)
+                half = min(0.2, pier - 0.08)
+                c.box(a - half, 0.45, a + half, ys - 0.09, trim, 10.0)
+                c.box(a - half - 0.05, 0.0, a + half + 0.05, 0.45, stone, 14.0)
+            c.box(cx - 0.13, ys + ra + 0.02, cx + 0.13, ys + ra + 0.32, trim, 12.0)   # the keystone
             ledges.append(ys - 0.08)
         else:
             c.box(cx - 0.75, 0, cx + 0.75, 2.65, trim, 8.0)
+            c.box(cx - 0.84, 2.64, cx + 0.84, 2.8, trim, 14.0)       # the hood
             c.box(cx - 0.6, 0, cx + 0.6, 2.5, "#3A2A1E", 0.0)
-        ww, wy0, wy1 = b["ww"], b["wy0"], b["wy1"]
-        c.box(cx - ww / 2 - 0.13, wy0 - 0.05, cx + ww / 2 + 0.13, wy1 + 0.13, trim, 8.0)
-        c.box(cx - ww / 2 - 0.13, wy1 + 0.04, cx + ww / 2 + 0.13, wy1 + 0.2, trim, 14.0)   # the lintel's hood
-        c.box(cx - ww / 2, wy0, cx + ww / 2, wy1, "#2A2018", 0.0)
-        if b["balcony"]:
-            c.box(cx - ww / 2 - 0.3, wy0 - 0.14, cx + ww / 2 + 0.3, wy0, stone, 20.0)
-        else:
-            c.box(cx - ww / 2 - 0.08, wy0 - 0.1, cx + ww / 2 + 0.08, wy0, stone, 16.0)
-        ledges.append(wy0 - 0.14)
+        ww = b["ww"]
+        for k, (wy0, wy1) in enumerate(b["rows"]):
+            c.box(cx - ww / 2 - 0.13, wy0 - 0.05, cx + ww / 2 + 0.13, wy1 + 0.13, trim, 8.0)
+            c.box(cx - ww / 2 - 0.2, wy1 + 0.12, cx + ww / 2 + 0.2, wy1 + 0.25, trim, 14.0)   # the lintel's hood
+            c.box(cx - 0.08, wy1 - 0.03, cx + 0.08, wy1 + 0.22, trim, 12.0)                   # its keystone
+            c.box(cx - ww / 2, wy0, cx + ww / 2, wy1, "#2A2018", 0.0)
+            if b["balcony"] or k > 0:
+                c.box(cx - ww / 2 - 0.3, wy0 - 0.14, cx + ww / 2 + 0.3, wy0, stone, 20.0)
+            else:
+                c.box(cx - ww / 2 - 0.08, wy0 - 0.1, cx + ww / 2 + 0.08, wy0, stone, 16.0)
+            ledges.append(wy0 - 0.14)
     albedo, extra = weather(c, f["seed"], ledges)
     # The light on the wall: the street's lamps low on the ground floor, and round each arch its lantern's light spilling
     # out of the walk onto the pillars, the spandrels and the soffit.
@@ -645,6 +867,44 @@ def door_cell(kind, seed):
     return albedo, c.em.linear(), c.hgt, rough, c
 
 
+def town_cell(k):
+    """A town house's front seen over the portales' roofs: its colour, a cornice and a zócalo, four storeys of windows
+    with their frames, some lit warm, a door or two below; weathered."""
+    w, h = TOWN_M
+    wall, trim = (("#C98B4A", "#E8DCC6"), ("#E4DCCB", "#8A2D1F"), ("#A94C36", "#E8DCC6"), ("#6E8FA8", "#E8DCC6"))[k]
+    c = Cell(w, h, TOWN_D, wall)
+    r = kk.rng(SEED + 500 + k)
+    c.box(0, h - 0.5, w, h, trim, 12.0)
+    c.box(0, 0, w, 0.8, trim, 8.0)
+    for storey in range(4):
+        y0 = 0.9 + storey * 3.0 if storey else 0.4
+        for i in range(4):
+            x = 1.0 + i * 2.5
+            hh = 2.2 if storey == 0 else 1.6
+            c.box(x - 0.15, y0 - 0.12, x + 1.15, y0 + hh + 0.15, trim, 6.0)
+            lit = r() < 0.4
+            c.box(x, y0, x + 1.0, y0 + hh, "#E8B070" if lit else "#1A1612", -30.0, LIT if lit else None, glass=True)
+    albedo, extra = weather(c, SEED + 600 + k, ledges=(h - 0.5,), strength=0.7)
+    return albedo, c.em.linear(), c.hgt + extra, np.clip(0.93 - 0.7 * c.glass, 0.1, 1.0), c
+
+
+def tower_cell():
+    """A belvedere's wall: white plaster, a cornice, an arched opening lit warm from inside with its balustrade."""
+    w, h = TOWER_M
+    c = Cell(w, h, TOWER_D, "#ECE4D2")
+    c.box(0, h - 0.35, w, h, "#9A2B1D", 10.0)
+    c.box(0, 0, w, 0.3, "#9A2B1D", 8.0)
+    arch = [(c.X(0.9), c.Y(0.6))] + [(c.X(w / 2 + 0.9 * math.cos(t)), c.Y(3.3 + 0.9 * math.sin(t))) for t in np.linspace(math.pi, 0, 25)] \
+        + [(c.X(w - 0.9), c.Y(0.6))]
+    c.put(c.al.poly(arch), "#E8B070", -60.0, LIT, glass=True)
+    for i in range(7):
+        x = 1.0 + i * 0.27
+        c.box(x, 0.6, x + 0.08, 1.4, "#3A2A1C", 4.0)
+    c.box(0.9, 1.35, w - 0.9, 1.45, "#3A2A1C", 4.0)
+    albedo, extra = weather(c, SEED + 700, ledges=(h - 0.35,), strength=0.5)
+    return albedo, c.em.linear(), c.hgt + extra, np.clip(0.93 - 0.7 * c.glass, 0.1, 1.0), c
+
+
 def ceiling_cell():
     """The walk's ceiling: boards on vigas running back from the arches, warm round the lantern."""
     w, h = CEIL_M
@@ -736,6 +996,9 @@ def facade_maps(ctx, fronts):
     for k in range(len(DOORS)):
         fixed[("door", k)] = size(*DOOR_M, DOOR_D)
     fixed[("ceiling",)] = size(*CEIL_M, CEIL_D)
+    for k in range(4):
+        fixed[("town", k)] = size(*TOWN_M, TOWN_D)
+    fixed[("tower",)] = size(*TOWER_M, TOWER_D)
     fixed[("floor",)] = size(*FLOOR_M, FLOOR_D)
     fixed[("lamp",)] = (LAMP_PX, LAMP_PX)
     for i, f in enumerate(fronts):
@@ -765,6 +1028,9 @@ def facade_maps(ctx, fronts):
     for k, kind in enumerate(DOORS):
         drawn[("door", k)] = door_cell(kind, SEED + 300 + k)
     drawn[("ceiling",)] = ceiling_cell()
+    for k in range(4):
+        drawn[("town", k)] = town_cell(k)
+    drawn[("tower",)] = tower_cell()
     drawn[("floor",)] = floor_cell()
     drawn[("lamp",)] = lamp_cell()
 

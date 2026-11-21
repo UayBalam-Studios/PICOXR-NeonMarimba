@@ -14,18 +14,30 @@ Texture sets:
   brightest at its foot, on the white and on the relief's undersides (r: storey 1, low; g: storey 2, lowmid; b: the upper
   band and the remate, mid), and a: what is lit from within (the choir window's and óculo's glass, the niches'
   candlelight, the doors' crack: presence). UVs project the façade: u = (x + 12) / 24, v = (19 − y) / 24 (canvas v).
+- KioscoStone (512², the visual-quality pass): the carved stone's lime wash over cantera, 2 m a repeat, weathered; its
+  emissive map the stone lit.
 - KioscoOchre (512²): ochre stucco #e3a536, 2 m a repeat (the nave and the tower).
 - KioscoClayTiles (512²): plaza.js's roofTileTex, barrel tiles in rows, 1.4 m a repeat (the nave's roof; the portales'
   roofs share it).
-Modules: Facade (AR_KioscoCathedral: the outline, plus the cornices' and pilasters' boxes, and the cornices' crown and
-bed mouldings, projected onto the same art so their light shows in front of the façade), White (AR_KioscoPlaster: the
-paired Solomonic columns, their twisted shafts on turned bases under bell capitals, the arches' mouldings, the four saints
-in the niches, pinnacles, the tower's white bands, the cupola, the cross, the atrium's wall), Ochre (AR_KioscoOchre), Wood
+Modules: Facade (AR_KioscoCathedral: the outline, plus the pilasters' and the argamasa panels' boxes projected onto the
+same art so their light shows in front of the façade), White (since the visual-quality pass the carved stone on
+AR_KioscoCathedralStone, a slot material on the cathedral's three flood rows, each vertex carrying its storey's wash:
+the paired Solomonic columns on pedestals and turned bases under bell capitals; the three cornices carved with their
+dentils and returns; the portal's three archivolts, jambs, imposts and keystone; the niches framed with pilasters,
+finials, keystones and ledges, their saints; the choir window's mouldings, sill and keystone; the argamasa's vines and
+rosettes in relief; the remate's coping, scrolls and the óculo's rings; turned pinnacles; the bell tower's cornices,
+pilasters, framed belfry, ribbed cupola and lantern; the cross; the atrium's wall), Ochre (AR_KioscoOchre), Wood
 (AR_KioscoTrim: the doors on the wood band, the belfry's two bronze bells and their yokes on the gilt band), Roof
 (AR_KioscoClayTiles), Windows (AR_KioscoLamps: the belfry and the doors' crack, slot WINDOW; the atrium's floodlights'
 lenses, slot STEADY), Atrium (AR_KioscoFlagstone), Rails (AR_KioscoIron: the atrium's railing, the floodlights' housings),
 Flood (AR_KioscoFlood, NM_Glow: one quad, v 0 at its foot and 1 at its top: the light in the air), Candles
-(AR_KioscoLights, NM_Glow: the niches' candles at the saints' feet)."""
+(AR_KioscoLights, NM_Glow: the niches' candles at the saints' feet).
+The visual-quality pass: the façade's map at 2048 (the albedo and relief; its ORM and zones at 1024), the argamasa panels
+standing out as relief, the remate's scrolls and the óculo's ring in stone; and the fiesta's lights on the church:
+Bulbs (merged into Kiosco_Sparkles: festoon bulbs in the papel picado's colours along the cornices, the pilasters, the
+remate's outline and on the pinnacles, turned to the player) and Neon (AR_KioscoChurchNeon, NM_Glow: neon ornaments in
+their colours in the vertices: a star crowning the remate, a ring round the óculo, the portal's arch, a star either side
+of the choir window, the cross outlined)."""
 
 import math
 
@@ -35,10 +47,10 @@ import _kiosco as kk
 import nm_blender as nm
 
 SEED = 6122
-BUDGETS = {"Facade": 300, "White": 10000, "Ochre": 200, "Wood": 400, "Roof": 50, "Windows": 300, "Atrium": 50, "Rails": 1000,
-           "Flood": 10, "Candles": 300}
+BUDGETS = {"Facade": 500, "White": 26000, "Ochre": 200, "Wood": 400, "Roof": 50, "Windows": 300, "Atrium": 50, "Rails": 1000,
+           "Flood": 10, "Candles": 300, "Bulbs": 1000, "Neon": 3000}
 FLOODS = (-10.3, -7.0, -3.7, -1.3, 1.3, 3.7, 7.0, 10.3)   # the atrium's floodlights (x), as the façade's storey-1 wash
-MAP = 1024
+MAP = 2048
 PX = MAP / 24.0           # px per metre on the façade map
 K = PX / 40.0             # the standalone's pixel sizes (40 px a metre) scaled to this map
 FACADE_H = int(round(19 * PX))
@@ -49,6 +61,7 @@ OUTLINE = [[-12, 0], [12, 0], [12, 14], [6.2, 14], [6.0, 15.6], [5.0, 16.7], [3.
 def build(ctx):
     nm.reset_scene(SEED)
     cathedral_maps(ctx)
+    stone_maps(ctx)
     ochre_maps(ctx)
     clay_maps(ctx)
 
@@ -64,30 +77,14 @@ def build(ctx):
     def uv_c(x, y):
         return (x + 12.0) / 24.0, (19.0 - y) / 24.0
 
-    # --- the façade, and the boxes that carry its art forward
+    # --- the façade, and the boxes that carry its art forward (the cornices are carved stone since the visual-quality pass)
     facade = kk.KPart("Facade")
     pts = [[x, fy(y), cz] for x, y in OUTLINE]
     facade.fan(pts, [0, 0, 1], lambda p: uv_c(p[0], p[1] - base))
-    for y0, y1 in ((6.0, 6.5), (11.2, 11.7), (13.6, 14.0)):
-        projected_box(facade, -12.3, y0, cz, 12.3, y1, cz + 0.45, base, cz, uv_c)
-        projected_box(facade, -12.45, y1 - 0.09, cz, 12.45, y1 + 0.03, cz + 0.62, base, cz, uv_c)   # the crown's drip
-        projected_box(facade, -12.35, y0 - 0.1, cz, 12.35, y0, cz + 0.3, base, cz, uv_c)             # the bed moulding
     for s in (-1, 1):
         projected_box(facade, s * 11.5 - 0.35, 0.0, cz, s * 11.5 + 0.35, 13.6, cz + 0.4, base, cz, uv_c)
-
-    # --- the white stone: columns, bases and capitals, mouldings, pinnacles, the tower's bands, cupola, cross
-    white = kk.KPart("White", tile=2.0)
-    for s in (-1, 1):
-        for x in (3.0, 4.4, 9.6):
-            for y0, y1, r in ((0.6, 6.0, 0.3), (6.5, 11.2, 0.28)):
-                c = [s * x, 0.0, cz + 0.35]
-                white.box(s * x - r - 0.08, fy(y0), cz, s * x + r + 0.08, fy(y0 + 0.14), cz + 0.35 + r + 0.08, skip=("-z",))  # plinth
-                kk.lathe_at(white, [c[0], fy(y0 + 0.14), c[2]], [(r + 0.06, 0.0), (r + 0.07, 0.05), (r + 0.02, 0.1), (r - 0.02, 0.13),
-                                                             (r + 0.03, 0.17), (r, 0.2)], 8, tile=2.0)                    # torus, scotia, torus
-                solomonic(white, [c[0], 0.0, c[2]], fy(y0 + 0.34), fy(y1 - 0.42), r * 0.86, turns=3.0)
-                kk.lathe_at(white, [c[0], fy(y1 - 0.42), c[2]], [(r * 0.86, 0.0), (r * 0.95, 0.04), (r * 0.92, 0.07), (r + 0.02, 0.2),
-                                                             (r + 0.1, 0.28)], 8, tile=2.0)                               # astragal, bell
-                white.box(s * x - r - 0.12, fy(y1 - 0.14), cz, s * x + r + 0.12, fy(y1), cz + 0.35 + r + 0.12, skip=("-z",))  # abacus
+        for x0, x1, y0, y1 in PANELS:   # the argamasa panels stand out from the render
+            projected_box(facade, min(s * x0, s * x1), y0, cz, max(s * x0, s * x1), y1, cz + 0.05, base, cz, uv_c)
 
     def arch_path(x, y0, y1, w, z):
         out = [[x - w / 2, fy(y0), z]]
@@ -97,36 +94,23 @@ def build(ctx):
         out.append([x + w / 2, fy(y0), z])
         return out
 
-    white.tube(arch_path(0, 0, 5.6, 4.0, cz + 0.12), 0.14, 8, u_scale=0.5)
-    white.tube(arch_path(0, 0, 5.25, 3.4, cz + 0.08), 0.08, 6, u_scale=0.5)
-    white.tube(arch_path(0, 7.0, 10.9, 2.5, cz + 0.08), 0.09, 6, u_scale=0.5)
+    # --- the carved stone (the visual-quality pass): lime-washed cantera lit by the floods as the façade is, each vertex
+    # carrying its share of the storeys' washes (AR_KioscoCathedralStone: the cathedral's three flood rows)
+    white = kk.KPart("White", tile=2.0)
     candles = kk.KPart("Candles", glow=True)
     candles.slots = tuple(kk.lin("#FFC77A"))
-    for s in (-1, 1):
-        for y0, y1 in ((1.4, 4.9), (7.3, 10.6)):
-            white.tube(arch_path(s * 7.0, y0 - 0.2, y1 + 0.25, 1.9, cz + 0.06), 0.07, 6, u_scale=0.5)
-            saint(white, [s * 7.0, fy(y0 + 0.56), cz + 0.05], 1.62)
-            for k in range(6):
-                side = -1 if k < 3 else 1
-                candles.octa([s * 7.0 + side * (0.3 + 0.1 * (k % 3)), fy(y0 + 0.6 + 0.05 * (k % 2)), cz + 0.3], 0.04, (0.5, 0.5))
-    pinnacle = [(0.2, 0), (0.24, 0.12), (0.13, 0.3), (0.19, 0.6), (0.06, 1.05), (0.09, 1.25), (0, 1.5)]
-    for x, y in ((-11.5, 14), (11.5, 14), (-9.6, 14), (9.6, 14), (-4.4, 14), (4.4, 14), (-3.0, 14), (3.0, 14), (-6.1, 15.4),
-                 (6.1, 15.4), (-3.6, 17.2), (3.6, 17.2)):
-        with white.frame([x, fy(y), cz + 0.25], kk.qx(-math.pi / 2)):
-            with white.using(lambda u, v: (u * 0.6, v * 0.75)):
-                white.lathe(pinnacle, 10)
-    # the cross on the remate
-    white.cyl([0, fy(19), cz + 0.2], [0, fy(20.4), cz + 0.2], 0.06, 0.06, 6, caps=True)
-    white.cyl([-0.4, fy(19.9), cz + 0.2], [0.4, fy(19.9), cz + 0.2], 0.05, 0.05, 6, caps=True)
-    # the tower on the right: its white bands and the cupola
-    tx = 15.4
-    white.box(tx - 3.2, fy(17), cz - 6.2, tx + 3.2, fy(17.5), cz + 0.2)
-    white.box(tx - 2.8, fy(22.5), cz - 5.8, tx + 2.8, fy(23), cz - 0.2)
-    with white.frame([tx, fy(23), cz - 3], kk.qx(-math.pi / 2)):
-        with white.using(lambda u, v: (u * 6.9, v * 2.2)):
-            white.lathe([(2.2, 0), (2.0, 1.2), (1.2, 2.4), (0.3, 3.1), (0.08, 3.6)], 16)
-    # the atrium's wall
-    white.box(-14, PL, cz + CA["atrium"] - 0.2, 14, PL + 0.6, cz + CA["atrium"])
+    with white.washing(stone_wash(base, cz)):
+        carve_columns(white, fy, cz)
+        carve_cornices(white, fy, cz)
+        carve_portal(white, fy, cz, arch_path)
+        carve_niches(white, candles, fy, cz, arch_path)
+        carve_choir_window(white, fy, cz, arch_path)
+        carve_argamasa(white, fy, cz)
+        carve_remate(white, fy, cz)
+        tx = 15.4
+        carve_tower(white, fy, cz, tx, arch_path)
+        # the atrium's wall
+        white.box(-14, PL, cz + CA["atrium"] - 0.2, 14, PL + 0.6, cz + CA["atrium"])
 
     ochre = kk.KPart("Ochre", tile=2.0)
     ochre.box(-12, fy(0), cz - 36, -7.5, fy(13), cz - 0.01, skip=("+z",))
@@ -180,6 +164,9 @@ def build(ctx):
     flood.quad_out([[-12.6, fy(-0.2), cz + 0.7], [12.6, fy(-0.2), cz + 0.7], [12.6, fy(19.5), cz + 0.7], [-12.6, fy(19.5), cz + 0.7]],
                    [(0, 0), (1, 0), (1, 1), (0, 1)], [0, 0, 1])   # v 0 at the foot: NM_Glow's along-fade is brightest there
 
+    bulbs = fiesta_bulbs(cz, fy)
+    neon = church_neon(cz, fy, arch_path)
+
     entries = [kk.export(ctx, facade, "Facade", BUDGETS["Facade"]),
                kk.export(ctx, white, "White", BUDGETS["White"]),
                kk.export(ctx, ochre, "Ochre", BUDGETS["Ochre"]),
@@ -189,7 +176,9 @@ def build(ctx):
                kk.export(ctx, atrium, "Atrium", BUDGETS["Atrium"]),
                kk.export(ctx, rails, "Rails", BUDGETS["Rails"]),
                kk.export(ctx, flood, "Flood", BUDGETS["Flood"], lightmapped=False),
-               kk.export(ctx, candles, "Candles", BUDGETS["Candles"], lightmapped=False)]
+               kk.export(ctx, candles, "Candles", BUDGETS["Candles"], lightmapped=False),
+               kk.export(ctx, bulbs, "Bulbs", BUDGETS["Bulbs"], lightmapped=False),
+               kk.export(ctx, neon, "Neon", BUDGETS["Neon"], lightmapped=False)]
     kk.write_sidecar(ctx, entries, "KioscoCathedral")
 
 
@@ -221,6 +210,284 @@ def saint(part, foot, height):
             part.lathe([(r * k, y * k) for r, y in robe], 8)
     part.sphere([foot[0], foot[1] + 1.48 * k, foot[2] + 0.02], 0.11 * k, 8, 6)
     part.sphere([foot[0], foot[1] + 1.12 * k, foot[2] + 0.2 * k], 0.07 * k, 6, 4)
+
+
+# ---------------------------------------------------------------- the carved stone (the visual-quality pass)
+
+PANELS = ((3.4, 4.0, 1.0, 5.7), (10.05, 11.05, 1.0, 5.7), (3.4, 4.0, 6.9, 10.9), (10.05, 11.05, 6.9, 10.9), (2.0, 3.1, 14.3, 16.3))
+STOREY2 = (-10.3, -7.0, -3.7, -1.5, 1.5, 3.7, 7.0, 10.3)
+# A classical cornice (x out from the wall, y up from its top): fascia, ovolo, the dentils' bed, the corona's soffit and
+# face, the cyma, the top back to the wall (bottom to top, its exposed side to the right of travel, as kk.moulding wants).
+CORNICE = [(0.0, -0.52), (0.07, -0.52), (0.07, -0.44), (0.12, -0.39), (0.16, -0.33), (0.16, -0.18), (0.46, -0.16), (0.5, -0.13),
+           (0.5, -0.06), (0.54, -0.03), (0.56, 0.0), (0.0, 0.0)]
+TOWER_CORNICE = [(0.0, -0.3), (0.05, -0.3), (0.05, -0.24), (0.1, -0.2), (0.28, -0.12), (0.3, -0.04), (0.33, 0.0), (0.0, 0.0)]
+
+
+def stone_wash(base, cz):
+    """The floods' light on the carved stone, per vertex, as the façade's zones have it: storey 1 from the atrium's floods
+    (slot 1, low), storey 2 from uplights on the first cornice (slot 2, lowmid), the upper band and the remate from the
+    upper cornices (slot 3, mid); each storey brightest at its foot under the beams, the stone nearer the floods a little
+    brighter; the tower and the nave outside them, dim."""
+    def cones(x, dy, sources, reach, s0, s1):
+        tot = 0.0
+        for xs in sources:
+            sig = s0 + s1 * dy
+            tot += math.exp(-((x - xs) / sig) ** 2) / (1.0 + (dy / reach) ** 2)
+        return min(1.0, 0.15 / (1.0 + (dy / (2.0 * reach)) ** 2) + 0.85 * min(1.0, tot))
+
+    def band(y, y0, y1):
+        return max(0.0, min(1.0, (y - (y0 - 0.15)) / 0.35)) * max(0.0, min(1.0, ((y1 + 0.05) - y) / 0.25))
+
+    def wash(p):
+        x, y, z = p[0], p[1] - base, p[2]
+        if abs(x) > 12.7 or z < cz - 0.5:
+            return (0.05, 0.05, 0.08)
+        front = 0.85 + 0.15 * max(0.0, min(1.0, (z - cz) / 0.6))
+        w1 = cones(x, max(0.0, y), FLOODS, 3.6, 0.45, 0.3) * band(y, 0.0, 6.6)
+        w2 = cones(x, max(0.0, y - 6.5), STOREY2, 2.8, 0.35, 0.4) * band(y, 6.5, 11.8)
+        w3 = max(cones(x, max(0.0, y - 11.7), (-9.6, -6.0, -3.0, 3.0, 6.0, 9.6), 1.8, 0.35, 0.45) * band(y, 11.7, 14.1),
+                 cones(x, max(0.0, y - 14.0), (-5.2, -2.4, 2.4, 5.2), 2.6, 0.3, 0.42) * band(y, 14.0, 21.0))
+        # each cornice catches the floods under it on its soffit and face (the storey below's light)
+        lip = [max(0.0, 1.0 - abs(y - (top - 0.25)) / 0.4) for top in (6.5, 11.7, 14.0)]
+        w1, w2, w3 = min(1.0, w1 + 0.5 * lip[0]), min(1.0, w2 + 0.5 * lip[1]), min(1.0, w3 + 0.5 * lip[2])
+        return (w1 * front, w2 * front, w3 * front)
+    return wash
+
+
+def carve_columns(white, fy, cz):
+    """The paired Solomonic columns of both storeys: a pedestal and a turned base (torus, scotia, torus), the twisted
+    shaft, a bell capital with its astragal and volute rings under the abacus."""
+    for s in (-1, 1):
+        for x in (3.0, 4.4, 9.6):
+            for y0, y1, r in ((0.6, 6.0, 0.3), (6.5, 11.2, 0.28)):
+                c = [s * x, 0.0, cz + 0.35]
+                white.box(s * x - r - 0.1, fy(y0), cz, s * x + r + 0.1, fy(y0 + 0.16), cz + 0.35 + r + 0.1, skip=("-z", "-y"))
+                kk.lathe_at(white, [c[0], fy(y0 + 0.16), c[2]], [(r + 0.08, 0.0), (r + 0.08, 0.05), (r + 0.03, 0.1), (r - 0.01, 0.13),
+                                                             (r + 0.04, 0.17), (r + 0.01, 0.2)], 10, tile=2.0)
+                solomonic(white, [c[0], 0.0, c[2]], fy(y0 + 0.36), fy(y1 - 0.44), r * 0.86, turns=3.0, around=10, per_turn=8)
+                kk.lathe_at(white, [c[0], fy(y1 - 0.44), c[2]], [(r * 0.86, 0.0), (r * 0.95, 0.04), (r * 0.92, 0.07), (r * 0.98, 0.12),
+                                                             (r + 0.03, 0.2), (r + 0.08, 0.26), (r + 0.13, 0.3)], 10, tile=2.0)
+                white.box(s * x - r - 0.14, fy(y1 - 0.14), cz, s * x + r + 0.14, fy(y1), cz + 0.35 + r + 0.14, skip=("-z",))
+
+
+def carve_cornices(white, fy, cz):
+    """The three cornices carved across the façade: the classical profile mitred into returns at both ends, and a row of
+    dentils under the corona."""
+    for y1 in (6.5, 11.7, 14.0):
+        kk.moulding(white, CORNICE, [[12.45, fy(y1), cz], [-12.45, fy(y1), cz]], closed=False)
+        for xe, sgn in ((12.45, 1.0), (-12.45, -1.0)):
+            cap = [CORNICE[-1]] + CORNICE[:-1]   # from the wall's top, which sees the whole profile
+            white.face([[xe, fy(y1 + py), cz + px] for px, py in cap], [(px * 0.5, py * 0.5) for px, py in cap], facing=[sgn, 0.0, 0.0])
+        x = -12.3
+        while x <= 12.31:
+            white.box(x - 0.065, fy(y1 - 0.31), cz + 0.1, x + 0.065, fy(y1 - 0.18), cz + 0.3, skip=("-z", "+y"))
+            x += 0.28
+
+
+def carve_portal(white, fy, cz, arch_path):
+    """The portal: three archivolts stepping back to the doors, jamb pilasters with imposts at the spring, a keystone."""
+    white.tube(arch_path(0, 0, 5.6, 4.0, cz + 0.16), 0.14, 8, u_scale=0.5)
+    white.tube(arch_path(0, 0, 5.42, 3.72, cz + 0.1), 0.09, 8, u_scale=0.5)
+    white.tube(arch_path(0, 0, 5.25, 3.4, cz + 0.06), 0.07, 6, u_scale=0.5)
+    for s in (-1, 1):
+        white.box(min(s * 2.15, s * 2.6), fy(0.0), cz, max(s * 2.15, s * 2.6), fy(3.5), cz + 0.28, skip=("-z", "-y"))
+        white.box(min(s * 2.1, s * 2.65), fy(3.5), cz, max(s * 2.1, s * 2.65), fy(3.7), cz + 0.36, skip=("-z",))
+    white.box(-0.22, fy(5.35), cz, 0.22, fy(5.9), cz + 0.32, skip=("-z",))
+
+
+def carve_niches(white, candles, fy, cz, arch_path):
+    """The four niches framed: a hood moulding and an inner ring round the arch, pilasters with turned finials either
+    side, a keystone, the ledge the saint stands on with its candles."""
+    for s in (-1, 1):
+        for y0, y1 in ((1.4, 4.9), (7.3, 10.6)):
+            x = s * 7.0
+            white.tube(arch_path(x, y0 - 0.2, y1 + 0.25, 1.9, cz + 0.08), 0.08, 6, u_scale=0.5)
+            white.tube(arch_path(x, y0 - 0.05, y1 + 0.1, 1.62, cz + 0.04), 0.045, 6, u_scale=0.5)
+            for side in (-1, 1):
+                px = x + side * 1.12
+                white.box(px - 0.1, fy(y0 - 0.3), cz, px + 0.1, fy(y1 - 0.35), cz + 0.16, skip=("-z", "-y"))
+                kk.lathe_at(white, [px, fy(y1 - 0.35), cz + 0.08], [(0.12, 0.0), (0.12, 0.05), (0.06, 0.12), (0.09, 0.22), (0.0, 0.34)],
+                            8, tile=2.0)
+            white.box(x - 0.18, fy(y1 + 0.2), cz, x + 0.18, fy(y1 + 0.55), cz + 0.2, skip=("-z",))
+            white.box(x - 0.75, fy(y0 + 0.4), cz, x + 0.75, fy(y0 + 0.56), cz + 0.4, skip=("-z",))
+            saint(white, [x, fy(y0 + 0.56), cz + 0.12], 1.62)
+            for k in range(6):
+                side = -1 if k < 3 else 1
+                candles.octa([x + side * (0.3 + 0.1 * (k % 3)), fy(y0 + 0.6 + 0.05 * (k % 2)), cz + 0.32], 0.04, (0.5, 0.5))
+
+
+def carve_choir_window(white, fy, cz, arch_path):
+    """The choir window: two mouldings round its arch, a sill, a keystone."""
+    white.tube(arch_path(0, 7.0, 10.9, 2.5, cz + 0.1), 0.09, 6, u_scale=0.5)
+    white.tube(arch_path(0, 7.15, 10.72, 2.16, cz + 0.05), 0.05, 6, u_scale=0.5)
+    white.box(-1.38, fy(6.82), cz, 1.38, fy(7.0), cz + 0.3, skip=("-z",))
+    white.box(-0.16, fy(10.78), cz, 0.16, fy(11.12), cz + 0.24, skip=("-z",))
+
+
+def carve_argamasa(white, fy, cz):
+    """The argamasa in relief on the panels: the vine winding up each (a slim stem) and its rosettes as carved discs;
+    the óculo's second ring."""
+    for s in (-1, 1):
+        for x0, x1, y0, y1 in PANELS:
+            xa, xb = min(s * x0, s * x1), max(s * x0, s * x1)
+            cx, w = (xa + xb) / 2, (xb - xa) / 2
+            waves = max(2, round((y1 - y0) / 0.8))
+            vine = [[cx + math.sin(i / 24 * math.pi * waves) * w * 0.45, fy(kk.lerp(y0 + 0.2, y1 - 0.2, i / 24)), cz + 0.07] for i in range(25)]
+            white.tube(vine, 0.022, 4)
+            size = min(0.4, w * 0.85) * 0.5
+            for i in range(waves):
+                y = kk.lerp(y0 + 0.2, y1 - 0.2, (i + 0.5) / waves)
+                with white.frame([cx, fy(y), cz + 0.05]):
+                    white.lathe([(0.0, 0.075), (size * 0.3, 0.07), (size * 0.7, 0.045), (size, 0.0)], 8)
+    white.tube([[math.cos(a) * 1.14, fy(16.0) + math.sin(a) * 1.14, cz + 0.08] for a in (k * kk.TAU / 32 for k in range(33))], 0.05, 5,
+               u_scale=0.5)
+
+
+def carve_remate(white, fy, cz):
+    """The remate: a coping along its outline, its scrolls and the óculo's ring, the turned pinnacles, the cross."""
+    edge = [(6.2, 14.0), (6.0, 15.6), (5.0, 16.7), (3.6, 17.2), (1.6, 19.0), (-1.6, 19.0), (-3.6, 17.2), (-5.0, 16.7), (-6.0, 15.6),
+            (-6.2, 14.0)]
+    kk.sweep(white, [[x, fy(y), cz] for x, y in edge], kk.rect(0.3, 0.34, 0.03), [0.0, 0.0, 1.0])
+    for sd in (-1, 1):
+        sweep_pts = kk.bezier_points((sd * 6.2, 14.1), (sd * 6.2, 16.2), (sd * 4.4, 16.6), (sd * 3.6, 17.1), 14)
+        white.tube([[x, fy(y), cz + 0.1] for x, y in sweep_pts], 0.11, 6, u_scale=0.5)
+        curl = []
+        for i in range(17):
+            tt = i / 16
+            a = -tt * kk.TAU * 1.2 if sd > 0 else math.pi + tt * kk.TAU * 1.2
+            rr = 0.55 * (1 - 0.75 * tt)
+            curl.append([sd * 5.35 + math.cos(a) * rr, fy(14.9 + math.sin(a) * rr), cz + 0.1])
+        white.tube(curl, 0.1, 6, u_scale=0.5)
+    white.tube([[math.cos(a) * 0.98, fy(16.0) + math.sin(a) * 0.98, cz + 0.12] for a in (k * kk.TAU / 32 for k in range(33))], 0.12, 6,
+               u_scale=0.5)
+    pinnacle = [(0.24, 0.0), (0.27, 0.06), (0.25, 0.12), (0.16, 0.2), (0.13, 0.3), (0.2, 0.45), (0.21, 0.6), (0.12, 0.8), (0.06, 1.05),
+                (0.1, 1.2), (0.09, 1.3), (0.0, 1.5)]
+    for x, y in ((-11.5, 14), (11.5, 14), (-9.6, 14), (9.6, 14), (-4.4, 14), (4.4, 14), (-3.0, 14), (3.0, 14), (-6.1, 15.4),
+                 (6.1, 15.4), (-3.6, 17.2), (3.6, 17.2)):
+        with white.frame([x, fy(y), cz + 0.25], kk.qx(-math.pi / 2)):
+            with white.using(lambda u, v: (u * 0.6, v * 0.75)):
+                white.lathe(pinnacle, 10)
+    white.cyl([0, fy(19), cz + 0.2], [0, fy(20.4), cz + 0.2], 0.06, 0.06, 6, caps=True)
+    white.cyl([-0.4, fy(19.9), cz + 0.2], [0.4, fy(19.9), cz + 0.2], 0.05, 0.05, 6, caps=True)
+
+
+def carve_tower(white, fy, cz, tx, arch_path):
+    """The bell tower: its white bands and cornices moulded round it, pilasters at the belfry's corners, the belfry's
+    arched openings framed, the cupola with eight ribs and a lantern, a cross."""
+    white.box(tx - 3.2, fy(17), cz - 6.2, tx + 3.2, fy(17.5), cz + 0.2)
+    white.box(tx - 2.8, fy(22.5), cz - 5.8, tx + 2.8, fy(23), cz - 0.2)
+    for y, (hx, z0, z1) in ((17.5, (3.2, cz - 6.2, cz + 0.2)), (23.0, (2.8, cz - 5.8, cz - 0.2))):
+        kk.moulding(white, TOWER_CORNICE, [[tx - hx, fy(y), z0], [tx + hx, fy(y), z0], [tx + hx, fy(y), z1], [tx - hx, fy(y), z1]])
+    for sx in (-1, 1):
+        for zz in (cz - 5.6, cz - 0.4):
+            white.box(tx + sx * 2.6 - 0.2, fy(17.5), zz - 0.2, tx + sx * 2.6 + 0.2, fy(22.5), zz + 0.2, skip=("-y", "+y"))
+        white.tube(arch_path(tx + sx * 1.1, 18.35, 21.3, 1.15, cz - 0.36), 0.07, 6, u_scale=0.5)
+    with white.frame([tx, fy(23), cz - 3], kk.qx(-math.pi / 2)):
+        with white.using(lambda u, v: (u * 6.9, v * 2.2)):
+            white.lathe([(2.2, 0), (2.0, 1.2), (1.2, 2.4), (0.3, 3.1), (0.08, 3.6)], 16)
+    for k in range(8):   # the cupola's ribs
+        a = k * kk.TAU / 8
+        rib = [[tx + math.cos(a) * rr, fy(23 + h), cz - 3 + math.sin(a) * rr] for rr, h in ((2.25, 0.0), (2.05, 1.2), (1.24, 2.4), (0.34, 3.1))]
+        white.tube(rib, 0.06, 4)
+    kk.lathe_at(white, [tx, fy(26.5), cz - 3], [(0.32, 0.0), (0.32, 0.6), (0.4, 0.66), (0.2, 0.9), (0.0, 1.15)], 8, tile=2.0)
+    white.cyl([tx, fy(27.6), cz - 3], [tx, fy(28.6), cz - 3], 0.04, 0.04, 6, caps=True)
+    white.cyl([tx - 0.28, fy(28.25), cz - 3], [tx + 0.28, fy(28.25), cz - 3], 0.035, 0.035, 6, caps=True)
+
+
+def stone_maps(ctx):
+    """KioscoStone (512², 2 m a repeat; the visual-quality pass): the carved stone's lime wash over cantera: a warm off-white,
+    mottled, greyed by grime in patches, fine pits, a few hairline cracks, chips to the stone; its emissive map the stone
+    lit (the floods' wash comes in the vertices)."""
+    selva = kk.selva
+    n = 512
+    texel = 2000.0 / n
+    big = kk.noise((n, n), SEED + 30, beta=3.2, low_cut=1.5)
+    mid = kk.noise((n, n), SEED + 31, beta=2.6, low_cut=6.0)
+    fine = kk.noise((n, n), SEED + 32, beta=1.8, low_cut=40.0)
+    grime = selva.smoothstep(0.55, 0.75, kk.noise((n, n), SEED + 33, beta=3.0, low_cut=3.0))
+    pits = selva.smoothstep(0.78, 0.86, kk.noise((n, n), SEED + 34, beta=1.2, low_cut=80.0))
+    chips = kk.paint_chips((n, n), SEED + 35, coverage=0.04)
+    cracks = np.clip(1.0 - np.abs(kk.noise((n, n), SEED + 36, beta=3.2, low_cut=2.5) - 0.5) * 55.0, 0.0, 1.0)
+    base = np.array(kk.lin("#DDD2BA"))
+    k = 0.88 + 0.16 * (big - 0.5) + 0.08 * (mid - 0.5) + 0.04 * (fine - 0.5)
+    albedo = base * k[..., None]
+    albedo = albedo * (1.0 - 0.3 * grime[..., None]) + np.array(kk.lin("#8E8270")) * 0.3 * grime[..., None]
+    albedo = albedo * (1.0 - chips[..., None]) + np.array(kk.lin("#B89A6A")) * chips[..., None]
+    albedo = albedo * (1.0 - 0.35 * pits[..., None]) * (1.0 - 0.25 * cracks[..., None])
+    height = 1.5 * (mid - 0.5) + 0.6 * (fine - 0.5) - 0.8 * pits - 0.7 * cracks - 0.6 * chips
+    albedo, occlusion = kk.surface_detail(height, (texel, texel), albedo, strength=0.6)
+    rough = np.clip(0.9 + 0.05 * (fine - 0.5) - 0.05 * chips, 0.05, 1.0)
+    kk.save_set(ctx, "KioscoStone", albedo, height, occlusion, rough, emissive=np.clip(albedo * 1.6, 0.0, 1.0), texel_mm=(texel, texel))
+
+
+# ---------------------------------------------------------------- the fiesta's lights on the church
+
+
+def fiesta_bulbs(cz, fy):
+    """Festoon bulbs dressing the façade for the fiesta (the visual-quality pass): along the three cornices' drips, up the
+    outer pilasters, along the remate's outline and one on every pinnacle, every 38 cm, 20 cm across, in the papel picado's colours in
+    turn (merged into Kiosco_Sparkles), turned to the player."""
+    part = kk.KPart("Bulbs", glow=True)
+    colours = [tuple(kk.palette(name)) for name in kk.PAPEL_COLOURS]
+    count = [0]
+
+    def run(points, z, step=0.38, r=0.1):
+        acc = step
+        for (x0, y0), (x1, y1) in zip(points[:-1], points[1:]):
+            seg = math.hypot(x1 - x0, y1 - y0)
+            d = step - acc
+            while d <= seg:
+                f = d / seg
+                part.slots = colours[count[0] % len(colours)]
+                count[0] += 1
+                kk.bulb(part, [kk.lerp(x0, x1, f), fy(kk.lerp(y0, y1, f)), z], r)
+                d += step
+            acc = (acc + seg) % step
+    for y in (6.53, 11.73, 14.03):
+        run([(-12.3, y), (12.3, y)], cz + 0.64)
+    for s in (-1, 1):
+        run([(s * 11.86, 0.4), (s * 11.86, 13.6)], cz + 0.42)
+    run([(6.2, 14.05), (6.0, 15.6), (5.0, 16.7), (3.6, 17.2), (1.6, 19.0), (-1.6, 19.0), (-3.6, 17.2), (-5.0, 16.7), (-6.0, 15.6),
+         (-6.2, 14.05)], cz + 0.15)   # the remate's outline
+    for x, y in ((-11.5, 15.55), (11.5, 15.55), (-9.6, 15.55), (9.6, 15.55), (-4.4, 15.55), (4.4, 15.55), (-3.0, 15.55), (3.0, 15.55),
+                 (-6.1, 16.95), (6.1, 16.95), (-3.6, 18.75), (3.6, 18.75)):
+        part.slots = colours[count[0] % len(colours)]
+        count[0] += 1
+        kk.bulb(part, [x, fy(y), cz + 0.25], 0.13)
+    print(f"[KioscoCathedral] {count[0]} festoon bulbs")
+    return part
+
+
+def church_neon(cz, fy, arch_path):
+    """The fiesta's neon on the church (the visual-quality pass): a star crowning the remate, a ring round the óculo, the
+    portal's arch, an eight-pointed brocade star either side of the choir window, the cross outlined; thin glass tubes
+    in their colours (× 0.5 in the vertices), 10 cm thick so they read across the plaza, a hand's breadth proud of the stone."""
+    part = kk.KPart("Neon", glow=True)
+    z = cz + 0.24
+
+    def star(cx, cy, r_out, r_in, points):
+        pts = []
+        for k in range(points * 2 + 1):
+            a = k * math.pi / points - math.pi / 2
+            rr = r_out if k % 2 == 0 else r_in
+            pts.append([cx + math.cos(a) * rr, fy(cy) - math.sin(a) * rr, z])
+        part.tube(pts, 0.05, 4)
+
+    part.slots = tuple(c * 0.5 for c in kk.palette("ambar"))
+    star(0.0, 18.15, 0.62, 0.3, 8)
+    part.slots = tuple(c * 0.5 for c in kk.palette("turquesa"))
+    part.tube([[math.cos(a) * 1.28, fy(16.0) + math.sin(a) * 1.28, z] for a in (k * kk.TAU / 40 for k in range(41))], 0.052, 4)
+    part.slots = tuple(c * 0.5 for c in kk.palette("rosa"))
+    part.tube(arch_path(0, 0, 5.92, 4.62, z), 0.055, 4)
+    for sd, name in ((-1, "hierro"), (1, "violeta")):
+        part.slots = tuple(c * 0.5 for c in kk.palette(name))
+        star(sd * 1.98, 9.15, 0.5, 0.24, 8)
+    part.slots = tuple(c * 0.55 for c in kk.lin("#FFE2B0"))
+    w, a = 0.16, 0.12   # the cross's outline: its post and arms, a tube round them
+    cross = [(-w, 19.0), (w, 19.0), (w, 19.9 - a), (0.48, 19.9 - a), (0.48, 19.9 + a), (w, 19.9 + a), (w, 20.5), (-w, 20.5),
+             (-w, 19.9 + a), (-0.48, 19.9 + a), (-0.48, 19.9 - a), (-w, 19.9 - a), (-w, 19.0)]
+    part.tube([[x, fy(y), cz + 0.3] for x, y in cross], 0.04, 4)
+    return part
 
 
 # ---------------------------------------------------------------- boxes with their own UVs
@@ -307,7 +574,7 @@ def cathedral_maps(ctx):
                    + kk.quad_points((X(3.6), Y(17.2)), (X(6.2), Y(16.6)), (X(6.2), Y(14)))[1:]
                    + [(X(12), Y(14)), (X(12), Y(0))])
     mask = cv.poly(outline_pts).full()
-    OCHRE, WHITE, RED, STONE, WOOD = "#D29A3E", "#ECE2C9", "#8C2E20", "#958B7B", "#4A2E18"
+    OCHRE, WHITE, RED, STONE, WOOD = "#D29A3E", "#E2D7BE", "#7C3628", "#958B7B", "#4A2E18"
     cv.fill_poly(outline_pts, OCHRE)
 
     def put(cover, colour=None, mm=None, alpha=1.0):
@@ -517,9 +784,20 @@ def cathedral_maps(ctx):
     # Relief: the stucco's fine grain (beta 3: smooth), the cracks, softened a little so the edges read as moulded.
     texel = 1000.0 / PX
     grain = kk.noise((n, n), SEED + 1, beta=3.0, low_cut=8.0)
-    H = selva.blur(H, 0.6, wrap=False) + 3.0 * (grain - 0.5) - 1.5 * cracks
+    trowel = kk.noise((n, n), SEED + 9, beta=2.2, low_cut=30.0)   # the render's trowel marks
+    H = selva.blur(H, 1.2, wrap=False) + 3.0 * (grain - 0.5) - 1.5 * cracks + 1.0 * (trowel - 0.5)
     albedo, occlusion = kk.surface_detail(H, (texel, texel), albedo, strength=0.6, wrap=False)
     albedo = albedo * (1.0 - 0.18 * cracks[..., None] * mask[..., None])
+    # (the visual-quality pass) grime settled in the relief's hollows, chips off the argamasa down to the render, soot
+    # under the carved cornices, the trowel's marks in the light
+    albedo = albedo * (0.8 + 0.2 * occlusion ** 1.5)[..., None] * (0.97 + 0.06 * (trowel[..., None] - 0.5))
+    chipped = kk.paint_chips((n, n), SEED + 8, coverage=0.06) * selva.smoothstep(8.0, 25.0, H)
+    albedo = albedo * (1.0 - 0.7 * chipped[..., None]) + np.array(kk.lin("#A98A5C")) * 0.7 * chipped[..., None]
+    soot = np.zeros((n, n))
+    for under in (5.98, 11.18, 13.48):
+        below = under - ym
+        soot = np.maximum(soot, np.where(below > 0.0, np.exp(-below / 0.45), 0.0))
+    albedo = albedo * (1.0 - 0.22 * soot[..., None] * mask[..., None])
     recess = selva.smoothstep(-10.0, -60.0, H)
     roughness = np.clip(0.94 - 0.06 * selva.smoothstep(10.0, 30.0, H) - 0.55 * selva.smoothstep(0.3, 0.8, glow) * recess
                         + 0.02 * (grain - 0.5), 0.05, 1.0)
@@ -541,14 +819,21 @@ def cathedral_maps(ctx):
     under = np.clip(-gy / 6.0, 0.0, 1.0)
     over = np.clip(gy / 6.0, 0.0, 1.0)
     relief = (0.3 + 0.7 * light) * (1.0 + 0.7 * under - 0.45 * over) * (1.0 - 0.9 * recess) * occlusion
-    relief = selva.blur(relief, 0.6, wrap=False)
+    relief = selva.blur(relief, 1.2, wrap=False)
     storey1 = flood(FLOODS, 0.0, 6.5, 3.6, 0.45, 0.3)
     storey2 = flood((-10.3, -7.0, -3.7, -1.5, 1.5, 3.7, 7.0, 10.3), 6.5, 11.7, 2.8, 0.35, 0.4)
     remate = np.maximum(flood((-9.6, -6.0, -3.0, 3.0, 6.0, 9.6), 11.7, 14.0, 1.8, 0.35, 0.45),
                         flood((-5.2, -2.4, 2.4, 5.2), 14.0, 19.2, 2.6, 0.3, 0.42))
     zone_map = np.stack([storey1 * relief * mask, storey2 * relief * mask, remate * relief * mask,
                          np.clip(glow, 0.0, 1.0) * mask], axis=2)
-    kk.save_set(ctx, "KioscoCathedral", albedo, H, occlusion, roughness, texel_mm=(texel, texel), wrap=False, zones=zone_map)
+    # The albedo at full size (2048); the relief's normals, the ORM and the zones at half (1024): since the visual-quality
+    # pass's second round the carved stone stands in real geometry, so the façade's normals need not be as fine.
+    def half(a):
+        return a.reshape(n // 2, 2, n // 2, 2, *a.shape[2:]).mean(axis=(1, 3))
+    kk.save_canvas(ctx, "KioscoCathedral", "Albedo", albedo)
+    kk.save_canvas(ctx, "KioscoCathedral", "Normal", selva.normal_map(half(H), (texel * 2.0, texel * 2.0), wrap=False))
+    kk.save_canvas(ctx, "KioscoCathedral", "ORM", np.stack([half(occlusion), half(roughness), np.zeros((n // 2, n // 2))], axis=2))
+    kk.save_canvas(ctx, "KioscoCathedral", "Zones", np.clip(half(zone_map), 0.0, 1.0))
 
 
 def ochre_maps(ctx):

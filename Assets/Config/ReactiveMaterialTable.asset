@@ -1548,7 +1548,7 @@ MonoBehaviour:
     Note: -1
     LargeArea: 1
     SafeChannel: 0
-    EmissionColor: {r: 1, g: 0.76052463, b: 0.4341537, a: 1}
+    EmissionColor: {r: 1, g: 0.5149178, b: 0.10702311, a: 1}
     EmissionIdle: 0.22
     EmissionPeak: 0.75
     AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
@@ -1558,7 +1558,7 @@ MonoBehaviour:
     Note: -1
     LargeArea: 1
     SafeChannel: 1
-    EmissionColor: {r: 1, g: 0.76052463, b: 0.4341537, a: 1}
+    EmissionColor: {r: 1, g: 0.5149178, b: 0.10702311, a: 1}
     EmissionIdle: 0.22
     EmissionPeak: 0.75
     AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
@@ -1568,7 +1568,7 @@ MonoBehaviour:
     Note: -1
     LargeArea: 1
     SafeChannel: 2
-    EmissionColor: {r: 1, g: 0.76052463, b: 0.4341537, a: 1}
+    EmissionColor: {r: 1, g: 0.5149178, b: 0.10702311, a: 1}
     EmissionIdle: 0.22
     EmissionPeak: 0.75
     AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
@@ -1578,7 +1578,7 @@ MonoBehaviour:
     Note: -1
     LargeArea: 1
     SafeChannel: 3
-    EmissionColor: {r: 1, g: 0.76052463, b: 0.4341537, a: 1}
+    EmissionColor: {r: 1, g: 0.5149178, b: 0.10702311, a: 1}
     EmissionIdle: 0.22
     EmissionPeak: 0.75
     AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
@@ -1841,5 +1841,25 @@ MonoBehaviour:
     EmissionColor: {r: 1, g: 0.76052463, b: 0.4341537, a: 1}
     EmissionIdle: 0.8
     EmissionPeak: 0.8
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoBarkAsh
+    Channel: -1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0
+    EmissionPeak: 0
+    AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
+    AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
+  - Name: AR_KioscoBarkLaurel
+    Channel: -1
+    Note: -1
+    LargeArea: 0
+    SafeChannel: -1
+    EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    EmissionIdle: 0
+    EmissionPeak: 0
     AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
     AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}

@@ -9,8 +9,10 @@ balloons on their strings.
 
 Paints nothing: it maps onto KioscoIron, KioscoLeds, KioscoTrim, KioscoBrocade, KioscoLattice and KioscoPaper through
 _kiosco's bands, regions and slots.
-Modules: Iron (AR_KioscoIron: lampposts at 6 segments, lantern caps and roofs, arms, benches, the café's chairs and table
-stands), Lanterns (AR_KioscoLamps, slot LANTERN, the bright lens), Collars (AR_KioscoCollars, the LED strip band; Unity
+Modules: Iron (AR_KioscoIron: the lampposts (since the visual-quality pass colonial faroles: turned posts at 8 segments,
+shading round, scrolled arms with a curl, square lanterns with corner posts, a pyramid roof and a ball finial), benches,
+the café's chairs and table stands), Lanterns (AR_KioscoLamps, slot LANTERN: each lantern's four panes on the window
+band, its glazing bars and the light behind), Collars (AR_KioscoCollars, the LED strip band; Unity
 writes each collar's band from its anchor), Pools (AR_KioscoHalo: the lamps' and the café's ground pools, Round, their
 vertex colour the standalone's colour × strength), BenchLattice (AR_KioscoLattice, slot FENCE; probe-lit, two-sided),
 Trim (AR_KioscoTrim: table tops and counters wood, umbrellas canvas (two-sided), stall frames steel, awnings (two-sided),
@@ -29,8 +31,11 @@ SEED = 6114
 BUDGETS = {"Iron": 17000, "Lanterns": 4000, "Collars": 600, "Pools": 200, "BenchLattice": 200, "Trim": 2500, "Textiles": 100,
            "StallNeon": 200, "Bulbs": 300, "Balloons": 2500}
 PROBE_OR_GLOW = ("Pools", "BenchLattice", "Bulbs")
-LAMP_PROFILE = [(0.3, 0), (0.3, 0.12), (0.22, 0.2), (0.2, 0.55), (0.14, 0.7), (0.12, 0.95), (0.085, 1.05), (0.075, 3.4), (0.1, 3.5),
-                (0.1, 3.6), (0.06, 3.7)]
+# The visual-quality pass: a colonial cast-iron farol's post: a stepped plinth, a moulded base with a torus, a swelling
+# bell under the collar, a slim shaft with a ring halfway, a capital under the lantern.
+LAMP_PROFILE = [(0.26, 0.0), (0.26, 0.1), (0.2, 0.15), (0.2, 0.24), (0.15, 0.36), (0.12, 0.62), (0.1, 0.95), (0.075, 1.15),
+                (0.065, 3.36), (0.1, 3.46), (0.06, 3.6), (0.05, 3.7)]
+POST_SEG = 8
 SEG = 6
 BALLOONS = ("latex_rosa", "latex_turquesa", "latex_ambar", "latex_hierro", "latex_violeta", "latex_cempasuchil")
 
@@ -80,13 +85,30 @@ def turned(p, centre, profile, seg):
 
 # ---------------------------------------------------------------- the street life
 
-def lantern(parts, c):
-    """plaza.js's lanternAt: an iron cap, the sodium glass, an iron roof with its finial."""
+def lantern(parts, c, facing=0.0):
+    """A colonial farol (the visual-quality pass; plaza.js's lanternAt was a round glass): a square iron lantern on its
+    base, four glass panes tapering out to the top, each with its glazing bars and the light behind (the window band,
+    slot LANTERN), iron corner posts and rings, a pyramid roof with a drip and a ball finial; turned `facing` about y."""
     iron, glass = parts["Iron"], parts["Lanterns"]
-    turned(iron, c, [(0.04, -0.06), (0.12, 0.0), (0.12, 0.03), (0.02, 0.05)], SEG)
-    with glass.slot(kk.LAMP_LANTERN), glass.using(kk.lens_uv()):
-        turned(glass, c, [(0.08, 0.04), (0.15, 0.16), (0.16, 0.36), (0.1, 0.42)], SEG)
-    turned(iron, c, [(0.12, 0.42), (0.22, 0.44), (0.12, 0.5), (0.03, 0.6)], SEG)
+    q = kk.qy(facing + math.pi / 4)
+    with iron.frame(c, q):
+        with iron.frame(None, kk.qx(-math.pi / 2)):
+            iron.lathe([(0.02, -0.14), (0.15, -0.03), (0.15, 0.0), (0.0, 0.0)], 4)                  # the base
+            iron.lathe([(0.0, 0.4), (0.24, 0.4), (0.24, 0.43), (0.04, 0.56), (0.0, 0.57)], 4)      # the roof
+            iron.lathe([(0.0, 0.56), (0.035, 0.61), (0.0, 0.67)], 4)                                # the finial
+        for k in range(4):   # the corner posts, leaning out with the panes
+            a = k * math.pi / 2
+            iron.cyl([0.13 * math.cos(a), 0.0, 0.13 * math.sin(a)], [0.18 * math.cos(a), 0.4, 0.18 * math.sin(a)], 0.012, 0.012, 3)
+    v0, v1, _, _ = kk.LEDS["window"]
+    with glass.frame(c, q), glass.slot(kk.LAMP_LANTERN):
+        for k in range(4):   # four panes, each one column of the window band's glazing
+            a0, a1 = k * math.pi / 2, (k + 1) * math.pi / 2
+            p0 = [0.13 * math.cos(a0), 0.0, 0.13 * math.sin(a0)]
+            p1 = [0.13 * math.cos(a1), 0.0, 0.13 * math.sin(a1)]
+            p2 = [0.18 * math.cos(a1), 0.4, 0.18 * math.sin(a1)]
+            p3 = [0.18 * math.cos(a0), 0.4, 0.18 * math.sin(a0)]
+            mid = (a0 + a1) / 2
+            glass.face([p0, p1, p2, p3], [(0.0, v1), (0.5, v1), (0.5, v0), (0.0, v0)], facing=[math.cos(mid), 0.0, math.sin(mid)])
 
 
 def lampposts(parts, L, PL):
@@ -111,17 +133,22 @@ def lampposts(parts, L, PL):
     for x, z, triple in spots:
         b = [x, PL, z]
         bases.append(b)
-        turned(iron, b, LAMP_PROFILE, SEG)
+        turned(iron, b, LAMP_PROFILE, POST_SEG)
         with collars.using(lambda u, v: (u * 2.0, strip_v0 + (strip_v1 - strip_v0) * min(1.0, max(0.0, v)))):
             turned(collars, kk.vadd(b, [0, 0.96, 0]), [(0.135, 0.0), (0.135, 0.07)], 8)
         if triple:
             for s in (-1, 1):
                 a = math.atan2(-x, -z) + (0.0 if s > 0 else math.pi) + math.pi / 2
                 d = [math.sin(a), 0.0, math.cos(a)]
-                iron.tube([kk.vadd(b, [0, 3.5, 0]), kk.vadd(b, [d[0] * 0.3, 3.75, d[2] * 0.3]), kk.vadd(b, [d[0] * 0.6, 3.72, d[2] * 0.6])],
-                          0.022, SEG)
-                lantern(parts, kk.vadd(b, [d[0] * 0.62, 3.62, d[2] * 0.62]))
-        lantern(parts, kk.vadd(b, [0, 3.7, 0]))
+                # a scrolled arm: rising out from the capital, levelling under the lantern, a curl tucked beneath
+                arm = [kk.vadd(b, [d[0] * f, 3.44 + 0.34 * math.sin(math.pi * min(1.0, f / 0.62) * 0.55), d[2] * f])
+                       for f in (0.0, 0.18, 0.38, 0.54, 0.64)]
+                iron.tube(arm, 0.02, 4)
+                curl = [kk.vadd(b, [d[0] * (0.22 + 0.09 * math.cos(t2)), 3.44 + 0.09 * math.sin(t2), d[2] * (0.22 + 0.09 * math.cos(t2))])
+                        for t2 in (math.pi * (0.5 + 0.3 * i) for i in range(6))]
+                iron.tube(curl, 0.013, 3)
+                lantern(parts, kk.vadd(b, [d[0] * 0.64, 3.78, d[2] * 0.64]), a)
+        lantern(parts, kk.vadd(b, [0, 3.86, 0]), math.atan2(-x, -z))
         pool(pools, [x, PL + 0.025, z], 5.0, L["palette"]["sodium"], 0.34)
     return bases
 
@@ -204,8 +231,8 @@ def stalls(parts, L, PL):
                                        [(0.0, 1.0), (0.0, 0.0), (1.6 / frieze_len, 0.0), (1.6 / frieze_len, 1.0)], [0, 0, 1])
             with neon.slot(kk.NEON_STALL):
                 kk.band_box(neon, -w - 0.15, 2.23, d + 0.29, w + 0.15, 2.25, d + 0.31, kk.LEDS, "strip")
-            bulbs.slots = tuple(c * 1.4 / 2.0 for c in kk.lin("#FFE2B0"))
-            for k in range(13):
+            for k in range(13):   # painted glass bulbs in the papel picado's colours (the visual-quality pass)
+                bulbs.slots = tuple(c * 1.4 / 2.0 for c in kk.palette(kk.PAPEL_COLOURS[k % len(kk.PAPEL_COLOURS)]))
                 kk.bulb(bulbs, [kk.lerp(-w, w, k / 12), 2.12 - 0.08 * math.sin(math.pi * (k % 3) / 3), d + 0.32], 0.08)
 
 
