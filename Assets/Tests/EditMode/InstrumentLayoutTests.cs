@@ -175,5 +175,54 @@ namespace UayBalam.NeonMarimba.Tests
                 hasPrevious = true;
             }
         }
-    }
+    
+        // GM-05b: gaps between neighbouring bars no wider than the head belong to the nearer bar.
+        const float Bridge = 0.032f;
+
+        [Test]
+        public void Bridged_GapBetweenTwoNaturals_TheNearerBar()
+        {
+            InstrumentLayout layout = Build();
+            BarSpec c4 = layout[layout.IndexOfMidi(60)];
+            BarSpec d4 = layout[layout.IndexOfMidi(62)];
+            float leftEdge = c4.X + c4.Width * 0.5f;
+            float rightEdge = d4.X - d4.Width * 0.5f;
+            Assert.Greater(rightEdge - leftEdge, 0.004f, "precondition: a real gap");
+            const float z = 0.05f;
+
+            Assert.AreEqual(-1, layout.FindBar(BarRow.Natural, leftEdge + 0.003f, z, 0f), "FindBar: no bar in the gap");
+            Assert.AreEqual(c4.Index, layout.FindBarBridged(BarRow.Natural, leftEdge + 0.001f, z, 0f, Bridge));
+            Assert.AreEqual(d4.Index, layout.FindBarBridged(BarRow.Natural, rightEdge - 0.001f, z, 0f, Bridge));
+            Assert.AreEqual(c4.Index, layout.FindBarBridged(BarRow.Natural, c4.X, z, 0f, Bridge), "on a bar: that bar");
+            Assert.AreEqual(-1, layout.FindBarBridged(BarRow.Natural, leftEdge + 0.001f, z, 0f, 0f), "no bridge: no bar");
+        }
+
+        [Test]
+        public void Bridged_OnlyWhereBothBarsAre()
+        {
+            InstrumentLayout layout = Build();
+            BarSpec c4 = layout[layout.IndexOfMidi(60)];
+            BarSpec d4 = layout[layout.IndexOfMidi(62)];
+            float gap = (c4.X + c4.Width * 0.5f + d4.X - d4.Width * 0.5f) * 0.5f;
+            Assert.Less(d4.BackZ, c4.BackZ, "precondition: D4 is shorter");
+
+            Assert.AreEqual(-1, layout.FindBarBridged(BarRow.Natural, gap, (d4.BackZ + c4.BackZ) * 0.5f, 0f, Bridge), "past D4's end");
+            Assert.AreEqual(-1, layout.FindBarBridged(BarRow.Natural, gap, -0.01f, 0f, Bridge), "in front of the bars");
+        }
+
+        [Test]
+        public void Bridged_TheSpaceWithNoAccidental_NotBridged()
+        {
+            InstrumentLayout layout = Build();
+            BarSpec dSharp4 = layout[layout.IndexOfMidi(63)];
+            BarSpec fSharp4 = layout[layout.IndexOfMidi(66)];
+            float x = (dSharp4.X + fSharp4.X) * 0.5f; // over E4–F4, where no accidental is
+            float z = (dSharp4.FrontZ + dSharp4.BackZ) * 0.5f;
+
+            Assert.AreEqual(-1, layout.FindBarBridged(BarRow.Accidental, x, z, 0f, Bridge));
+            BarSpec cSharp4 = layout[layout.IndexOfMidi(61)];
+            float inGroup = (cSharp4.X + cSharp4.Width * 0.5f + dSharp4.X - dSharp4.Width * 0.5f) * 0.5f;
+            Assert.GreaterOrEqual(layout.FindBarBridged(BarRow.Accidental, inGroup, z, 0f, Bridge), 0, "C#4–D#4: bridged");
+        }
+}
 }

@@ -137,5 +137,37 @@ namespace UayBalam.NeonMarimba.Tests
         {
             Assert.AreEqual(-24f, AudioGain.VelocityDb(0f, _config), 0.1f);
         }
+
+        [Test]
+        public void HardestHit_StopsAtMaxNoteDb()
+        {
+            Assert.AreEqual(-3f, _config.MaxNoteDb);
+            Assert.AreEqual(AudioGain.DbToLinear(-3f), AudioGain.NoteGain(1f, _config), 1e-5f);
+            Assert.AreEqual(AudioGain.DbToLinear(-3f), AudioGain.InstrumentVolume(1f, 10, 10, _config), 1e-5f);
+        }
+
+        [Test]
+        public void SofterHits_KeepTheirVelocityGain()
+        {
+            foreach (float v in new[] { 0f, 0.1f, 0.3f, 0.5f })
+            {
+                Assert.AreEqual(AudioGain.VelocityGain(v, _config), AudioGain.NoteGain(v, _config), 1e-6f, $"velocity {v}");
+            }
+        }
+
+        [Test]
+        public void HarderIsLouder_UpToTheCeiling()
+        {
+            float cap = AudioGain.DbToLinear(_config.MaxNoteDb);
+            float previous = 0f;
+            for (int i = 0; i <= 20; i++)
+            {
+                float gain = AudioGain.NoteGain(i / 20f, _config);
+                Assert.LessOrEqual(gain, cap + 1e-6f);
+                if (previous < cap - 1e-6f) Assert.Greater(gain, previous, $"velocity {i / 20f}: louder than the softer one");
+                else Assert.AreEqual(cap, gain, 1e-6f);
+                previous = gain;
+            }
+        }
     }
 }

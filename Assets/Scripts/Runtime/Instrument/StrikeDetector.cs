@@ -9,13 +9,18 @@ namespace UayBalam.NeonMarimba.Instrument
         public int BarIndex;
         public float Velocity01;
 
-        /// <summary>Downward speed at the crossing (m/s).</summary>
+        /// <summary>Downward speed at the crossing, or the speed along the bars for a slide (m/s).</summary>
         public float Speed;
+
+        /// <summary>GM-05b: the head slid onto the bar instead of coming down on it.</summary>
+        public bool Dragged;
     }
 
     /// <summary>
-    /// Downward plane-crossing strike detection on mallet head centers in instrument space (GM-05 – GM-07). One
-    /// instance tracks every mallet; <see cref="Step"/> runs once per frame per mallet and allocates nothing.
+    /// Downward plane-crossing strike detection on mallet head centers in instrument space (GM-05 – GM-07), and slides
+    /// (GM-05b): a head that stays at bar level and slides onto another bar sounds that bar, as a mallet dragged across a
+    /// real marimba does, as loud as it slid. One instance tracks every mallet; <see cref="Step"/> runs once per frame
+    /// per mallet and allocates nothing.
     /// </summary>
     public sealed class StrikeDetector
     {
@@ -27,6 +32,7 @@ namespace UayBalam.NeonMarimba.Instrument
         readonly float[] _lastStrikeTime;
         readonly int[] _lockoutBar;
         readonly float[] _lockoutUntil;
+        readonly int[] _slideBar;
         InstrumentLayout _layout;
 
         public StrikeDetector(StrikeConfig config, int malletCount = 2)
@@ -39,11 +45,13 @@ namespace UayBalam.NeonMarimba.Instrument
             _lastStrikeTime = new float[malletCount];
             _lockoutBar = new int[malletCount];
             _lockoutUntil = new float[malletCount];
+            _slideBar = new int[malletCount];
             for (int m = 0; m < malletCount; m++)
             {
                 _armed[m] = true;
                 _lastStrikeTime[m] = float.NegativeInfinity;
                 _lockoutBar[m] = -1;
+                _slideBar[m] = -1;
             }
         }
 
@@ -66,21 +74,24 @@ namespace UayBalam.NeonMarimba.Instrument
         public void ResetMallet(int mallet)
         {
             _hasPrevious[mallet] = false;
+            _slideBar[mallet] = -1;
         }
 
         public float HitPlaneY(BarRow row) => _layout.RowTopY(row) + _config.HeadRadius;
 
         /// <summary>
-        /// Feeds one head-center sample. Returns true with <paramref name="hit"/> filled when this step strikes a bar.
+        /// Feeds one head-center sample. Returns true with <paramref name="hit"/> filled when this step strikes a bar or
+        /// slides onto one.
         /// </summary>
         public bool Step(int mallet, Vector3 p1, float dt, float time, out StrikeHit hit)
         {
             hit = default;
             if (_layout == null) return false;
 
+            int contact = ContactBar(p1, out BarRow contactRow);
             if (!_hasPrevious[mallet])
             {
-                Store(mallet, p1);
+                Store(mallet, p1, contact);
                 return false;
             }
 
@@ -88,7 +99,7 @@ namespace UayBalam.NeonMarimba.Instrument
             float maxStep = _config.MaxHeadStep;
             if ((p1 - p0).sqrMagnitude > maxStep * maxStep || dt <= 0f)
             {
-                Store(mallet, p1); // tracking glitch: resample
+                Store(mallet, p1, contact); // tracking glitch: resample
                 return false;
             }
 
@@ -117,7 +128,9 @@ namespace UayBalam.NeonMarimba.Instrument
                 }
             }
 
-            Store(mallet, p1);
+            if (!struck) struck = TrySlide(mallet, p0, p1, contact, contactRow, dt, time, out hit);
+
+            Store(mallet, p1, contact);
             return struck;
         }
 
@@ -127,6 +140,17 @@ namespace UayBalam.NeonMarimba.Instrument
             float range = Mathf.Max(0.0001f, config.MaxStrikeSpeed - config.MinStrikeSpeed);
             float v = Mathf.Pow(Mathf.Clamp01((speed - config.MinStrikeSpeed) / range), config.VelocityCurveExponent);
             return Mathf.Max(v, config.MinVelocity01);
+        }
+
+        /// <summary>
+        /// GM-05b: a slide's velocity from its speed along the bars, from DragMinVelocity01 at DragMinSpeed to
+        /// DragMaxVelocity01 at DragMaxSpeed: lerp(min, max, clamp01((speed − DragMin) / (DragMax − DragMin)) ^ exponent).
+        /// </summary>
+        public static float DragVelocity01(float speed, StrikeConfig config)
+        {
+            float range = Mathf.Max(0.0001f, config.DragMaxSpeed - config.DragMinSpeed);
+            float t = Mathf.Pow(Mathf.Clamp01((speed - config.DragMinSpeed) / range), config.VelocityCurveExponent);
+            return Mathf.Max(Mathf.Lerp(config.DragMinVelocity01, config.DragMaxVelocity01, t), config.MinVelocity01);
         }
 
         bool TryStrike(int mallet, int bar, BarRow row, float drop, float dt, float time, out StrikeHit hit)
@@ -143,6 +167,36 @@ namespace UayBalam.NeonMarimba.Instrument
             hit.BarIndex = bar;
             hit.Speed = speed;
             hit.Velocity01 = Velocity01(speed, _config);
+            return true;
+        }
+
+        /// <summary>
+        /// GM-05b: the head is on <paramref name="contact"/> now, came from bar level (on another bar, or past a bar's end
+        /// or a wide space at bar level), moved along the bars at DragMinSpeed or faster, and isn't a stroke's
+        /// follow-through (faster than DragSteepSpeed up or down and steeper than DragMaxSlope). Armed or not: a slide is how
+        /// a mallet that stays down plays.
+        /// </summary>
+        bool TrySlide(int mallet, Vector3 p0, Vector3 p1, int contact, BarRow row, float dt, float time, out StrikeHit hit)
+        {
+            hit = default;
+            if (contact < 0 || contact == _slideBar[mallet]) return false;
+            if (!AtBarLevel(p0.y, row)) return false; // came down onto it (a strike's job) or up from under it
+
+            float dx = p1.x - p0.x;
+            float dz = p1.z - p0.z;
+            float along = Mathf.Sqrt(dx * dx + dz * dz);
+            float speed = along / dt;
+            if (speed < _config.DragMinSpeed) return false;
+            float rise = Mathf.Abs(p1.y - p0.y);
+            if (rise > _config.DragSteepSpeed * dt && rise > _config.DragMaxSlope * along) return false;
+            if (time - _lastStrikeTime[mallet] < _config.MinRestrikeInterval) return false;
+
+            Disarm(mallet, row);
+            _lastStrikeTime[mallet] = time;
+            hit.BarIndex = contact;
+            hit.Speed = speed;
+            hit.Velocity01 = DragVelocity01(speed, _config);
+            hit.Dragged = true;
             return true;
         }
 
@@ -170,7 +224,7 @@ namespace UayBalam.NeonMarimba.Instrument
 
                 float s = (p0.y - plane) / (p0.y - p1.y);
                 Vector3 c = Vector3.LerpUnclamped(p0, p1, s);
-                int found = _layout.FindBar(candidateRow, c.x, c.z, _config.FootprintMargin);
+                int found = _layout.FindBarBridged(candidateRow, c.x, c.z, _config.FootprintMargin, _config.GapBridge);
                 if (found < 0 || s >= bestS) continue;
 
                 bestS = s;
@@ -181,11 +235,41 @@ namespace UayBalam.NeonMarimba.Instrument
             return bar >= 0;
         }
 
-        void Store(int mallet, Vector3 p)
+        /// <summary>
+        /// GM-05b: the bar the head is on: over its footprint or a gap narrower than the head beside it (the nearer bar's),
+        /// from DragDepth below its hit plane to DragAbove over it. The raised accidentals first, as the visual clamp and
+        /// the strikes take them, so the bar that sounds is the bar the mallet is drawn on. −1 when it's on none.
+        /// </summary>
+        int ContactBar(Vector3 p, out BarRow row)
+        {
+            for (int r = 1; r >= 0; r--)
+            {
+                row = (BarRow)r;
+                if (!AtBarLevel(p.y, row)) continue;
+
+                int found = _layout.FindBarBridged(row, p.x, p.z, _config.FootprintMargin, _config.GapBridge);
+                if (found >= 0) return found;
+            }
+
+            row = BarRow.Natural;
+            return -1;
+        }
+
+        bool AtBarLevel(float y, BarRow row)
+        {
+            float plane = HitPlaneY(row);
+            return y <= plane + _config.DragAbove && y >= plane - _config.DragDepth;
+        }
+
+        void Store(int mallet, Vector3 p, int contact)
         {
             _previous[mallet] = p;
             _hasPrevious[mallet] = true;
             if (!_armed[mallet] && p.y > _rearmY[mallet]) _armed[mallet] = true;
+
+            // The bar a slide comes from: kept between bars and off the ends at bar level, forgotten above or below it.
+            if (contact >= 0) _slideBar[mallet] = contact;
+            else if (!AtBarLevel(p.y, BarRow.Natural) && !AtBarLevel(p.y, BarRow.Accidental)) _slideBar[mallet] = -1;
         }
     }
 }

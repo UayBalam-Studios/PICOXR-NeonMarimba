@@ -10,6 +10,8 @@ namespace UayBalam.NeonMarimba.Config
         [Tooltip("Velocity gain dB = VelocityDbMin x (1 - velocity ^ VelocityDbExponent).")]
         public float VelocityDbMin = -24f;
         public float VelocityDbExponent = 0.6f;
+        [Tooltip("GM-09b: the loudest any one marimba note plays (dB, before the Master and Instrument volumes): harder hits, slides, loop and song notes all stop here.")]
+        public float MaxNoteDb = -3f;
 
         [Header("Instrument voices (GM-09, TECH-09)")]
         public int VoiceCount = 32;

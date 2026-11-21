@@ -44,6 +44,8 @@ namespace UayBalam.NeonMarimba.Config
         public float MenuSettleYaw = 2f;
         public float MenuSettleHeight = 0.015f;
         public float MenuSettleDistance = 0.02f;
+        [Tooltip("While the pause menu, Options or Songs shows, both rays show (over the menu) and reach this far when they point at nothing (m; the menus are PauseDistance away).")]
+        public float MenuRayLength = 1.0f;
 
         [Header("Safety notice (UI-02)")]
         public Vector2 SafetySize = new Vector2(920f, 700f);

@@ -90,6 +90,51 @@ namespace UayBalam.NeonMarimba.Instrument
             return best;
         }
 
+        /// <summary>
+        /// As <see cref="FindBar"/>, but a gap between two neighbouring bars of <paramref name="row"/> no wider than
+        /// <paramref name="bridge"/> belongs to the nearer of the two (GM-05b: a mallet head wider than the gap rests on
+        /// their edges; it can't fall through). The gap counts only where both bars are (their z ranges overlap). −1 off
+        /// the row, or in a wider space (the naturals' E–F and B–C have no accidental between them).
+        /// </summary>
+        public int FindBarBridged(BarRow row, float x, float z, float margin, float bridge)
+        {
+            BarSpec[] sorted = row == BarRow.Natural ? _naturalsByX : _accidentalsByX;
+            if (sorted.Length == 0) return -1;
+
+            int lo = 0;
+            int hi = sorted.Length;
+            while (lo < hi)
+            {
+                int mid = (lo + hi) >> 1;
+                if (sorted[mid].X < x) lo = mid + 1;
+                else hi = mid;
+            }
+
+            int best = -1;
+            float bestDistance = float.MaxValue;
+            for (int i = lo - 1; i <= lo; i++)
+            {
+                if (i < 0 || i >= sorted.Length || !sorted[i].ContainsXZ(x, z, margin)) continue;
+
+                float distance = Mathf.Abs(sorted[i].X - x);
+                if (distance >= bestDistance) continue;
+
+                bestDistance = distance;
+                best = sorted[i].Index;
+            }
+
+            if (best >= 0 || bridge <= 0f || lo <= 0 || lo >= sorted.Length) return best;
+
+            BarSpec left = sorted[lo - 1];
+            BarSpec right = sorted[lo];
+            float leftEdge = left.X + left.Width * 0.5f;
+            float rightEdge = right.X - right.Width * 0.5f;
+            if (rightEdge - leftEdge > bridge || x < leftEdge || x > rightEdge) return -1;
+            if (z < Mathf.Max(left.FrontZ, right.FrontZ) - margin || z > Mathf.Min(left.BackZ, right.BackZ) + margin) return -1;
+
+            return x - leftEdge <= rightEdge - x ? left.Index : right.Index;
+        }
+
         public static InstrumentLayout Build(InstrumentConfig config, RangePreset preset)
         {
             int low = preset.LowMidi();

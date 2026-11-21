@@ -48,6 +48,26 @@ namespace UayBalam.NeonMarimba.Tests
             }
         }
 
+        /// <summary>
+        /// UI-15: XRI's UI raycast skips graphics on layers outside the far caster's mask, so every ray must reach the Menu
+        /// layer (the pause menu, Options, Songs, the tour card) as well as the UI layer. (The playtest after the tour
+        /// feature: no ray on the pause menu and no way to press an option.)
+        /// </summary>
+        [Test]
+        public void Bootstrap_EveryRayReachesEveryMenu()
+        {
+            Scene scene = EditorSceneManager.OpenScene(Editor.Setup.SetupPhase0.BootstrapScenePath, OpenSceneMode.Additive);
+            try
+            {
+                List<string> problems = Editor.Setup.SetupMenuRay.MissingRayLayers(scene);
+                Assert.IsEmpty(problems, string.Join("\n", problems));
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
         [Test]
         public void EditorStartScene_IsBuildScene0()
         {

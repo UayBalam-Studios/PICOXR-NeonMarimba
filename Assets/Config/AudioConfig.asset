@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   VelocityDbMin: -24
   VelocityDbExponent: 0.6
+  MaxNoteDb: -3
   VoiceCount: 32
   MaxVoicesPerNote: 2
   InstrumentSpatialBlend: 0.6

@@ -53,6 +53,23 @@ namespace UayBalam.NeonMarimba.Tests
         }
 
         [Test]
+        public void OverTheGapBetweenTwoNaturals_StaysOnTheNearerBar()
+        {
+            BarSpec c4 = _layout[_layout.IndexOfMidi(60)];
+            BarSpec d4 = _layout[_layout.IndexOfMidi(62)];
+            float leftEdge = c4.X + c4.Width * 0.5f;
+            float rightEdge = d4.X - d4.Width * 0.5f;
+            float plane = c4.TopY + HeadRadius;
+
+            ContactRing nearC4 = Solve(leftEdge + 0.001f, plane, 0.05f);
+            ContactRing nearD4 = Solve(rightEdge - 0.001f, plane, 0.05f);
+            Assert.IsTrue(nearC4.Visible, "no blink between the bars");
+            Assert.AreEqual(c4.Index, nearC4.BarIndex);
+            Assert.IsTrue(nearD4.Visible);
+            Assert.AreEqual(d4.Index, nearD4.BarIndex);
+        }
+
+        [Test]
         public void OffTheBars_NoRing()
         {
             Assert.IsFalse(Solve(0f, 0.02f, -0.2f).Visible, "in front of the instrument");

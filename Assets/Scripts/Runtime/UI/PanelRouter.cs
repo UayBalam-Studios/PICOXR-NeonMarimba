@@ -27,7 +27,8 @@ namespace UayBalam.NeonMarimba.UI
     /// and the looper console are hidden (the height setup shows ghost bars instead). Panels wait until the head is tracked.
     /// The menus — the safety notice, the height setup and the pause group — open at eye level and follow the view
     /// (<see cref="PanelFollow"/>, UI-15); the pause group and the tour card are on the Menu layer, drawn over the world by
-    /// the menu camera, which is on only while they show. The world-select panel is placed once along the instrument's
+    /// the menu camera, which is on only while they show, and so are both controllers' rays then, always on
+    /// (<see cref="UiRayLineGate.SetMenuRays"/>). The world-select panel is placed once along the instrument's
     /// forward. A launch that starts in Play pauses into the menu once its boot world has loaded
     /// (<see cref="GameFlow.MenuAtLaunch"/>, UI-05). Registered for the views' buttons and the tour.
     /// </summary>
@@ -58,6 +59,7 @@ namespace UayBalam.NeonMarimba.UI
         SessionState _session;
         SaveService _save;
         ScenarioService _bootScenarios;
+        UiRayLineGate _rays;
         PanelOverlay _overlay;
         PanelOverlay _nextPauseOverlay = PanelOverlay.Pause;
         Pose _overlayPose;
@@ -97,6 +99,7 @@ namespace UayBalam.NeonMarimba.UI
             GameServices.Registry.TryGet(out _flow);
             GameServices.Registry.TryGet(out _session);
             GameServices.Registry.TryGet(out _save);
+            GameServices.Registry.TryGet(out _rays);
             if (_flow == null || _session == null)
             {
                 Log.Error("PanelRouter needs GameFlow and SessionState.");
@@ -337,8 +340,10 @@ namespace UayBalam.NeonMarimba.UI
             SetPanel(_heightSetup, !paused && state == FlowState.HeightSetup);
             SetPanel(_select, !paused && state == FlowState.Play && _selectOpen);
 
-            // UI-15: the menu camera draws the Menu layer only while a menu on it shows.
-            if (_menuCamera != null) _menuCamera.enabled = OverlayShown;
+            // UI-15: the menu camera draws the Menu layer only while a menu on it shows, and the rays show over it then.
+            bool overlay = OverlayShown;
+            if (_menuCamera != null) _menuCamera.enabled = overlay;
+            if (_rays != null) _rays.SetMenuRays(overlay && _menuCamera != null, _pause.gameObject.layer, _config.MenuRayLength);
             PlaceTourCard();
         }
 

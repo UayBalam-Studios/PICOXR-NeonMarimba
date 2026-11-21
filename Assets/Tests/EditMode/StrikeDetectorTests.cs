@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Instrument;
@@ -98,15 +99,34 @@ namespace UayBalam.NeonMarimba.Tests
         }
 
         [Test]
-        public void GapCenterBetweenNaturals_NoStrike()
+        public void IntoTheGapBetweenNaturals_StrikesTheNearerBar()
         {
             BarSpec c4 = Bar(60);
             BarSpec d4 = Bar(62);
-            float x = (c4.X + d4.X) * 0.5f;
+            float leftEdge = c4.X + c4.Width * 0.5f;
+            float rightEdge = d4.X - d4.Width * 0.5f;
             const float z = 0.05f; // in front of the accidentals
 
-            Step(new Vector3(x, 0.05f, z), 0f);
-            Assert.IsFalse(Step(new Vector3(x, 0.0f, z), Dt));
+            // GM-05b: the 3.2 cm head can't fall through a gap of a few millimetres; it lands on the nearer bar.
+            Step(new Vector3(leftEdge + 0.001f, 0.05f, z), 0f);
+            Assert.IsTrue(Step(new Vector3(leftEdge + 0.001f, 0.0f, z), Dt, out StrikeHit nearC4));
+            Assert.AreEqual(c4.Index, nearC4.BarIndex);
+
+            Step(new Vector3(rightEdge - 0.001f, 0.05f, z), 2f * Dt, mallet: 1);
+            Assert.IsTrue(Step(new Vector3(rightEdge - 0.001f, 0.0f, z), 3f * Dt, out StrikeHit nearD4, mallet: 1));
+            Assert.AreEqual(d4.Index, nearD4.BarIndex);
+        }
+
+        [Test]
+        public void IntoTheSpaceWithNoAccidental_NoStrike()
+        {
+            BarSpec dSharp4 = Bar(63);
+            BarSpec fSharp4 = Bar(66);
+            float x = (dSharp4.X + fSharp4.X) * 0.5f; // over E4 and F4, where no accidental is
+            float z = Bar(64).BackZ + 0.01f; // past the naturals: nothing under the accidentals' plane here
+
+            Step(new Vector3(x, 0.10f, z), 0f);
+            Assert.IsFalse(Step(new Vector3(x, 0.0f, z), Dt), "a 6 cm space is a real space");
         }
 
         [Test]
@@ -179,14 +199,16 @@ namespace UayBalam.NeonMarimba.Tests
         }
 
         [Test]
-        public void LateralMoveBelowPlane_IntoNeighbor_NoStrike()
+        public void LateralMoveBelowPlane_IntoNeighbor_Slides()
         {
             BarSpec c4 = Bar(60);
             BarSpec d4 = Bar(62);
 
             Step(Over(c4, 0.005f), 0f);
-            Assert.IsFalse(Step(Over(d4, 0.004f), Dt));
-            Assert.IsFalse(Step(Over(d4, 0.000f), 2f * Dt));
+            Assert.IsTrue(Step(Over(d4, 0.004f), Dt, out StrikeHit hit), "GM-05b: sliding onto the neighbour sounds it");
+            Assert.AreEqual(d4.Index, hit.BarIndex);
+            Assert.IsTrue(hit.Dragged);
+            Assert.IsFalse(Step(Over(d4, 0.000f), 2f * Dt), "staying on it doesn't");
         }
 
         [Test]
@@ -233,6 +255,295 @@ namespace UayBalam.NeonMarimba.Tests
         }
     }
 
+    /// <summary>
+    /// GM-05b slides on the Standard layout: a head that stays at bar level (from 10 cm under a bar's top to just over it)
+    /// and slides onto another bar sounds it, as loud as it slid; a gap narrower than the head belongs to the nearer bar.
+    /// In front of the accidentals (z = 0.05) the naturals' hit plane is at y = 0.016.
+    /// </summary>
+    public class SlideTests
+    {
+        const float Dt = 1f / 90f;
+        const float FrontZ = 0.05f;
+        const float BarLevel = 0.006f; // 1 cm below the naturals' hit plane
+
+        InstrumentConfig _instrument;
+        StrikeConfig _strike;
+        InstrumentLayout _layout;
+        StrikeDetector _detector;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _instrument = ScriptableObject.CreateInstance<InstrumentConfig>();
+            _strike = ScriptableObject.CreateInstance<StrikeConfig>();
+            _layout = InstrumentLayout.Build(_instrument, RangePreset.Standard);
+            _detector = new StrikeDetector(_strike);
+            _detector.SetLayout(_layout);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            Object.DestroyImmediate(_instrument);
+            Object.DestroyImmediate(_strike);
+        }
+
+        BarSpec Bar(int midi) => _layout[_layout.IndexOfMidi(midi)];
+
+        /// <summary>Slides along x from <paramref name="fromX"/> to <paramref name="toX"/> at y, z; returns the MIDI notes heard.</summary>
+        List<int> Slide(float fromX, float toX, float y, float speed, ref float t, List<StrikeHit> hits = null, float z = FrontZ)
+        {
+            var heard = new List<int>();
+            float direction = Mathf.Sign(toX - fromX);
+            float x = fromX;
+            if (t == 0f) _detector.Step(0, new Vector3(x, y, z), Dt, t, out _);
+            while ((toX - x) * direction > 0f)
+            {
+                x += direction * Mathf.Min(speed * Dt, Mathf.Abs(toX - x));
+                t += Dt;
+                if (!_detector.Step(0, new Vector3(x, y, z), Dt, t, out StrikeHit hit)) continue;
+
+                heard.Add(_layout[hit.BarIndex].Midi);
+                hits?.Add(hit);
+            }
+
+            return heard;
+        }
+
+        [Test]
+        public void AcrossTheNaturals_SoundsEachBarItReaches()
+        {
+            float t = 0f;
+            var hits = new List<StrikeHit>();
+            List<int> heard = Slide(Bar(60).X, Bar(65).X, BarLevel, 1.0f, ref t, hits);
+
+            CollectionAssert.AreEqual(new[] { 62, 64, 65 }, heard, "C4 → F4: D4, E4 and F4 (it started on C4)");
+            foreach (StrikeHit hit in hits)
+            {
+                Assert.IsTrue(hit.Dragged);
+                Assert.AreEqual(1.0f, hit.Speed, 1e-3f);
+                Assert.AreEqual(StrikeDetector.DragVelocity01(1.0f, _strike), hit.Velocity01, 1e-5f);
+            }
+        }
+
+        [Test]
+        public void BackAndForth_SoundsEachWay()
+        {
+            float t = 0f;
+            CollectionAssert.AreEqual(new[] { 62 }, Slide(Bar(60).X, Bar(62).X, BarLevel, 0.8f, ref t));
+            CollectionAssert.AreEqual(new[] { 60 }, Slide(Bar(62).X, Bar(60).X, BarLevel, 0.8f, ref t));
+        }
+
+        [Test]
+        public void IntoTheGapAndBack_Silent()
+        {
+            float t = 0f;
+            float nearC4 = Bar(60).X + Bar(60).Width * 0.5f + 0.001f; // in the gap, on the C4 side
+            CollectionAssert.IsEmpty(Slide(Bar(60).X, nearC4, BarLevel, 0.8f, ref t));
+            CollectionAssert.IsEmpty(Slide(nearC4, Bar(60).X, BarLevel, 0.8f, ref t), "back onto the bar it came from");
+        }
+
+        [Test]
+        public void AcrossTheGap_TheNeighbourSoundsFromHalfway()
+        {
+            BarSpec c4 = Bar(60);
+            BarSpec d4 = Bar(62);
+            float leftEdge = c4.X + c4.Width * 0.5f;
+            float rightEdge = d4.X - d4.Width * 0.5f;
+            float t = 0f;
+            float before = leftEdge + (rightEdge - leftEdge) * 0.4f;
+
+            CollectionAssert.IsEmpty(Slide(c4.X, before, BarLevel, 0.3f, ref t), "still the C4 side");
+            CollectionAssert.AreEqual(new[] { 62 }, Slide(before, rightEdge - 0.0005f, BarLevel, 0.3f, ref t),
+                "D4 as soon as the head is nearer to it, before it is over D4 itself");
+        }
+
+        [Test]
+        public void Slow_StillSounds()
+        {
+            float t = 0f;
+            var hits = new List<StrikeHit>();
+            CollectionAssert.AreEqual(new[] { 62, 64 }, Slide(Bar(60).X, Bar(64).X, BarLevel, 0.1f, ref t, hits), "a slow drag, one bar at a time");
+            Assert.GreaterOrEqual(hits[0].Velocity01, _strike.DragMinVelocity01, "and audibly");
+        }
+
+        [Test]
+        public void SlowerThanDragMinSpeed_Silent()
+        {
+            float t = 0f;
+            CollectionAssert.IsEmpty(Slide(Bar(60).X, Bar(64).X, BarLevel, 0.03f, ref t), "below DragMinSpeed 0.05 m/s");
+        }
+
+        [Test]
+        public void PushedDeepIntoTheBars_StillSlides()
+        {
+            float t = 0f;
+            float y = _detector.HitPlaneY(BarRow.Natural) - 0.08f; // 8 cm through: the visual clamp still shows it on top
+            CollectionAssert.AreEqual(new[] { 62, 64, 65 }, Slide(Bar(60).X, Bar(65).X, y, 0.6f, ref t));
+        }
+
+        [Test]
+        public void WhileSinking_StillSlides()
+        {
+            BarSpec c4 = Bar(60);
+            BarSpec d4 = Bar(62);
+            float t = 0f;
+            _detector.Step(0, new Vector3(c4.X, BarLevel, FrontZ), Dt, t, out _);
+
+            // 0.2 m/s along the bars while sinking at 0.3 m/s: steeper than DragMaxSlope but slower than DragSteepSpeed.
+            int notes = 0;
+            for (int frame = 1; frame <= 30; frame++)
+            {
+                var head = new Vector3(c4.X + 0.2f * Dt * frame, BarLevel - 0.3f * Dt * frame, FrontZ);
+                if (_detector.Step(0, head, Dt, t += Dt, out StrikeHit hit) && hit.BarIndex == d4.Index) notes++;
+            }
+
+            Assert.AreEqual(1, notes);
+        }
+
+        [Test]
+        public void TooDeep_Silent()
+        {
+            float t = 0f;
+            float y = _detector.HitPlaneY(BarRow.Natural) - _strike.DragDepth - 0.01f;
+            CollectionAssert.IsEmpty(Slide(Bar(60).X, Bar(65).X, y, 1.0f, ref t), "through the bars, not on them");
+        }
+
+        [Test]
+        public void Hovering_Silent()
+        {
+            float t = 0f;
+            float y = _detector.HitPlaneY(BarRow.Natural) + 0.01f;
+            CollectionAssert.IsEmpty(Slide(Bar(60).X, Bar(65).X, y, 1.0f, ref t), "1 cm above the bars");
+        }
+
+        [Test]
+        public void FasterIsLouder_UpToDragMaxVelocity()
+        {
+            float soft = SlideVelocity(0.4f);
+            float firm = SlideVelocity(1.2f);
+            float fast = SlideVelocity(4.0f);
+
+            Assert.Less(soft, firm);
+            Assert.Less(firm, fast);
+            Assert.Greater(soft, _strike.DragMinVelocity01, "every slide is audible");
+            Assert.AreEqual(_strike.DragMaxVelocity01, fast, 1e-5f, "a slide never sounds louder than DragMaxVelocity01");
+            Assert.Less(fast, StrikeDetector.Velocity01(_strike.MaxStrikeSpeed, _strike), "a full strike is louder than any slide");
+        }
+
+        float SlideVelocity(float speed)
+        {
+            _detector = new StrikeDetector(_strike); // a fresh one: the restrike lockout counts from the last run's notes
+            _detector.SetLayout(_layout);
+            float t = 0f;
+            var hits = new List<StrikeHit>();
+            Slide(Bar(60).X, Bar(62).X, BarLevel, speed, ref t, hits);
+            Assert.AreEqual(1, hits.Count, $"one note at {speed} m/s");
+            return hits[0].Velocity01;
+        }
+
+        [Test]
+        public void OntoABarFromItsFrontEdge_Sounds()
+        {
+            BarSpec c4 = Bar(60);
+            float t = 0f;
+            _detector.Step(0, new Vector3(c4.X, BarLevel, c4.FrontZ - 0.03f), Dt, t, out _);
+            bool heard = false;
+            for (float z = c4.FrontZ - 0.03f; z < c4.FrontZ + 0.03f;)
+            {
+                z += 0.5f * Dt;
+                t += Dt;
+                if (_detector.Step(0, new Vector3(c4.X, BarLevel, z), Dt, t, out StrikeHit hit))
+                {
+                    Assert.IsFalse(heard, "once");
+                    Assert.AreEqual(c4.Index, hit.BarIndex);
+                    heard = true;
+                }
+            }
+
+            Assert.IsTrue(heard);
+        }
+
+        [Test]
+        public void StrikeThenSlide_SoundsTheStruckBarThenTheNewOne()
+        {
+            BarSpec c4 = Bar(60);
+            float t = 0f;
+            _detector.Step(0, new Vector3(c4.X, 0.05f, FrontZ), Dt, t, out _);
+            Assert.IsTrue(_detector.Step(0, new Vector3(c4.X, BarLevel, FrontZ), Dt, t += Dt, out StrikeHit strike));
+            Assert.IsFalse(strike.Dragged);
+            Assert.AreEqual(c4.Index, strike.BarIndex);
+
+            CollectionAssert.AreEqual(new[] { 62 }, Slide(c4.X, Bar(62).X, BarLevel, 0.8f, ref t));
+        }
+
+        [Test]
+        public void StrokeFollowingThroughUnderTheAccidentals_OneNote()
+        {
+            BarSpec c4 = Bar(60);
+            BarSpec cSharp4 = Bar(61);
+            float x = c4.X + 0.014f; // under C#4's span too
+            Assert.IsTrue(cSharp4.ContainsXZ(x, cSharp4.FrontZ + 0.01f, 0f), "precondition: under C#4");
+
+            // Down at 2 m/s and away at 1 m/s, from 3 cm in front of C#4, on through C4's back end to 6 cm under the
+            // naturals; then back up the same way.
+            var path = new List<Vector3>();
+            for (int frame = 0; frame <= 14; frame++)
+            {
+                path.Add(new Vector3(x, 0.06f - 2f * Dt * frame, cSharp4.FrontZ - 0.03f + 1f * Dt * frame));
+            }
+
+            for (int frame = 13; frame >= 0; frame--) path.Add(path[frame]);
+
+            int notes = 0;
+            float t = 0f;
+            foreach (Vector3 head in path)
+            {
+                bool struck = _detector.Step(0, head, Dt, t, out StrikeHit hit);
+                t += Dt;
+                if (!struck) continue;
+
+                notes++;
+                Assert.AreEqual(c4.Index, hit.BarIndex, "the natural it came down on");
+                Assert.IsFalse(hit.Dragged);
+            }
+
+            Assert.AreEqual(1, notes);
+        }
+
+        [Test]
+        public void SteepOntoTheNeighbour_IsAFollowThroughNotASlide()
+        {
+            BarSpec c4 = Bar(60);
+            BarSpec d4 = Bar(62);
+
+            _detector.Step(0, new Vector3(c4.X + 0.02f, 0.014f, FrontZ), Dt, 0f, out _);
+            Assert.IsFalse(_detector.Step(0, new Vector3(d4.X - 0.02f, -0.02f, FrontZ), Dt, Dt, out _),
+                "1.6 cm along the bars and 3.4 cm down: steeper than DragMaxSlope");
+        }
+
+        [Test]
+        public void NoAllocations_SlidingBackAndForth()
+        {
+            float left = Bar(60).X;
+            float right = Bar(67).X;
+            StrikeDetector detector = _detector;
+
+            void Run()
+            {
+                for (int frame = 0; frame < 1000; frame++)
+                {
+                    float t = frame * Dt;
+                    float x = Mathf.Lerp(left, right, Mathf.PingPong(t, 1f));
+                    detector.Step(0, new Vector3(x, BarLevel, FrontZ), Dt, t, out _);
+                }
+            }
+
+            Run(); // warm up
+            Assert.That(Run, UnityEngine.TestTools.Constraints.Is.Not.AllocatingGCMemory());
+        }
+    }
+
     public class VelocityTests
     {
         StrikeConfig _config;
@@ -262,6 +573,15 @@ namespace UayBalam.NeonMarimba.Tests
         {
             float midpoint = (0.25f + 4.0f) * 0.5f;
             Assert.AreEqual(Mathf.Pow(0.5f, 0.8f), StrikeDetector.Velocity01(midpoint, _config), 1e-4f);
+        }
+
+        [Test]
+        public void Drag_MinSpeedToMaxSpeed_DragMinToDragMaxVelocity()
+        {
+            Assert.AreEqual(0.2f, StrikeDetector.DragVelocity01(0.05f, _config), 1e-5f, "DragMinVelocity01: always audible");
+            Assert.AreEqual(0.7f, StrikeDetector.DragVelocity01(1.5f, _config), 1e-5f);
+            Assert.AreEqual(0.7f, StrikeDetector.DragVelocity01(9f, _config), 1e-5f, "never above DragMaxVelocity01");
+            Assert.AreEqual(Mathf.Lerp(0.2f, 0.7f, Mathf.Pow(0.5f, 0.8f)), StrikeDetector.DragVelocity01((0.05f + 1.5f) * 0.5f, _config), 1e-4f);
         }
     }
 }
