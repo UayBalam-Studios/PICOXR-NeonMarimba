@@ -58,6 +58,7 @@ namespace UayBalam.NeonMarimba.Editor.Art
             json.Entry("cerrito", LayoutJsonWriter.Fields(("x", Layout.Cerrito.x), ("z", Layout.Cerrito.y), ("height", Layout.Cerrito.z)));
             json.Entry("guadalupe", LayoutJsonWriter.Fields(("x", Layout.Guadalupe.x), ("z", Layout.Guadalupe.y), ("height", Layout.Guadalupe.z)));
             json.Number("stillRadius", Layout.StillRadius);
+            json.Entry("player", LayoutJsonWriter.Fields(("x", Layout.PlayerSpot.x), ("y", Layout.PlayerSpot.y), ("z", Layout.PlayerSpot.z)));
             json.Entry("frame", LayoutJsonWriter.Quote("unity: x right, y up, z toward the cathedral; plaza.js negates z"));
             return Finish(json);
         }

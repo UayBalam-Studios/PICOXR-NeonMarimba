@@ -61,6 +61,7 @@
   "cerrito": {"x": -300, "z": -90, "height": 46},
   "guadalupe": {"x": 310, "z": 140, "height": 36},
   "stillRadius": 2.5,
+  "player": {"x": 0, "y": 0, "z": 1.5},
   "frame": "unity: x right, y up, z toward the cathedral; plaza.js negates z",
   "faces": [
     0,

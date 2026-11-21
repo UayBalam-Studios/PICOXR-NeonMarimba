@@ -12,14 +12,17 @@ Material:
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
+  - _NM_EMISSIVE_SLOTS
   - _NM_LIGHTMAP
   - _NM_POOLS
+  - _NM_PULSE
   m_InvalidKeywords: []
   m_LightmapFlags: 2
   m_EnableInstancingVariants: 1
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
-  stringTagMap: {}
+  stringTagMap:
+    NMRows: AR_KioscoRailingGlow;AR_KioscoColumnLeds;AR_KioscoArches
   disabledShaderPasses: []
   m_LockedProperties: 
   m_SavedProperties:
@@ -44,18 +47,18 @@ Material:
     m_Ints: []
     m_Floats:
     - _AlphaClip: 0
-    - _Channel: -1
-    - _Channel2: -1
-    - _Channel3: -1
+    - _Channel: 1
+    - _Channel2: 6
+    - _Channel3: 2
     - _Channel4: -1
     - _Cutoff: 0.5
-    - _EmissionIdle: 0
-    - _EmissionIdle2: 0
-    - _EmissionIdle3: 0
+    - _EmissionIdle: 0.5
+    - _EmissionIdle2: 0.6
+    - _EmissionIdle3: 0.5
     - _EmissionIdle4: 0
-    - _EmissionPeak: 0
-    - _EmissionPeak2: 0
-    - _EmissionPeak3: 0
+    - _EmissionPeak: 2
+    - _EmissionPeak2: 2
+    - _EmissionPeak3: 1.8
     - _EmissionPeak4: 0
     - _EqGain: 4
     - _EqPalette: 0
@@ -77,9 +80,9 @@ Material:
     - _NormalScale: 1
     - _OutOfScaleScale: 0.45
     - _Pools: 1
-    - _Pulse: 0
-    - _PulseAxis: 0
-    - _PulseGain: 3
+    - _Pulse: 1
+    - _PulseAxis: 2
+    - _PulseGain: 1.5
     - _PulseMatch: 0
     - _PulseOffset: 0
     - _PulseScale: 1
@@ -103,9 +106,9 @@ Material:
     - _SafeChannel2: -1
     - _SafeChannel3: -1
     - _SafeChannel4: -1
-    - _Slots: 0
-    - _SwellLift: 0
-    - _TintAmount: 0
+    - _Slots: 1
+    - _SwellLift: 0.3
+    - _TintAmount: 0.45
     - _VChannel: 0
     - _Wind: 0
     - _WindAmplitude: 0.05
@@ -115,9 +118,9 @@ Material:
     - _AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
     - _AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
-    - _EmissionColor: {r: 1, g: 1, b: 1, a: 1}
-    - _EmissionColor2: {r: 1, g: 1, b: 1, a: 1}
-    - _EmissionColor3: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 1, g: 0.8862745, b: 0.6901961, a: 1}
+    - _EmissionColor2: {r: 1, g: 0.8862745, b: 0.6901961, a: 1}
+    - _EmissionColor3: {r: 1, g: 0.8862745, b: 0.6901961, a: 1}
     - _EmissionColor4: {r: 1, g: 1, b: 1, a: 1}
     - _EqColor0: {r: 1, g: 1, b: 1, a: 1}
     - _EqColor1: {r: 1, g: 1, b: 1, a: 1}

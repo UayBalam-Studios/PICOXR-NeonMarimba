@@ -15,14 +15,13 @@ Material:
   - _NM_ALPHACLIP
   - _NM_EMISSIVE_SLOTS
   - _NM_POOLS
-  - _NM_PULSE
   m_InvalidKeywords: []
   m_LightmapFlags: 2
   m_EnableInstancingVariants: 1
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: 2450
   stringTagMap:
-    NMRows: AR_KioscoArches;AR_KioscoValance
+    NMRows: AR_KioscoValance
   disabledShaderPasses: []
   m_LockedProperties: 
   m_SavedProperties:
@@ -47,17 +46,17 @@ Material:
     m_Ints: []
     m_Floats:
     - _AlphaClip: 1
-    - _Channel: 2
-    - _Channel2: 4
+    - _Channel: 4
+    - _Channel2: -1
     - _Channel3: -1
     - _Channel4: -1
     - _Cutoff: 0.5
-    - _EmissionIdle: 0.2
-    - _EmissionIdle2: 0.6
+    - _EmissionIdle: 0.5
+    - _EmissionIdle2: 0
     - _EmissionIdle3: 0
     - _EmissionIdle4: 0
-    - _EmissionPeak: 1.1
-    - _EmissionPeak2: 3.5
+    - _EmissionPeak: 1.6
+    - _EmissionPeak2: 0
     - _EmissionPeak3: 0
     - _EmissionPeak4: 0
     - _EqGain: 4
@@ -80,7 +79,7 @@ Material:
     - _NormalScale: 1
     - _OutOfScaleScale: 0.45
     - _Pools: 1
-    - _Pulse: 1
+    - _Pulse: 0
     - _PulseAxis: 2
     - _PulseGain: 2
     - _PulseMatch: 0
@@ -107,8 +106,8 @@ Material:
     - _SafeChannel3: -1
     - _SafeChannel4: -1
     - _Slots: 1
-    - _SwellLift: 0
-    - _TintAmount: 0
+    - _SwellLift: 0.3
+    - _TintAmount: 0.4
     - _VChannel: 0
     - _Wind: 0
     - _WindAmplitude: 0.05
@@ -118,7 +117,7 @@ Material:
     - _AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
     - _AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
-    - _EmissionColor: {r: 1, g: 0.7607843, b: 0.22745094, a: 1}
+    - _EmissionColor: {r: 1, g: 0.8862745, b: 0.6901961, a: 1}
     - _EmissionColor2: {r: 1, g: 0.18039212, b: 0.5333333, a: 1}
     - _EmissionColor3: {r: 1, g: 1, b: 1, a: 1}
     - _EmissionColor4: {r: 1, g: 1, b: 1, a: 1}
@@ -134,6 +133,6 @@ Material:
     - _ScopeColor: {r: 0.03, g: 0.9, b: 0.39999998, a: 1}
     - _ScopeRect: {r: 0, g: 0, b: 0, a: 1}
     - _SurgeFlood: {r: 0, g: 0, b: 0, a: 0}
-    - _TintSlots: {r: 1, g: 1, b: 1, a: 0}
+    - _TintSlots: {r: 1, g: 0, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

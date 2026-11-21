@@ -19,7 +19,8 @@ namespace UayBalam.NeonMarimba.Scenarios.Common
 
         void OnEnable()
         {
-            LightPools.Fill(_config is ILightPoolSource source ? source.Pools : null, _positions, _colors);
+            if (_config is ILightPoolSource source) LightPools.Fill(source.Pools, source.PoolOrigin, _positions, _colors);
+            else LightPools.Clear(_positions, _colors);
             Write();
         }
 

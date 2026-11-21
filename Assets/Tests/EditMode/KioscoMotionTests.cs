@@ -107,8 +107,9 @@ namespace UayBalam.NeonMarimba.Tests
         public void CastilloWheels_SmallInView_FromTheBandstand()
         {
             // GM-35: the pinwheels spin as fireworks do; XR-06's audit takes them by their size in view, ≤ 6° each from the
-            // player's eyes on the bandstand (the largest is about 5°), where its 2°/s is for set pieces that fill the view.
-            var eye = new Vector3(0f, 1.6f, 0f);
+            // player's eyes on the bandstand (the largest is about 6°, from the realism feature's spot 1.5 m toward the
+            // cathedral), where its 2°/s is for set pieces that fill the view.
+            Vector3 eye = Layout.PlayerSpot + Vector3.up * 1.6f;
             float largest = 0f;
             for (int k = 0; k < Layout.CastilloWheels.Length; k++)
             {

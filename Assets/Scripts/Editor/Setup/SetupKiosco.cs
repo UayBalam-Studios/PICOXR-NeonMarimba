@@ -64,6 +64,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
             var config = SetupUtils.EnsureAsset<KioscoConfig>(KioscoConfigPath);
             EditorUtility.SetDirty(config); // new fields serialize with their defaults
+            MigrateConfig(config);
             SetupPhase7.SetWorld(catalog.Get(ScenarioId.Kiosco), config);
             KioscoLayoutExport.Write();
             BuildMeshes();
@@ -80,6 +81,26 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             BuildBed();
             AssetDatabase.SaveAssets();
             Debug.Log("[Setup] Kiosco de Jovel (the third world, the plaza, its motion) complete.");
+        }
+
+        /// <summary>
+        /// The Kiosco realism feature retuned the air (a thin blue-grey haze, a dimmer, cooler ambient): an asset from before it
+        /// takes the config's new fog and ambient once (its Revision), so the numbers stay the config's own defaults.
+        /// </summary>
+        internal static void MigrateConfig(KioscoConfig config)
+        {
+            if (config.Revision >= KioscoConfig.CurrentRevision) return;
+            var defaults = ScriptableObject.CreateInstance<KioscoConfig>();
+            config.FogColor = defaults.FogColor;
+            config.FogDensity = defaults.FogDensity;
+            config.FogHorizonBlend = defaults.FogHorizonBlend;
+            config.AmbientSky = defaults.AmbientSky;
+            config.AmbientGround = defaults.AmbientGround;
+            config.AmbientIntensity = defaults.AmbientIntensity;
+            config.Revision = KioscoConfig.CurrentRevision;
+            Object.DestroyImmediate(defaults);
+            EditorUtility.SetDirty(config);
+            Debug.Log($"[Setup] KioscoConfig: revision {KioscoConfig.CurrentRevision} (the realism feature's fog and ambient).");
         }
 
         /// <summary>AUD-03: the plaza's bed (generated once) is Kiosco de Jovel's ambience.</summary>
@@ -125,13 +146,16 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         {
             Row("AR_KioscoTiles", None, 0f, 0f),
             Row("AR_KioscoIron", None, 0f, 0f),
-            Row("AR_KioscoRailingGlow", ChannelState.BandLowMid, 0.12f, 1.3f, Layout.Palette.Hierro),
-            Row("AR_KioscoArches", ChannelState.BandMid, 0.2f, 1.1f, Layout.Palette.Ambar),
-            Row("AR_KioscoValance", ChannelState.BandBrilliance, 0.6f, 3.5f, Layout.Palette.Rosa),
-            Row("AR_KioscoFascia", ChannelState.BandLowMid, 0.9f, 3f),
-            Row("AR_KioscoEaveFrieze", ChannelState.BandMid, 0.9f, 2.4f),
+            // The realism feature: the iron lit by its fixtures (the LED strip under the handrail, the columns' uplights, the
+            // cove under the beam), the valance from behind the eave, the stencilled friezes under their lamps; warm light,
+            // its levels on the paint's own lit colour (the maps), so the iron reads lit, not outlined.
+            Row("AR_KioscoRailingGlow", ChannelState.BandLowMid, 0.5f, 2f, Warm),
+            Row("AR_KioscoArches", ChannelState.BandMid, 0.5f, 1.8f, Warm),
+            Row("AR_KioscoValance", ChannelState.BandBrilliance, 0.5f, 1.6f, Warm),
+            Row("AR_KioscoFascia", ChannelState.BandLowMid, 0.25f, 0.9f),
+            Row("AR_KioscoEaveFrieze", ChannelState.BandMid, 0.25f, 0.9f),
             Row("AR_KioscoPresence", ChannelState.BandPresence, 0.7f, 3f),
-            Row("AR_KioscoColumnLeds", ChannelState.Rms, 0.2f, 1.4f, Warm),
+            Row("AR_KioscoColumnLeds", ChannelState.Rms, 0.6f, 2f, Warm),
             Row("AR_KioscoRibs", ChannelState.BandMid, 0.4f, 1.6f, Layout.Palette.Ambar),
             Row("AR_KioscoChase", ChannelState.Onset, 0.3f, 1.6f, Layout.Palette.Ambar),
             Row("AR_KioscoCurbNeon", ChannelState.BandLow, 0.4f, 1.6f, "#FF2A2A", largeArea: true),
@@ -168,17 +192,31 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             Row("AR_KioscoSigns", ChannelState.Rms, 1.8f, 3.2f),
             Row("AR_KioscoHillLights", None, 0.9f, 0.9f),
             Row("AR_KioscoSky", None, 1.3f, 1.3f),
+            Row("AR_KioscoLattice", None, 0f, 0f),
         };
 
+        /// <summary>Adds the plaza's rows, and brings a row already there to its definition here (the realism feature
+        /// retuned the bandstand's), so the table follows the code.</summary>
         static void AddNewRows(ReactiveMaterialTable table)
         {
             var rows = new List<ReactiveMaterialTable.Entry>(table.Entries);
+            bool changed = false;
             foreach (ReactiveMaterialTable.Entry row in NewRows)
             {
-                if (!table.TryGet(row.Name, out _)) rows.Add(row);
+                int index = rows.FindIndex(r => r.Name == row.Name);
+                if (index < 0)
+                {
+                    rows.Add(row);
+                    changed = true;
+                }
+                else if (JsonUtility.ToJson(rows[index]) != JsonUtility.ToJson(row))
+                {
+                    rows[index] = row;
+                    changed = true;
+                }
             }
 
-            if (rows.Count == table.Entries.Length) return;
+            if (!changed) return;
             table.Entries = rows.ToArray();
             EditorUtility.SetDirty(table);
             Debug.Log($"[Setup] ReactiveMaterialTable: {rows.Count} rows.");
@@ -194,7 +232,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             var table = AssetDatabase.LoadAssetAtPath<ReactiveMaterialTable>(TablePath);
             GameObject root = SetupUtils.EnsureRootObject(scene, "ScenarioRoot");
             GameObject world = SetupUtils.EnsureChild(root, WorldRoot);
-            world.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            // The player stands 1.5 m toward the cathedral (the Kiosco realism feature): the World moves, the rig stays.
+            world.transform.SetLocalPositionAndRotation(-Layout.PlayerSpot, Quaternion.identity);
             KioscoWorldBuilder.Build(world, config, table);
             KioscoLighting.ApplySettings(scene, config);
             Transform generated = root.transform.Find("Generated");

@@ -18,6 +18,7 @@ namespace UayBalam.NeonMarimba.Editor.Art
     {
         public const string TexturesFolder = "Assets/Art/Textures/";
         const int MaxSize = 2048;
+        const int SkyMaxSize = 4096;
 
         public enum MapKind
         {
@@ -57,7 +58,8 @@ namespace UayBalam.NeonMarimba.Editor.Art
             var importer = (TextureImporter)assetImporter;
             importer.textureType = kind == MapKind.Normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
             importer.sRGBTexture = kind == MapKind.Albedo || kind == MapKind.AlbedoAlpha || kind == MapKind.Sky;
-            importer.alphaSource = kind == MapKind.AlbedoAlpha || kind == MapKind.Zones
+            // A sky map's alpha is where NM_Sky's layered stars show (the Kiosco realism feature).
+            importer.alphaSource = kind == MapKind.AlbedoAlpha || kind == MapKind.Zones || kind == MapKind.Sky
                 ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
             importer.alphaIsTransparency = kind == MapKind.AlbedoAlpha;
             importer.mipmapEnabled = kind != MapKind.Sky;
@@ -67,13 +69,15 @@ namespace UayBalam.NeonMarimba.Editor.Art
             if (kind == MapKind.Sky) importer.wrapModeV = TextureWrapMode.Clamp;
             importer.filterMode = FilterMode.Trilinear;
             importer.anisoLevel = 2;
-            importer.maxTextureSize = MaxSize;
+            // A sky spans the whole sphere: up to 4096 wide (no mipmaps, ASTC 6×6: under 4 MB).
+            int size = kind == MapKind.Sky ? SkyMaxSize : MaxSize;
+            importer.maxTextureSize = size;
             importer.textureCompression = TextureImporterCompression.Compressed;
             importer.SetPlatformTextureSettings(new TextureImporterPlatformSettings
             {
                 name = "Android",
                 overridden = true,
-                maxTextureSize = MaxSize,
+                maxTextureSize = size,
                 format = kind == MapKind.Normal || kind == MapKind.Emissive || kind == MapKind.AlbedoAlpha || kind == MapKind.Zones
                     ? TextureImporterFormat.ASTC_4x4 : TextureImporterFormat.ASTC_6x6,
                 compressionQuality = 50,

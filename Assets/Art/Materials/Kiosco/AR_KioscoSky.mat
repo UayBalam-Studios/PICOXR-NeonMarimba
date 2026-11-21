@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: AR_KioscoSky
-  m_Shader: {fileID: 4800000, guid: 3bedcb6e99095c240a2ebd3888bf66a5, type: 3}
+  m_Shader: {fileID: 4800000, guid: e50d40a3f1930a845949d916d3b1da73, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -39,9 +39,14 @@ Material:
         m_Texture: {fileID: 2800000, guid: 98aa7b3c6b71fc643b0c6ed3d210ac58, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _SkyMap:
+        m_Texture: {fileID: 2800000, guid: 1f1a2d56b1e997247b712a56a9c84296, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _AlphaClip: 0
+    - _BelowFade: 0.04
     - _Channel: -1
     - _Channel2: -1
     - _Channel3: -1
@@ -65,11 +70,15 @@ Material:
     - _FillSoft: 2
     - _FillSwell: 0.3
     - _FogScale: 0
+    - _GradientPower: 0.5
+    - _HazeBoost: 1.1
+    - _HazeHeight: 0.05
     - _Inlay: 0
     - _InlayUseMap: 0
     - _InlayWhiten: 0.6
     - _KeyLightSpecular: 1
     - _Lightmapped: 0
+    - _MapStarGain: 2.4
     - _MetaEmissionScale: 0
     - _MetallicScale: 1
     - _NormalScale: 1
@@ -101,7 +110,18 @@ Material:
     - _SafeChannel2: -1
     - _SafeChannel3: -1
     - _SafeChannel4: -1
+    - _SafeGain: 0.05
+    - _SkyMapWeight: 1
     - _Slots: 0
+    - _StarBrightness: 1.4
+    - _StarColorSpread: 0.6
+    - _StarDensity: 0.25
+    - _StarGrid: 220
+    - _StarLayerDensity: 1
+    - _StarLayers: 1
+    - _StarRadius: 0.03
+    - _StarRadiusBright: 0.045
+    - _StarSize: 0.05
     - _SwellLift: 0
     - _TintAmount: 0
     - _VChannel: 0

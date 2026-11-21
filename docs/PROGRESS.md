@@ -2240,3 +2240,125 @@ Human, on the Swan devkit (the reworked APK is installed):
 Human, on the Swan devkit (this APK is installed):
 - [ ] The glowing ring under each mallet sits right under the head you see, as you approach a bar, while resting on it pushed in, and while sliding or striking fast.
 - [ ] The mallet still stays on top of the bars and across the gaps, and slides still play.
+
+## Feature: Kiosco realism, part 1 of 3 — the spot, the bandstand's ornaments, the sky and the air (2026-11-21)
+- **The request:** the human, after seeing Kiosco de Jovel on the Swan:
+  - "The environment still looks very unpolished and low-effort … improve the world with more details, and as well improve the models … more realistic … Currently it feels very cartoonish."
+  - "Move the placement of the marimba a bit further. Not at the center, but closer to the edge."
+  - "The sky also looks very unpolished, please give it more texture and populate it with more stars."
+  - "Every element should have more details. Specifically the ornaments."
+- **The human's choices:**
+  - real fixtures instead of neon outlines, keeping every reaction;
+  - the spot 1.5 m toward the cathedral, not 2.5 m, so the garland stays in view;
+  - three parts, nearest first.
+
+  During part 1 the human also asked for more detailed paper decorations ("improve the stars color papers … give them more details"), then: "Then wait until Part 2". The paper flowers and papel picado are part 2's.
+- **Where:** branch `feature/kiosco-realism-1`, from `main` at 19db58c (the menu-ray feature merged).
+- **Goal (PRD "Feature — Kiosco realism", part 1):**
+  - The player stands 1.5 m toward the cathedral.
+  - The bandstand around them is real cast iron and tile, lit by its fixtures.
+  - The sky is a rich highland night.
+
+### The spot
+- `KioscoLayout.PlayerSpot` = (0, 0, 1.5), in the kiosk's frame and in the layout file as `player`.
+- `SetupKiosco` stands the World at −PlayerSpot, so the rig, and the marimba placed in front of it, stay at the scene's origin. Everything in the World moves with it.
+- The light pools follow through `ILightPoolSource.PoolOrigin`, in `LightPoolsView` and the Editor's globals (the bake's probe); Pakal's origin is zero.
+- The castillo's wheels face the spot.
+- From the spot:
+  - the front railing is 2.93 m ahead;
+  - every garland flower is over 3 m from the eyes, so they keep opening within XR-06;
+  - the castillo's bottom wheel is 5.8° across, within the ≤ 6° audit.
+
+### The bandstand (KioscoBandstand.py, rebuilt)
+- **New helpers in `_kiosco.py`:**
+  - `sweep`: a section along a path, mitred, capped;
+  - `scroll_path`: a C or S body with an eye at each end;
+  - `moulding`: a profile mitred round the octagon;
+  - `fluted`, `leaf` (acanthus that rolls over) and `lathe_at`;
+  - `KPart.washing`: each corner's slot weights from a fixture's falloff.
+- **Railing:** a moulded handrail on a top rail, a bottom rail and square balusters, four bays a face.
+  - Each bay holds a cast PEJEL rosette (a rhombus in a rhombus round a boss, four small eyes) and C-scrolls.
+  - Pattern levels: all four quarters on the three faces in front of the player; the baluster scrolls only beside; rosettes and bars behind.
+- **Columns:** a square plinth, an Attic base, a fluted shaft (16 flutes) with a swell, a banded collar, an astragal, a bell capital in two rings of acanthus with four volutes, a square abacus; an uplight at each foot.
+- **Above:** the eave beam mitred round the octagon, its inner face a bead, the frieze's recessed band and an ovolo.
+  - Pierced spandrels: an arched chord doubled, a C- and an S-scroll in each haunch, a gallery of cast rings, a rosette, a turned drop.
+  - The valance: a pressed sheet whose scallops are the geometry and whose punched holes are its alpha, with turned drops.
+  - The globes: opal glass on scrolled brackets.
+- **Tiles:** cement tiles at true scale (2048² over 1.6 m, 20 cm tiles), four turned to a rosette in oxblood and charcoal with ochre petals; quiet wear, sunk grout.
+- **Frieze:** the brocade stencilled in muted weavers' colours on an aged cream ground, flaked and crazed, lit from below.
+- **The light:**
+  - AR_KioscoIron is a slot material with three warm rows, each falling off from its fixture: the rail (lowmid, the LED strip under the handrail), the columns (rms, the uplights) and the spandrels (mid, a cove under the beam).
+  - Its emissive map is the paint lit (six times the paint's colour, less on chips), so lit iron reads as iron; the roof's, the chandelier's and the plaza's iron carry no weights.
+  - The valance keeps its own row (brilliance, lit from behind the eave).
+  - The fences' lattice no longer lights.
+  - The railing's lattice cards and the column strips are retired.
+
+### The sky and the air
+- **The map:** `KioscoSky.py` builds a 4096 × 2048 map in direction space (3D value noise, no seam or pole streaks):
+  - the night's gradient;
+  - the town's warm glow, stronger toward the valley;
+  - the Milky Way from the front-left horizon over the player's head, with its core, grain and the Great Rift;
+  - a faint airglow;
+  - perspective cirrus and altocumulus, warm underneath and silver toward the moon;
+  - the moon front-right, 33° up, with maria and a halo.
+- **The stars:** the map's alpha says where NM_Sky's stars show (0.35 in clear sky, up to 1 in the Milky Way, none under cloud).
+  - `NM_Sky` gains optional layered stars: three octaves sized in true degrees, a steep magnitude spread, each star its own colour.
+  - Selva's default path is unchanged.
+- **The sky material and texture:**
+  - The sky is an NM_Sky material at full map weight, barely answering the music (a safe channel × 0.05).
+  - `ArtTextureImporter` takes a `_Sky` map up to 4096 with its alpha: ASTC 6×6, no mipmaps, 3.7 MB.
+- **The air:**
+  - `KioscoConfig` revision 2: the fog is a thin blue-grey haze (#2C303A, 0.008; it was #34374A, 0.011), and the ambient a cooler, dimmer moonlit sky over a warm ground bounce (× 0.85).
+  - `SetupKiosco.MigrateConfig` moves an older asset once.
+  - `SetupKiosco`'s rows now follow the code (an existing row is brought to its definition).
+
+### Interpretations and deviations
+- **"Closer to the edge":** the World moves, not the rig, because the marimba anchors to the camera. The layout stays in the kiosk's frame, and every world-space number (lights, probes, pools) moves with the World.
+- **Real fixtures:**
+  - Every former outline is now a lit surface, its slot weights falling off from a fixture (the rows are warm, still leaning toward the notes' colours).
+  - The roof's line art, the cathedral's outlines and the confetti lights are parts 2 and 3.
+- **Budgets:** the bandstand's iron is 73k triangles, more than planned (about 65k), because of the spandrels' ring gallery. The worst view is still 229k of 300k.
+- **No cantera border on the deck:** a border would break the tile texture's repeat.
+- **No mockup change:** the world card's copy and picture are unchanged.
+- **An Editor pitfall, worked round:** `ArtMeshBaker.Bake` copies a rebuilt model into the existing mesh asset (`CopySerialized`).
+  - The saved assets were right, but the open Editor kept drawing the old static meshes, and the first bake (20 s) used them.
+  - Re-uploading or reimporting didn't help. Unloading the Kiosco meshes and reopening the scene did; the re-bake took 38 s.
+  - Builds read the saved assets, so they're unaffected. Bake only after the meshes reload (reopen the scene, or restart the Editor).
+
+### Results
+- **Art:** `build_all.py` rebuilt the 15 Kiosco assets (the shared helper changed). KioscoBandstand:
+  - Iron 73,008 triangles;
+  - Lace 3,360;
+  - Globes 2,624;
+  - Deck 16, Brocade 32, Halos 16.
+
+  KioscoSky: Sky 1,024. Retired: the bandstand's Lattice and Leds modules, and the sky's placeholder maps.
+- **Setup:** `SetupKiosco.Run` in the open Editor (41 s).
+  - The config migrated; the table gained `AR_KioscoLattice` and brought the bandstand's rows to their new values.
+  - The World is at (0, 0, −1.5).
+  - No errors; the lightmaps were stale until the bake.
+- **Bake:** Kiosco re-baked (the final bake 13 s, after the meshes reloaded); the reflection probe's faces are clean (max 3.0).
+- **EditMode:**
+  - 550/550 in the open Editor: 549 on the full run, then `WorldLookTests` updated for the new fog, and the Kiosco and WorldLook tests 37/37.
+  - New: `KioscoRealismTests` ×7.
+  - Changed: `KioscoMotionTests`' castillo audit from the spot, and `WorldLookTests`' fog.
+- **Budgets:**
+
+  | Budget | Measured | Cap | Before |
+  |---|---|---|---|
+  | Kiosco worst view | 229,142 triangles (heading 0°), 74 draws | 300k, 100 draws | 177,894, 76 |
+  | Whole frame | 269,116 triangles, 123 draws, 37 transparent | 400k, 150, 40 | — |
+  | Plaza textures | 66.2 MB | 96 MB | — |
+  | Build textures | 282.9 MB | 320 MB | — |
+- **Renders (my own check of the geometry and light, from the spot):**
+  - The railing reads as cast scrollwork, the valance as scalloped pressed metal, the columns as fluted iron with their uplights.
+  - The fog is thinner, and the Milky Way and stars show between the trees.
+- **Not checked:** nothing on the Swan or in the emulator; no APK built.
+
+Human, on the Swan devkit (an APK on request):
+- [ ] The marimba stands 1.5 m toward the cathedral: the front railing about 3 m ahead, the plaza and cathedral in view over it.
+- [ ] Look at the railing, the columns and capitals, the spandrels and the valance up close: cast and pressed iron, with no glowing outlines.
+- [ ] Play: the railing, the columns and the spandrels brighten warm with the music and lean toward the notes' colours; the valance with the highs.
+- [ ] Look up past the eave: thousands of stars, the Milky Way overhead from the front-left, clouds and the moon front-right, with no seam or shimmer as you turn your head.
+- [ ] The fog is a thin blue-grey haze (no purple); Idle still closes it in.
+- [ ] The garland's flowers and the castillo's wheels still face you; comfort holds.
