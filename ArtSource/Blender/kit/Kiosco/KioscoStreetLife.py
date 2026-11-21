@@ -3,7 +3,8 @@
 the walks (24 with three sodium lanterns on the axes' walks at 13.5, 20 and 26 m, 8 with one on the diagonals), each with
 an LED collar in the band of its sector of the plaza and a warm pool of light on the flagstones; 16 cast-iron benches
 along the axes' walks; the café's eight tables, chairs and green umbrellas on the plinth's terrace and its pools of
-light; five textile stalls along the plaza's right edge (striped awnings, brocade sashes, neon, a row of bulbs); and 24
+light; five textile stalls along the plaza's right edge (striped awnings, brocade sashes, a warm LED strip under the awning's
+edge (the Kiosco realism feature, part 3: no neon), a row of bulbs); and 24
 balloons on their strings.
 
 Paints nothing: it maps onto KioscoIron, KioscoLeds, KioscoTrim, KioscoBrocade, KioscoLattice and KioscoPaper through
@@ -14,7 +15,7 @@ writes each collar's band from its anchor), Pools (AR_KioscoHalo: the lamps' and
 vertex colour the standalone's colour × strength), BenchLattice (AR_KioscoLattice, slot FENCE; probe-lit, two-sided),
 Trim (AR_KioscoTrim: table tops and counters wood, umbrellas canvas (two-sided), stall frames steel, awnings (two-sided),
 balloon strings wire), Textiles (AR_KioscoBrocade, slot PRESENCE: each sash two strips with the frieze running up them, facing the plaza),
-StallNeon (AR_KioscoNeon, slot STALL), Bulbs (AR_KioscoSparkles: soft round bulbs turned to the player, colour × strength / 2) and Balloons
+StallNeon (AR_KioscoNeon, slot STALL: the LED strip band), Bulbs (AR_KioscoSparkles: soft round bulbs turned to the player, colour × strength / 2) and Balloons
 (AR_KioscoPaper, the latex cells).
 Anchors: Collars' anchors are the lampposts' bases, in plaza.js's order; its band for a lamp at (x, z) is
 floor(((azimuth° + 30) mod 360) / 60), the azimuth clockwise from straight ahead."""
@@ -202,7 +203,7 @@ def stalls(parts, L, PL):
                         cloth.quad_out([[xa, 0.35, -d + 0.05], [xb, 0.35, -d + 0.05], [xb, 1.95, -d + 0.05], [xa, 1.95, -d + 0.05]],
                                        [(0.0, 1.0), (0.0, 0.0), (1.6 / frieze_len, 0.0), (1.6 / frieze_len, 1.0)], [0, 0, 1])
             with neon.slot(kk.NEON_STALL):
-                kk.band_box(neon, -w - 0.15, 2.22, d + 0.28, w + 0.15, 2.26, d + 0.32, kk.LEDS, "neon")
+                kk.band_box(neon, -w - 0.15, 2.23, d + 0.29, w + 0.15, 2.25, d + 0.31, kk.LEDS, "strip")
             bulbs.slots = tuple(c * 1.4 / 2.0 for c in kk.lin("#FFE2B0"))
             for k in range(13):
                 kk.bulb(bulbs, [kk.lerp(-w, w, k / 12), 2.12 - 0.08 * math.sin(math.pi * (k % 3) / 3), d + 0.32], 0.08)

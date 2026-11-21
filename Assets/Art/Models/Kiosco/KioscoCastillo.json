@@ -6,8 +6,8 @@
       "name": "Cane",
       "mesh": "KioscoCastillo_Cane",
       "lod1": "",
-      "triangles": 1452,
-      "budget": 3000,
+      "triangles": 2236,
+      "budget": 3500,
       "isStatic": true,
       "anchors": []
     },
@@ -34,11 +34,37 @@
       ]
     },
     {
+      "name": "WheelCane1",
+      "mesh": "KioscoCastillo_WheelCane1",
+      "lod1": "",
+      "triangles": 520,
+      "budget": 700,
+      "isStatic": false,
+      "anchors": [
+        18.0181,
+        -1.1,
+        18.9665
+      ]
+    },
+    {
       "name": "Wheel2",
       "mesh": "KioscoCastillo_Wheel2",
       "lod1": "",
       "triangles": 640,
       "budget": 900,
+      "isStatic": false,
+      "anchors": [
+        18.1039,
+        2.1,
+        19.0567
+      ]
+    },
+    {
+      "name": "WheelCane2",
+      "mesh": "KioscoCastillo_WheelCane2",
+      "lod1": "",
+      "triangles": 520,
+      "budget": 700,
       "isStatic": false,
       "anchors": [
         18.1039,
@@ -60,11 +86,37 @@
       ]
     },
     {
+      "name": "WheelCane3",
+      "mesh": "KioscoCastillo_WheelCane3",
+      "lod1": "",
+      "triangles": 520,
+      "budget": 700,
+      "isStatic": false,
+      "anchors": [
+        18.1842,
+        5.1,
+        19.1413
+      ]
+    },
+    {
       "name": "Wheel4",
       "mesh": "KioscoCastillo_Wheel4",
       "lod1": "",
       "triangles": 640,
       "budget": 900,
+      "isStatic": false,
+      "anchors": [
+        18.2592,
+        7.9,
+        19.2202
+      ]
+    },
+    {
+      "name": "WheelCane4",
+      "mesh": "KioscoCastillo_WheelCane4",
+      "lod1": "",
+      "triangles": 520,
+      "budget": 700,
       "isStatic": false,
       "anchors": [
         18.2592,
@@ -86,11 +138,37 @@
       ]
     },
     {
+      "name": "WheelCane5",
+      "mesh": "KioscoCastillo_WheelCane5",
+      "lod1": "",
+      "triangles": 520,
+      "budget": 700,
+      "isStatic": false,
+      "anchors": [
+        18.3289,
+        10.5,
+        19.2935
+      ]
+    },
+    {
       "name": "Crown",
       "mesh": "KioscoCastillo_Crown",
       "lod1": "",
       "triangles": 600,
       "budget": 800,
+      "isStatic": false,
+      "anchors": [
+        19.0,
+        14.1,
+        20.0
+      ]
+    },
+    {
+      "name": "CrownCane",
+      "mesh": "KioscoCastillo_CrownCane",
+      "lod1": "",
+      "triangles": 328,
+      "budget": 500,
       "isStatic": false,
       "anchors": [
         19.0,

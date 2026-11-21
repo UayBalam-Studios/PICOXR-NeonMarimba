@@ -78,8 +78,8 @@
       "name": "Fiesta",
       "mesh": "KioscoBody_Fiesta",
       "lod1": "",
-      "triangles": 17712,
-      "budget": 18000,
+      "triangles": 18000,
+      "budget": 19000,
       "isStatic": true,
       "anchors": []
     }

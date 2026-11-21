@@ -136,6 +136,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             ("KioscoBody", "FenceLattice", "Body", "AR_KioscoLattice"), ("KioscoPlaza", "FenceLattice", "Plaza", "AR_KioscoLattice"),
             ("KioscoPlaza", "Shrubs", "Plaza", "AR_KioscoFoliage"), ("KioscoTrees", "Leaves", "Trees", "AR_KioscoFoliage"),
             ("KioscoStreetLife", "BenchLattice", "StreetLife", "AR_KioscoLattice"), ("KioscoPapel", "Flags", "Papel", "AR_KioscoPapel"),
+            ("KioscoPortales", "Balconies", "Portales", "AR_KioscoLattice"),
             ("KioscoValley", "Hills", "Valley", "AR_KioscoHills"),
         };
 
@@ -250,24 +251,27 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             yield return Spec("AR_KioscoFlagstone", "KioscoFlagstone", "AR_KioscoFlagstone");
             yield return Spec("AR_KioscoCobble", "KioscoCobble", "AR_KioscoCobble");
             yield return Spec("AR_KioscoSoil", "KioscoSoil", "AR_KioscoSoil");
-            SelvaMaterialSpec foliage = Spec("AR_KioscoFoliage", "KioscoFoliage", "AR_KioscoFoliage");
+            // The trees lit from uplights in their planters (the realism feature, part 3): each vertex's first slot is its
+            // share of the light, the maps' emission the leaves' and the bark's own colours.
+            SelvaMaterialSpec foliage = Slots("AR_KioscoFoliage", "KioscoFoliage", "AR_KioscoFoliageLit");
             foliage.AlphaClip = true;
             foliage.Lightmapped = false;
             yield return foliage;
-            yield return Spec("AR_KioscoBark", "KioscoBark", "AR_KioscoBark");
+            yield return Slots("AR_KioscoBark", "KioscoBark", "AR_KioscoBarkLit");
             // The papel picado: presence, the pulses running outward along the strings.
             SelvaMaterialSpec papel = Spec("AR_KioscoPapel", "KioscoPapel", "AR_KioscoPapel");
             papel.AlphaClip = true;
             papel.Lightmapped = false;
             papel.Pulse = new PulseSpec { Axis = PulseSpec.PulseAxis.DistanceFromDeck, Match = StrikeMatch.Any, Gain = 1.5f };
             yield return papel;
-            // The cathedral's façade and its light lines in four zones (low, lowmid, mid, presence; safe), leaning toward the
-            // notes; the fog is thinner on it (the standalone's unfog 0.45), so it reads across the plaza.
+            // The cathedral's façade floodlit in four zones (the realism feature, part 3: storey 1 low, storey 2 lowmid, the
+            // remate mid, the glass and niches lit from within presence; safe), leaning a little toward the notes; the fog is
+            // thinner on it (the standalone's unfog 0.45), so it reads across the plaza.
             yield return new SelvaMaterialSpec
             {
                 Name = "AR_KioscoCathedral", Area = Area, TextureSet = "KioscoCathedral", Mode = EmissionMode.Zones, Pools = true, FogScale = 0.55f,
                 Rows = new[] { "AR_KioscoCathedral_Low", "AR_KioscoCathedral_LowMid", "AR_KioscoCathedral_Mid", "AR_KioscoCathedral_Presence" },
-                Tint = new TintSpec { Amount = 0.6f, SwellLift = 0.3f, Slots = Vector4.one },
+                Tint = new TintSpec { Amount = 0.4f, SwellLift = 0.3f, Slots = Vector4.one },
             };
             SelvaMaterialSpec ochre = Spec("AR_KioscoOchre", "KioscoOchre", "AR_KioscoOchre");
             ochre.FogScale = 0.55f;
@@ -327,9 +331,10 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             Glow("AR_KioscoCrystals", "#FFFFFF", 1f, Flat, ChannelState.Harmony, 0.9f, 4.1f, colorSource: 5);
             // The cathedral's floodlight, washing up the façade from its foot.
             Glow("AR_KioscoFlood", "#FFBF6A", 0.18f, Flat, alongFade: 1f);
-            // The castillo's pinwheels and crown: steady until the Surge lights them (CastilloSurge raises each one's
-            // intensity through a property block); the crown's burst, lit only in its flight's last moments.
-            Glow("AR_KioscoWheels", "#FFFFFF", 1f, Flat);
+            // The castillo's pinwheels' and crown's fire: dark at rest (the realism feature, part 3: the cane shows) until the
+            // Surge lights them (CastilloSurge sets each one's intensity through a property block); the crown's burst, lit only
+            // in its flight's last moments.
+            Glow("AR_KioscoWheels", "#FFFFFF", config.WheelRestGlow, Flat);
             Glow("AR_KioscoBurst", "#FFFFFF", 0f, Flat);
             // The wheels' sparks fall through the Surge (a negative drift), in their wheels' colours.
             Glow("AR_KioscoSparks", "#FFFFFF", 2.4f, Flat, drift: config.SparksDrift, surge: true);
@@ -442,13 +447,23 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             // The wheels face the player's spot (the Kiosco realism feature), not the kiosk's centre.
             Quaternion facing = Quaternion.LookRotation(new Vector3(Layout.CastilloBase.x - Layout.PlayerSpot.x, 0f,
                 Layout.CastilloBase.z - Layout.PlayerSpot.z));
-            (GameObject Pivot, Renderer Renderer) Piece(string module, string material, Quaternion rotation)
+            (GameObject Pivot, Renderer Renderer) Piece(string module, string material, Quaternion rotation, string cane = null)
             {
                 ArtMeshBaker.BakedModule baked = Module(kits, "KioscoCastillo", module);
                 GameObject pivot = Pivot(castillo, $"{module}Pivot", Anchor(baked), rotation);
                 expect("Castillo", pivot.name);
                 GameObject glow = GlowRenderer(pivot, $"KioscoCastillo_{module}", baked.Lod0, materials[material]);
-                ScenarioSetupUtils.RemoveUnexpectedChildren(pivot, new HashSet<string> { glow.name });
+                var keep = new HashSet<string> { glow.name };
+                if (cane != null)
+                {
+                    // The pinwheel itself in cane, what shows at rest (the realism feature, part 3): probe-lit as it turns.
+                    GameObject body = ProbeRenderer(pivot, $"KioscoCastillo_{cane}", Module(kits, "KioscoCastillo", cane).Lod0,
+                        materials["AR_KioscoTrim"]);
+                    body.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+                    keep.Add(body.name);
+                }
+
+                ScenarioSetupUtils.RemoveUnexpectedChildren(pivot, keep);
                 return (pivot, glow.GetComponent<MeshRenderer>());
             }
 
@@ -458,7 +473,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             var shown = new List<Object>();
             for (int k = 0; k < wheelCount; k++)
             {
-                (GameObject pivot, Renderer renderer) = Piece($"Wheel{k + 1}", "AR_KioscoWheels", facing);
+                (GameObject pivot, Renderer renderer) = Piece($"Wheel{k + 1}", "AR_KioscoWheels", facing, $"WheelCane{k + 1}");
                 wheels[k] = pivot.transform;
                 wheelRenderers[k] = renderer;
             }
@@ -470,7 +485,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             sparksRenderer.enabled = false;
             shown.Add(sparksRenderer);
 
-            (GameObject crown, Renderer crownRenderer) = Piece("Crown", "AR_KioscoWheels", Quaternion.identity);
+            (GameObject crown, Renderer crownRenderer) = Piece("Crown", "AR_KioscoWheels", Quaternion.identity, "CrownCane");
             (GameObject burst, Renderer burstRenderer) = Piece("Burst", "AR_KioscoBurst", Quaternion.identity);
             burst.transform.localScale = Vector3.one * 0.01f;
             burstRenderer.enabled = false;

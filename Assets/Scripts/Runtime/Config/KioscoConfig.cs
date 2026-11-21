@@ -115,6 +115,8 @@ namespace UayBalam.NeonMarimba.Config
         public float WheelSurgeSpin = 7.5f;
         [Tooltip("A lit wheel's glow over its resting glow (the standalone's 0.35 → 7).")]
         public float WheelSurgeGlow = 20f;
+        [Tooltip("The wheels' fire at rest (the Kiosco realism feature, part 3): 0, the cane pinwheels dark until the Surge.")]
+        public float WheelRestGlow = 0f;
         [Tooltip("The crown lights at CrownLit s, rises CrownRise m between CrownRiseStart and CrownRiseEnd s, spinning at " +
                  "CrownSpin rad/s, and is gone at CrownEnd s.")]
         public float CrownLit = 3.8f;
@@ -126,6 +128,8 @@ namespace UayBalam.NeonMarimba.Config
         public float CrownEnd = 9.5f;
         [Tooltip("The crown's glow lit over its resting glow (the standalone's 0.5 → 7).")]
         public float CrownSurgeGlow = 14f;
+        [Tooltip("The crown's fire at rest (the Kiosco realism feature, part 3): 0, dark until it lights in the Surge.")]
+        public float CrownRestGlow = 0f;
         [Tooltip("The burst at the top of the crown's flight: from CrownRiseEnd for BurstSeconds, growing to " +
                  "0.5 + BurstScale × √t m and fading from BurstGlow.")]
         public float BurstSeconds = 2.5f;

@@ -23,8 +23,8 @@ namespace UayBalam.NeonMarimba.Scenarios.Kiosco
         public static float WheelSpin(KioscoConfig c, int k, float seconds) =>
             (c.WheelIdleSpin + WheelOn(c, k, seconds) * c.WheelSurgeSpin) * (k % 2 == 1 ? -1f : 1f);
 
-        /// <summary>Wheel k's glow over its resting glow (1 at rest).</summary>
-        public static float WheelGlow(KioscoConfig c, int k, float seconds) => Mathf.Lerp(1f, c.WheelSurgeGlow, WheelOn(c, k, seconds));
+        /// <summary>Wheel k's fire: its resting glow (dark: the cane shows) rising to its Surge glow as it lights.</summary>
+        public static float WheelGlow(KioscoConfig c, int k, float seconds) => Mathf.Lerp(c.WheelRestGlow, c.WheelSurgeGlow, WheelOn(c, k, seconds));
 
         /// <summary>How far the crown has flown up (m).</summary>
         public static float CrownHeight(KioscoConfig c, float seconds) =>
@@ -34,8 +34,9 @@ namespace UayBalam.NeonMarimba.Scenarios.Kiosco
         public static float CrownSpin(KioscoConfig c, float seconds) =>
             seconds > c.CrownRiseStart - 0.6f && seconds < c.CrownEnd ? c.CrownSpin : c.CrownIdleSpin;
 
-        /// <summary>The crown's glow over its resting glow.</summary>
-        public static float CrownGlow(KioscoConfig c, float seconds) => seconds > c.CrownLit && seconds < c.CrownEnd ? c.CrownSurgeGlow : 1f;
+        /// <summary>The crown's fire: lit in its flight, otherwise its resting glow (dark: the cane shows).</summary>
+        public static float CrownGlow(KioscoConfig c, float seconds) =>
+            seconds > c.CrownLit && seconds < c.CrownEnd ? c.CrownSurgeGlow : c.CrownRestGlow;
 
         /// <summary>The burst's size (m) at the top of the crown's flight: a point until it bursts.</summary>
         public static float BurstSize(KioscoConfig c, float seconds)

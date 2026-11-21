@@ -6,8 +6,8 @@
       "name": "Fronts",
       "mesh": "KioscoPortales_Fronts",
       "lod1": "",
-      "triangles": 368,
-      "budget": 3000,
+      "triangles": 8310,
+      "budget": 17000,
       "isStatic": true,
       "anchors": []
     },
@@ -26,6 +26,15 @@
       "lod1": "",
       "triangles": 108,
       "budget": 300,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Balconies",
+      "mesh": "KioscoPortales_Balconies",
+      "lod1": "",
+      "triangles": 792,
+      "budget": 2500,
       "isStatic": true,
       "anchors": []
     }

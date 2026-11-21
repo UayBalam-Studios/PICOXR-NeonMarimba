@@ -274,6 +274,13 @@ Then import in Unity: open the project (or run `Tools/NeonMarimba/Setup/Run All`
       each petal seeded), `fringe_centre` (its fringed paper centre), and `bulb` (a small light as a soft round card,
       UV 0..1, turned to the player's eyes for NM_Glow's Round shape; it replaced the confetti `tetra`s on the
       festoon strings, the trees and the stalls).
+    - Part 3: the cathedral's `solomonic` (a twisted shaft: its axis wound round a helix, two grooves wound with it) and
+      `saint` (a robed lathe, a hooded head, joined hands), both in `KioscoCathedral.py`; the portales' arcades built in
+      each row's (along, up, out) frame, their walls' UVs projected onto each front's cell so the soffits, jambs and
+      reveals take the trims painted beside them, and shared cells (shops, windows, doors, the walk's ceiling and floor,
+      the lantern) in a 2048 × 1024 atlas; the trees' `uplit` washes over emissive maps that are the leaves' and bark's
+      own colours. A zones map's light is not multiplied by the albedo, so the cathedral's washes carry the relief and
+      the render's lightness in their coverage, and their rows a golden colour that keeps the ochre.
     - Detail goes where the player looks closely. The railing's full scrollwork is on the three faces in front of
       the player (`KioscoLayout.PlayerSpot`, in the layout file as `player`), a medium pattern beside, a light one
       behind.

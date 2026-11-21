@@ -37,7 +37,7 @@ Material:
     - _EndSoftness: 0
     - _Fog: 1
     - _FogScale: 1
-    - _Intensity: 1
+    - _Intensity: 0
     - _Lane: 0
     - _LaneBase: 0
     - _RingWidth: 0.08

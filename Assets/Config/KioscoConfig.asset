@@ -135,6 +135,7 @@ MonoBehaviour:
   WheelIdleSpin: 0.15
   WheelSurgeSpin: 7.5
   WheelSurgeGlow: 20
+  WheelRestGlow: 0
   CrownLit: 3.8
   CrownRiseStart: 4.6
   CrownRiseEnd: 7.2
@@ -143,6 +144,7 @@ MonoBehaviour:
   CrownIdleSpin: 0.2
   CrownEnd: 9.5
   CrownSurgeGlow: 14
+  CrownRestGlow: 0
   BurstSeconds: 2.5
   BurstScale: 9
   BurstGlow: 6
