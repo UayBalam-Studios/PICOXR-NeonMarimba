@@ -38,6 +38,27 @@ namespace UayBalam.NeonMarimba.Config
         public float VelocityCurveExponent = 0.8f;
         public float MinVelocity01 = 0.02f;
 
+        [Header("Drag (GM-05b)")]
+        [Tooltip("A head center this far below a bar's hit plane still slides on the bar (m): the visual clamp shows it resting on top that deep. Deeper, it has gone through.")]
+        public float DragDepth = 0.10f;
+        [Tooltip("...or this far above it: just touching (m).")]
+        public float DragAbove = 0.006f;
+        [Tooltip("A slide onto a bar slower than this along the bars doesn't sound (m/s).")]
+        public float DragMinSpeed = 0.05f;
+        [Tooltip("A slide this fast sounds at DragMaxVelocity01 (m/s).")]
+        public float DragMaxSpeed = 1.5f;
+        [Tooltip("The softest a slide sounds, at DragMinSpeed: always audible.")]
+        public float DragMinVelocity01 = 0.2f;
+        [Tooltip("The loudest a slide sounds (a strike reaches 1).")]
+        public float DragMaxVelocity01 = 0.7f;
+        [Tooltip("A head moving up or down faster than this (m/s)...")]
+        public float DragSteepSpeed = 0.4f;
+        [Tooltip("...and more than this much up or down per metre along the bars is a stroke's follow-through, not a slide.")]
+        public float DragMaxSlope = 1.0f;
+
+        /// <summary>GM-05b: gaps between neighbouring bars up to the head's width belong to the nearer bar; the head can't fall through them.</summary>
+        public float GapBridge => 2f * HeadRadius;
+
         [Header("Re-arm and lockout (GM-07)")]
         [Tooltip("Re-armed once the head rises this far above the struck row's hit plane (m).")]
         public float RearmHeight = 0.012f;
@@ -59,7 +80,8 @@ namespace UayBalam.NeonMarimba.Config
         public float LayerThresholdHard = 0.66f;
 
         [Header("Visual clamp (GM-11)")]
-        public float VisualClampMaxDegrees = 25f;
+        [Tooltip("The most the mallet pitches up to keep its head on the bars; deeper pushes hold it here (GM-05b; 25 and then unclamped before).")]
+        public float VisualClampMaxDegrees = 40f;
 
         public float HardnessBias(MalletHardness hardness)
         {

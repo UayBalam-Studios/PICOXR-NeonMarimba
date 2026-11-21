@@ -26,6 +26,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
     public static class SetupPhase0
     {
         public const string BootstrapScenePath = "Assets/Scenes/Bootstrap.unity";
+
+        /// <summary>The app version (PlayerSettings.bundleVersion; PRD 5.2): 1.1.3 since 2026-11-20, 0.1.0 before.</summary>
+        public const string AppVersion = "1.1.3";
         const string CubeMaterialPath = "Assets/Art/Placeholder/PH_CubeMat.mat";
         const string PicoRuntimeAssembly = "ByteDance.PICO.XR";
         const string AndroidQualityLevel = "Mobile";
@@ -52,7 +55,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             PlayerSettings.companyName = "Uay Balam Studios";
             PlayerSettings.productName = "Neon Marimba";
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.uaybalam.marimba");
-            PlayerSettings.bundleVersion = "0.1.0";
+            PlayerSettings.bundleVersion = AppVersion;
             PlayerSettings.colorSpace = ColorSpace.Linear;
 
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);

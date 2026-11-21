@@ -4,12 +4,14 @@ using UayBalam.NeonMarimba.Persistence;
 using UayBalam.NeonMarimba.Reactive;
 using UayBalam.NeonMarimba.XR;
 using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit;
 
 namespace UayBalam.NeonMarimba.Instrument
 {
     /// <summary>
-    /// Runs strike and dead-stroke detection each LateUpdate on both mallet heads in instrument space and publishes
-    /// the results on <see cref="StrikeBus"/> (GM-05 – GM-08), and places each head's contact ring (GM-11b). Skipped
+    /// Runs strike (and slide, GM-05b) and dead-stroke detection each LateUpdate on both mallet heads in instrument space
+    /// and publishes the results on <see cref="StrikeBus"/> (GM-05 – GM-08). Just before rendering it applies the visual
+    /// clamp and places each contact ring under the head as drawn (GM-11, GM-11b). Skipped
     /// while paused (the rings hide); every mallet's previous sample resets when the anchor moves, the range changes,
     /// tracking changes or the game resumes.
     /// </summary>
@@ -79,10 +81,12 @@ namespace UayBalam.NeonMarimba.Instrument
         {
             GameServices.Registry.Unregister<InstrumentController>();
             GameServices.Registry.Register(this);
+            Application.onBeforeRender += OnBeforeRenderVisuals;
         }
 
         void OnDisable()
         {
+            Application.onBeforeRender -= OnBeforeRenderVisuals;
             if (GameServices.Registry.TryGet(out InstrumentController current) && current == this)
             {
                 GameServices.Registry.Unregister<InstrumentController>();
@@ -140,10 +144,6 @@ namespace UayBalam.NeonMarimba.Instrument
                 }
 
                 Vector3 head = instrument.InverseTransformPoint(mallet.HeadWorld);
-                ContactRing ring = ContactRingModel.Solve(layout, head, _config.HeadRadius, _marimba.ContactRingDistance, _marimba.ContactRingLift);
-                if (ring.Visible) _rings[i].Show(ring, PitchColorMap.NoteColor(layout[ring.BarIndex].Midi).linear);
-                else _rings[i].Hide();
-
                 if (_strikes.Step(i, head, dt, time, out StrikeHit hit))
                 {
                     BarSpec bar = layout[hit.BarIndex];
@@ -155,10 +155,36 @@ namespace UayBalam.NeonMarimba.Instrument
                 {
                     _bus.PublishDamp(new DampEvent(layout[damped].Midi, damped, mallet.Hand));
                 }
+            }
+        }
 
+        /// <summary>
+        /// The visual clamp and the contact rings, from the controllers' final poses (they update again just before
+        /// rendering, after LateUpdate), after XRI's own before-render update: the ring sits under the head as it's drawn
+        /// and keeps up with it. Detection stays in LateUpdate on the tracked head.
+        /// </summary>
+        [BeforeRenderOrder(XRInteractionUpdateOrder.k_BeforeRenderLineVisual)]
+        void OnBeforeRenderVisuals()
+        {
+            if (_session == null || _session.IsPaused || !_strikesEnabled) return; // LateUpdate hides the rings then
+
+            Transform instrument = transform;
+            InstrumentLayout layout = _strikes.Layout;
+            for (int i = 0; i < MalletCount; i++)
+            {
+                MalletRig mallet = _mallets[i];
+                if (!mallet.IsTracked) continue;
+
+                Vector3 head = instrument.InverseTransformPoint(mallet.HeadWorld);
                 Vector3 grip = instrument.InverseTransformPoint(mallet.GripWorld);
                 Vector3 axis = instrument.InverseTransformDirection(mallet.PitchAxisWorld);
-                mallet.SetVisualPitch(_visual.SolvePitch(grip, head, axis));
+                float pitch = _visual.SolvePitch(grip, head, axis);
+                mallet.SetVisualPitch(pitch);
+
+                Vector3 drawn = MalletVisualSolver.DrawnHead(grip, head, axis, pitch);
+                ContactRing ring = ContactRingModel.Solve(layout, drawn, _config.HeadRadius, _marimba.ContactRingDistance, _marimba.ContactRingLift);
+                if (ring.Visible) _rings[i].Show(ring, PitchColorMap.NoteColor(layout[ring.BarIndex].Midi).linear);
+                else _rings[i].Hide();
             }
         }
 

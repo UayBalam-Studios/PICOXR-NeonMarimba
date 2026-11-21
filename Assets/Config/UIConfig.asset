@@ -24,6 +24,7 @@ MonoBehaviour:
   MenuSettleYaw: 2
   MenuSettleHeight: 0.015
   MenuSettleDistance: 0.02
+  MenuRayLength: 1
   SafetySize: {x: 920, y: 700}
   SafetyDistance: 1.4
   HeightSetupSize: {x: 800, y: 300}

@@ -2138,3 +2138,105 @@ Human, on the Swan devkit (needs an APK built from this branch; I didn't build o
 - [ ] The plaza's bed (crowd, crickets, cohetes) plays under City reverb and never sounds like a note.
 - [ ] 90 Hz holds in the Surge and in Idle.
 - [ ] Selva and the crypt look, sound and fog as before.
+
+## Feature: The menu ray and mallet slides (2026-11-20)
+- **The request:** the human's report "There is still an error when the pause menu is opened. The raycast of the controller does not appear at all, and the user gets stuck trying to select an option. Please force the raycast to be active when the user enters the Pause Menu", and "The user should be able to drag the mallet on the marimba and the key should be active … add volume depending on the strength of the hit … put a max volume for each sound."
+- **Where:** branch `feature/menu-ray-and-drags`, from `main` at adbb63e (Kiosco part 3 merged). An APK, built and installed at the human's request (see Results).
+- **Goal (PRD "Feature — The menu ray and mallet slides"):** the ray reaches and always shows over the menus; a mallet slid along the bars plays each bar it reaches, as loud as it slid; no note louder than a ceiling.
+
+### The ray (UI-15, XR-13)
+- **The cause:** XRI's UI raycast (`TrackedDeviceGraphicRaycaster.ShouldTestGraphic`) skips every graphic whose layer isn't in the far caster's raycast mask, and the Near-Far Interactors' masks held Default, UI and layer 31, not Menu. Since the tour feature moved the pause menu, Options, Songs and the tour card to the Menu layer, the ray never hit them: `UiRayLineGate` (which shows a line only on UI) never showed it, and the trigger pressed nothing; only the Menu button (resume) still worked. The tests of that feature checked the layers and the camera, not the rays' reach.
+- **A second cause, behind the first:** the menu camera draws the Menu layer after the XR camera with its depth cleared, so the ray line, the controllers and the mallets (all on Default) were painted over wherever a menu covered them, the ray's tip on the menu included.
+- **The fix:**
+  - `SetupMenuRay` (new, in Run All after `SetupKiosco`): every far caster in Bootstrap takes the layers of the canvases the ray can press (a `TrackedDeviceGraphicRaycaster`: UI and Menu). The Bootstrap diff is the two masks (0x80000021 → 0x80000421).
+  - `UiRayLineGate.SetMenuRays`, called by `PanelRouter.Refresh` with the menu camera's state: while the pause menu, Options or Songs shows, both rays show whether or not they point at a menu (the user's "force the raycast to be active"), resting at `UIConfig.MenuRayLength` 1.0 m when they point at nothing (0.25 m otherwise); the rays, the controller models and the mallets go to the Menu layer, so the menu camera draws them over the menu with depth among themselves; the casters' masks take the Menu layer again at runtime. Closing the menu puts each renderer back on its own layer and gates the rays as before. Allocation-free (the renderers are gathered once in Awake).
+  - Every world light's culling mask is Everything, so the controllers and mallets stay lit on the Menu layer; nothing under the controllers has a collider.
+
+### Slides (GM-05b)
+- **Before:** only a downward crossing of a bar's hit plane at ≥ 0.25 m/s sounded, and a struck mallet stayed disarmed until it rose 1.2 cm above the bar, so a mallet dragged along the marimba was silent (a v1.1 test, `LateralMoveBelowPlane_IntoNeighbor_NoStrike`, even required it).
+- **Now, in `StrikeDetector` (plain C#):** a head inside a bar's footprint from `DragDepth` 0.04 m below its hit plane to `DragAbove` 0.004 m above it is on that bar (the nearer plane wins where both rows qualify). Sliding onto a bar it wasn't on, from bar level (another bar, a gap, past an end), at `DragMinSpeed` 0.15 m/s or faster along the bars, no steeper than `DragMaxSlope` 1, sounds it; off a bar and back onto it is silent, back and forth sounds each way. A slide disarms like a strike, and never sounds in the same frame as one.
+- **How loud:** `DragVelocity01` = 0.6 × clamp01((speed − 0.15) / (2.0 − 0.15)) ^ 0.8: about 0.12 at 0.4 m/s, 0.38 at 1.2 m/s, 0.6 from 2 m/s. It's an ordinary `StrikeEvent`, so the bar glows, the world answers, the mallet buzzes, the looper records it and lessons count it; `StrikeHit.Dragged` marks it.
+
+### Volume (GM-09b)
+- **Already there:** the strength of a hit set its gain (−24 dB × (1 − v^0.6), 0 dB at v = 1, with the sample layer by velocity). Every sample is normalized to −1 dBFS, so the velocity gain is the only loudness.
+- **Now:** `AudioGain.NoteGain` caps it at `AudioConfig.MaxNoteDb` −3 dB, before Master and Instrument. Hits softer than v ≈ 0.8 (≈ 3.1 m/s) are unchanged; harder ones play at the ceiling. It covers every marimba voice (strikes, slides, loop notes, songs), not the drum loops.
+
+### The app version
+- **The request:** "Can you also update the version of the project to be 1.1.3" (asked during this feature).
+- `SetupPhase0.AppVersion` = "1.1.3" replaces the hard-coded "0.1.0" (Run All would have set it back), applied to the Player settings in the open Editor: the `ProjectSettings.asset` diff is `bundleVersion` alone. The Android version code stays 1; nothing has been uploaded to a store yet (Phase 13).
+
+### Interpretations and deviations
+- **"Force the raycast to be active":** both rays always on while a menu on the Menu layer shows. The world-select panel, the safety notice and the height setup stay on the UI layer with the gated ray (the ray reached them all along).
+- **The controllers and mallets go over the menus too:** without it the ray would start from a hidden controller whenever a hand is in front of a menu.
+- **"Volume depending on the strength of the hit":** already true of strikes (GM-06, GM-09); slides now follow their speed, and "a max volume for each sound" is one ceiling on every marimba note, not one per bar or register.
+- **No UI text change:** the pause Controls card still says "Play · Swing a mallet", so no prefab rebuild and no mockup change. The mockups already draw a controller ray over their menu pages, the pause menu's among them.
+- **Names:** "slide" in the code and PRD (the user's "drag"); `StrikeConfig`'s section is "Drag".
+- **The config assets** were saved once in the Editor so the eight new values are in StrikeConfig, AudioConfig and UIConfig (no version bump; the defaults are the values).
+
+### Results
+- **Compile:** no errors in the open Editor (6000.3.25f1).
+- **Setup:** `SetupMenuRay.Run` widened both far casters' masks; the Bootstrap diff is those two values. The three config assets gained the eight values.
+- **EditMode:** 530/530 in the open Editor (513 before). New: `SlideTests` ×12, `AudioGainTests` +3, `VelocityTests` +1, `SceneWiringTests.Bootstrap_EveryRayReachesEveryMenu`; `StrikeDetectorTests.LateralMoveBelowPlane_IntoNeighbor_Slides` replaces `…_NoStrike`. The version constant (Editor-only) came after this run; it compiled and set the version.
+- **The headset:** before this build, the Swan's `com.uaybalam.marimba` was `Builds/NeonMarimba.apk` of 2026-11-20 23:02 (same MD5), built from main before this feature; it's kept as `Builds/NeonMarimba_2026-11-20-2302.apk`.
+- **APK (the human's "Yes, build + install"):** built from this branch in the open Editor (`BuildScript.BuildAndroid` queued from RunCommand, the Editor in front), 24.5 min with about 1 GB of RAM free: `Builds/NeonMarimba.apk`, 191 MB, version 1.1.3. `adb install -r` on the Swan succeeded; the installed APK's MD5 matches and it reports versionName 1.1.3 (versionCode 1). The build left `preloadedAssets` (PXR_Settings, the input actions, the XR settings) in `ProjectSettings.asset` and the subtarget at Generic: both restored (the in-memory list was already empty; ASTC set again), so the settings diff is the version alone.
+- **Not checked:** the app hasn't been launched on the Swan by me, nothing in the emulator, no renders.
+
+Human, on the Swan devkit (this branch's APK is installed):
+- [ ] Menu opens the pause menu with both controller rays showing over it: a faded 1 m line pointing past it, brighter on a button. Controllers and mallets in front of the menu show over it.
+- [ ] The trigger presses Resume, Choose world, Adjust instrument, Options (its tabs, sliders, toggles, Done), Songs (Listen, Learn, Back) and the tour card's Skip step and End tour.
+- [ ] After closing the menu the rays go, and show again only when pointing at the looper console, the lesson stand or the world-select panel.
+- [ ] Hold a mallet down on the bars and slide it along the naturals: each bar sounds as the mallet reaches it, gently quiet, quickly firm; back and forth sounds each way; off a bar and back onto it is silent.
+- [ ] Slide along the accidentals (lifted to their height): each sounds.
+- [ ] Ordinary strokes don't sound a neighbour as the mallet follows through, also near the naturals' back ends; rolls still work.
+- [ ] Soft taps are quiet, firm strokes loud, and the hardest strokes stop getting louder; loops and songs are no louder than before.
+- [ ] Record a loop of slides: it plays back with them.
+- [ ] The installed app reports version 1.1.3 (the headset's app info, or `adb shell dumpsys package com.uaybalam.marimba` → versionName).
+
+### Rework after the first Swan test (2026-11-21)
+- **The human's report:** "When the mallet goes in a space between a key, the mallet moves downwards, making a glitch on the placement and preventing the next key from being played. As well, the dragging … isn't working. Please rework the logic here, and prevent the mallet from ever going down if it goes between the keys, even if there's technically an 'empty' space. For context, it's when the circle under the mallet's end appears or starts being rendered."
+- **What was wrong:**
+  - The visual clamp (GM-11) and the contact ring looked only for a bar's own footprint. Over the gaps between bars (0.4–1.2 cm) they let go: the drawn mallet dropped to the tracked head under the bars, and the ring blinked off and back on at the next bar.
+  - A push deeper than the clamp's 25° drew the mallet through the bar.
+  - Slides counted only down to 4 cm under a bar's top and from 0.15 m/s, and a gentle one played at about −18 dB. A mallet that looks like it rests on the bars can be many centimetres under them (the clamp hides it), so pushed-in or slow drags were silent or near silent.
+- **The rework:**
+  - **The surface:** `InstrumentLayout.FindBarBridged` gives a gap between neighbouring bars no wider than the head (`StrikeConfig.GapBridge` = 2 × `HeadRadius`, 3.2 cm) to the nearer bar, where both bars are. The 6 cm spaces with no accidental stay spaces.
+  - It's used by strikes, slides, dead strokes, the visual clamp and the ring. A stroke into a gap now sounds the nearer bar (it was silent: `GapCenterBetweenNaturals_NoStrike` is now `IntoTheGapBetweenNaturals_StrikesTheNearerBar`).
+  - **The clamp:** up to `VisualClampMaxDegrees` 40° (25°); deeper pushes hold the mallet at the limit instead of drawing it through. An unreachable plane lifts the head as high as the limit allows.
+  - **Slides:**
+    - `DragDepth` 0.10 m (0.04), `DragAbove` 0.006 m (0.004), `DragMinSpeed` 0.05 m/s (0.15).
+    - The accidentals first, as the clamp draws them (the nearer plane won before, so the bar heard could differ from the bar drawn).
+    - A follow-through is now a fast and steep path: faster than `DragSteepSpeed` 0.4 m/s up or down and steeper than `DragMaxSlope` 1. Before, any path steeper than 1 failed, which a slow drag while sinking into the bars did.
+  - **Loudness:** `DragVelocity01` runs from `DragMinVelocity01` 0.2 (about −15 dB, always audible) to `DragMaxVelocity01` 0.7 at `DragMaxSpeed` 1.5 m/s (it was 0 to 0.6 by 2 m/s).
+  - `StrikeConfig.asset` holds the new values (written through the Editor).
+- **Interpretation:** "prevent the mallet from ever going down … between the keys" is read as the whole playing surface. The gaps can't swallow the head, a push can't draw it through a bar, and off the instrument (past the ends, in front, behind) it still goes down as before; in the accidental row's E–F and B–C spaces it goes down onto the naturals, or past their ends.
+- **Results:**
+  - **Compile:** no errors in the open Editor.
+  - **EditMode:** 542 tests. The full run passed 541; its one failure, `DemoSongTests.Player_StopCancelsWhatHasntSounded_DropsAfterAHitch_NoAllocations` (the song player's allocation probe, which this rework doesn't touch), passed when re-run alone.
+  - New or changed: `InstrumentLayoutTests.Bridged_…` ×3, `MalletVisualSolverTests` (four, in place of `BeyondMaxDegrees_Unclamped`), `ContactRingModelTests.OverTheGap…`, `StrikeDetectorTests.IntoTheGap…` and `…IntoTheSpaceWithNoAccidental_NoStrike`, `SlideTests` (+6: into the gap and back, the neighbour from halfway, slow, slower than the minimum, 8 cm deep, sinking), `VelocityTests.Drag_…`.
+  - **APK:** built in the open Editor in 41 min (low free RAM) and installed on the Swan: version 1.1.3, the installed MD5 matches. The settings diff is still the version alone (the build's preloaded assets and Generic subtarget restored in the build callback).
+  - **Shared checkout:** the Kiosco realism session works on its own paths in this folder; none of them are in this feature, and it kept out of Unity during this build.
+  - **Not checked:** the app hasn't been launched on the Swan by me.
+
+Human, on the Swan devkit (the reworked APK is installed):
+- [ ] Slide a mallet across the naturals: it glides over the gaps without dipping, the ring under it stays on, and every bar sounds as the mallet reaches it, also slowly and also pushed well into the bars.
+- [ ] A stroke that lands between two bars sounds the nearer one.
+- [ ] Push a mallet deep into the bars: it tilts up and stays on top instead of going through.
+- [ ] Ordinary strokes, fast passages and rolls don't add notes from the follow-through.
+- [ ] The earlier checks still hold: the rays over the menus, soft and loud strokes, the ceiling, loops of slides, version 1.1.3.
+
+### The contact ring under the drawn head (2026-11-21)
+- **The human's second Swan test:** the slides "work perfect", but "the circle that is rendered below the mallet when it's close to a key doesn't properly follow the mallet's head end."
+- **Why:** two causes.
+  - The ring was placed under the tracked head. The head is drawn turned about the grip by the visual clamp, which moves it along the bar as well as up: about 3 cm at an 8 cm push, and more with this feature's 40° clamp.
+  - It was placed in LateUpdate. The controllers (and their mallets) take one more pose just before rendering (the TrackedPoseDriver's before-render update), so the ring trailed a moving mallet.
+- **The fix:**
+  - `MalletVisualSolver.DrawnHead` gives the head as drawn.
+  - `InstrumentController.OnBeforeRenderVisuals` (`Application.onBeforeRender`, at XRI's `k_BeforeRenderLineVisual` order, as the ray line) applies the clamp and places each ring from the controllers' final poses.
+  - Strikes, slides and dead strokes stay in LateUpdate on the tracked head.
+  - The clamp now uses the final pose too, so the drawn head no longer dips under a bar for a frame on a fast stroke.
+- **Test:** `MalletVisualSolverTests.TheRingSitsUnderTheDrawnHead_NotTheTrackedOne`.
+- **Results:** compiles; EditMode 543/543 in the open Editor. APK built in 37.6 min and installed on the Swan (version 1.1.3; the installed MD5 matches). The settings diff is still the version alone. The Kiosco session's brief dry-run slip (02:35–02:36, reverted) came after the tests and after the build compiled its scripts; the Editor log shows no file changes, compile or reload during the build, so none of it is in the APK.
+
+Human, on the Swan devkit (this APK is installed):
+- [ ] The glowing ring under each mallet sits right under the head you see, as you approach a bar, while resting on it pushed in, and while sliding or striking fast.
+- [ ] The mallet still stays on top of the bars and across the gaps, and slides still play.

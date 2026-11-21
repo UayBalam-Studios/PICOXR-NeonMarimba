@@ -26,6 +26,14 @@ MonoBehaviour:
   MaxStrikeSpeed: 4
   VelocityCurveExponent: 0.8
   MinVelocity01: 0.02
+  DragDepth: 0.1
+  DragAbove: 0.006
+  DragMinSpeed: 0.05
+  DragMaxSpeed: 1.5
+  DragMinVelocity01: 0.2
+  DragMaxVelocity01: 0.7
+  DragSteepSpeed: 0.4
+  DragMaxSlope: 1
   RearmHeight: 0.012
   MinRestrikeInterval: 0.025
   DampContactBand: 0.006
@@ -38,4 +46,4 @@ MonoBehaviour:
   HardnessBiasHard: 0.2
   LayerThresholdMedium: 0.33
   LayerThresholdHard: 0.66
-  VisualClampMaxDegrees: 25
+  VisualClampMaxDegrees: 40

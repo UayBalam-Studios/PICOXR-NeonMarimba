@@ -21,10 +21,14 @@ namespace UayBalam.NeonMarimba.Audio
 
         public static float VelocityGain(float velocity01, AudioConfig config) => DbToLinear(VelocityDb(velocity01, config));
 
+        /// <summary>GM-09b: the velocity gain, capped at MaxNoteDb: the strength of the hit sets the volume, up to a ceiling.</summary>
+        public static float NoteGain(float velocity01, AudioConfig config) =>
+            DbToLinear(Mathf.Min(VelocityDb(velocity01, config), config.MaxNoteDb));
+
         public static float DbToLinear(float db) => Mathf.Pow(10f, db / 20f);
 
-        /// <summary>A voice's volume: AudioGain(Master) × AudioGain(Instrument) × velocity gain.</summary>
+        /// <summary>A voice's volume: AudioGain(Master) × AudioGain(Instrument) × the note's capped velocity gain.</summary>
         public static float InstrumentVolume(float velocity01, int masterStep, int instrumentStep, AudioConfig config) =>
-            StepGain(masterStep) * StepGain(instrumentStep) * VelocityGain(velocity01, config);
+            StepGain(masterStep) * StepGain(instrumentStep) * NoteGain(velocity01, config);
     }
 }

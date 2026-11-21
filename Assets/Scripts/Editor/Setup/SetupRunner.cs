@@ -17,6 +17,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             SetupDrums.Run,
             SetupTour.Run,
             SetupKiosco.Run,
+            SetupMenuRay.Run,
         };
 
         [MenuItem("Tools/NeonMarimba/Setup/Run All")]

@@ -24,7 +24,8 @@ namespace UayBalam.NeonMarimba.Instrument
     /// <summary>
     /// The contact ring (GM-11b, mockup): a ring on the bar under a mallet head, shown while the head is within
     /// <c>distance</c> above that bar's hit plane (RowTopY + HeadRadius, the strike plane), brighter as it nears it. The
-    /// raised accidental row is checked first, as the strike and visual solvers do. Plain C#.
+    /// raised accidental row is checked first, as the strike and visual solvers do; over a gap narrower than the head it
+    /// stays on the nearer bar (GM-05b), so it doesn't blink off between the bars. Plain C#.
     /// </summary>
     public static class ContactRingModel
     {
@@ -35,7 +36,7 @@ namespace UayBalam.NeonMarimba.Instrument
             for (int r = 1; r >= 0; r--)
             {
                 var row = (BarRow)r;
-                int bar = layout.FindBar(row, head.x, head.z, 0f);
+                int bar = layout.FindBarBridged(row, head.x, head.z, 0f, 2f * headRadius);
                 if (bar < 0) continue;
 
                 float top = layout.RowTopY(row);

@@ -4,8 +4,9 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.Instrument
 {
     /// <summary>
-    /// Dead stroke (GM-08): a head center resting within ±DampContactBand of a bar's hit plane, inside its footprint,
-    /// slower than DampSpeedMax for DampHoldSeconds damps that bar once. Re-arms when the head leaves the band.
+    /// Dead stroke (GM-08): a head center resting within ±DampContactBand of a bar's hit plane, inside its footprint (or
+    /// over a gap narrower than the head, the nearer bar's; GM-05b), slower than DampSpeedMax for DampHoldSeconds damps
+    /// that bar once. Re-arms when the head leaves the band.
     /// </summary>
     public sealed class DeadStrokeDetector
     {
@@ -96,7 +97,7 @@ namespace UayBalam.NeonMarimba.Instrument
                 float plane = _layout.RowTopY(row) + _config.HeadRadius;
                 if (Mathf.Abs(p.y - plane) > _config.DampContactBand) continue;
 
-                int bar = _layout.FindBar(row, p.x, p.z, _config.FootprintMargin);
+                int bar = _layout.FindBarBridged(row, p.x, p.z, _config.FootprintMargin, _config.GapBridge); // GM-05b
                 if (bar >= 0) return bar;
             }
 
