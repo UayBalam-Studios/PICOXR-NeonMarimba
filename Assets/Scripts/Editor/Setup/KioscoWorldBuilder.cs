@@ -70,6 +70,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             new("KioscoRoof", "Top", "Roof", "AR_KioscoRoofSteel", Far),
             new("KioscoRoof", "Rafters", "Roof", "AR_KioscoIron", Near),
             new("KioscoRoof", "Ribs", "Roof", "AR_KioscoFlow", Near),
+            new("KioscoRoof", "Rose", "Roof", "AR_KioscoPlaster", Near),
             new("KioscoRoof", "Drum", "Roof", "AR_KioscoPlaster", Mid),
             new("KioscoRoof", "DrumTrim", "Roof", "AR_KioscoRed", Mid),
             new("KioscoRoof", "Dome", "Roof", "AR_KioscoDome", Mid),
@@ -81,7 +82,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             new("KioscoChandelier", "Candles", "Chandelier", "AR_KioscoLamps", Near),
             new("KioscoGarland", "Flowers", "Garland", "AR_KioscoGarland", Near),
             new("KioscoGarland", "Rope", "Garland", "AR_KioscoPaper", Near),
-            new("KioscoGarland", "Cores", "Garland", "AR_KioscoTrim", Near),
+            new("KioscoGarland", "Cores", "Garland", "AR_KioscoPaper", Near),
             new("KioscoBody", "Plaster", "Body", "AR_KioscoPlaster", Mid),
             new("KioscoBody", "Red", "Body", "AR_KioscoRed", Mid),
             new("KioscoBody", "Wood", "Body", "AR_KioscoTrim", Mid),
@@ -319,7 +320,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             Glow("AR_KioscoHalo", "#FFFFFF", 1f, Round);
             // The small lights in the trees, along the strings, round the palms and over the stalls: brilliance (the palms'
             // wraps click), rising fourfold as the standalone's fairy lights (1.2 → 4.5), wraps (0.7 → 3) and bulbs (1.1 → 3).
-            Glow("AR_KioscoSparkles", "#FFFFFF", 1.5f, Flat, channelBase: 1f, gain: 3f, vertexChannel: true);
+            Glow("AR_KioscoSparkles", "#FFFFFF", 2f, Round, channelBase: 1f, gain: 3f, vertexChannel: true);
             // Candle flames, the niches' candles, the hill churches' and the stairways' lights, the masts' beacons: steady.
             Glow("AR_KioscoLights", "#FFFFFF", 2.4f, Flat);
             // The chandelier's crystals in the harmony's colour (GM-35): the strongest pitch class's, 0.9 → 5.

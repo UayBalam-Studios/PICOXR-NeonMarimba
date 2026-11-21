@@ -13,9 +13,10 @@ u in metres along: bark (2 m per repeat) for the broadleaf trunks, branches and 
 Washingtonias' skirts).
 Modules: Trunks (AR_KioscoBark), Leaves (AR_KioscoFoliage: the canopies' cards (200 of the standalone's 230 per tree; the
 rng still draws all 230 so the lights stay where they hung), fronds as 1 × 6 strips, the fan leaves; two-sided,
-probe-lit), Lights (AR_KioscoSparkles: the fairy lights in warm, amber and rosa, and the fronds' tips in hierro, as
-tetrahedra) and Wraps (AR_KioscoSparkles: the palms' trunk wraps, rosa and turquesa). The glows' vertex colours are the
-standalone's colours × its strength / 2 (fairy 0.8, tips 0.4, wraps 0.5): the material's intensity is 2."""
+probe-lit), Lights (AR_KioscoSparkles: the fairy lights in warm white, soft warm and ámbar, and a bulb at each frond's
+tip) and Wraps (AR_KioscoSparkles: the palms' trunk wraps, warm white and ámbar), all soft round bulbs turned to the
+player (`kk.bulb`, the Kiosco realism feature, part 2). The glows' vertex colours are their colours × the standalone's
+strength / 2 (fairy 0.8, tips 0.4, wraps 0.5)."""
 
 import math
 
@@ -38,8 +39,10 @@ BANDS = {              # KioscoBark: (v0, v1, tile, span), canvas v; v runs roun
     "palm": (0.5, 0.875, 1.3, 2.6),
     "skirt": (0.875, 1.0, 1.0, 4.7),
 }
-FAIRY = ("#FFE2B0", "#FFC23A", "#FF2E88")   # plaza.js's fairyMats: warm, ámbar, rosa (strength 1.6)
-WRAPS = ("#FF2E88", "#2EC8FF")              # rosa, turquesa (strength 1.0)
+# The fairy lights and the trunks' wraps as real festoon bulbs (the Kiosco realism feature, part 2): warm white and ámbar,
+# soft round points of light turned to the player, not the standalone's rosa and turquesa confetti.
+FAIRY = ("#FFE2B0", "#FFD7A0", "#FFC23A")   # warm white, soft warm, ámbar (strength 1.6)
+WRAPS = ("#FFE2B0", "#FFC23A")              # warm white, ámbar (strength 1.0)
 
 
 def build(ctx):
@@ -123,7 +126,7 @@ def tree(parts, x, z, H, CR, seed, bed_y, leaf):
         th, ph = r() * kk.TAU, (r() - 0.25) * math.pi * 0.8
         sx, sy = CR * 1.02, H * 0.3
         lights.slots = glow(FAIRY[k % 3], 1.6)
-        kk.tetra(lights, [cc[0] + math.cos(th) * math.cos(ph) * sx, cc[1] + math.sin(ph) * sy, cc[2] + math.sin(th) * math.cos(ph) * sx], 0.045)
+        kk.bulb(lights, [cc[0] + math.cos(th) * math.cos(ph) * sx, cc[1] + math.sin(ph) * sy, cc[2] + math.sin(th) * math.cos(ph) * sx], 0.08)
 
 
 def frond_point(crown, d, side, rise, length, s, t):
@@ -154,14 +157,14 @@ def palm(parts, x, z, H, seed, bed_y):
         side = [-d[2], 0.0, d[0]]
         with leaves.using(kk.foliage_uv("frond")):
             leaves.surface(1, 6, lambda s, t: (frond_point(crown, d, side, rise, length, s, t), (s, t)))
-        lights.slots = glow("#2FE58C", 0.8)
-        kk.tetra(lights, frond_point(crown, d, side, rise, length, 0.5, 1.0), 0.06)
+        lights.slots = glow("#FFE2B0", 0.8)
+        kk.bulb(lights, frond_point(crown, d, side, rise, length, 0.5, 1.0), 0.09)
     for i in range(70):
         t = i / 70
         a = t * kk.TAU * 5.5
         p = [x + lean[0] * t * t * 0.9 + 0.5 * math.cos(a), bed_y + 0.4 + t * (H - 0.8), z + lean[1] * t * t * 0.9 + 0.5 * math.sin(a)]
         wraps.slots = glow(WRAPS[i % 2], 1.0)
-        kk.tetra(wraps, p, 0.045)
+        kk.bulb(wraps, p, 0.08)
 
 
 def washingtonia(parts, x, z, H, bed_y):

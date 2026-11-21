@@ -24,8 +24,8 @@
       "name": "Rafters",
       "mesh": "KioscoRoof_Rafters",
       "lod1": "",
-      "triangles": 1728,
-      "budget": 3000,
+      "triangles": 6720,
+      "budget": 7000,
       "isStatic": true,
       "anchors": []
     },
@@ -33,8 +33,17 @@
       "name": "Ribs",
       "mesh": "KioscoRoof_Ribs",
       "lod1": "",
-      "triangles": 3072,
+      "triangles": 2176,
       "budget": 3500,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Rose",
+      "mesh": "KioscoRoof_Rose",
+      "lod1": "",
+      "triangles": 960,
+      "budget": 1400,
       "isStatic": true,
       "anchors": []
     },
@@ -60,7 +69,7 @@
       "name": "Dome",
       "mesh": "KioscoRoof_Dome",
       "lod1": "",
-      "triangles": 816,
+      "triangles": 720,
       "budget": 1500,
       "isStatic": true,
       "anchors": []
@@ -87,7 +96,7 @@
       "name": "Lamps",
       "mesh": "KioscoRoof_Lamps",
       "lod1": "",
-      "triangles": 272,
+      "triangles": 336,
       "budget": 400,
       "isStatic": true,
       "anchors": []

@@ -1,17 +1,20 @@
-"""Kiosco de Jovel's umbrella roof, drum, onion dome and weathervane (PRD GM-35; the Kiosco feature, part 2), after the
-standalone's: the roof rises concave from the eave (r 5.75, y 3.62) to the drum (r 1.15, y 5.9); green standing-seam
-steel above; below, the bandstand's sky: radiating boards carried on sixteen iron rafters (on the hips and mid-face) and
-two rings of purlins, a strip of light under every rafter, and the brocade's four zones between them. Over the
-bandstand the lantern: the dome glowing down through its oculus, a gilt ring round it. Above the roof the octagonal
+"""Kiosco de Jovel's umbrella roof, drum, onion dome and weathervane (PRD GM-35; the Kiosco feature, part 2; the
+underside rebuilt in the Kiosco realism feature, part 2), after the standalone's: the roof rises concave from the eave
+(r 5.75, y 3.62) to the drum (r 1.15, y 5.9); green standing-seam steel above; below, the bandstand's sky: painted
+tongue-and-groove boards carried on sixteen iron I-beam rafters (on the hips and mid-face) and two rings of purlins, a
+slim LED diffuser under every rafter, a moulded plaster rose round the lantern, and a concealed warm cove along the
+eave washing up the boards and their stencilled borders. Over the bandstand the lantern: its glazed panes lit warm, a
+gilt ring round them. Above the roof the octagonal
 drum with round windows, the red onion dome (the "kiosco morisco") with eight glowing ribs, the gilt spire with its
 balls, the fixed N S E O arms with their letters and the weathervane's arrow, which turns (part 3).
 
 Texture sets (canvas rows, row 0 = v 0):
 - KioscoRoof (1024², a zones set): four 512 quadrants, one per zone (quadrant k is zone k: the faces k and k + 4 share
-  it). Albedo: the underside's boards, cal (#e4d9c4) planks running from the eave to the drum at a constant 15 cm with
-  dark joints, each plank its own tone, grain along it, damp stains near the eave. Zones: plaza.js roofZones' brocade
-  (the face's edge lines along the ribs, PEJEL rhombi up its axis, spirals, a star at the lantern) in that quadrant's
-  channel.
+  it). Albedo: the underside's painted boards, cream planks running from the eave to the drum at a constant 15 cm with
+  V-grooved joints, the grain showing through the paint, a row of nails at each purlin, damp stains near the eave; a
+  stencilled border (a chain of PEJEL rhombi with hooks) along the hips, either side of the mid rafter and along the
+  eave, in muted oxblood and indigo. Zones: the cove's wash, brightest at the eave and fading up the slope, a little
+  spill from the lantern at the top, and the stencils a touch brighter, in that quadrant's channel.
 - KioscoRoofSteel (512², 1.4 m a repeat): plaza.js's seams: green steel with a raised seam every 17.5 cm, weathered.
 - KioscoDome (1024²): u 0–0.75 the dome's red glazed scales (u once round, v up the profile), the scales' faint glow in
   the emissive map; u 0.75–1, v 0–0.25 the oculus (plaza.js's oculus canvas: a radial glow, three rings and eight
@@ -20,14 +23,17 @@ Texture sets (canvas rows, row 0 = v 0):
 Modules:
 - Underside (AR_KioscoRoof): the eight faces, each mapped into quadrant k % 4 as plaza.js's roof.zones.
 - Top (AR_KioscoRoofSteel): the roof's top and the eave's edge strip.
-- Rafters (AR_KioscoIron): the hip and mid-face rafters and the purlins (plaza.js's beam), u in metres.
-- Ribs (AR_KioscoFlow, slot RIBS): a tube under every rafter, u in metres from the marimba along the pulses' path (from
-  colR + colH), the strip band's middle row all round.
+- Rafters (AR_KioscoIron): the hip and mid-face rafters as I-beams under the boards (kk.sweep), the purlins
+  (plaza.js's beam), u in metres.
+- Ribs (AR_KioscoFlow, slot RIBS): a slim LED diffuser under every rafter's bottom flange, u in metres from the marimba
+  along the pulses' path (from colR + colH), the strip band's middle row all round.
+- Rose (AR_KioscoPlaster): the moulded ceiling rose round the lantern, following the roof's slope up to the drum.
 - Drum (AR_KioscoPlaster, 2 m a repeat), DrumTrim (AR_KioscoRed, 2 m a repeat).
-- Dome (AR_KioscoDome): the onion dome's lathe and the oculus disc over the bandstand.
+- Dome (AR_KioscoDome): the onion dome's lathe.
 - DomeRibs (AR_KioscoNeon, slot DOME): eight tubes up the dome's meridians on the corners' azimuths.
 - Gilt (AR_KioscoTrim, gilt band): the lantern's ring, the drum's ring, the spire, its two balls, the fixed N S E O arms.
-- Lamps (AR_KioscoLamps): the drum's round windows (slot WINDOW, the window band); the N S E O letters (slot LANTERN,
+- Lamps (AR_KioscoLamps): the drum's round windows and the lantern's glazed panes over the bandstand (slot WINDOW, the
+  window band, the panes radial); the N S E O letters (slot LANTERN,
   kk.letter_uv; two-sided, in the arms' planes as the standalone has them).
 - VaneBody (AR_KioscoTrim, gilt band; not lightmapped): the vane's shaft, arrow and tail built round the origin, its pivot;
   anchor [0, vaneY, 0]."""
@@ -41,8 +47,8 @@ import _selva as selva
 import nm_blender as nm
 
 SEED = 6102
-BUDGETS = {"Underside": 2000, "Top": 1400, "Rafters": 3000, "Ribs": 3500, "Drum": 100, "DrumTrim": 300, "Dome": 1500,
-           "DomeRibs": 1200, "Gilt": 2500, "Lamps": 400, "VaneBody": 200}
+BUDGETS = {"Underside": 2000, "Top": 1400, "Rafters": 7000, "Ribs": 3500, "Rose": 1400, "Drum": 100, "DrumTrim": 300,
+           "Dome": 1500, "DomeRibs": 1200, "Gilt": 2500, "Lamps": 400, "VaneBody": 200}
 PLASTER_TILE = 2.0      # KioscoPlaster's and KioscoRed's metres a repeat (KioscoBody paints them)
 
 
@@ -59,6 +65,7 @@ def build(ctx):
                kk.export(ctx, roof.top(), "Top", BUDGETS["Top"]),
                kk.export(ctx, roof.rafters(), "Rafters", BUDGETS["Rafters"]),
                kk.export(ctx, roof.ribs(), "Ribs", BUDGETS["Ribs"]),
+               kk.export(ctx, rose(K), "Rose", BUDGETS["Rose"]),
                kk.export(ctx, drum(K), "Drum", BUDGETS["Drum"]),
                kk.export(ctx, drum_trim(K), "DrumTrim", BUDGETS["DrumTrim"]),
                kk.export(ctx, dome(K), "Dome", BUDGETS["Dome"]),
@@ -127,12 +134,24 @@ class Roof:
         ts = [i / 16 * 0.975 for i in range(17)]
         return [self.p(k, s, t) for t in ts], [self.n(k, s, t) for t in ts]
 
+    @staticmethod
+    def i_section(h, w, ft, wt):
+        """An I-beam's section hanging below the boards: x from -h (its bottom flange) to 0 (against the boards), y across."""
+        return [(-h, -w / 2), (-h + ft, -w / 2), (-h + ft, -wt / 2), (-ft, -wt / 2), (-ft, -w / 2), (0.0, -w / 2),
+                (0.0, w / 2), (-ft, w / 2), (-ft, wt / 2), (-h + ft, wt / 2), (-h + ft, w / 2), (-h, w / 2)]
+
+    def rafter_axis(self, k, s):
+        """The horizontal across a rafter's vertical plane: sweep's up, so the section's x is the rafter's depth."""
+        az = kk.v_az(k - 1) if s == 0.0 else kk.f_az(k)
+        return [math.cos(az), 0.0, math.sin(az)]
+
     def rafters(self):
         part = kk.KPart("Rafters")
         for k in range(8):
             for s in (0.0, 0.5):
-                pts, ns = self.rafter_path(k, s)
-                part.beam_path(pts, ns, 0.06 if s else 0.085, 0.11 if s else 0.15)
+                pts, _ = self.rafter_path(k, s)
+                h, w = (0.15, 0.09) if s == 0.0 else (0.11, 0.07)
+                kk.sweep(part, pts, self.i_section(h, w, 0.012, 0.008), self.rafter_axis(k, s))
             for t in (0.3, 0.62):
                 n = self.n(k, 0.5, t)
                 part.beam_path([self.p(k, s, t) for s in (0.0, 0.5, 1.0)], [n, n, n], 0.05, 0.075)
@@ -146,10 +165,10 @@ class Roof:
         with part.slot(kk.FLOW_RIBS):
             for k in range(8):
                 for s in (0.0, 0.5):
-                    pts, ns = self.rafter_path(k, s)
-                    d = 0.11 if s else 0.15
-                    part.tube([kk.vadd(pt, kk.vscale(ns[i], d + 0.016)) for i, pt in enumerate(pts)], 0.02, 6,
-                              u0=K["colR"] + K["colH"])
+                    pts, _ = self.rafter_path(k, s)
+                    h = 0.15 if s == 0.0 else 0.11
+                    diffuser = [(-h - 0.012, -0.012), (-h - 0.002, -0.012), (-h - 0.002, 0.012), (-h - 0.012, 0.012)]
+                    kk.sweep(part, pts, diffuser, self.rafter_axis(k, s), u0=K["colR"] + K["colH"])
         return part
 
 
@@ -182,9 +201,24 @@ def dome(K):
     p = kk.KPart("Dome")
     with p.using(lambda u, v: (0.75 * u, v)), p.frame([0.0, 0.0, 0.0], kk.qx(-math.pi / 2)):
         p.lathe(dome_profile(K), 40)
-    # The oculus over the bandstand, facing down (plaza.js's lantern disc), in the sheet's oculus corner.
-    with p.using(lambda u, v: (0.75 + 0.25 * u, 0.25 * v)), p.frame([0.0, K["drumY"][0] - 0.02, 0.0], kk.qx(math.pi / 2)):
-        p.ring(0.0, K["drumR"] - 0.02, 48)
+    return p
+
+
+def rose(K):
+    """The plaster rose round the lantern: mouldings (beads, a cove, fillets, an ogee) a few centimetres under the boards,
+    following the roof's slope from r 1.53 up to the drum; listed from the drum out, so it faces down and in, toward the
+    bandstand."""
+    roof = Roof(K)
+
+    def under(r, depth):
+        t = (K["roofR"] - r) / (K["roofR"] - K["drumR"])
+        return (r, roof.y(t) - depth)
+
+    profile = [under(1.13, 0.0), under(1.14, 0.05), under(1.17, 0.085), under(1.2, 0.07), under(1.23, 0.095), under(1.27, 0.11),
+               under(1.31, 0.09), under(1.35, 0.1), under(1.39, 0.075), under(1.42, 0.085), under(1.46, 0.06), under(1.5, 0.045),
+               under(1.53, 0.0)]
+    p = kk.KPart("Rose")
+    kk.lathe_at(p, [0.0, 0.0, 0.0], profile, 40, PLASTER_TILE)
     return p
 
 
@@ -223,6 +257,9 @@ def lamps(K):
             az = kk.f_az(k)
             with p.frame(kk.at_az(az, a, 0.0), kk.out_q(az)), p.frame([0.0, mid, 0.012]):
                 p.ring(0.0, 0.15, 16)
+        # The lantern over the bandstand, facing down: its glazed panes radial (four window repeats round), lit warm.
+        with p.frame([0.0, K["drumY"][0] - 0.02, 0.0], kk.qx(math.pi / 2)):
+            p.ring(0.1, K["drumR"] - 0.02, 32, uv=lambda x, y, outer, t: (t * 4.0, 1.0 - outer))
     arm_y = K["vaneY"] - 0.42
     p.double = True
     with p.slot(kk.LAMP_LANTERN):
@@ -255,8 +292,11 @@ def lin_hex(colour):
 
 
 def roof_maps(ctx):
-    """The underside's quadrants: boards at a constant 15 cm (so they converge in the quadrant's (s, t) space toward the
-    drum), and roofZones' brocade in each quadrant's zone channel."""
+    """The underside's quadrants: painted tongue-and-groove boards at a constant 15 cm (so they converge in the quadrant's
+    (s, t) space toward the drum), V-grooved joints, the grain under the paint, a row of nails at each purlin, damp near
+    the eave; a stencilled border along the hips, either side of the mid rafter and along the eave. The zones: a
+    concealed warm cove along the eave washing up the boards (brightest at the eave, fading up the slope), a little
+    spill from the lantern at the top, the stencils a touch brighter."""
     n, H = 1024, 512
     eave, drum_c = 2 * 5.75 * math.sin(22.5 * kk.DEG), 2 * 1.15 * math.sin(22.5 * kk.DEG)
     slope = math.hypot(5.75 - 1.15, 5.9 - 3.62)
@@ -269,47 +309,61 @@ def roof_maps(ctx):
     board = x_m / 0.15
     idx = np.floor(board).astype(np.int64)
     frac = board - idx
-    # the joints: about 1.2 cm wide (≥ 4 texels at the eave), softened
     px_per_board = 0.15 / (chord / H)
     jd = np.minimum(frac, 1.0 - frac) * px_per_board
-    joint = np.clip(1.6 - jd, 0.0, 1.0) * 0.8
+    groove = np.clip(1.0 - jd / 2.2, 0.0, 1.0)                    # the V-groove, about 1 cm wide at the eave
+    lip = np.clip(1.0 - np.abs(jd - 2.6) / 1.2, 0.0, 1.0)         # the board's chamfered edge catching the light
     rng = np.random.default_rng(SEED + 1)
     tone = selva.ids_random(idx + 64, rng, 256)
     grain = selva.blur(kk.noise((H, H), SEED + 2, beta=2.4, low_cut=6.0, stretch=(1.0, 6.0)), 0.8)
     damp = selva.smoothstep(0.45, 0.0, T) * selva.smoothstep(0.5, 0.65, kk.noise((H, H), SEED + 3, beta=3.4, low_cut=2.0))
-    base = lin_hex("#e4d9c4")
-    quad_albedo = base * (0.86 + 0.14 * tone + 0.08 * (grain - 0.5))[..., None]
-    quad_albedo = quad_albedo * (1.0 - 0.55 * joint[..., None]) * (1.0 - 0.18 * damp[..., None])
-    quad_height = -0.8 * joint + 0.08 * (grain - 0.5)
+    # nails: a row across every board at each purlin (t 0.3 and 0.62) and near the eave and the drum
+    nails = np.zeros((H, H))
+    for tn in (0.04, 0.3, 0.62, 0.95):
+        row = np.exp(-((T - tn) * H / 2.0) ** 2)
+        for side in (0.3, 0.7):
+            nails += row * np.exp(-(((frac - side) * px_per_board) / 1.4) ** 2)
+    nails = np.clip(nails, 0.0, 1.0)
+    base = lin_hex("#e6ddca")
+    quad_albedo = base * (0.9 + 0.08 * tone + 0.06 * (grain - 0.5))[..., None]
+    quad_albedo = quad_albedo * (1.0 - 0.5 * groove[..., None]) * (1.0 + 0.06 * lip[..., None]) * (1.0 - 0.18 * damp[..., None])
+    quad_albedo = quad_albedo * (1.0 - 0.5 * nails[..., None])
+    quad_height = -0.9 * groove + 0.15 * lip + 0.05 * (grain - 0.5) + 0.1 * nails
+    # the stencil: a chain of PEJEL rhombi with hooks, along the hips, either side of the mid rafter and along the eave
+    cv = kk.Canvas(H, H)
+    ink = kk.Canvas(H, H)
+
+    def chain(x0, y0, x1, y1, n_links, size):
+        for i in range(n_links):
+            f = (i + 0.5) / n_links
+            cx, cy = x0 + (x1 - x0) * f, y0 + (y1 - y0) * f
+            ang = math.atan2(y1 - y0, x1 - x0)
+            pen = kk.Pen(cv, cx, cy, size, ang, 0.09)
+            pen.rhombus(0, 0, 0.9, 0.55)
+            pen.rhombus(0, 0, 0.35, 0.22)
+            pen.spiral(-0.95, 0.45, 0.28, 1.0, 1)
+            pen.spiral(0.95, -0.45, 0.28, 1.0, 1)
+            ipen = kk.Pen(ink, cx, cy, size, ang, 0.09)
+            ipen.dot(0, 0, 0.16)
+
+    for x in (0.045, 0.955, 0.465, 0.535):
+        chain(x * H, 0.08 * H, x * H, 0.96 * H, 26, 0.022 * H)
+    chain(0.06 * H, 0.055 * H, 0.94 * H, 0.055 * H, 22, 0.02 * H)
+    stencil = np.clip(cv.coverage() + ink.coverage(), 0.0, 1.0)
+    paint = np.where((np.floor(T * 26) % 2 == 0)[..., None], lin_hex("#6b2c22"), lin_hex("#2c3552"))
+    quad_albedo = quad_albedo * (1.0 - 0.85 * stencil[..., None]) + 0.85 * stencil[..., None] * paint * (0.9 + 0.1 * tone)[..., None]
+    quad_height = quad_height + 0.05 * stencil
     albedo = np.tile(quad_albedo, (2, 2, 1))
     height = np.tile(quad_height, (2, 2))
+    # the zones: the cove's warm wash up the slope, the lantern's spill at the top, the stencils a touch brighter
+    wash = 0.75 * (1.0 - T) ** 1.8 + 0.25 * np.exp(-((T - 1.0) / 0.08) ** 2)
+    quad_zone = np.clip(wash * (1.0 - 0.6 * groove) * (1.0 - 0.4 * nails) + 0.35 * stencil * (0.4 + 0.6 * wash), 0.0, 1.0)
     zones = np.zeros((n, n, 4))
     for q in range(4):
-        cv = kk.Canvas(n, n)
-        p = kk.Pen(cv, (q % 2) * H + H / 2, (q >> 1) * H + H / 2, H / 2 * 0.98, half=0.0085)
-        for sgn in (-1, 1):
-            p.line([(sgn * 0.86, 0.96), (sgn * 0.86, -0.96)])
-        p.line([(-0.9, 0.86), (0.9, 0.86)])
-        p.rhombus(0, 0.42, 0.6, 0.36)
-        p.rhombus(0, 0.42, 0.4, 0.24)
-        p.rhombus(0, 0.42, 0.14, 0.085)
-        for sa in (-1, 1):
-            for sb in (-1, 1):
-                p.spiral(sa * 0.42, 0.42 + sb * 0.24, 0.13, 1.1, sa * sb)
-        p.rhombus(0, -0.16, 0.34, 0.2)
-        p.rhombus(0, -0.16, 0.14, 0.08)
-        p.rhombus(0, -0.55, 0.2, 0.12)
-        kk.star(p.sub(0, -0.84, 0.09))
-        p.line([(0, 0.66), (0, 0.78)])
-        p.line([(0, 0.18), (0, 0.04)])
-        p.line([(0, -0.36), (0, -0.43)])
-        zones[..., q] = cv.coverage()
-    lines = zones.max(axis=2)
-    # The brocade is painted onto the boards (cream lines a touch proud of them), so it reads unlit too.
-    albedo = albedo * (1.0 - 0.3 * lines[..., None]) + 0.3 * lines[..., None] * np.array([0.85, 0.72, 0.4])
-    height = height + 0.15 * selva.blur(lines, 0.8)
+        i0, j0 = (q % 2) * H, (q >> 1) * H
+        zones[j0:j0 + H, i0:i0 + H, q] = quad_zone
     albedo, occlusion = kk.surface_detail(height, (texel, texel), albedo, strength=0.5)
-    roughness = np.clip(0.82 + 0.1 * np.tile(joint, (2, 2)) - 0.15 * lines, 0.05, 1.0)
+    roughness = np.clip(0.7 + 0.15 * np.tile(groove, (2, 2)) - 0.1 * np.tile(stencil, (2, 2)), 0.05, 1.0)
     kk.save_set(ctx, "KioscoRoof", albedo, height, occlusion, roughness, texel_mm=(texel, texel), zones=zones)
 
 

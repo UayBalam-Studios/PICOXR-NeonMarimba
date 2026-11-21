@@ -6,8 +6,8 @@
       "name": "Flowers",
       "mesh": "KioscoGarland_Flowers",
       "lod1": "",
-      "triangles": 13536,
-      "budget": 14000,
+      "triangles": 30720,
+      "budget": 31000,
       "isStatic": true,
       "anchors": []
     },
@@ -15,8 +15,8 @@
       "name": "Rope",
       "mesh": "KioscoGarland_Rope",
       "lod1": "",
-      "triangles": 2340,
-      "budget": 3000,
+      "triangles": 3072,
+      "budget": 4000,
       "isStatic": true,
       "anchors": []
     },
@@ -24,8 +24,8 @@
       "name": "Cores",
       "mesh": "KioscoGarland_Cores",
       "lod1": "",
-      "triangles": 384,
-      "budget": 400,
+      "triangles": 2328,
+      "budget": 3000,
       "isStatic": true,
       "anchors": []
     }

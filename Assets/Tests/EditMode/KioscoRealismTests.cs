@@ -158,6 +158,61 @@ namespace UayBalam.NeonMarimba.Tests
         }
 
         [Test]
+        public void Part2_PaperFlowers_Detailed_CentresInPaper()
+        {
+            // The realism feature, part 2: each dahlia is five rings of petals (64), each petal a 4 × 5 grid; a fringed
+            // paper centre, not a gilt ball.
+            var flowers = AssetDatabase.LoadAssetAtPath<Mesh>(ArtMeshBaker.MeshPath("Kiosco", "KioscoGarland_Flowers"));
+            Assert.GreaterOrEqual(flowers.GetIndexCount(0) / 3, Layout.FlowerCount * 64 * 40, "five rings of petals in each flower");
+            Assert.AreEqual("AR_KioscoPaper", KioscoMaterialOf("KioscoGarland", "Cores"), "the fringed centres are paper");
+        }
+
+        [Test]
+        public void Part2_Lights_SoftBulbs_NotConfetti()
+        {
+            // The small lights are round bulbs turned to the player (NM_Glow's Round shape), not tetrahedra.
+            Material sparkles = Material("AR_KioscoSparkles");
+            Assert.AreEqual(1f, sparkles.GetFloat("_Shape"), "Round");
+            foreach ((string kit, string module) in new[] { ("KioscoPapel", "Fairy"), ("KioscoTrees", "Lights"), ("KioscoTrees", "Wraps"),
+                                                            ("KioscoStreetLife", "Bulbs") })
+            {
+                var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(ArtMeshBaker.MeshPath("Kiosco", $"{kit}_{module}"));
+                Assert.AreEqual(0, mesh.GetIndexCount(0) % 6, $"{module}: whole cards");
+                var uv = new List<Vector2>();
+                mesh.GetUVs(0, uv);
+                float span = 0f;
+                foreach (Vector2 p in uv) span = Mathf.Max(span, p.x);
+                Assert.AreEqual(1f, span, 1e-4f, $"{module}: each card spans its UV, for the round falloff");
+            }
+        }
+
+        [Test]
+        public void Part2_Roof_WarmCove_RoseAndLantern()
+        {
+            var table = AssetDatabase.LoadAssetAtPath<ReactiveMaterialTable>(TablePath);
+            foreach (string row in SelvaMaterials.RowsOf(Material("AR_KioscoRoof")))
+            {
+                Assert.IsTrue(table.TryGet(row, out ReactiveMaterialTable.Entry entry), row);
+                Assert.Greater(entry.EmissionColor.r, entry.EmissionColor.b, $"{row}: a warm cove, not neon");
+                Assert.IsTrue(entry.LargeArea, $"{row}: still a large area on its safe channel");
+            }
+
+            Assert.AreEqual("AR_KioscoPlaster", KioscoMaterialOf("KioscoRoof", "Rose"), "the plaster rose");
+            // The lantern's panes are on the lamps (warm), no longer the red dome's glow.
+            var dome = AssetDatabase.LoadAssetAtPath<Mesh>(ArtMeshBaker.MeshPath("Kiosco", "KioscoRoof_Dome"));
+            float lowest = float.MaxValue;
+            foreach (Vector3 v in dome.vertices) lowest = Mathf.Min(lowest, v.y);
+            Assert.Greater(lowest, Layout.DrumHeight.y - 0.01f, "the dome starts at the drum's top: no oculus disc under the lantern");
+        }
+
+        static string KioscoMaterialOf(string kit, string module)
+        {
+            foreach (KioscoWorldBuilder.Placement p in KioscoWorldBuilder.Static)
+                if (p.Kit == kit && p.Module == module) return p.Material;
+            return null;
+        }
+
+        [Test]
         public void Config_AirMigrated_IdleFogStillDenser()
         {
             var config = AssetDatabase.LoadAssetAtPath<KioscoConfig>(SetupKiosco.KioscoConfigPath);

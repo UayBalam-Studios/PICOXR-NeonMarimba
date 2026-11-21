@@ -24,7 +24,7 @@
       "name": "Lights",
       "mesh": "KioscoTrees_Lights",
       "lod1": "",
-      "triangles": 5952,
+      "triangles": 2976,
       "budget": 6000,
       "isStatic": false,
       "anchors": []
@@ -33,7 +33,7 @@
       "name": "Wraps",
       "mesh": "KioscoTrees_Wraps",
       "lod1": "",
-      "triangles": 2240,
+      "triangles": 1120,
       "budget": 2500,
       "isStatic": false,
       "anchors": []

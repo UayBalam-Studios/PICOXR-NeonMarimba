@@ -1548,8 +1548,8 @@ MonoBehaviour:
     Note: -1
     LargeArea: 1
     SafeChannel: 0
-    EmissionColor: {r: 1, g: 0.04231141, b: 0.013702081, a: 1}
-    EmissionIdle: 0.14
+    EmissionColor: {r: 1, g: 0.76052463, b: 0.4341537, a: 1}
+    EmissionIdle: 0.22
     EmissionPeak: 0.75
     AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
     AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
@@ -1558,8 +1558,8 @@ MonoBehaviour:
     Note: -1
     LargeArea: 1
     SafeChannel: 1
-    EmissionColor: {r: 1, g: 0.32314324, b: 0.013702081, a: 1}
-    EmissionIdle: 0.14
+    EmissionColor: {r: 1, g: 0.76052463, b: 0.4341537, a: 1}
+    EmissionIdle: 0.22
     EmissionPeak: 0.75
     AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
     AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
@@ -1568,8 +1568,8 @@ MonoBehaviour:
     Note: -1
     LargeArea: 1
     SafeChannel: 2
-    EmissionColor: {r: 1, g: 0.5394796, b: 0.04231141, a: 1}
-    EmissionIdle: 0.14
+    EmissionColor: {r: 1, g: 0.76052463, b: 0.4341537, a: 1}
+    EmissionIdle: 0.22
     EmissionPeak: 0.75
     AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
     AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}
@@ -1578,8 +1578,8 @@ MonoBehaviour:
     Note: -1
     LargeArea: 1
     SafeChannel: 3
-    EmissionColor: {r: 0.028426038, g: 0.7835379, b: 0.26225072, a: 1}
-    EmissionIdle: 0.14
+    EmissionColor: {r: 1, g: 0.76052463, b: 0.4341537, a: 1}
+    EmissionIdle: 0.22
     EmissionPeak: 0.75
     AlbedoIdle: {r: 1, g: 1, b: 1, a: 1}
     AlbedoPeak: {r: 1, g: 1, b: 1, a: 1}

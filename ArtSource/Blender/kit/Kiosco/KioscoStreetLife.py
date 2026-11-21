@@ -14,7 +14,7 @@ writes each collar's band from its anchor), Pools (AR_KioscoHalo: the lamps' and
 vertex colour the standalone's colour × strength), BenchLattice (AR_KioscoLattice, slot FENCE; probe-lit, two-sided),
 Trim (AR_KioscoTrim: table tops and counters wood, umbrellas canvas (two-sided), stall frames steel, awnings (two-sided),
 balloon strings wire), Textiles (AR_KioscoBrocade, slot PRESENCE: each sash two strips with the frieze running up them, facing the plaza),
-StallNeon (AR_KioscoNeon, slot STALL), Bulbs (AR_KioscoSparkles: tetrahedra, colour × strength / 2) and Balloons
+StallNeon (AR_KioscoNeon, slot STALL), Bulbs (AR_KioscoSparkles: soft round bulbs turned to the player, colour × strength / 2) and Balloons
 (AR_KioscoPaper, the latex cells).
 Anchors: Collars' anchors are the lampposts' bases, in plaza.js's order; its band for a lamp at (x, z) is
 floor(((azimuth° + 30) mod 360) / 60), the azimuth clockwise from straight ahead."""
@@ -205,7 +205,7 @@ def stalls(parts, L, PL):
                 kk.band_box(neon, -w - 0.15, 2.22, d + 0.28, w + 0.15, 2.26, d + 0.32, kk.LEDS, "neon")
             bulbs.slots = tuple(c * 1.4 / 2.0 for c in kk.lin("#FFE2B0"))
             for k in range(13):
-                kk.tetra(bulbs, [kk.lerp(-w, w, k / 12), 2.12 - 0.08 * math.sin(math.pi * (k % 3) / 3), d + 0.32], 0.05)
+                kk.bulb(bulbs, [kk.lerp(-w, w, k / 12), 2.12 - 0.08 * math.sin(math.pi * (k % 3) / 3), d + 0.32], 0.08)
 
 
 def balloons(parts, L):

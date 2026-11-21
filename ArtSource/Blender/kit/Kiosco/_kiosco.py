@@ -372,6 +372,79 @@ def paper_flower(part, r0, rings, nu, nv):
 DAHLIA = ((15, 1.0, 0.3, 0.0, 0.0), (13, 0.8, 0.45, 0.5, 0.015), (11, 0.58, 0.6, 0.25, 0.03), (8, 0.36, 0.75, 0.6, 0.045))
 SIMPLE = ((12, 1.0, 0.35, 0.0, 0.0), (9, 0.58, 0.65, 0.5, 0.03))
 
+# The realism feature's crepe dahlia (part 2): five rings of broad, cupped petals, each ring shorter, more cupped, turned
+# half a petal and lifted toward the front: (petals, length (of r0), cup, twist, lift (m at r0 0.27), width).
+CREPE_DAHLIA = ((18, 1.0, 0.24, 0.0, 0.0, 1.0), (15, 0.84, 0.36, 0.5, 0.012, 1.0), (13, 0.68, 0.5, 0.25, 0.026, 0.95),
+                (10, 0.52, 0.64, 0.6, 0.04, 0.95), (8, 0.36, 0.8, 0.3, 0.052, 0.9))
+
+
+def crepe_flower(part, r0, rings, nu=4, nv=5, seed=1, rounding=0.22):
+    """A Mexican crepe-paper flower in the local XY plane facing +z: rings of broad, oval petals with rounded tips, each
+    cupped along its length and curled up at its edges (the stretched crepe), its midline creased, a gentle wave across
+    it; every petal its own length, turn and cup (seeded). UVs: s across the petal, t from its heart to its tip (the crepe
+    and the glow are in the texture). Faces turn toward the flower's front, as paper_flower's do."""
+    r = rng(seed)
+    for n, len0, cup, twist, lift, width in rings:
+        for k in range(n):
+            length = r0 * len0 * (0.92 + 0.16 * r())
+            a0 = (k + twist + (r() - 0.5) * 0.3) * TAU / n
+            span = TAU / n * 0.62 * width
+            cupk = cup + (r() - 0.5) * 0.12
+            phase = r() * TAU
+
+            def f(s, t, a0=a0, span=span, length=length, cupk=cupk, phase=phase, lift=lift):
+                u = 2.0 * s - 1.0
+                shape = 0.3 + 0.7 * math.sqrt(max(0.0, 1.0 - ((t - 0.58) / 0.62) ** 2))
+                a = a0 + u * span * shape
+                rr = r0 * 0.1 + t * length * (1.0 - rounding * u * u * t ** 3)    # the tip's edges shorter: a round tip
+                z = (cupk * length * t * t                          # the cup along the petal
+                     + length * 0.13 * u * u * t                     # the edges curl up
+                     - length * 0.025 * (1.0 - abs(u)) * t           # the crease along the midline
+                     + r0 * 0.028 * math.sin(math.pi * 1.5 * u + phase) * t * t   # a gentle wave across
+                     + lift * r0 / 0.27)
+                return [rr * math.cos(a), rr * math.sin(a), z], (s, t)
+            part.surface(nu, nv, f, flip=True)
+    return part
+
+
+def fringe_centre(part, r0, strips, height, rings=2):
+    """A crepe flower's fringed centre: `rings` rows of narrow strips standing round its heart, the outer row taller
+    and flaring out, the inner leaning in; a domed button under them. Local XY plane, facing +z; UVs across and up a strip."""
+    for ring in range(rings):
+        rr = r0 * (1.0 - 0.38 * ring)
+        h = height * (1.0 - 0.25 * ring)
+        flare = 0.35 if ring == 0 else -0.1
+        n = max(6, int(strips * (1.0 - 0.35 * ring)))
+        for k in range(n):
+            a = (k + 0.5 * ring) * TAU / n
+            w = TAU * rr / n * 0.36
+            d, side = [math.cos(a), math.sin(a), 0.0], [-math.sin(a), math.cos(a), 0.0]
+
+            def f(s, t, d=d, side=side, rr=rr, h=h, flare=flare, w=w):
+                reach = rr + flare * h * t * t
+                return vadd(vscale(d, reach), vadd(vscale(side, (s - 0.5) * w), [0.0, 0.0, h * t])), (s, t)
+            part.surface(1, 2, f, flip=True)
+    part.lathe([(r0 * 1.05, 0.0), (r0 * 0.8, height * 0.25), (r0 * 0.4, height * 0.38), (0.0, height * 0.42)], 10)
+    return part
+
+
+def bulb(part, c, r, eye=None):
+    """A small light as a soft round card (NM_Glow's Round shape reads UV 0..1 across it) turned to the player's eyes on
+    the bandstand: a point of light, two triangles. `c` is in the part's local frame; the card is built in the world
+    and brought back into the frame."""
+    if eye is None:
+        spot = L_()["spot"]
+        eye = [spot[0], spot[1] + 1.6, spot[2]]
+    w = list(part.m @ Vector(c))
+    n = vnorm(vsub(eye, w))
+    a = vnorm(vcross([0.0, 1.0, 0.0], n)) if abs(n[1]) < 0.95 else vnorm(vcross([1.0, 0.0, 0.0], n))
+    b = vcross(n, a)
+    inv = part.m.inverted()
+    pts = [list(inv @ Vector(vadd(w, vadd(vscale(a, x * r), vscale(b, y * r))))) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    facing = list(inv.to_3x3() @ Vector(n))
+    part.face(pts, [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)], facing=facing)
+    return part
+
 
 def export(ctx, part, name, budget, lightmapped=True, anchors=(), planar=False):
     """_pakal.export: finishes, unwraps (UV1 when lightmapped) and exports <Asset>_<Name>.fbx; returns its sidecar entry."""
