@@ -60,7 +60,7 @@ namespace UayBalam.NeonMarimba.Instrument
 
                 for (int i = 0; i < MalletCount; i++)
                 {
-                    _mallets[i].SetVisualPitch(0f);
+                    _mallets[i].ClearVisualLift();
                     _rings[i].Hide();
                 }
             }
@@ -117,7 +117,12 @@ namespace UayBalam.NeonMarimba.Instrument
         {
             if (_session.IsPaused || !_strikesEnabled)
             {
-                for (int i = 0; i < MalletCount; i++) _rings[i].Hide();
+                for (int i = 0; i < MalletCount; i++)
+                {
+                    _rings[i].Hide();
+                    _mallets[i].ClearVisualLift(); // a mallet lifted when the game paused doesn't stay bent in the hand
+                }
+
                 return;
             }
 
@@ -177,12 +182,20 @@ namespace UayBalam.NeonMarimba.Instrument
 
                 Vector3 head = instrument.InverseTransformPoint(mallet.HeadWorld);
                 Vector3 grip = instrument.InverseTransformPoint(mallet.GripWorld);
-                Vector3 axis = instrument.InverseTransformDirection(mallet.PitchAxisWorld);
-                float pitch = _visual.SolvePitch(grip, head, axis);
-                mallet.SetVisualPitch(pitch);
+                Vector3 sideways = instrument.InverseTransformDirection(mallet.SidewaysWorld);
+                MalletLift lift = _visual.Solve(grip, head, sideways);
+                if (lift.Active)
+                {
+                    mallet.SetVisualLift(
+                        Quaternion.AngleAxis(lift.Degrees, instrument.TransformDirection(lift.Axis)),
+                        instrument.TransformVector(lift.Shift));
+                }
+                else
+                {
+                    mallet.ClearVisualLift();
+                }
 
-                Vector3 drawn = MalletVisualSolver.DrawnHead(grip, head, axis, pitch);
-                ContactRing ring = ContactRingModel.Solve(layout, drawn, _config.HeadRadius, _marimba.ContactRingDistance, _marimba.ContactRingLift);
+                ContactRing ring = ContactRingModel.Solve(layout, lift.Head, _config.HeadRadius, _marimba.ContactRingDistance, _marimba.ContactRingLift);
                 if (ring.Visible) _rings[i].Show(ring, PitchColorMap.NoteColor(layout[ring.BarIndex].Midi).linear);
                 else _rings[i].Hide();
             }

@@ -2502,3 +2502,52 @@ Human, on the Swan devkit (an APK on request):
 - [ ] The curbs and stalls show warm LED strips, with no red or orange neon.
 - [ ] The trees are lit from below, green and warm, not black silhouettes.
 - [ ] Comfort and frame rate hold looking round the whole plaza.
+
+## Feature: Steady mallets and a gap between the rows (2026-11-21)
+A feature after Kiosco realism, not a numbered phase. It comes from the human's next Swan test:
+- "When making a movement up and down, the mallet moves to the right. This should[n't] happen, since the hand is not moving that way. The mallet moves around, but it doesn't stay still after the impact."
+- "Can you move the upper part of the keys of the marimba a bit up? They feel a bit too close to the lower part … not that much. There should just be a tiny bit of space between the lower row and upper row."
+
+Branch `feature/mallet-steady-and-row-gap`, from main f92c97a.
+
+### The mallet (GM-11)
+- **Why it drifted:** the visual clamp lifts the drawn head onto a bar the tracked head has gone under. It turned the mallet about the controller's own right axis through the grip. With the wrist rolled, that axis is tilted, so the lift swung the head sideways as well as up. At the default 20° mallet angle the old clamp drew:
+
+  | Wrist roll | 2 cm push | 5 cm push | 10 cm push |
+  |---|---|---|---|
+  | 0° | 0 sideways, 0.7 cm along the bar | 0, 1.4 cm | 0, 2.1 cm |
+  | 20° | 0.7 cm sideways, 0.7 cm along | 1.8 cm, 1.5 cm | 3.6 cm, 2.1 cm |
+  | 45° | 2.0 cm sideways, 0.9 cm along | 5.0 cm, 1.8 cm | 10 cm, 2.1 cm |
+
+  Every frame of a follow-through moved it again: "it doesn't stay still after the impact".
+- **The fix (`MalletVisualSolver.Solve` → `MalletLift`):**
+  - The head is drawn on the bar's hit plane straight above the tracked head. A hand that keeps going down after the hit leaves it on the spot it struck; a hand that moves along the bars still slides it (GM-05b).
+  - The mallet turns about a level axis across its shaft through the grip (`LevelAxis`, Cross(shaft, up)), never a tilted one. A shaft pointing straight down has no heading and uses the levelled controller right.
+  - What the turn alone can't reach, the mallet slides along its length through the hand: about 1 cm at a 5 cm push and 2 cm at 10 cm, up to `StrikeConfig.VisualClampMaxSlide` 0.04 m. Past that (a steep mallet angle pushed far in) it turns further to stay on the plane, still up to `VisualClampMaxDegrees` 40°, and moves a little along the bar (1.6 cm at 40° and a 10 cm push).
+  - `MalletRig.SetVisualLift` sets the mallet's world pose about the grip every frame the clamp applies (the controller keeps moving under it). `ClearVisualLift` returns it to the tracked pose when the head is clear, while paused and with strikes off; before, a mallet lifted when the game paused stayed bent in the hand.
+  - `InstrumentController` applies it just before rendering, as before, and places each contact ring under `MalletLift.Head`.
+  - Strikes, slides and dead strokes still read the tracked head.
+
+### The rows (GM-02)
+- `InstrumentConfig.AccidentalRaise` 0.022 → 0.030 m. With 2 cm thick bars, the accidentals' undersides cleared the naturals' tops by 2 mm; now by 1 cm. Their hit plane, the back board, the resonators and the labels follow it. The 4 cm overlap is unchanged.
+- `SetupSteadyMallets` (Run All, last; idempotent) moves an `AccidentalRaise` still at 0.022 to the new default (a tuned value stays) and writes `VisualClampMaxSlide` into `StrikeConfig.asset`. A second run changes nothing.
+
+### Interpretations and deviations
+- "This should happen" is read as "this shouldn't happen".
+- "A tiny bit of space": 1 cm, raising the accidentals by 8 mm. It's one number (`AccidentalRaise`) to nudge after the headset check.
+- The mallet stays rigid. A shaft that bends or a head that's free of the shaft would keep the head still too, but neither looks like a marimba mallet. The slide happens inside the hand, where the controller covers it.
+
+### Results
+- **Compile:** no errors in the open Editor.
+- **Setup:** `SetupSteadyMallets.Run` twice: the first run wrote `AccidentalRaise: 0.03` and `VisualClampMaxSlide: 0.04`, the second changed nothing.
+- **EditMode:** 566/566 in the open Editor (557 before).
+  - `MalletVisualSolverTests` were rewritten for `MalletLift` (13; 6 before). New: a rolled wrist doesn't drift sideways; pushed on 0.5–6 cm, the head stays where it landed; a diagonal mallet; past the slide; a vertical shaft; the raised accidentals; no allocations.
+  - `InstrumentLayoutTests.Accidental_Raised0_030` (was `…0_022`), `Accidentals_ClearTheNaturals_ByASmallGap` and `ShippedConfig_HasTheRowGap`.
+  - `StrikeDetectorTests.NoAllocations_1000Frames` oscillates about the accidentals' new plane (0.046).
+- **Not checked:** nothing on the Swan or in the emulator; no APK built.
+
+Human, on the Swan devkit (an APK on request):
+- [ ] Strike straight down with each hand and push on past the bar, with the wrist turned several ways: the mallet goes straight down onto the bar, doesn't swing to the side, and its head stays on the spot it struck until you lift it.
+- [ ] Rest a mallet on a bar and hold your hand still: the mallet doesn't move.
+- [ ] Slide along the bars, pushed in or not: every bar still sounds and the ring stays under the head.
+- [ ] The sharps and flats stand a little higher, with a thin gap over the natural notes; strikes, slides and the ring on them still work.

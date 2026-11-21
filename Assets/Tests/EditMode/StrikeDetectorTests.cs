@@ -7,7 +7,7 @@ using UnityEngine.TestTools.Constraints; // AllocatingGCMemory()
 
 namespace UayBalam.NeonMarimba.Tests
 {
-    /// <summary>GM-05 – GM-07 on the Standard layout. The naturals' hit plane is at y = 0.016, the accidentals' at 0.038.</summary>
+    /// <summary>GM-05 – GM-07 on the Standard layout. The naturals' hit plane is at y = 0.016, the accidentals' at 0.046.</summary>
     public class StrikeDetectorTests
     {
         const float Dt = 1f / 90f;
@@ -246,7 +246,7 @@ namespace UayBalam.NeonMarimba.Tests
                     float t = frame * Dt;
                     float y = 0.03f * Mathf.Cos(2f * Mathf.PI * 5f * t);
                     detector.Step(0, new Vector3(c4.X, y + 0.016f, c4.CenterLocal.z), Dt, t, out _);
-                    detector.Step(1, new Vector3(cSharp4.X, y + 0.038f, cSharp4.CenterLocal.z), Dt, t, out _);
+                    detector.Step(1, new Vector3(cSharp4.X, y + 0.046f, cSharp4.CenterLocal.z), Dt, t, out _);
                 }
             }
 

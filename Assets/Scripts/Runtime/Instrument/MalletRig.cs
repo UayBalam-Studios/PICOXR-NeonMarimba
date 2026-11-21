@@ -10,7 +10,7 @@ namespace UayBalam.NeonMarimba.Instrument
     /// <summary>
     /// One mallet on one controller (GM-04, XR-13). Exposes the head and grip world poses from <see cref="MalletModel"/>,
     /// hides the mallet while the controller is untracked, keeps the XRPokeInteractor attach transform on the mallet
-    /// tip, and applies the visual clamp pitch from <see cref="MalletVisualSolver"/>. The mallet angle follows the saved
+    /// tip, and draws the visual clamp from <see cref="MalletVisualSolver"/>. The mallet angle follows the saved
     /// setting (UI-06).
     /// </summary>
     public sealed class MalletRig : MonoBehaviour
@@ -34,7 +34,7 @@ namespace UayBalam.NeonMarimba.Instrument
 
         MalletModel _model;
         SettingsModel _settings;
-        float _visualPitch;
+        bool _lifted;
 
         public Hand Hand => _hand;
 
@@ -44,8 +44,8 @@ namespace UayBalam.NeonMarimba.Instrument
 
         public Vector3 GripWorld => transform.TransformPoint(_model.ShaftOrigin);
 
-        /// <summary>The axis the mallet pitches about: the controller's right.</summary>
-        public Vector3 PitchAxisWorld => transform.right;
+        /// <summary>The controller's right: the visual clamp's axis only when the shaft points straight down.</summary>
+        public Vector3 SidewaysWorld => transform.right;
 
         /// <summary>Mallet angle in degrees (Options, Phase 6). Positive pitches the head down.</summary>
         public float AngleDegrees
@@ -90,18 +90,32 @@ namespace UayBalam.NeonMarimba.Instrument
             SetVisible(tracked);
         }
 
-        /// <summary>Extra pitch from the visual clamp, in degrees about the grip (0 = unclamped).</summary>
-        public void SetVisualPitch(float degrees)
+        /// <summary>
+        /// The visual clamp (<see cref="MalletLift"/>, in world space): the mallet turned by <paramref name="turn"/> about
+        /// the grip and moved by <paramref name="shift"/> along its length. Set every frame it applies: the controller
+        /// keeps moving under it.
+        /// </summary>
+        public void SetVisualLift(Quaternion turn, Vector3 shift)
         {
-            if (Mathf.Approximately(degrees, _visualPitch)) return;
+            _lifted = true;
+            _malletPivot.SetPositionAndRotation(
+                transform.TransformPoint(_model.ShaftOrigin) + shift,
+                turn * transform.rotation * Quaternion.Euler(_model.AngleDegrees, 0f, 0f));
+        }
 
-            _visualPitch = degrees;
-            _malletPivot.localRotation = Quaternion.Euler(_model.AngleDegrees + degrees, 0f, 0f);
+        /// <summary>Back to the tracked pose.</summary>
+        public void ClearVisualLift()
+        {
+            if (!_lifted) return;
+
+            _lifted = false;
+            _malletPivot.localPosition = _model.ShaftOrigin;
+            _malletPivot.localRotation = Quaternion.Euler(_model.AngleDegrees, 0f, 0f);
         }
 
         void ApplyGeometry()
         {
-            _visualPitch = 0f;
+            _lifted = false;
             _malletPivot.localPosition = _model.ShaftOrigin;
             _malletPivot.localRotation = Quaternion.Euler(_model.AngleDegrees, 0f, 0f);
             _shaft.localPosition = Vector3.zero;

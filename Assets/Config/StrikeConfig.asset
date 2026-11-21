@@ -47,3 +47,4 @@ MonoBehaviour:
   LayerThresholdMedium: 0.33
   LayerThresholdHard: 0.66
   VisualClampMaxDegrees: 40
+  VisualClampMaxSlide: 0.04

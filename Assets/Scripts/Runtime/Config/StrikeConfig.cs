@@ -80,8 +80,10 @@ namespace UayBalam.NeonMarimba.Config
         public float LayerThresholdHard = 0.66f;
 
         [Header("Visual clamp (GM-11)")]
-        [Tooltip("The most the mallet pitches up to keep its head on the bars; deeper pushes hold it here (GM-05b; 25 and then unclamped before).")]
+        [Tooltip("The most the mallet turns (about a level axis across its shaft) to keep its head on the bars; deeper pushes hold it here (GM-05b; 25 and then unclamped before).")]
         public float VisualClampMaxDegrees = 40f;
+        [Tooltip("The most the mallet slides along its length through the hand to keep its head straight above the tracked head (m); past it, the mallet turns further instead.")]
+        public float VisualClampMaxSlide = 0.04f;
 
         public float HardnessBias(MalletHardness hardness)
         {

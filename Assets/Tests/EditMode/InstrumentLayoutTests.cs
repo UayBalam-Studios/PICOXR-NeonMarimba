@@ -118,14 +118,30 @@ namespace UayBalam.NeonMarimba.Tests
         }
 
         [Test]
-        public void Accidental_Raised0_022()
+        public void Accidental_Raised0_030()
         {
             InstrumentLayout layout = Build();
             for (int i = 0; i < layout.BarCount; i++)
             {
-                float expected = layout[i].Row == BarRow.Accidental ? 0.022f : 0f;
+                float expected = layout[i].Row == BarRow.Accidental ? 0.030f : 0f;
                 Assert.AreEqual(expected, layout[i].TopY, Tolerance, $"midi {layout[i].Midi}");
             }
+        }
+
+        [Test]
+        public void Accidentals_ClearTheNaturals_ByASmallGap()
+        {
+            // The Swan test (2026-11-21): the rows felt "a bit too close"; "just a tiny bit of space" between them. 2 mm → 1 cm.
+            float gap = Build().AccidentalTopY - _config.BarThickness; // the naturals' tops are at y = 0
+            Assert.AreEqual(0.010f, gap, Tolerance, "the accidentals' undersides 1 cm over the naturals' tops");
+        }
+
+        [Test]
+        public void ShippedConfig_HasTheRowGap()
+        {
+            var shipped = UnityEditor.AssetDatabase.LoadAssetAtPath<InstrumentConfig>("Assets/Config/InstrumentConfig.asset");
+            Assert.IsNotNull(shipped);
+            Assert.AreEqual(_config.AccidentalRaise, shipped.AccidentalRaise, Tolerance, "SetupSteadyMallets moved it off 0.022");
         }
 
         [Test]

@@ -24,8 +24,8 @@ namespace UayBalam.NeonMarimba.Config
         public float AccidentalLengthScale = 0.95f;
         [Tooltip("Accidental FrontZ = L(m) - this.")]
         public float AccidentalOverlap = 0.04f;
-        [Tooltip("Accidental TopY above the naturals' top surface.")]
-        public float AccidentalRaise = 0.022f;
+        [Tooltip("Accidental TopY above the naturals' top surface: minus BarThickness, the gap between the rows (1 cm; 0.022, a 2 mm gap, before 2026-11-21).")]
+        public float AccidentalRaise = 0.030f;
         public float BarThickness = 0.020f;
 
         [Header("Resonators (GM-02, visual only, m)")]

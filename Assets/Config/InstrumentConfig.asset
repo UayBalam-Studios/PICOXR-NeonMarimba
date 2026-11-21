@@ -22,7 +22,7 @@ MonoBehaviour:
   NaturalLengthHigh: 0.24
   AccidentalLengthScale: 0.95
   AccidentalOverlap: 0.04
-  AccidentalRaise: 0.022
+  AccidentalRaise: 0.03
   BarThickness: 0.02
   ResonatorRadiusScale: 0.4
   ResonatorLengthLow: 0.7
