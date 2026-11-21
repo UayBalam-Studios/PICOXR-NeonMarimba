@@ -2544,9 +2544,10 @@ Branch `feature/mallet-steady-and-row-gap`, from main f92c97a.
   - `MalletVisualSolverTests` were rewritten for `MalletLift` (13; 6 before). New: a rolled wrist doesn't drift sideways; pushed on 0.5–6 cm, the head stays where it landed; a diagonal mallet; past the slide; a vertical shaft; the raised accidentals; no allocations.
   - `InstrumentLayoutTests.Accidental_Raised0_030` (was `…0_022`), `Accidentals_ClearTheNaturals_ByASmallGap` and `ShippedConfig_HasTheRowGap`.
   - `StrikeDetectorTests.NoAllocations_1000Frames` oscillates about the accidentals' new plane (0.046).
-- **Not checked:** nothing on the Swan or in the emulator; no APK built.
+- **APK (on the human's request):** built in the open Editor in 18.4 min (`BuildScript.BuildAndroid`; 0 errors, 218 MB) and installed on the Swan: version 1.1.3, and the installed MD5 matches the build. The build changed no tracked files, and the texture subtarget is back on ASTC.
+- **Not checked:** the app hasn't been launched on the Swan by me.
 
-Human, on the Swan devkit (an APK on request):
+Human, on the Swan devkit (this APK is installed):
 - [ ] Strike straight down with each hand and push on past the bar, with the wrist turned several ways: the mallet goes straight down onto the bar, doesn't swing to the side, and its head stays on the spot it struck until you lift it.
 - [ ] Rest a mallet on a bar and hold your hand still: the mallet doesn't move.
 - [ ] Slide along the bars, pushed in or not: every bar still sounds and the ring stays under the head.
