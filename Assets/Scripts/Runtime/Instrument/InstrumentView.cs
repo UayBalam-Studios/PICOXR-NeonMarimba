@@ -1,6 +1,7 @@
 using System;
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Core;
+using UayBalam.NeonMarimba.Localization;
 using UayBalam.NeonMarimba.Persistence;
 using UnityEngine;
 
@@ -47,6 +48,7 @@ namespace UayBalam.NeonMarimba.Instrument
         MeshRenderer _lightsRenderer;
         MeshRenderer _labelsRenderer;
         SettingsModel _settings;
+        LocalizationService _localization;
         NoteLabelMode _labelMode;
         float _builtFloorY = float.NaN;
         bool _hidden;
@@ -92,6 +94,8 @@ namespace UayBalam.NeonMarimba.Instrument
                 _settings.Changed += OnSettingChanged;
             }
 
+            if (GameServices.Registry.TryGet(out _localization)) _localization.Changed += OnLanguageChanged;
+
             // Built in Awake so every other component can read Layout in Start.
             Build(range);
         }
@@ -109,6 +113,7 @@ namespace UayBalam.NeonMarimba.Instrument
         void OnDestroy()
         {
             if (_settings != null) _settings.Changed -= OnSettingChanged;
+            if (_localization != null) _localization.Changed -= OnLanguageChanged;
             Destroy(_barsMesh);
             Destroy(_hardwareMesh);
             Destroy(_lightsMesh);
@@ -145,6 +150,12 @@ namespace UayBalam.NeonMarimba.Instrument
             }
         }
 
+        /// <summary>UI-18: B's solfège label is "Si" in Spanish and Chinese.</summary>
+        void OnLanguageChanged(GameLanguage language)
+        {
+            if (_labelMode == NoteLabelMode.Solfege) BuildLabels();
+        }
+
         void Build(RangePreset preset)
         {
             Layout = InstrumentLayout.Build(_config, preset);
@@ -166,7 +177,7 @@ namespace UayBalam.NeonMarimba.Instrument
 
         void BuildLabels()
         {
-            BarLabelMeshBuilder.Build(Layout, _labelMode, _config, _data);
+            BarLabelMeshBuilder.Build(Layout, _labelMode, _config, _data, Languages.SolfegeSi(_localization.LanguageOrEnglish()));
             _data.ApplyTo(_labelsMesh);
             _labelsRenderer.enabled = _visible && _labelMode != NoteLabelMode.Off;
         }

@@ -83,6 +83,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8336318090552356298}
   - component: {fileID: 8208907596639911943}
+  - component: {fileID: 331793596181259042}
   m_Layer: 5
   m_Name: TitleCard
   m_TagString: Untagged
@@ -122,6 +123,33 @@ MonoBehaviour:
   _canvas: {fileID: 4904396086999229818}
   _group: {fileID: 4484858597914782793}
   _text: {fileID: 2824337278846008320}
+--- !u!114 &331793596181259042
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2746534460710881325}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: db5b1ffd3b7c0d94f92cf9f886f53572, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: NeonMarimba.Runtime::UayBalam.NeonMarimba.Localization.LocalizedPanel
+  _texts: []
+  _ids: []
+  _fontTexts: []
+  _roles: 
+  _baseFonts: []
+  _fitTexts:
+  - {fileID: 2824337278846008320}
+  _fitSizes:
+  - 96
+  _fitMins:
+  - 0
+  _fitAlways: 00
+  _minFitScale: 0.8
+  _rects: []
+  _layout: []
 --- !u!1 &3996824238973369753
 GameObject:
   m_ObjectHideFlags: 0
@@ -218,8 +246,8 @@ MonoBehaviour:
   m_fontSizeBase: 96
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 96
+  m_fontSizeMax: 96
   m_fontStyle: 16
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512

@@ -1,5 +1,6 @@
 using TMPro;
 using UayBalam.NeonMarimba.Core;
+using UayBalam.NeonMarimba.Localization;
 using UayBalam.NeonMarimba.Scenarios.Common;
 using UnityEngine;
 
@@ -13,10 +14,10 @@ namespace UayBalam.NeonMarimba.UI
     /// </summary>
     public sealed class PauseMenuView : PanelView
     {
-        [SerializeField] TMP_Text _eyebrow;
+        [SerializeField, RuntimeText] TMP_Text _eyebrow;
         [SerializeField] UiButton _resume;
         [SerializeField] UiButton _worlds;
-        [SerializeField] TMP_Text _worldsHint;
+        [SerializeField, RuntimeText] TMP_Text _worldsHint;
         [SerializeField] UiButton _adjust;
         [SerializeField] UiButton _options;
         [SerializeField] UiButton _songs;
@@ -25,6 +26,7 @@ namespace UayBalam.NeonMarimba.UI
         PanelRouter _router;
         GameFlow _flow;
         ScenarioService _scenarios;
+        LocalizationService _localization;
 
         protected override void Awake()
         {
@@ -42,6 +44,17 @@ namespace UayBalam.NeonMarimba.UI
             GameServices.Registry.TryGet(out _router);
             GameServices.Registry.TryGet(out _flow);
             GameServices.Registry.TryGet(out _scenarios);
+            if (GameServices.Registry.TryGet(out _localization)) _localization.Changed += OnLanguageChanged;
+        }
+
+        void OnDestroy()
+        {
+            if (_localization != null) _localization.Changed -= OnLanguageChanged;
+        }
+
+        void OnLanguageChanged(GameLanguage language)
+        {
+            if (IsVisible) ShowWorld();
         }
 
         protected override void OnShown()
@@ -50,11 +63,17 @@ namespace UayBalam.NeonMarimba.UI
             _worlds.interactable = play;
             _adjust.interactable = play;
             _songs.interactable = play;
+            ShowWorld();
+        }
+
+        /// <summary>The current world's name and its eyebrow, in the UI language (UI-18; the names stay as they are).</summary>
+        void ShowWorld()
+        {
             ScenarioDefinition current = _scenarios != null ? _scenarios.Current : null;
             if (current == null) return;
 
             _worldsHint.SetText(current.DisplayName);
-            if (_eyebrow != null && !string.IsNullOrEmpty(current.Eyebrow)) _eyebrow.SetText(current.Eyebrow);
+            if (_eyebrow != null && !string.IsNullOrEmpty(current.Eyebrow)) _eyebrow.SetText(_localization.T(current.Eyebrow));
         }
 
         void OnResume() => _router?.Resume();

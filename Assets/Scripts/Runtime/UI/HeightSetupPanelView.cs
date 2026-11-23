@@ -1,14 +1,15 @@
+using MeshData = UayBalam.NeonMarimba.Scenarios.MeshGen.MeshData;
 using TMPro;
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Core;
 using UayBalam.NeonMarimba.Instrument;
+using UayBalam.NeonMarimba.Localization;
 using UayBalam.NeonMarimba.Persistence;
 using UayBalam.NeonMarimba.XR;
 using Unity.XR.CoreUtils;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
-using MeshData = UayBalam.NeonMarimba.Scenarios.MeshGen.MeshData;
 
 namespace UayBalam.NeonMarimba.UI
 {
@@ -29,7 +30,7 @@ namespace UayBalam.NeonMarimba.UI
         [Header("Readout plate")]
         [SerializeField] Transform _plate;
         [SerializeField] Canvas _plateCanvas;
-        [SerializeField] TMP_Text _heightText;
+        [SerializeField, RuntimeText] TMP_Text _heightText;
 
         [Header("Ghost bars")]
         [SerializeField] Transform _ghost;

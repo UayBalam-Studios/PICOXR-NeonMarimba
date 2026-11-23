@@ -1098,6 +1098,7 @@ MonoBehaviour:
   _reactive: {fileID: 11400000, guid: 1a38fd095e48e244b8a6d8f1e5e3bff4, type: 2}
   _looper: {fileID: 11400000, guid: 3175a321a0a7d9943b8855e7259168b3, type: 2}
   _scenarios: {fileID: 11400000, guid: 9638111e15f63f94c8cbf68a8470a758, type: 2}
+  _localization: {fileID: 11400000, guid: 3bdd067eddeebe84eb3de444450d253e, type: 2}
 --- !u!4 &160030598
 Transform:
   m_ObjectHideFlags: 0

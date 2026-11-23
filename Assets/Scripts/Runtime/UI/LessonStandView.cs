@@ -3,6 +3,7 @@ using TMPro;
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Core;
 using UayBalam.NeonMarimba.Instrument;
+using UayBalam.NeonMarimba.Localization;
 using Unity.XR.CoreUtils;
 using UnityEngine;
 using UnityEngine.UI;
@@ -76,10 +77,13 @@ namespace UayBalam.NeonMarimba.UI
         [SerializeField] TrackedDeviceGraphicRaycaster _raycaster;
         [SerializeField] CanvasGroup _group;
 
+        [Localized] const string RollFormat = "{0:0} of {1:0}";
+
         [Header("Header")]
-        [SerializeField] TMP_Text _eyebrow;
-        [SerializeField] TMP_Text _title;
-        [SerializeField] TMP_Text _status;
+        [SerializeField, RuntimeText] TMP_Text _eyebrow;
+        [SerializeField, RuntimeText] TMP_Text _title;
+        [Tooltip("One line: the tour's longest (its welcome and end lines) shrink to fit the stand in every language.")]
+        [SerializeField, RuntimeText(FitInEnglish = true, MinFitScale = 0.65f)] TMP_Text _status;
         [SerializeField] GameObject _steps;
         [SerializeField] Image[] _stepDots = Array.Empty<Image>();
 
@@ -88,7 +92,7 @@ namespace UayBalam.NeonMarimba.UI
         [SerializeField] CanvasGroup[] _chipGroups = Array.Empty<CanvasGroup>();
         [SerializeField] Image[] _chipFills = Array.Empty<Image>();
         [SerializeField] Image[] _chipLines = Array.Empty<Image>();
-        [SerializeField] TMP_Text[] _chipNames = Array.Empty<TMP_Text>();
+        [SerializeField, RuntimeText] TMP_Text[] _chipNames = Array.Empty<TMP_Text>();
         [SerializeField] Image[] _chipUnderlines = Array.Empty<Image>();
 
         [Header("Lesson")]
@@ -125,12 +129,12 @@ namespace UayBalam.NeonMarimba.UI
         [SerializeField] GameObject _roll;
         [SerializeField] Image[] _rollDots = Array.Empty<Image>();
         [SerializeField] TMP_Text[] _rollLetters = Array.Empty<TMP_Text>();
-        [SerializeField] TMP_Text _rollCount;
+        [SerializeField, RuntimeText] TMP_Text _rollCount;
         [SerializeField] GameObject _slide;
         [SerializeField] Image[] _slideLines = Array.Empty<Image>();
         [SerializeField] TMP_Text[] _slideTexts = Array.Empty<TMP_Text>();
         [SerializeField] GameObject _loop;
-        [SerializeField] TMP_Text _loopStatus;
+        [SerializeField, RuntimeText] TMP_Text _loopStatus;
         [SerializeField] Image _loopProgress;
 
         [Header("Warm-up end card")]
@@ -164,6 +168,8 @@ namespace UayBalam.NeonMarimba.UI
         public event Action SkipTourPressed;
         public event Action StartTourPressed;
 
+        LocalizationService _localization;
+
         public StandMode Mode => _mode;
 
         public bool IsVisible => _mode != StandMode.Hidden;
@@ -194,6 +200,7 @@ namespace UayBalam.NeonMarimba.UI
         void Start()
         {
             if (GameServices.Registry.TryGet(out _anchor)) _anchor.Moved += ApplyPose;
+            GameServices.Registry.TryGet(out _localization);
             if (_instrument != null) _instrument.RangeChanged += OnRangeChanged;
             ApplyPose();
         }
@@ -322,7 +329,7 @@ namespace UayBalam.NeonMarimba.UI
                 _rollLetters[i].color = filled ? _theme.OnLow : _theme.Dim;
             }
 
-            _rollCount.SetText("{0:0} of {1:0}", count, target);
+            _rollCount.SetText(_localization.T(RollFormat), count, target);
         }
 
         /// <summary>Step 5: the two slides, each ticked in Mid once done.</summary>

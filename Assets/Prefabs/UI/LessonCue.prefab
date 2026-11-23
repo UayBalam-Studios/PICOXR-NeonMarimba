@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4971110389318243901}
   - component: {fileID: 3924960428202475150}
+  - component: {fileID: 3945988421839831417}
   m_Layer: 5
   m_Name: LessonCue
   m_TagString: Untagged
@@ -52,6 +53,37 @@ MonoBehaviour:
   _line: {fileID: 5804010578123420010}
   _pointer: {fileID: 2481336287414682588}
   _repeat: {fileID: 7532444751229084929}
+--- !u!114 &3945988421839831417
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 87044620970155514}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: db5b1ffd3b7c0d94f92cf9f886f53572, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: NeonMarimba.Runtime::UayBalam.NeonMarimba.Localization.LocalizedPanel
+  _texts: []
+  _ids: []
+  _fontTexts:
+  - {fileID: 7062132871594578732}
+  - {fileID: 7532444751229084929}
+  _roles: 0000000000000000
+  _baseFonts:
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  _fitTexts:
+  - {fileID: 7062132871594578732}
+  _fitSizes:
+  - 26
+  _fitMins:
+  - 0
+  _fitAlways: 00
+  _minFitScale: 0.8
+  _rects: []
+  _layout: []
 --- !u!1 &750679806173098142
 GameObject:
   m_ObjectHideFlags: 0
@@ -549,8 +581,8 @@ MonoBehaviour:
   m_fontSizeBase: 26
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 26
+  m_fontSizeMax: 26
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512

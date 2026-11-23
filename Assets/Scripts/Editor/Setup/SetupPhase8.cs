@@ -1,9 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using TMPro;
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Instrument;
+using UayBalam.NeonMarimba.Localization;
 using UayBalam.NeonMarimba.Scenarios.Common;
 using UayBalam.NeonMarimba.UI;
 using UayBalam.NeonMarimba.XR;
@@ -196,21 +198,23 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             var catalog = AssetDatabase.LoadAssetAtPath<ScenarioCatalog>(CatalogPath);
             EnsureWorldCards(catalog);
 
-            BuildPrefab("SafetyPanel", root => BuildSafety(f, root));
-            BuildPrefab("HeightSetupPanel", root => BuildHeightSetup(f, root));
-            BuildPrefab("ScenarioSelectPanel", root => BuildSelect(f, root, catalog));
-            BuildPrefab("PauseMenu", root => BuildPause(f, root));
-            BuildPrefab("OptionsPanel", root => BuildOptions(f, root));
-            BuildPrefab("Notice", root => BuildNotice(f, root));
-            BuildPrefab("TitleCard", root => BuildTitleCard(f, root));
-            BuildPrefab("ResonadorPanel", root => BuildResonador(f, root));
+            BuildPrefab("SafetyPanel", f, root => BuildSafety(f, root));
+            BuildPrefab("HeightSetupPanel", f, root => BuildHeightSetup(f, root));
+            BuildPrefab("ScenarioSelectPanel", f, root => BuildSelect(f, root, catalog));
+            BuildPrefab("PauseMenu", f, root => BuildPause(f, root));
+            BuildPrefab("OptionsPanel", f, root => BuildOptions(f, root));
+            BuildPrefab("Notice", f, root => BuildNotice(f, root));
+            BuildPrefab("TitleCard", f, root => BuildTitleCard(f, root));
+            BuildPrefab("ResonadorPanel", f, root => BuildResonador(f, root));
         }
 
         /// <summary>
         /// Loads the prefab's contents (or starts a new root), clears a V1 canvas once, builds into it by name, and saves it
-        /// in place (the root and its components keep their ids, so scene references stay).
+        /// in place (the root and its components keep their ids, so scene references stay). UI-18: with a string table it
+        /// builds once per language (LocalizedPanelBaker.PassOrder, English last) and stores what differs in the root's
+        /// LocalizedPanel.
         /// </summary>
-        internal static void BuildPrefab(string name, Action<GameObject> build)
+        internal static void BuildPrefab(string name, UiFactory f, Action<GameObject> build)
         {
             string path = PrefabPath(name);
             bool exists = File.Exists(path);
@@ -224,7 +228,25 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                     SetupUtils.ClearChildren(root);
                 }
 
-                build(root);
+                Dictionary<string, Vector4>[] snapshots = null;
+                if (f.Localizes)
+                {
+                    snapshots = new Dictionary<string, Vector4>[Languages.Count];
+                    foreach (GameLanguage language in LocalizedPanelBaker.PassOrder)
+                    {
+                        LocalizedPanelBaker.Restore(root, f, language);
+                        f.BeginPass(language);
+                        build(root);
+                        snapshots[Languages.Index(language)] = LocalizedPanelBaker.Snapshot(root);
+                    }
+                }
+                else
+                {
+                    f.BeginPass(GameLanguage.English);
+                    build(root);
+                }
+
+                LocalizedPanelBaker.Bake(root, f, snapshots, name);
                 PrefabUtility.SaveAsPrefabAsset(root, path);
             }
             finally
@@ -258,7 +280,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             f.Panel(canvas, "Face", 0f, 0f, size);
             f.Text(canvas, "Eyebrow", "Neon Marimba", UiFont.Title, 20f, t.Value, 49f, 49f, V(300f, 26f), upper: true, spacing: 6f);
             f.Text(canvas, "Launch", "First launch", UiFont.Mono, 14f, t.Label, 571f, 53f, V(300f, 18f), TextAlignmentOptions.TopRight, true, spacing: 14f);
-            f.Text(canvas, "Title", "Before you play", UiFont.Title, 47f, t.Ink, 49f, 97f, V(822f, 49f), upper: true);
+            f.Text(canvas, "Title", "Before you play", UiFont.Title, 47f, t.Ink, 49f, 97f, V(562f, 49f), upper: true);
+            // UI-18: English · Español · 中文 at the title row's right, so the warning can be read in any of them.
+            f.LanguageChips(canvas, "Languages", 627f, 95.5f, V(76f, 52f), 8f, 16f);
 
             IconBox(f, canvas, "FlashIcon", 49f, 173f, UiIcon.Flash, t.Amber);
             f.Text(canvas, "FlashTitle", "Flashing lights and color", UiFont.Title, 23f, t.Ink, 126f, 173f, V(745f, 30f));
@@ -486,7 +510,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             for (int i = 0; i < tags.Length; i++)
             {
                 TextMeshProUGUI measure = f.Text(card.Body, "Measure", tags[i], UiFont.Title, 13f, t.Chip, 0f, 0f, V(200f, 18f));
-                float width = Mathf.Ceil(measure.GetPreferredValues(tags[i]).x) + 20f;
+                float width = Mathf.Ceil(measure.GetPreferredValues(measure.text).x) + 20f;
                 Object.DestroyImmediate(measure.gameObject);
                 RectTransform chip = f.Box(card.Body, $"Chip{i}", chipX, size.y - 46f, V(width, 28f), UITheme.Fade(t.Presence, t.ChipFillAlpha), Color.clear, 4f);
                 f.Text(chip, "Text", tags[i], UiFont.Title, 13f, t.Chip, 0f, 0f, V(width, 28f), TextAlignmentOptions.Center);
@@ -729,7 +753,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             RectTransform row = UiFactory.Node(panel, name, 31f, 84f + index * 55f, V(318f, 41f));
             f.Text(row, "Action", action, UiFont.Body, 16f, t.Ink, 0f, 10f, V(200f, 21f));
             TextMeshProUGUI measure = f.Text(row, "Measure", control, UiFont.Title, 14f, t.Chip, 0f, 0f, V(300f, 18f));
-            float width = Mathf.Ceil(measure.GetPreferredValues(control).x) + 20f;
+            float width = Mathf.Ceil(measure.GetPreferredValues(measure.text).x) + 20f;
             Object.DestroyImmediate(measure.gameObject);
             RectTransform chip = f.Box(row, "Chip", 318f - width, 6f, V(width, 28f), UITheme.Fade(t.Presence, t.ChipFillAlpha), Color.clear, 4f);
             f.Text(chip, "Text", control, UiFont.Title, 14f, t.Chip, 0f, 0f, V(width, 28f), TextAlignmentOptions.Center);
@@ -768,6 +792,10 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 TextMeshProUGUI label = f.Text(tab.Body, "Label", Tabs[i], UiFont.Title, 19f, Color.white, 53f, 17f, V(150f, 25f));
                 return f.Finish(tab, new TMP_Text[] { label }, new[] { icon });
             }, Tabs.Length);
+
+            // UI-18: the language, under the tabs, from every page.
+            f.SectionLabel(canvas, "LanguageLabel", "Language", 33f, 451f, 205f);
+            f.LanguageChips(canvas, "Languages", 23f, 478f, V(67f, 52f), 7f, 14f);
 
             f.Icon(canvas, "SavedIcon", UiIcon.Check, 29f, 637f, 16f, t.Presence);
             f.Text(canvas, "Saved", "Settings save automatically", UiFont.Body, 14f, t.Dim, 53f, 636f, V(190f, 18f));
@@ -819,13 +847,15 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
             f.SectionLabel(page, "KeyLabel", "Key", 301f, 230f);
             UiSegmented keys = f.Group(page, "Keys", (parent, i) =>
-                f.Card(parent, $"Key{i}", 301f + i * 72f, 260f, V(64f, 52f), ScalePreview.KeyName(i), 18f), ScaleMath.RootCount);
+                f.Card(parent, $"Key{i}", 301f + i * 72f, 260f, V(64f, 52f), ScalePreview.KeyIds[i], 18f), ScaleMath.RootCount);
 
             f.SectionLabel(page, "ScaleLabel", "Scale", 301f, 330f);
             UiSegmented scale = f.Group(page, "Scales", (parent, i) =>
             {
                 UiFactory.ButtonParts chip = f.Button(parent, $"Scale{i}", UiButtonStyle.Card, ScaleX[i], 359f, V(ScaleWidths[i], 52f));
-                TextMeshProUGUI title = f.Text(chip.Body, "Title", ScaleNames[i], UiFont.Title, 17f, Color.white, 19f, 0f, V(ScaleWidths[i] - 38f, 52f),
+                // From 19 units in, to 6 short of the chip's edge or the Default tag (UI-18: room for a longer word).
+                float room = i == (int)ScaleType.MajorPentatonic ? 165f - 19f - 6f : ScaleWidths[i] - 19f - 6f;
+                TextMeshProUGUI title = f.Text(chip.Body, "Title", ScaleNames[i], UiFont.Title, 17f, Color.white, 19f, 0f, V(room, 52f),
                     TextAlignmentOptions.Left);
                 if (i == (int)ScaleType.MajorPentatonic) f.Tag(chip.Body, "Default", "Default", 165f, 17f, V(66f, 18f));
                 return f.Finish(chip, new TMP_Text[] { title });
@@ -913,7 +943,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
             f.SectionLabel(page, "MalletsLabel", "Mallets", 301f, 274f);
             UiSegmented mallets = f.Group(page, "Mallets", (parent, i) =>
-                f.Card(parent, $"Mallet{i}", 301f + i * 147f, 304f, V(139f, 64f), MalletTitles[i], 18f, MalletSubs[i], 13f), 3);
+                f.Card(parent, $"Mallet{i}", 301f + i * 147f, 304f, V(139f, 64f), StringTable.Id("mallet", MalletTitles[i]), 18f, MalletSubs[i], 13f), 3);
 
             UiSlider angle = f.Slider(page, "Angle", "Mallet angle", 766f, 274f, 433f);
             UiSlider height = f.Slider(page, "Height", "Height", 301f, 399f, 433f);

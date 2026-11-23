@@ -346,6 +346,7 @@ GameObject:
   m_Component:
   - component: {fileID: 9122645987593684361}
   - component: {fileID: 5145852657502541091}
+  - component: {fileID: 320128011880837983}
   m_Layer: 5
   m_Name: MenuHint
   m_TagString: Untagged
@@ -385,6 +386,44 @@ MonoBehaviour:
   _canvas: {fileID: 68018191881511015}
   _group: {fileID: 9063799929277871544}
   _left: {fileID: 0}
+--- !u!114 &320128011880837983
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6471700528046484014}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: db5b1ffd3b7c0d94f92cf9f886f53572, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: NeonMarimba.Runtime::UayBalam.NeonMarimba.Localization.LocalizedPanel
+  _texts:
+  - {fileID: 5704660838018131623}
+  - {fileID: 4366945200265874819}
+  _ids:
+  - Menu
+  - Pause menu
+  _fontTexts:
+  - {fileID: 5704660838018131623}
+  - {fileID: 4366945200265874819}
+  _roles: 0000000000000000
+  _baseFonts:
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  _fitTexts:
+  - {fileID: 5704660838018131623}
+  - {fileID: 4366945200265874819}
+  _fitSizes:
+  - 13
+  - 24
+  _fitMins:
+  - 0
+  - 0
+  _fitAlways: 0000
+  _minFitScale: 0.8
+  _rects: []
+  _layout: []
 --- !u!1 &7879047057297989310
 GameObject:
   m_ObjectHideFlags: 0
@@ -481,8 +520,8 @@ MonoBehaviour:
   m_fontSizeBase: 24
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 24
+  m_fontSizeMax: 24
   m_fontStyle: 16
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 4096
@@ -618,8 +657,8 @@ MonoBehaviour:
   m_fontSizeBase: 13
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 13
+  m_fontSizeMax: 13
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512

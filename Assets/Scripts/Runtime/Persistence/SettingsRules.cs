@@ -1,6 +1,7 @@
 using UayBalam.NeonMarimba.Audio;
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Instrument;
+using UayBalam.NeonMarimba.Localization;
 using UnityEngine;
 
 namespace UayBalam.NeonMarimba.Persistence
@@ -82,6 +83,7 @@ namespace UayBalam.NeonMarimba.Persistence
             data.AmbienceStep = ClampStep(data.AmbienceStep);
             data.ClicksStep = ClampStep(data.ClicksStep);
             data.BpmLast = SnapBpm(data.BpmLast);
+            data.Language = SnapLanguage(data.Language);
         }
 
         /// <summary>Negative = not set (−1); otherwise rounded to 1 mm and clamped to the placement limits.</summary>
@@ -100,6 +102,10 @@ namespace UayBalam.NeonMarimba.Persistence
             int clamped = Mathf.Clamp(bpm, _looper.BpmMin, _looper.BpmMax);
             return Mathf.Clamp(_looper.BpmMin + Mathf.RoundToInt((clamped - _looper.BpmMin) / (float)step) * step, _looper.BpmMin, _looper.BpmMax);
         }
+
+        /// <summary>UI-18: a known language or System; anything else reads as System.</summary>
+        public static GameLanguage SnapLanguage(GameLanguage language) =>
+            language >= GameLanguage.English && (int)language < Languages.Count ? language : GameLanguage.System;
 
         public static int ClampStep(int step) => Mathf.Clamp(step, 0, AudioGain.MaxStep);
 

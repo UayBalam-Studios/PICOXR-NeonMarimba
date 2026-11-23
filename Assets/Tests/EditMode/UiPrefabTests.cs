@@ -86,12 +86,15 @@ namespace UayBalam.NeonMarimba.Tests
         public void Texts_UseTheThemeFonts_EveryGlyphAvailable()
         {
             var theme = AssetDatabase.LoadAssetAtPath<UITheme>("Assets/Config/UITheme.asset");
+            var localization = AssetDatabase.LoadAssetAtPath<LocalizationConfig>(SetupLanguages.ConfigPath);
             foreach (string name in Panels)
             {
                 foreach (TMP_Text text in Load(name).GetComponentsInChildren<TMP_Text>(true))
                 {
                     TMP_FontAsset font = text.font;
-                    Assert.IsTrue(font == theme.TitleFont || font == theme.BodyFont || font == theme.MonoFont, $"{name}/{text.name} uses {font}");
+                    // UI-18: the language picker's 中文 is always in its Chinese face.
+                    bool languageFace = localization != null && System.Array.Exists(localization.Fonts, s => s.Title == font || s.Body == font || s.Mono == font);
+                    Assert.IsTrue(font == theme.TitleFont || font == theme.BodyFont || font == theme.MonoFont || languageFace, $"{name}/{text.name} uses {font}");
                     foreach (char c in text.text)
                     {
                         if (char.IsWhiteSpace(c)) continue;

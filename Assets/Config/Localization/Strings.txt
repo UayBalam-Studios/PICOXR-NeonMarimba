@@ -1,0 +1,348 @@
+context	en	es	zh	note
+# UI-18: every string the UI shows, in English (the id), Spanish (Latin American, tú) and Simplified Chinese.
+# A context tells two uses of one English text apart. Cells unescape \n, \t and \\. Edit, then run
+# Tools/NeonMarimba/Setup/Languages - Rebuild Localized UI. Formats keep their {0}, {0:0} and {0:2} placeholders.
+
+# Names: the same in every language (proper names, picker endonyms, controller buttons, lane ids)
+	Neon Marimba	Neon Marimba	Neon Marimba	the game
+	English	English	English	language picker: each language in its own words
+	Español	Español	Español	language picker
+	中文	中文	中文	language picker
+	Selva Lacandona	Selva Lacandona	Selva Lacandona	world name
+	Tumba de Pakal	Tumba de Pakal	Tumba de Pakal	world name
+	Kiosco de Jovel	Kiosco de Jovel	Kiosco de Jovel	world name
+	Resonador	Resonador	Resonador	panel name
+	La Cucaracha	La Cucaracha	La Cucaracha	song title
+	La Golondrina	La Golondrina	La Golondrina	song title
+	Sobre las Olas	Sobre las Olas	Sobre las Olas	song title
+	Jarabe Tapatío	Jarabe Tapatío	Jarabe Tapatío	song title
+	REC	REC	REC	looper button: universal
+	BPM	BPM	BPM	looper: beats per minute
+	A	A	A	controller button
+	X	X	X	controller button
+	B · Y	B · Y	B · Y	controller buttons
+	L1	L1	L1	looper lane id
+	L2	L2	L2	looper lane id
+	L3	L3	L3	looper lane id
+	L4	L4	L4	looper lane id
+
+# Safety notice (UI-02)
+	First launch	Primer inicio	首次启动	
+	Before you play	Antes de jugar	开始之前	
+	Flashing lights and color	Luces intermitentes y color	闪光与色彩	
+	Your playing makes the world flash and change color. A small number of people can have seizures triggered by flashing lights or patterns, even with no history of them. If you have epilepsy or have had a seizure, talk to a doctor before playing. Stop right away if you feel dizzy or unwell, or your vision changes.	Al tocar, el mundo destella y cambia de color. Unas pocas personas pueden sufrir convulsiones por luces o patrones intermitentes, aunque nunca las hayan tenido. Si tienes epilepsia o has tenido una convulsión, consulta a un médico antes de jugar. Detente de inmediato si te mareas, te sientes mal o tu vista cambia.	你的演奏会让世界闪烁并变换颜色。极少数人在看到闪光或某些图案时可能诱发癫痫，即使从未发作过。如果你患有癫痫或曾经发作，请在游戏前咨询医生。如感到头晕、不适或视力变化，请立即停止。	seizure warning: have it reviewed
+	Clear 1.5 × 1.5 m around you	Despeja 1.5 × 1.5 m a tu alrededor	清空身边 1.5 × 1.5 米的空间	
+	You’ll swing your arms while you play. Standing or seated both work.	Moverás los brazos al tocar. Puedes jugar de pie o sentado.	演奏时你会挥动手臂。站着或坐着都可以。	
+	Calm visuals	Visuales tranquilos	柔和视觉	
+	The gentlest world reactions. Recommended if you’re sensitive to light. Change it any time in Options › Visuals.	Las reacciones más suaves del mundo. Recomendado si eres sensible a la luz. Cámbialo cuando quieras en Opciones › Visuales.	最柔和的世界反应。如果你对光线敏感，建议开启。可随时在“选项 › 视觉”中更改。	
+	Big areas like the sky never flash quickly, at any setting.	Las áreas grandes, como el cielo, nunca destellan rápido.	无论何种设置，天空等大片区域都不会快速闪烁。	
+	Continue	Continuar	继续	
+	TRIGGER	GATILLO	扳机键	hint chip: the controller trigger
+
+# Height setup (UI-03)
+	Set your playing height	Ajusta tu altura	设置演奏高度	
+	Hold both mallets where you’d like the bars, then pull either trigger. The marimba appears at that height.	Sostén las baquetas donde quieras las teclas y aprieta un gatillo. La marimba aparecerá a esa altura.	把两支琴槌举到你想放音条的位置，然后扣动任意扳机键。马林巴会出现在这个高度。	
+	Compact	Compacta	紧凑	
+	3 octaves	3 octavas	3 个八度	
+	Standard	Estándar	标准	
+	4.3 octaves · 52 bars	4.3 octavas · 52 teclas	4.3 个八度 · 52 根音条	
+	Concert	Concierto	音乐会	
+	5 octaves	5 octavas	5 个八度	
+	Compact suits seated play and small rooms. You can change size later in Options › Instrument.	La compacta va bien sentado y en cuartos chicos. Cambia el tamaño en Opciones › Instrumento.	紧凑尺寸适合坐着演奏和小房间。之后可在“选项 › 乐器”中更改尺寸。	
+	Bar height	Altura	音条高度	
+	Place marimba	Colocar marimba	放置马林巴	
+
+# Choose a world (UI-04)
+	Choose a world	Elige un mundo	选择世界	
+	All three are open from the start. Every note you play changes the one you’re in.	Los tres están abiertos desde el inicio. Cada nota que tocas cambia el mundo donde estás.	三个世界从一开始就全部开放。你弹奏的每个音符都会改变你所在的世界。	
+	Now	Actual	当前	tag on the current world
+	An artificial Lacandon jungle of steel ceibas, circuit-leaf palms and a glowing temple.	Una selva lacandona artificial de ceibas de acero, palmas de hojas de circuito y un templo luminoso.	一片人造的拉坎敦丛林：钢铁木棉、电路叶棕榈和一座发光的神庙。	
+	Pakal's crypt under the Temple of the Inscriptions, its lid lifted on hydraulics and glowing jade.	La cripta de Pakal bajo el Templo de las Inscripciones, con su lápida alzada por hidráulicos y jade luminoso.	帕卡尔的墓室位于铭文神庙之下，石棺盖由液压装置抬起，翡翠熠熠生辉。	
+	San Cristóbal's 1897 kiosk on a fiesta night: play its bandstand over papel picado and lights.	El kiosco de 1897 de San Cristóbal en noche de fiesta: toca en su templete entre papel picado y luces.	圣克里斯托瓦尔 1897 年的音乐亭迎来节日之夜：在彩色剪纸与灯光下登台演奏。	
+	Notes · Heliconias	Notas · Heliconias	音符 · 赫蕉	
+	Forest	Bosque	森林	
+	Notes · The mask	Notas · La máscara	音符 · 面具	
+	Crypt	Cripta	墓室	
+	Notes · Paper flowers	Notas · Flores de papel	音符 · 纸花	
+	Plaza	Plaza	广场	
+	Selva Lacandona · Forest	Selva Lacandona · Bosque	Selva Lacandona · 森林	pause menu eyebrow
+	Tumba de Pakal · Crypt	Tumba de Pakal · Cripta	Tumba de Pakal · 墓室	pause menu eyebrow
+	Kiosco de Jovel · Plaza	Kiosco de Jovel · Plaza	Kiosco de Jovel · 广场	pause menu eyebrow
+	Close	Cerrar	关闭	
+
+# Pause menu and Controls (UI-05)
+	Paused	En pausa	已暂停	
+	Resume	Reanudar	继续	
+	MENU	MENÚ	菜单键	hint chip: the controller Menu button
+	Choose world	Elegir mundo	选择世界	
+	Adjust instrument	Ajustar instrumento	调整乐器	
+	Redo height setup	Reajustar altura	重新设置高度	
+	Options	Opciones	选项	
+	Practice, sound, comfort	Práctica, sonido, comodidad	练习、声音、舒适	
+	Songs	Canciones	歌曲	
+	Listen or learn · 4 songs	Escucha o aprende · 4 canciones	聆听或学习 · 4 首歌	
+	Quit	Salir	退出	
+	Controls	Controles	操作	
+	Play	Tocar	演奏	
+	Swing a mallet	Mueve la baqueta	挥动琴槌	
+	Turn 45°	Girar 45°	转向 45°	
+	Right stick	Stick derecho	右摇杆	
+	Slide an octave	Mover una octava	移动一个八度	
+	Left stick ← →	Stick izq. ← →	左摇杆 ← →	
+	Raise or lower 1 cm	Subir o bajar 1 cm	升高或降低 1 厘米	
+	Left stick ↑ ↓	Stick izq. ↑ ↓	左摇杆 ↑ ↓	
+	Bring marimba back	Traer la marimba	把马林巴拉回来	
+	Click left stick	Pulsa stick izq.	按下左摇杆	
+	Record · overdub	Grabar · sobregrabar	录音 · 叠录	
+	Undo · clear loop	Deshacer · borrar loop	撤销 · 清除循环	
+	Tap X · hold X	Toca X · mantén X	轻按 X · 长按 X	
+	Stop a song	Parar una canción	停止歌曲	
+	Strike a bar	Golpea una tecla	敲击音条	
+	Next / previous world	Mundo siguiente / anterior	下一个 / 上一个世界	
+	Menus	Menús	菜单	
+	Point + trigger	Apunta + gatillo	指向 + 扳机键	
+
+# Options (UI-06)
+	Practice	Práctica	练习	
+	Instrument	Instrumento	乐器	
+	Visuals	Visuales	视觉	
+	Sound	Sonido	声音	
+	Comfort	Comodidad	舒适	
+	Settings save automatically	Se guarda automáticamente	设置会自动保存	
+	Done	Listo	完成	
+	Language	Idioma	语言	
+	Note labels and scale highlighting help anyone sound good within a minute.	Los nombres de notas y el resaltado de escalas te ayudan a sonar bien en un minuto.	音名标签和音阶高亮能让任何人在一分钟内弹得好听。	
+	Size, mallets, and where the marimba sits in your space.	Tamaño, baquetas y dónde está la marimba en tu espacio.	尺寸、琴槌，以及马林巴在你空间中的位置。	
+	How strongly the world reacts to your playing.	Qué tanto reacciona el mundo a tu música.	世界对你演奏的反应强度。	
+	Volume, world reverb and controller vibration.	Volumen, reverberación del mundo y vibración del control.	音量、世界混响和手柄振动。	
+	Seated play, handedness and the safety features that are always on.	Juego sentado, mano dominante y las protecciones siempre activas.	坐姿演奏、惯用手，以及始终开启的安全功能。	
+	Note labels	Nombres de notas	音名标签	
+	Off	Apagado	关闭	
+	No labels	Sin nombres	无标签	
+	Letters	Letras	字母	
+	C  D  E	C  D  E	C  D  E	
+	Solfège	Solfeo	唱名	
+	Do  Re  Mi	Do  Re  Mi	Do  Re  Mi	
+	Scale highlight	Resaltar escala	音阶高亮	
+	Dim the bars outside the scale	Atenúa las teclas fuera de la escala	调暗音阶外的音条	
+	Key	Tonalidad	调性	
+key	C	Do	C	key name: Spanish uses fixed-do solfège
+key	C♯	Do♯	C♯	key name: Spanish uses fixed-do solfège
+key	D	Re	D	key name: Spanish uses fixed-do solfège
+key	D♯	Re♯	D♯	key name: Spanish uses fixed-do solfège
+key	E	Mi	E	key name: Spanish uses fixed-do solfège
+key	F	Fa	F	key name: Spanish uses fixed-do solfège
+key	F♯	Fa♯	F♯	key name: Spanish uses fixed-do solfège
+key	G	Sol	G	key name: Spanish uses fixed-do solfège
+key	G♯	Sol♯	G♯	key name: Spanish uses fixed-do solfège
+key	A	La	A	key name: Spanish uses fixed-do solfège
+key	A♯	La♯	A♯	key name: Spanish uses fixed-do solfège
+key	B	Si	B	key name: Spanish uses fixed-do solfège
+	Scale	Escala	音阶	
+	Major	Mayor	大调	
+	Minor	Menor	小调	
+	Major pentatonic	Pentatónica mayor	大调五声	
+	Minor pentatonic	Pentatónica menor	小调五声	
+	Blues	Blues	布鲁斯	
+	Default	Inicial	默认	tag on the default option
+	major	mayor	大调	preview title: "C major"
+	minor	menor	小调	preview title
+	major pentatonic	pentatónica mayor	大调五声音阶	preview title
+	minor pentatonic	pentatónica menor	小调五声音阶	preview title
+	blues	blues	布鲁斯音阶	preview title
+	Preview · Compact · 37 bars	Vista previa · Compacta · 37 teclas	预览 · 紧凑 · 37 根音条	
+	Preview · Standard · 52 bars	Vista previa · Estándar · 52 teclas	预览 · 标准 · 52 根音条	
+	Preview · Concert · 61 bars	Vista previa · Concierto · 61 teclas	预览 · 音乐会 · 61 根音条	
+	Bars outside the scale dim. Nothing is disabled, so every bar still plays.	Las teclas fuera de la escala se atenúan. Nada se desactiva: todas siguen sonando.	音阶外的音条会变暗。不会禁用任何音条，每根都照样发声。	
+	Size	Tamaño	尺寸	
+	Seated play and small rooms	Sentado y cuartos chicos	坐姿与小房间	
+	The most common real marimba	La marimba real más común	最常见的真实马林巴	
+	The full range	El registro completo	完整音域	
+	Mallets	Baquetas	琴槌	
+mallet	Soft	Suaves	软槌	mallet hardness
+mallet	Medium	Medias	中槌	mallet hardness
+mallet	Hard	Duras	硬槌	mallet hardness
+	Warm	Cálidas	温暖	soft mallets
+	Balanced	Equilibradas	均衡	medium mallets
+	Brighter	Brillantes	明亮	hard mallets
+	Mallet angle	Ángulo	琴槌角度	
+	Height	Altura	高度	
+	Distance	Distancia	距离	
+	Or flick the left stick while playing: left/right slides an octave, up/down moves 1 cm.	O mueve el stick izquierdo al tocar: izquierda/derecha cambia de octava, arriba/abajo mueve 1 cm.	也可在演奏时拨动左摇杆：左/右移动一个八度，上/下移动 1 厘米。	
+	Reactivity	Reactividad	反应强度	
+	Calm	Tranquila	柔和	
+	The gentlest reactions. Recommended for light-sensitive players.	Las reacciones más suaves. Recomendada si eres sensible a la luz.	最柔和的反应。推荐对光线敏感的玩家使用。	
+	The world answers every note you play.	El mundo responde a cada nota que tocas.	世界会回应你弹奏的每个音符。	
+	Vivid	Intensa	鲜明	
+	The biggest, brightest reactions.	Las reacciones más grandes y brillantes.	最强烈、最明亮的反应。	
+	Flash safety is always on	La protección contra destellos siempre está activa	闪光保护始终开启	
+	At every setting, large areas like the sky, ground and walls never flash quickly, even during fast rolls. Only small objects light up per note.	Con cualquier ajuste, las áreas grandes como el cielo, el suelo y los muros nunca destellan rápido, ni en redobles veloces. Solo los objetos pequeños se encienden con cada nota.	无论何种设置，天空、地面和墙壁等大片区域都不会快速闪烁，快速滚奏时也一样。只有小物体会随每个音符亮起。	
+	Reactive debug	Depuración reactiva	反应调试	
+	Development builds only: shows the reactive channels.	Solo en versiones de desarrollo: muestra los canales reactivos.	仅限开发版本：显示反应通道。	
+	Master	General	总音量	
+	Ambience	Ambiente	环境音	
+	Metronome	Metrónomo	节拍器	
+	World reverb	Reverberación del mundo	世界混响	
+	Each world's own space around you.	El espacio propio de cada mundo a tu alrededor.	每个世界独有的空间感。	
+	Vibration	Vibración	振动	
+	Controller buzz on every hit.	El control vibra con cada golpe.	每次敲击时手柄振动。	
+	Seated mode	Modo sentado	坐姿模式	
+	Raises your view to standing height while you sit. Set the marimba height separately in Instrument.	Eleva tu vista a la altura de pie si estás sentado. La altura de la marimba se ajusta en Instrumento.	坐着时把视角抬高到站立高度。马林巴的高度请在“乐器”中单独设置。	
+	Handedness	Mano dominante	惯用手	
+	Left-handed	Zurdo	左撇子	
+	Looper console on your left	Consola del looper a tu izquierda	循环器控制台在你左侧	
+	Right-handed	Diestro	右撇子	
+	Looper console on your right	Consola del looper a tu derecha	循环器控制台在你右侧	
+	Always on	Siempre activo	始终开启	
+	No artificial movement. You stand at the instrument and turn in 45° steps.	Sin movimiento artificial. Estás frente al instrumento y giras en pasos de 45°.	没有人工移动。你站在乐器前，每次转向 45°。	
+	Nothing scrolls or spins around you, and there’s no camera shake, even in a Surge.	Nada se desplaza ni gira a tu alrededor, y la cámara nunca tiembla, ni en el clímax.	周围没有滚动或旋转，也没有镜头晃动，高潮时刻也一样。	
+	The game pauses when you take the headset off or open the system menu.	El juego se pausa al quitarte el visor o abrir el menú del sistema.	摘下头显或打开系统菜单时，游戏会暂停。	
+	Space needed: 1.5 × 1.5 m, standing or seated.	Espacio necesario: 1.5 × 1.5 m, de pie o sentado.	所需空间：1.5 × 1.5 米，站姿或坐姿均可。	
+
+# Notices (UI-07)
+	Range: Compact	Tamaño: Compacta	尺寸：紧凑	
+	Range: Standard	Tamaño: Estándar	尺寸：标准	
+	Range: Concert	Tamaño: Concierto	尺寸：音乐会	
+	Height {0:2} m	Altura {0:2} m	高度 {0:2} 米	TMP SetText format: keep {0:2}
+	Instrument re-centered	Instrumento recentrado	乐器已重新居中	
+	Loop: recording	Loop: grabando	循环：录音中	
+	Loop: 4 layers max	Loop: máximo 4 capas	循环：最多 4 层	
+	Loop cleared	Loop borrado	循环已清除	
+	Calibrated	Calibrado	已校准	
+	Learn a song · Pause › Songs	Aprende una canción · Pausa › Canciones	学一首歌 · 暂停 › 歌曲	
+	Warm-up done	Calentamiento listo	热身完成	
+	Now playing · {0}	Sonando · {0}	正在播放 · {0}	{0}: the song title
+	Learnt · {0}	Aprendida · {0}	已学会 · {0}	{0}: the song title
+
+# Looper console (UI-08, GM-34)
+	LOOPER	LOOPER	循环器	
+	Ready	Listo	就绪	
+	Armed · play a note	En espera · toca una nota	待命 · 弹一个音	
+	Recording	Grabando	录音中	
+	Stopped	Detenido	已停止	
+	Overdub · layer {0}	Sobregrabación · capa {0}	叠录 · 第 {0} 层	
+	Playing · {0} of {1}	Sonando · {0} de {1}	播放中 · {0}/{1}	
+	Loops snap to whole bars	Los loops se ajustan a compases	循环对齐整小节	bars = measures here
+	Free timing	Tiempo libre	自由节奏	
+	UNDO	DESHACER	撤销	
+	CLEAR	BORRAR	清除	
+	tap	toca	轻按	
+	hold	mantén	长按	
+	PLAY	PLAY	播放	
+	STOP	STOP	停止	
+	BEAT	RITMO	节拍	
+	Click	Clic	节拍音	the metronome click beat
+	Cumbia	Cumbia	昆比亚	
+	Pop	Pop	流行	
+	Vals	Vals	华尔兹	
+	Son	Son	颂乐	
+
+# Menu hint (UI-16)
+	Menu	Menú	菜单	
+	Pause menu	Menú de pausa	暂停菜单	
+
+# RESONADOR (UI-12): the reactive channels
+	low	graves	低频	
+	lowmid	medio-graves	中低频	
+	mid	medios	中频	
+	presence	presencia	临场	
+	brilliance	brillo	明亮度	
+	click	clic	敲击	
+	rms	rms	均方根	
+	onset	ataque	起音	
+
+# Songs (UI-13)
+	Paused · Songs	En pausa · Canciones	已暂停 · 歌曲	
+	Listen to a song hands-free, or learn it one phrase at a time.	Escucha una canción sin usar las manos, o apréndela frase por frase.	免动手聆听一首歌，或一句一句地学。	
+	Tour	Recorrido	导览	
+	Traditional · Mexican folk song	Tradicional · Canción popular mexicana	《蟑螂》· 墨西哥传统民歌	
+	Narciso Serradell · 1862 · Canción	Narciso Serradell · 1862 · Canción	《燕子》· 纳西索·塞拉德尔 · 1862 · 歌曲	
+	Juventino Rosas · 1888 · Waltz	Juventino Rosas · 1888 · Vals	《越过波浪》· 胡文蒂诺·罗萨斯 · 1888 · 圆舞曲	
+	Traditional · Jalisco · Jarabe	Tradicional · Jalisco · Jarabe	《墨西哥草帽舞》· 传统 · 哈利斯科 · 哈拉贝	
+level	Easy	Fácil	简单	song level
+level	Medium	Media	中等	song level
+level	Hard	Difícil	困难	song level
+	Learnt	Aprendida	已学会	
+	Listen	Escuchar	聆听	
+	Learn	Aprender	学习	
+	Lessons wait for you: strike the glowing bar to go on. A wrong note just sounds.	Las lecciones te esperan: golpea la tecla iluminada para seguir. Una nota equivocada solo suena.	课程会等你：敲击发光的音条即可继续。弹错音也只是发出声音而已。	
+	Back	Volver	返回	
+
+# Lesson stand (GM-32)
+	Hear again	Oír otra vez	再听一遍	
+	Restart	Reiniciar	重新开始	
+	End lesson	Terminar	结束课程	
+	Listen: the marimba plays a short phrase first.	Escucha: la marimba toca primero una frase corta.	聆听：马林巴会先演奏一小段乐句。	
+	Follow the light: strike the bright bar. The dimmer ones come next.	Sigue la luz: golpea la tecla brillante. Las tenues van después.	跟随灯光：敲击最亮的音条，较暗的是接下来的音。	
+	Take your time: the song waits for you, and a wrong note just sounds.	Sin prisa: la canción te espera, y una nota equivocada solo suena.	慢慢来：歌曲会等你，弹错音也只是发出声音。	
+	Not now	Ahora no	以后再说	
+	Start	Empezar	开始	
+	Song learnt	Canción aprendida	已学会这首歌	
+	Play again	Otra vez	再弹一次	
+	Listen to the phrase. Strike any bar to start at once.	Escucha la frase. Golpea cualquier tecla para empezar ya.	聆听乐句。敲击任意音条即可马上开始。	
+	Your turn: strike the glowing bar.	Tu turno: golpea la tecla iluminada.	轮到你了：敲击发光的音条。	
+	Well played! The next phrase is coming.	¡Bien tocado! Ya viene la siguiente frase.	弹得好！下一句马上来。	
+	Learn the song one phrase at a time.	Aprende la canción frase por frase.	一句一句地学这首歌。	
+	You played the whole song. Play it again, or listen to it with the band.	Tocaste toda la canción. Tócala otra vez o escúchala con la banda.	你弹完了整首歌。再弹一次，或与乐队一起聆听。	
+	Lesson · How it works	Lección · Cómo funciona	课程 · 玩法说明	
+	Lesson · Song learnt	Lección · Canción aprendida	课程 · 已学会	
+	Lesson · Phrase {0:0} of {1:0}	Lección · Frase {0:0} de {1:0}	课程 · 第 {0:0}/{1:0} 句	
+
+# Tour (GM-33, UI-17)
+dynamics	Soft	Suave	轻	a soft strike
+dynamics	Loud	Fuerte	重	a loud strike
+	Tap gently · swing hard	Toca suave · golpea fuerte	轻敲 · 重击	
+	L	I	左	left hand (the roll)
+	R	D	右	right hand (the roll)
+	{0:0} of {1:0}	{0:0} de {1:0}	{0:0}/{1:0}	the roll count
+	A pause or the same mallet twice starts over	Una pausa o la misma baqueta dos veces reinicia	停顿或同一支琴槌连敲两次会重新开始	
+	→  High notes	→  Notas agudas	→  高音	
+	←  Back	←  Volver	←  返回	
+	Skip step	Saltar paso	跳过此步	
+	End tour	Terminar	结束导览	
+	Tour done	Recorrido terminado	导览完成	
+	Play freely	Tocar libre	自由演奏	
+	Learn a song	Aprender canción	学一首歌	
+	Play: strike, follow the lights, soft and loud, roll, slide, loop.	Toca: golpea, sigue las luces, suave y fuerte, redobla, desliza, loop.	演奏：敲击、跟随灯光、轻与重、滚奏、滑奏、循环。	
+	Find your way: beats, the menu, note names, scales, worlds, songs.	Ubícate: ritmos, el menú, las notas, escalas, mundos y canciones.	熟悉功能：节拍、菜单、音名、音阶、世界、歌曲。	
+	Skip a step or the whole tour whenever you like.	Salta un paso o todo el recorrido cuando quieras.	随时可以跳过某一步或整个导览。	
+	Skip tour	Saltar recorrido	跳过导览	
+	Start tour	Iniciar recorrido	开始导览	
+	Strike	Golpea	敲击	
+	Follow the lights	Sigue las luces	跟随灯光	
+	Soft and loud	Suave y fuerte	轻与重	
+	Roll	Redoble	滚奏	
+	Slide	Desliza	滑奏	
+	Loop	Loop	循环	
+	Play along to a beat	Toca con un ritmo	跟着节拍演奏	
+	Open the menu	Abre el menú	打开菜单	
+	Note names	Nombres de notas	音名	
+	Scales	Escalas	音阶	
+	Change the world	Cambia de mundo	切换世界	
+	Swing a mallet down onto the glowing bar.	Baja una baqueta sobre la tecla iluminada.	挥动琴槌，敲向发光的音条。	
+	Strike the bright bar. The dimmer ones come next.	Golpea la tecla brillante. Las tenues van después.	敲击最亮的音条，较暗的是接下来的音。	
+	Tap the glowing bar gently, then strike it firmly.	Toca suave la tecla iluminada y luego golpéala fuerte.	先轻敲发光的音条，再用力敲击。	
+	Alternate both mallets on the glowing bar: left, right, left, right.	Alterna las baquetas en la tecla: izquierda, derecha, izquierda, derecha.	双槌交替敲击发光的音条：左、右、左、右。	
+	Flick the left stick → to bring the high notes to you, then ← back.	Mueve el stick izquierdo → para traer los agudos y luego ← de vuelta.	向 → 拨动左摇杆把高音移到面前，再向 ← 拨回。	
+	Press A, play a few notes, press A again, then play along.	Pulsa A, toca unas notas, pulsa A otra vez y toca encima.	按 A，弹几个音，再按一次 A，然后跟着演奏。	
+	On the looper console, poke a beat in the BEAT row: Cumbia, Pop, Vals or Son.	En la consola del looper, toca un ritmo en la fila RITMO: Cumbia, Pop, Vals o Son.	在循环器控制台的“节拍”一行点选：昆比亚、流行、华尔兹或颂乐。	
+	Press the Menu button on your left controller.	Pulsa el botón Menú del control izquierdo.	按下左手柄上的菜单键。	
+	Press Menu, then open Options › Practice › Note labels.	Pulsa Menú y abre Opciones › Práctica › Nombres de notas.	按菜单键，然后打开“选项 › 练习 › 音名标签”。	
+	Press Menu, then open Options › Practice › Scale highlight.	Pulsa Menú y abre Opciones › Práctica › Resaltar escala.	按菜单键，然后打开“选项 › 练习 › 音阶高亮”。	
+	Press Menu, then Choose a world and pick one.	Pulsa Menú, luego Elegir mundo y escoge uno.	按菜单键，然后点“选择世界”并选一个。	
+	Press Menu, then open Songs.	Pulsa Menú y abre Canciones.	按菜单键，然后打开“歌曲”。	
+	Open Options, then Practice › Note labels: pick Letters or Solfège.	Abre Opciones y luego Práctica › Nombres de notas: elige Letras o Solfeo.	打开“选项”，在“练习 › 音名标签”中选择“字母”或“唱名”。	
+	In Options › Practice, turn Scale highlight on and pick a scale.	En Opciones › Práctica, activa Resaltar escala y elige una escala.	在“选项 › 练习”中打开“音阶高亮”并选一个音阶。	
+	Back in the pause menu, Choose a world, then pick one.	En el menú de pausa, entra a Elegir mundo y escoge uno.	回到暂停菜单，点“选择世界”，再选一个。	
+	Back in the pause menu, open Songs.	En el menú de pausa, abre Canciones.	回到暂停菜单，打开“歌曲”。	
+	Resume to carry on with the tour.	Reanuda para seguir con el recorrido.	点“继续”以接着导览。	
+	Pick a world on the panel, or close it.	Elige un mundo en el panel o ciérralo.	在面板上选一个世界，或将其关闭。	
+	Welcome	Bienvenida	欢迎	
+	Neon Marimba tour	Recorrido por Neon Marimba	Neon Marimba 导览	
+	Play the basics, then find the menu, note names, scales, worlds, beats and songs. About three minutes.	Toca lo básico y descubre el menú, las notas, escalas, mundos, ritmos y canciones. Unos tres minutos.	先体验基本操作，再认识菜单、音名、音阶、世界、节拍和歌曲。大约三分钟。	
+	Tour · Step {0:0} of {1:0}	Recorrido · Paso {0:0} de {1:0}	导览 · 第 {0:0}/{1:0} 步	
+	Tour · Done	Recorrido · Listo	导览 · 完成	
+	You're all set	¡Todo listo!	一切就绪	
+	Everything lives in the menu: press Menu on the left controller. Learn a song, or just play.	Todo está en el menú: pulsa Menú en el control izquierdo. Aprende una canción o solo toca.	一切都在菜单里：按左手柄上的菜单键。学一首歌，或者尽情演奏。	
+	Listen to a song or learn one — or Resume and just play.	Escucha o aprende una canción, o reanuda y solo toca.	听一首歌或学一首，或者继续游戏尽情演奏。	
+	Nice!	¡Bien!	不错！	

@@ -4,6 +4,7 @@ using UayBalam.NeonMarimba.Audio;
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Core;
 using UayBalam.NeonMarimba.Instrument;
+using UayBalam.NeonMarimba.Localization;
 using UayBalam.NeonMarimba.Persistence;
 using UayBalam.NeonMarimba.Reactive;
 using UnityEngine;
@@ -36,10 +37,10 @@ namespace UayBalam.NeonMarimba.UI
         [SerializeField] RectTransform _previewArea;
         [Tooltip("MarimbaPreviewLayout.MaxBars bars, each with a name label and a note-colour underline.")]
         [SerializeField] Image[] _previewBars = Array.Empty<Image>();
-        [SerializeField] TMP_Text[] _previewLabels = Array.Empty<TMP_Text>();
+        [SerializeField, RuntimeText] TMP_Text[] _previewLabels = Array.Empty<TMP_Text>();
         [SerializeField] Image[] _previewDots = Array.Empty<Image>();
-        [SerializeField] TMP_Text _previewTitle;
-        [SerializeField] TMP_Text _previewSize;
+        [SerializeField, RuntimeText] TMP_Text _previewTitle;
+        [SerializeField, RuntimeText] TMP_Text _previewSize;
 
         [Header("Instrument")]
         [SerializeField] UiSegmented _size;
@@ -74,6 +75,8 @@ namespace UayBalam.NeonMarimba.UI
         int _barCount;
         RangePreset _laidOut = (RangePreset)(-1);
         SettingsModel _settings;
+        LocalizationService _localization;
+        ScaleTexts _scaleTexts = new ScaleTexts();
         PanelRouter _router;
         InstrumentAnchor _anchor;
         NoticeView _notices;
@@ -125,12 +128,27 @@ namespace UayBalam.NeonMarimba.UI
             registry.TryGet(out _placement);
             registry.TryGet(out _strike);
             if (registry.TryGet(out _settings)) _settings.Changed += OnSettingChanged;
+            if (registry.TryGet(out _localization))
+            {
+                _localization.Changed += OnLanguageChanged;
+                _scaleTexts.Localize(_localization);
+            }
+
             ShowPage(0);
         }
 
         void OnDestroy()
         {
             if (_settings != null) _settings.Changed -= OnSettingChanged;
+            if (_localization != null) _localization.Changed -= OnLanguageChanged;
+        }
+
+        /// <summary>UI-18: the preview's texts in the new language (the panel's own texts are its LocalizedPanel's).</summary>
+        void OnLanguageChanged(GameLanguage language)
+        {
+            _scaleTexts.Localize(_localization);
+            _laidOut = (RangePreset)(-1);
+            if (IsVisible) Refresh();
         }
 
         protected override void OnShown()
@@ -225,7 +243,7 @@ namespace UayBalam.NeonMarimba.UI
                     if (_previewBars[i].gameObject.activeSelf != used) _previewBars[i].gameObject.SetActive(used);
                 }
 
-                _previewSize.SetText(ScalePreview.SizeLine(range));
+                _previewSize.SetText(_scaleTexts.SizeLine(range));
             }
 
             NoteLabelMode mode = _settings.NoteLabels;
@@ -239,7 +257,7 @@ namespace UayBalam.NeonMarimba.UI
                 _previewLabels[i].enabled = named;
                 if (named)
                 {
-                    _previewLabels[i].SetText(ScalePreview.Label(mode, pc));
+                    _previewLabels[i].SetText(ScalePreview.Label(mode, pc, _scaleTexts.SolfegeSi));
                     _previewLabels[i].color = lit ? _theme.WoodText : UITheme.Fade(_theme.WoodText, 0.4f);
                 }
 
@@ -247,7 +265,7 @@ namespace UayBalam.NeonMarimba.UI
                 _previewDots[i].color = UITheme.Fade(PitchColorMap.LaneColor(pc), lit ? 0.95f : 0.3f);
             }
 
-            _previewTitle.SetText(ScalePreview.Title(_settings.ScaleRoot, _settings.ScaleType));
+            _previewTitle.SetText(_scaleTexts.Title(_settings.ScaleRoot, _settings.ScaleType));
         }
 
         static int Steps(float amount, float step) => step > 0f ? Mathf.RoundToInt(amount / step) : 0;

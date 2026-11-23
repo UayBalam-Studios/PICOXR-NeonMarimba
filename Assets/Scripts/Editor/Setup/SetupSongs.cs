@@ -7,6 +7,7 @@ using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Demo;
 using UayBalam.NeonMarimba.Editor.Audio;
 using UayBalam.NeonMarimba.Instrument;
+using UayBalam.NeonMarimba.Localization;
 using UayBalam.NeonMarimba.UI;
 using Unity.XR.CoreUtils;
 using UnityEditor;
@@ -49,9 +50,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             if (theme == null || ui == null) throw new InvalidOperationException("[Setup] Run SetupPhase8 first (UITheme, UIConfig).");
 
             var f = new UiFactory(theme, ui);
-            SetupPhase8.BuildPrefab(SongsPrefab, root => BuildSongs(f, root, config));
-            SetupPhase8.BuildPrefab(StandPrefab, root => BuildStand(f, root));
-            SetupPhase8.BuildPrefab(CuePrefab, root => BuildCue(f, root));
+            SetupPhase8.BuildPrefab(SongsPrefab, f, root => BuildSongs(f, root, config));
+            SetupPhase8.BuildPrefab(StandPrefab, f, root => BuildStand(f, root));
+            SetupPhase8.BuildPrefab(CuePrefab, f, root => BuildCue(f, root));
             AssetDatabase.SaveAssets();
 
             BuildBootstrapScene();
@@ -106,7 +107,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
                 Color level = song.Level == SongLevel.Easy ? t.Mid : song.Level == SongLevel.Medium ? t.Amber : t.Low;
                 float x = 70f;
-                x += Chip(f, row, "Level", song.Level.ToString(), x, 76f, level, UITheme.Fade(level, 0.14f)) + 6f;
+                x += Chip(f, row, "Level", StringTable.Id("level", song.Level.ToString()), x, 76f, level, UITheme.Fade(level, 0.14f)) + 6f;
                 x += Chip(f, row, "Meter", song.Meter, x, 76f, t.Chip, UITheme.Fade(t.Presence, t.ChipFillAlpha)) + 6f;
                 x += Chip(f, row, "Length", DemoSongBuilder.FormatLength(song), x, 76f, t.Chip, UITheme.Fade(t.Presence, t.ChipFillAlpha)) + 6f;
                 RectTransform tag = UiFactory.Node(row, "Learnt", x, 76f, V(76f, 26f));
@@ -226,8 +227,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             RectTransform softMark = Plain(f, track, "SoftMark", 192f, -8f, V(2f, 28f), UITheme.Fade(t.Ink, 0.45f)).rectTransform;
             RectTransform loudMark = Plain(f, track, "LoudMark", 385f, -8f, V(2f, 28f), UITheme.Fade(t.Ink, 0.45f)).rectTransform;
             Image tick = f.Rect(track, "Tick", 119f, -10f, V(4f, 32f), Color.white, 2f);
-            TextMeshProUGUI softCheck = f.Text(meter, "Soft", "Soft", UiFont.Mono, 13f, t.Dim, 24f, 158f, V(200f, 18f), upper: true);
-            TextMeshProUGUI loudCheck = f.Text(meter, "Loud", "Loud", UiFont.Mono, 13f, t.Dim, 376f, 158f, V(200f, 18f), TextAlignmentOptions.TopRight,
+            TextMeshProUGUI softCheck = f.Text(meter, "Soft", StringTable.Id("dynamics", "Soft"), UiFont.Mono, 13f, t.Dim, 24f, 158f, V(200f, 18f), upper: true);
+            TextMeshProUGUI loudCheck = f.Text(meter, "Loud", StringTable.Id("dynamics", "Loud"), UiFont.Mono, 13f, t.Dim, 376f, 158f, V(200f, 18f), TextAlignmentOptions.TopRight,
                 true);
             f.Text(meter, "Hint", "Tap gently · swing hard", UiFont.Mono, 13f, t.Label, 24f, 186f, V(552f, 18f), upper: true);
 
@@ -382,7 +383,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             var size = V(width, 64f);
             UiFactory.ButtonParts parts = f.Button(parent, name, style, x, y, size);
             TextMeshProUGUI text = f.Text(parts.Body, "Label", label, UiFont.Title, fontSize, Color.white, 0f, 0f, V(width, 64f), TextAlignmentOptions.Left);
-            float textWidth = Mathf.Ceil(text.GetPreferredValues(label).x);
+            float textWidth = Mathf.Ceil(text.GetPreferredValues(text.text).x);
             float left = Mathf.Max(8f, (width - iconSize - gap - textWidth) * 0.5f);
             Image iconImage = f.Icon(parts.Body, "Icon", icon, left, (64f - iconSize) * 0.5f, iconSize, Color.white);
             RectTransform textRect = text.rectTransform;
@@ -408,7 +409,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         static float Chip(UiFactory f, RectTransform parent, string name, string text, float x, float y, Color textColor, Color fill)
         {
             TextMeshProUGUI measure = f.Text(parent, name + "Measure", text, UiFont.Title, 13f, textColor, 0f, 0f, V(300f, 18f));
-            float width = Mathf.Ceil(measure.GetPreferredValues(text).x) + 20f;
+            float width = Mathf.Ceil(measure.GetPreferredValues(measure.text).x) + 20f;
             Object.DestroyImmediate(measure.gameObject);
             RectTransform chip = f.Box(parent, name, x, y, V(width, 26f), fill, Color.clear, 4f);
             chip.sizeDelta = V(width, 26f);

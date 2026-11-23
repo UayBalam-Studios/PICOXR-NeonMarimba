@@ -3,6 +3,7 @@ using TMPro;
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Core;
 using UayBalam.NeonMarimba.Instrument;
+using UayBalam.NeonMarimba.Localization;
 using UayBalam.NeonMarimba.Looper;
 using UayBalam.NeonMarimba.Persistence;
 using UayBalam.NeonMarimba.XR;
@@ -39,8 +40,8 @@ namespace UayBalam.NeonMarimba.UI
         [SerializeField] RectTransform _chip;
         [SerializeField] Image _chipFill;
         [SerializeField] Image _chipDot;
-        [SerializeField] TMP_Text _chipText;
-        [SerializeField] TMP_Text _time;
+        [SerializeField, RuntimeText] TMP_Text _chipText;
+        [SerializeField, RuntimeText] TMP_Text _time;
 
         [Header("Lanes")]
         [SerializeField] TMP_Text[] _laneLabels = Array.Empty<TMP_Text>();
@@ -65,22 +66,26 @@ namespace UayBalam.NeonMarimba.UI
         [SerializeField] UiButton _play;
         [SerializeField] Image _playIcon;
         [SerializeField] Image _stopIcon;
-        [SerializeField] TMP_Text _playLabel;
+        [SerializeField, RuntimeText] TMP_Text _playLabel;
 
         [Header("Metronome")]
         [SerializeField] UiToggle _metronome;
         [SerializeField] UiButton _slower;
         [SerializeField] UiButton _faster;
-        [SerializeField] TMP_Text _bpm;
+        [SerializeField, RuntimeText] TMP_Text _bpm;
         [SerializeField] Image[] _beats = Array.Empty<Image>();
-        [SerializeField] TMP_Text _snap;
+        [SerializeField, RuntimeText] TMP_Text _snap;
         [Tooltip("BEAT: Click, then the drum loops in DrumConfig's order (GM-34).")]
         [SerializeField] UiSegmented _beatRow;
+
+        [Localized] const string PlayLabel = "PLAY";
+        [Localized] const string StopLabel = "STOP";
 
         readonly char[] _timeChars = new char[LooperFormat.TimeLength];
         readonly int[] _laneCounts = new int[LaneCount];
         readonly LaneLook[] _laneLooks = new LaneLook[LaneCount];
         LooperFormat _format;
+        LocalizationService _localization;
         TapHoldButton _clearHold;
         LooperService _looper;
         SettingsModel _settings;
@@ -120,7 +125,8 @@ namespace UayBalam.NeonMarimba.UI
             }
 
             LooperConfig config = _looper.Config;
-            _format = new LooperFormat(config.MaxLayers);
+            if (GameServices.Registry.TryGet(out _localization)) _localization.Changed += OnLanguageChanged;
+            _format = new LooperFormat(config.MaxLayers, _localization);
             _clearHold = new TapHoldButton(config.ClearHoldSeconds);
             for (int i = 0; i < _lanes.Length; i++) _lanes[i].Init(config.MaxEventsPerLayer);
             _laneWidth = _lanes.Length > 0 ? _lanes[0].rectTransform.rect.width : 0f;
@@ -142,6 +148,15 @@ namespace UayBalam.NeonMarimba.UI
             if (_anchor != null) _anchor.Moved -= ApplyPose;
             if (_metronome != null) _metronome.Changed -= OnMetronome;
             if (_beatRow != null) _beatRow.Changed -= OnBeat;
+            if (_localization != null) _localization.Changed -= OnLanguageChanged;
+        }
+
+        /// <summary>UI-18: the texts again in the new language, on the next frame (after the panel took its fonts).</summary>
+        void OnLanguageChanged(GameLanguage language)
+        {
+            _format.Localize(_localization);
+            _state = (LoopState)(-1);
+            _metronomeShown = -1;
         }
 
         public bool IsVisible => _visible;
@@ -252,7 +267,7 @@ namespace UayBalam.NeonMarimba.UI
             bool stop = state == LoopState.Playing || state == LoopState.Overdubbing || state == LoopState.Recording;
             _playIcon.enabled = !stop;
             _stopIcon.enabled = stop;
-            _playLabel.SetText(stop ? "STOP" : "PLAY");
+            _playLabel.SetText(_localization.T(stop ? StopLabel : PlayLabel));
         }
 
         void ShowLanes(LoopRecorder recorder, double span)
@@ -348,7 +363,7 @@ namespace UayBalam.NeonMarimba.UI
                 _metronomeShown = on;
                 if (_metronome.Value != metronome.IsOn) _metronome.SetValue(metronome.IsOn, false);
                 _bpm.color = metronome.IsOn ? _theme.Ink : _theme.Label;
-                _snap.SetText(metronome.IsOn ? LooperFormat.SnapOn : LooperFormat.SnapOff);
+                _snap.SetText(metronome.IsOn ? _format.SnapOnText : _format.SnapOffText);
                 _beatShown = -2;
             }
 

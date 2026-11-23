@@ -1,5 +1,6 @@
 using System;
 using TMPro;
+using UayBalam.NeonMarimba.Localization;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -13,7 +14,7 @@ namespace UayBalam.NeonMarimba.UI
     public sealed class UiSlider : MonoBehaviour
     {
         [SerializeField] Slider _slider;
-        [SerializeField] TMP_Text _value;
+        [SerializeField, RuntimeText] TMP_Text _value;
 
         public event Action<int> Changed;
 

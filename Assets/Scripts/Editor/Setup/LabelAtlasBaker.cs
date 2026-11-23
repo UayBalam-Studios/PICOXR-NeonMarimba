@@ -9,8 +9,8 @@ using UnityEngine.TextCore.LowLevel;
 namespace UayBalam.NeonMarimba.Editor.Setup
 {
     /// <summary>
-    /// Bakes the note-label atlas (GM-28, restyled in Phase 9): the 24 label strings (LabelAtlasLayout: 12 letter names,
-    /// then 12 solfège names) in Chakra Petch Bold, one per 128 px cell of a 1024 × 512 image, cap height
+    /// Bakes the note-label atlas (GM-28, restyled in Phase 9): the 25 label strings (LabelAtlasLayout: 12 letter names,
+    /// 12 solfège names, then "Si" for Spanish and Chinese, UI-18) in Chakra Petch Bold, one per 128 px cell of a 1024 × 512 image, cap height
     /// LabelAtlasLayout.CapHeightFraction of the cell (wider labels shrink to fit), each with a rounded underline below
     /// it (the mockup). Red holds the glyphs, green the underline (NM_BarLabels draws it in the bar's note colour), alpha
     /// both. Glyphs come from a temporary dynamic TMP font asset and are composed on the CPU, so it works in batch mode
@@ -23,7 +23,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         public const string AtlasPath = "Assets/Art/UI/LabelAtlas.png";
         const string PlaceholderPath = "Assets/Art/UI/PH_LabelAtlas.png";
         const string FontPath = "Assets/Art/UI/Fonts/ChakraPetch-Bold.ttf";
-        const string Version = "chakra-petch-underline-1";
+        const string Version = "chakra-petch-underline-si-2";
         const int SamplingPointSize = 96;
         const int Padding = 4;
 

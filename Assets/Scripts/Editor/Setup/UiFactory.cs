@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using TMPro;
 using UayBalam.NeonMarimba.Config;
+using UayBalam.NeonMarimba.Localization;
 using UayBalam.NeonMarimba.UI;
 using UnityEditor;
 using UnityEngine;
@@ -27,7 +29,11 @@ namespace UayBalam.NeonMarimba.Editor.Setup
     /// Builds the V2 UI (UI-01, UI-11) inside panel prefabs from the mockups' numbers. Every rect is placed like the
     /// mockup's CSS: from its parent's top-left corner, y down, in canvas units (1 unit = 1 mockup px). Colours, shapes
     /// and type come from UITheme and sizes from UIConfig. Objects are found by name and updated in place, so rebuilding a
-    /// prefab leaves it unchanged. No layout groups or auto-sizing. Everything is on the UI layer, which the ray hits.
+    /// prefab leaves it unchanged. No layout groups; only localized texts shrink to fit (UI-18, LocalizedPanelBaker).
+    /// Everything is on the UI layer, which the ray hits.
+    /// UI-18: every text is a string table id (its English text, or <see cref="StringTable.Id"/> with a context) and shows
+    /// in the build <see cref="Language"/>, in that language's fonts; SetupPhase8.BuildPrefab builds each panel once per
+    /// language so what depends on the words (a chip's width) is measured in each, and records which id each text shows.
     /// </summary>
     public sealed class UiFactory
     {
@@ -35,15 +41,62 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
         readonly UITheme _theme;
         readonly UIConfig _config;
+        readonly LocalizationConfig _localization;
+        readonly StringTable _strings;
+        readonly Dictionary<TMP_Text, string> _built = new Dictionary<TMP_Text, string>();
 
         public UiFactory(UITheme theme, UIConfig config)
         {
             _theme = theme;
             _config = config;
+            _localization = SetupLanguages.EnsureAssets();
+            _strings = SetupLanguages.LoadTable(_localization);
         }
 
         public UITheme Theme => _theme;
         public UIConfig Config => _config;
+
+        /// <summary>UI-18: the language this pass builds in.</summary>
+        public GameLanguage Language { get; private set; } = GameLanguage.English;
+
+        /// <summary>The string table (empty before SetupLanguages made it).</summary>
+        public StringTable Strings => _strings;
+
+        public LocalizationConfig Localization => _localization;
+
+        /// <summary>The panels are built in every language (a string table exists).</summary>
+        public bool Localizes => _localization != null && _strings.Count > 0;
+
+        /// <summary>The texts this pass built, with the id each shows (null: not a table row).</summary>
+        public IReadOnlyDictionary<TMP_Text, string> Built => _built;
+
+        /// <summary>Starts a build pass in <paramref name="language"/>.</summary>
+        public void BeginPass(GameLanguage language)
+        {
+            Language = language;
+            _built.Clear();
+        }
+
+        /// <summary>The text of <paramref name="id"/> in the build language (its English part when it isn't a row).</summary>
+        public string Tr(string id) => _strings.Get(id, Language);
+
+        /// <summary>The width of <paramref name="id"/>'s text in the build language and face, at <paramref name="size"/>.</summary>
+        public float Measure(string id, UiFont font, float size)
+        {
+            var go = new GameObject("Measure", typeof(RectTransform));
+            try
+            {
+                TextMeshProUGUI text = go.AddComponent<TextMeshProUGUI>();
+                text.font = Font(font);
+                text.fontSize = size;
+                text.textWrappingMode = TextWrappingModes.NoWrap;
+                return text.GetPreferredValues(Tr(id)).x;
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+            }
+        }
 
         /// <summary>A button and its body, where its content goes; finish it with <see cref="Finish"/>.</summary>
         public readonly struct ButtonParts
@@ -162,7 +215,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             TMP_FontAsset asset = Font(font);
             label.font = asset;
             label.fontSharedMaterial = asset.material;
-            label.text = text;
+            bool row = _strings.Contains(text);
+            label.text = row ? _strings.Get(text, Language) : StringTable.EnglishOf(text);
+            _built[label] = row ? text : null;
             label.fontSize = size;
             label.enableAutoSizing = false;
             label.fontStyle = upper ? FontStyles.UpperCase : FontStyles.Normal;
@@ -488,8 +543,50 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
         // ---------------------------------------------------------------- helpers
 
-        public TMP_FontAsset Font(UiFont font) =>
-            font == UiFont.Title ? _theme.TitleFont : font == UiFont.Mono ? _theme.MonoFont : _theme.BodyFont;
+        /// <summary>The face of <paramref name="font"/> in the build language (UI-18: Chinese has its own).</summary>
+        public TMP_FontAsset Font(UiFont font) => LanguageFont(Language, font) ??
+                                                  (font == UiFont.Title ? _theme.TitleFont : font == UiFont.Mono ? _theme.MonoFont : _theme.BodyFont);
+
+        /// <summary><paramref name="language"/>'s own face for <paramref name="font"/>, null when it uses UI-11's.</summary>
+        public TMP_FontAsset LanguageFont(GameLanguage language, UiFont font)
+        {
+            if (_localization == null) return null;
+
+            foreach (LocalizationConfig.FontSet set in _localization.Fonts)
+            {
+                if (set.Language != language) continue;
+
+                return font == UiFont.Title ? set.Title : font == UiFont.Mono ? set.Mono : set.Body;
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// UI-18: the language chips — English · Español · 中文, each in its own language (and 中文 always in its Chinese
+        /// face) — as option cards in a row from (x, y), with the picker that saves the choice.
+        /// </summary>
+        public UiSegmented LanguageChips(RectTransform parent, string name, float x, float y, Vector2 chip, float gap, float fontSize)
+        {
+            RectTransform node = Node(parent, name, x, y, new Vector2(Languages.Count * chip.x + (Languages.Count - 1) * gap, chip.y));
+            UiSegmented group = Group(node, "Chips", (rect, i) =>
+            {
+                GameLanguage language = Languages.FromIndex(i);
+                UiButton button = Card(rect, $"Lang{i}", i * (chip.x + gap), 0f, chip, Languages.Endonym(language), fontSize);
+                TMP_FontAsset own = LanguageFont(language, UiFont.Title);
+                if (own != null)
+                {
+                    TMP_Text label = button.transform.Find("Body/Title").GetComponent<TMP_Text>();
+                    label.font = own;
+                    label.fontSharedMaterial = own.material;
+                }
+
+                return button;
+            }, Languages.Count);
+            LanguagePickerView picker = SetupUtils.EnsureComponent<LanguagePickerView>(node.gameObject);
+            SetupUtils.Wire(picker, "_choices", group);
+            return group;
+        }
 
         /// <summary>An empty rect at (x, y) from the parent's top-left, y down.</summary>
         public static RectTransform Node(RectTransform parent, string name, float x, float y, Vector2 size)

@@ -1,6 +1,7 @@
 using System;
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Instrument;
+using UayBalam.NeonMarimba.Localization;
 
 namespace UayBalam.NeonMarimba.Persistence
 {
@@ -29,6 +30,7 @@ namespace UayBalam.NeonMarimba.Persistence
         SafetyNoticeSeen,
         CalibrationDone,
         ReactiveDebug,
+        Language,
     }
 
     /// <summary>
@@ -218,6 +220,19 @@ namespace UayBalam.NeonMarimba.Persistence
         {
             get => _data.ReactiveDebug;
             set => SetBool(ref _data.ReactiveDebug, value, SettingField.ReactiveDebug);
+        }
+
+        /// <summary>UI-18: the chosen language, or System (follow the headset's).</summary>
+        public GameLanguage Language
+        {
+            get => _data.Language;
+            set
+            {
+                GameLanguage snapped = SettingsRules.SnapLanguage(value);
+                if (_data.Language == snapped) return;
+                _data.Language = snapped;
+                Raise(SettingField.Language);
+            }
         }
 
         void SetBool(ref bool field, bool value, SettingField which)

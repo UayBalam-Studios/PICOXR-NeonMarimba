@@ -1,6 +1,7 @@
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Core;
 using UayBalam.NeonMarimba.Instrument;
+using UayBalam.NeonMarimba.Localization;
 using UayBalam.NeonMarimba.Looper;
 using UayBalam.NeonMarimba.Persistence;
 using UayBalam.NeonMarimba.Reactive;
@@ -20,11 +21,14 @@ namespace UayBalam.NeonMarimba.Demo
     /// </summary>
     public sealed class LessonService : MonoBehaviour
     {
-        const string StatusHearing = "Listen to the phrase. Strike any bar to start at once.";
-        const string StatusPlaying = "Your turn: strike the glowing bar.";
-        const string StatusDone = "Well played! The next phrase is coming.";
-        const string StatusIntro = "Learn the song one phrase at a time.";
-        const string StatusLearnt = "You played the whole song. Play it again, or listen to it with the band.";
+        [Localized] const string StatusHearing = "Listen to the phrase. Strike any bar to start at once.";
+        [Localized] const string StatusPlaying = "Your turn: strike the glowing bar.";
+        [Localized] const string StatusDone = "Well played! The next phrase is coming.";
+        [Localized] const string StatusIntro = "Learn the song one phrase at a time.";
+        [Localized] const string StatusLearnt = "You played the whole song. Play it again, or listen to it with the band.";
+        [Localized] const string IntroEyebrow = "Lesson · How it works";
+        [Localized] const string LearntEyebrow = "Lesson · Song learnt";
+        [Localized] const string PhraseFormat = "Lesson · Phrase {0:0} of {1:0}";
 
         [SerializeField] DemoConfig _config;
         [SerializeField] InstrumentView _instrument;
@@ -41,6 +45,7 @@ namespace UayBalam.NeonMarimba.Demo
         SettingsModel _settings;
         ProgressService _progress;
         NoticeView _notices;
+        LocalizationService _localization;
         WarmupService _warmup;
         LooperService _looper;
         float _clock;
@@ -83,6 +88,7 @@ namespace UayBalam.NeonMarimba.Demo
             if (GameServices.Registry.TryGet(out _session)) _session.Changed += OnSessionChanged;
             GameServices.Registry.TryGet(out _flow);
             GameServices.Registry.TryGet(out _settings);
+            if (GameServices.Registry.TryGet(out _localization)) _localization.Changed += OnLanguageChanged;
             GameServices.Registry.TryGet(out _progress);
             GameServices.Registry.TryGet(out _notices);
             GameServices.Registry.TryGet(out _warmup);
@@ -104,6 +110,7 @@ namespace UayBalam.NeonMarimba.Demo
             if (_bus != null) _bus.Struck -= OnStruck;
             if (_session != null) _session.Changed -= OnSessionChanged;
             if (_instrument != null) _instrument.RangeChanged -= OnRangeChanged;
+            if (_localization != null) _localization.Changed -= OnLanguageChanged;
             if (_stand == null) return;
 
             _stand.HearAgainPressed -= OnHearAgain;
@@ -201,10 +208,15 @@ namespace UayBalam.NeonMarimba.Demo
             float glow = LessonCue.Breath(_clock, _config.CueGlowMin, _config.CueGlowMax, _config.CuePulseHz);
             _globals.SetLessonFocus(new LessonFocus(layout.IndexOfMidi(expected), ahead0, ahead1, glow), _config.LookAheadHighlight,
                 _config.RestHighlight);
-            _cue.Show(expected, LessonCue.Name(expected, LabelMode), _model.RepeatsAhead, dt);
+            _cue.Show(expected, LessonCue.Name(expected, LabelMode, SolfegeSi), _model.RepeatsAhead, dt);
         }
 
         NoteLabelMode LabelMode => _settings != null ? _settings.NoteLabels : NoteLabelMode.Off;
+
+        bool SolfegeSi => Languages.SolfegeSi(_localization.LanguageOrEnglish());
+
+        /// <summary>UI-18: the stand again in the new language.</summary>
+        void OnLanguageChanged(GameLanguage language) => _shownState = (LessonState)(-1);
 
         /// <summary>Fills the stand when the lesson's state, phrase or note changed.</summary>
         void RefreshStand()
@@ -221,19 +233,19 @@ namespace UayBalam.NeonMarimba.Demo
             {
                 case LessonState.Intro:
                     _stand.SetMode(StandMode.Intro);
-                    _stand.SetEyebrow("Lesson · How it works");
-                    _stand.SetStatus(StatusIntro);
+                    _stand.SetEyebrow(_localization.T(IntroEyebrow));
+                    _stand.SetStatus(_localization.T(StatusIntro));
                     return;
                 case LessonState.Learnt:
                     _stand.SetMode(StandMode.Learnt);
-                    _stand.SetEyebrow("Lesson · Song learnt");
-                    _stand.SetStatus(StatusLearnt);
+                    _stand.SetEyebrow(_localization.T(LearntEyebrow));
+                    _stand.SetStatus(_localization.T(StatusLearnt));
                     return;
             }
 
             _stand.SetMode(StandMode.Lesson);
-            _stand.SetEyebrow("Lesson · Phrase {0:0} of {1:0}", _model.Phrase + 1, _model.PhraseCount);
-            _stand.SetStatus(state == LessonState.Hearing ? StatusHearing : state == LessonState.PhraseDone ? StatusDone : StatusPlaying);
+            _stand.SetEyebrow(_localization.T(PhraseFormat), _model.Phrase + 1, _model.PhraseCount);
+            _stand.SetStatus(_localization.T(state == LessonState.Hearing ? StatusHearing : state == LessonState.PhraseDone ? StatusDone : StatusPlaying));
             _stand.SetProgress(_model.Progress);
 
             int length = _model.PhraseLength;
@@ -247,7 +259,7 @@ namespace UayBalam.NeonMarimba.Demo
                 int note = window + i;
                 int midi = _model.MidiAt(_model.PhraseFirst + note);
                 ChipState chip = note < played ? ChipState.Played : note == played && state == LessonState.Playing ? ChipState.Next : ChipState.Rest;
-                _stand.SetChip(i, LessonCue.Name(midi, mode), PitchColorMap.NoteColor(midi), chip);
+                _stand.SetChip(i, LessonCue.Name(midi, mode, SolfegeSi), PitchColorMap.NoteColor(midi), chip);
             }
         }
 

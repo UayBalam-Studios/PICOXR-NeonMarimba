@@ -58,7 +58,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             string[] meters = new[] { "4/4" }.Concat(drums.Grooves.Select(g => g.Meter)).ToArray();
 
             var f = new UiFactory(theme, ui);
-            SetupPhase8.BuildPrefab(ConsolePrefab, root => BuildConsole(f, root, beats, meters));
+            SetupPhase8.BuildPrefab(ConsolePrefab, f, root => BuildConsole(f, root, beats, meters));
             AssetDatabase.SaveAssets();
 
             BuildBootstrapScene();
@@ -277,7 +277,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             UITheme t = f.Theme;
             const float chip = 22f;
             const float gap = 6f;
-            float wordWidth = word == null ? 0f : word.Length * 7f;
+            // As wide as the word in the build language (UI-18), never narrower than English's 7 units a letter.
+            float wordWidth = word == null ? 0f : Mathf.Max(word.Length * 7f, Mathf.Ceil(f.Measure(word, UiFont.Body, 12f)) + 2f);
             float width = chip + (word == null ? 0f : gap + wordWidth);
             RectTransform root = UiFactory.Node(canvas, name, center - width * 0.5f, y, V(width, chip));
             float keyX = wordFirst && word != null ? wordWidth + gap : 0f;

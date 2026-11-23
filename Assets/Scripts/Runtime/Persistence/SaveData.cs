@@ -1,6 +1,7 @@
 using System;
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Instrument;
+using UayBalam.NeonMarimba.Localization;
 using UayBalam.NeonMarimba.Scenarios.Common;
 
 namespace UayBalam.NeonMarimba.Persistence
@@ -45,6 +46,9 @@ namespace UayBalam.NeonMarimba.Persistence
 
         /// <summary>Development builds only: the reactive debug panel (not in §5.6; recorded in PROGRESS.md).</summary>
         public bool ReactiveDebug;
+
+        /// <summary>UI-18: the UI language; System (a save from before reads so) follows the headset's.</summary>
+        public GameLanguage Language = GameLanguage.System;
 
         public SettingsData Clone() => (SettingsData)MemberwiseClone();
     }

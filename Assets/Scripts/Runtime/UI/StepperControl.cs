@@ -1,5 +1,6 @@
 using System;
 using TMPro;
+using UayBalam.NeonMarimba.Localization;
 using UnityEngine;
 
 namespace UayBalam.NeonMarimba.UI
@@ -12,7 +13,7 @@ namespace UayBalam.NeonMarimba.UI
     {
         [SerializeField] UiButton _minus;
         [SerializeField] UiButton _plus;
-        [SerializeField] TMP_Text _value;
+        [SerializeField, RuntimeText] TMP_Text _value;
 
         public event Action<int> Stepped;
 
