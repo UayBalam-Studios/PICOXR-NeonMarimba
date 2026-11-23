@@ -97,8 +97,9 @@ namespace UayBalam.NeonMarimba.Demo
         }
 
         /// <summary>A note's name on the chips and the cue: the bar labels' mode, letters when they're off.</summary>
-        public static string Name(int midi, Instrument.NoteLabelMode mode) =>
-            mode == Instrument.NoteLabelMode.Solfege ? Instrument.NoteMath.SolfegeName(midi) : Instrument.NoteMath.LetterName(midi);
+        /// <param name="si">B's solfège name is "Si" (Spanish and Chinese, UI-18).</param>
+        public static string Name(int midi, Instrument.NoteLabelMode mode, bool si = false) =>
+            mode == Instrument.NoteLabelMode.Solfege ? Instrument.NoteMath.SolfegeName(midi, si) : Instrument.NoteMath.LetterName(midi);
 
         static void Set(float[] highlight, int index, float value)
         {

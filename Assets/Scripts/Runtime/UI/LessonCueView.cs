@@ -2,6 +2,7 @@ using TMPro;
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Core;
 using UayBalam.NeonMarimba.Instrument;
+using UayBalam.NeonMarimba.Localization;
 using Unity.XR.CoreUtils;
 using UnityEngine;
 using UnityEngine.UI;
@@ -21,11 +22,11 @@ namespace UayBalam.NeonMarimba.UI
         [Tooltip("The bars the chip floats over; wired in Bootstrap.")]
         [SerializeField, OptionalReference] InstrumentView _instrument;
         [SerializeField] Canvas _canvas;
-        [SerializeField] TMP_Text _name;
+        [SerializeField, RuntimeText] TMP_Text _name;
         [SerializeField] Image _line;
         [SerializeField] Image _pointer;
         [Tooltip("\"×3\": the strikes left on this bar in a row.")]
-        [SerializeField, OptionalReference] TMP_Text _repeat;
+        [SerializeField, OptionalReference, RuntimeText] TMP_Text _repeat;
 
         Transform _camera;
         int _shownMidi = -1;

@@ -52,8 +52,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             if (theme == null || ui == null) throw new InvalidOperationException("[Setup] Run SetupPhase8 first (UITheme, UIConfig).");
 
             var f = new UiFactory(theme, ui);
-            SetupPhase8.BuildPrefab(TourCardPrefab, root => BuildTourCard(f, root));
-            SetupPhase8.BuildPrefab(MenuHintPrefab, root => BuildMenuHint(f, root));
+            SetupPhase8.BuildPrefab(TourCardPrefab, f, root => BuildTourCard(f, root));
+            SetupPhase8.BuildPrefab(MenuHintPrefab, f, root => BuildMenuHint(f, root));
             foreach (string prefab in MenuPrefabs) SetPrefabLayer(prefab, menuLayer);
             AssetDatabase.SaveAssets();
 

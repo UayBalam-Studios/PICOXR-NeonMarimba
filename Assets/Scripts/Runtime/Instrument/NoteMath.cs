@@ -36,8 +36,8 @@ namespace UayBalam.NeonMarimba.Instrument
 
         public static string LetterName(int pitchClass) => LetterNames[PitchClass(pitchClass)];
 
-        /// <summary>Fixed-do solfège.</summary>
-        public static string SolfegeName(int pitchClass) => SolfegeNames[PitchClass(pitchClass)];
+        /// <summary>Fixed-do solfège; B is "Ti", or "Si" when <paramref name="si"/> (Spanish and Chinese, UI-18).</summary>
+        public static string SolfegeName(int pitchClass, bool si = false) => si && PitchClass(pitchClass) == 11 ? "Si" : SolfegeNames[PitchClass(pitchClass)];
 
         /// <summary>Position on the circle of fifths: (pc × 7) mod 12.</summary>
         public static int FifthsIndex(int pitchClass) => (PitchClass(pitchClass) * 7) % 12;

@@ -1,5 +1,6 @@
 using System;
 using TMPro;
+using UayBalam.NeonMarimba.Localization;
 using UnityEngine;
 
 namespace UayBalam.NeonMarimba.UI
@@ -12,9 +13,9 @@ namespace UayBalam.NeonMarimba.UI
     /// </summary>
     public sealed class TourCardView : PanelView
     {
-        [SerializeField] TMP_Text _eyebrow;
-        [SerializeField] TMP_Text _title;
-        [SerializeField] TMP_Text _line;
+        [SerializeField, RuntimeText] TMP_Text _eyebrow;
+        [SerializeField, RuntimeText] TMP_Text _title;
+        [SerializeField, RuntimeText] TMP_Text _line;
         [SerializeField] UiButton _skipStep;
         [SerializeField] UiButton _endTour;
 

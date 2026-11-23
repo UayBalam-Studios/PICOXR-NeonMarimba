@@ -11,7 +11,8 @@ namespace UayBalam.NeonMarimba.Instrument
     /// </summary>
     public static class BarLabelMeshBuilder
     {
-        public static void Build(InstrumentLayout layout, NoteLabelMode mode, InstrumentConfig config, MeshData into)
+        /// <param name="si">B's solfège label reads "Si" (Spanish and Chinese, UI-18).</param>
+        public static void Build(InstrumentLayout layout, NoteLabelMode mode, InstrumentConfig config, MeshData into, bool si = false)
         {
             into.Clear();
             if (layout == null || mode == NoteLabelMode.Off) return;
@@ -20,7 +21,7 @@ namespace UayBalam.NeonMarimba.Instrument
             for (int i = 0; i < layout.BarCount; i++)
             {
                 BarSpec bar = layout[i];
-                Rect uv = LabelAtlasLayout.CellUv(LabelAtlasLayout.CellIndex(mode, NoteMath.PitchClass(bar.Midi)));
+                Rect uv = LabelAtlasLayout.CellUv(LabelAtlasLayout.CellIndex(mode, NoteMath.PitchClass(bar.Midi), si));
                 var center = new Vector3(bar.X, bar.TopY + config.LabelLift, bar.FrontZ + config.LabelFrontInset);
 
                 int start = into.Vertices.Count;

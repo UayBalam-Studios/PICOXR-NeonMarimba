@@ -677,7 +677,7 @@ MonoBehaviour:
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMax: 18
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 4096
@@ -925,8 +925,8 @@ MonoBehaviour:
   m_fontSizeBase: 19
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 19
+  m_fontSizeMax: 19
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 256
@@ -1732,7 +1732,7 @@ MonoBehaviour:
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMax: 18
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 4096
@@ -2210,8 +2210,8 @@ MonoBehaviour:
   m_fontSizeBase: 16
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 16
+  m_fontSizeMax: 16
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
@@ -3140,8 +3140,8 @@ MonoBehaviour:
   m_fontSizeBase: 16
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 16
+  m_fontSizeMax: 16
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
@@ -3820,8 +3820,8 @@ MonoBehaviour:
   m_fontSizeBase: 13
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 13
+  m_fontSizeMax: 13
   m_fontStyle: 16
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
@@ -3957,8 +3957,8 @@ MonoBehaviour:
   m_fontSizeBase: 16
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 16
+  m_fontSizeMax: 16
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
@@ -4169,8 +4169,8 @@ MonoBehaviour:
   m_fontSizeBase: 19
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 19
+  m_fontSizeMax: 19
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 256
@@ -4381,8 +4381,8 @@ MonoBehaviour:
   m_fontSizeBase: 20
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 20
+  m_fontSizeMax: 20
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 4096
@@ -4594,7 +4594,7 @@ MonoBehaviour:
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMax: 18
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -4731,7 +4731,7 @@ MonoBehaviour:
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMax: 18
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -6474,7 +6474,7 @@ MonoBehaviour:
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMax: 18
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 4096
@@ -6610,8 +6610,8 @@ MonoBehaviour:
   m_fontSizeBase: 19
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 19
+  m_fontSizeMax: 19
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 256
@@ -7048,7 +7048,7 @@ MonoBehaviour:
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMax: 18
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -7736,7 +7736,7 @@ MonoBehaviour:
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMax: 18
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 4096
@@ -8098,7 +8098,7 @@ MonoBehaviour:
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMax: 18
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 4096
@@ -8346,8 +8346,8 @@ MonoBehaviour:
   m_fontSizeBase: 26
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 26
+  m_fontSizeMax: 26
   m_fontStyle: 16
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
@@ -8673,7 +8673,7 @@ MonoBehaviour:
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMax: 18
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -8809,8 +8809,8 @@ MonoBehaviour:
   m_fontSizeBase: 19
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 19
+  m_fontSizeMax: 19
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 256
@@ -9149,8 +9149,8 @@ MonoBehaviour:
   m_fontSizeBase: 20
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 20
+  m_fontSizeMax: 20
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 4096
@@ -9286,8 +9286,8 @@ MonoBehaviour:
   m_fontSizeBase: 16
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 16
+  m_fontSizeMax: 16
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
@@ -9562,6 +9562,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8124902905679190296}
   - component: {fileID: 1169037874354265283}
+  - component: {fileID: 7971058025379198426}
   m_Layer: 5
   m_Name: LessonStand
   m_TagString: Untagged
@@ -9742,6 +9743,477 @@ MonoBehaviour:
   _welcome: {fileID: 4367218388215907280}
   _skipTour: {fileID: 1845437373292563438}
   _startTour: {fileID: 3678226246512352088}
+--- !u!114 &7971058025379198426
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4049270942004516482}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: db5b1ffd3b7c0d94f92cf9f886f53572, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: NeonMarimba.Runtime::UayBalam.NeonMarimba.Localization.LocalizedPanel
+  _texts:
+  - {fileID: 133624742037885124}
+  - {fileID: 1604927524132005096}
+  - {fileID: 1652602749234955554}
+  - {fileID: 3672564999610314202}
+  - {fileID: 4094739315895639315}
+  - {fileID: 7962078019098735564}
+  - {fileID: 8990969949989375980}
+  - {fileID: 4160555174080277505}
+  - {fileID: 1337649052345092075}
+  - {fileID: 1119053957736938565}
+  - {fileID: 7982644191917160166}
+  - {fileID: 6646297653734408260}
+  - {fileID: 1448487804171026508}
+  - {fileID: 7772716803821559557}
+  - {fileID: 8678934478974030983}
+  - {fileID: 6942047995850511443}
+  - {fileID: 6967603251225862249}
+  - {fileID: 208704171632810310}
+  - {fileID: 289805390979871310}
+  - {fileID: 7082024810415389478}
+  - {fileID: 1687697027626797653}
+  - {fileID: 1991364077110646160}
+  - {fileID: 3589930104073068816}
+  - {fileID: 3736830430702281115}
+  - {fileID: 7934693307397550734}
+  - {fileID: 7266183438292059383}
+  - {fileID: 164718573436439100}
+  - {fileID: 5518973930780933726}
+  - {fileID: 7312904395350161903}
+  - {fileID: 7543642888235107871}
+  - {fileID: 9028295053178921354}
+  - {fileID: 3770521608488322319}
+  - {fileID: 7180412343495127016}
+  - {fileID: 2309657727062208654}
+  _ids:
+  - Hear again
+  - Restart
+  - End lesson
+  - 'Listen: the marimba plays a short phrase first.'
+  - 'Follow the light: strike the bright bar. The dimmer ones come next.'
+  - 'Take your time: the song waits for you, and a wrong note just sounds.'
+  - Not now
+  - Start
+  - Song learnt
+  - Play again
+  - Listen
+  - Done
+  - "dynamics\x04Soft"
+  - "dynamics\x04Loud"
+  - "Tap gently \xB7 swing hard"
+  - L
+  - R
+  - L
+  - R
+  - L
+  - R
+  - A pause or the same mallet twice starts over
+  - "\u2192  High notes"
+  - "\u2190  Back"
+  - Skip step
+  - End tour
+  - Tour done
+  - Play freely
+  - Learn a song
+  - 'Play: strike, follow the lights, soft and loud, roll, slide, loop.'
+  - 'Find your way: beats, the menu, note names, scales, worlds, songs.'
+  - Skip a step or the whole tour whenever you like.
+  - Skip tour
+  - Start tour
+  _fontTexts:
+  - {fileID: 1740975746104316105}
+  - {fileID: 7243831472458469764}
+  - {fileID: 2465899655919626917}
+  - {fileID: 2078704271080850299}
+  - {fileID: 9204714862110667473}
+  - {fileID: 816245423686479915}
+  - {fileID: 3588166236522214958}
+  - {fileID: 6881475829442637602}
+  - {fileID: 8309322647126299054}
+  - {fileID: 6947040530428311937}
+  - {fileID: 512217057779245568}
+  - {fileID: 8890203077576184993}
+  - {fileID: 6693855281987794691}
+  - {fileID: 7119340109357714415}
+  - {fileID: 768852386271754668}
+  - {fileID: 133624742037885124}
+  - {fileID: 1604927524132005096}
+  - {fileID: 1652602749234955554}
+  - {fileID: 5454009659921015512}
+  - {fileID: 3672564999610314202}
+  - {fileID: 441029471278993453}
+  - {fileID: 4094739315895639315}
+  - {fileID: 6322345048872410757}
+  - {fileID: 7962078019098735564}
+  - {fileID: 8990969949989375980}
+  - {fileID: 4160555174080277505}
+  - {fileID: 1337649052345092075}
+  - {fileID: 1119053957736938565}
+  - {fileID: 7982644191917160166}
+  - {fileID: 6646297653734408260}
+  - {fileID: 1448487804171026508}
+  - {fileID: 7772716803821559557}
+  - {fileID: 8678934478974030983}
+  - {fileID: 6942047995850511443}
+  - {fileID: 6967603251225862249}
+  - {fileID: 208704171632810310}
+  - {fileID: 289805390979871310}
+  - {fileID: 7082024810415389478}
+  - {fileID: 1687697027626797653}
+  - {fileID: 596420709737949132}
+  - {fileID: 1991364077110646160}
+  - {fileID: 3589930104073068816}
+  - {fileID: 3736830430702281115}
+  - {fileID: 10369561600087937}
+  - {fileID: 7934693307397550734}
+  - {fileID: 7266183438292059383}
+  - {fileID: 164718573436439100}
+  - {fileID: 5518973930780933726}
+  - {fileID: 7312904395350161903}
+  - {fileID: 3434707989540071652}
+  - {fileID: 7543642888235107871}
+  - {fileID: 4181655358217610147}
+  - {fileID: 9028295053178921354}
+  - {fileID: 1171735078355989620}
+  - {fileID: 3770521608488322319}
+  - {fileID: 7180412343495127016}
+  - {fileID: 2309657727062208654}
+  _roles: 020000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000010000000000000001000000000000000000000000000000000000000000000000000000020000000200000002000000000000000000000000000000000000000000000000000000020000000200000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000100000000000000010000000000000000000000
+  _baseFonts:
+  - {fileID: 11400000, guid: a1ed30ac813b9ec468743a8834373c1a, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: e16ca3f8f6ca939459648867a6b2b0d8, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: e16ca3f8f6ca939459648867a6b2b0d8, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: e16ca3f8f6ca939459648867a6b2b0d8, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: e16ca3f8f6ca939459648867a6b2b0d8, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: a1ed30ac813b9ec468743a8834373c1a, type: 2}
+  - {fileID: 11400000, guid: a1ed30ac813b9ec468743a8834373c1a, type: 2}
+  - {fileID: 11400000, guid: a1ed30ac813b9ec468743a8834373c1a, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: a1ed30ac813b9ec468743a8834373c1a, type: 2}
+  - {fileID: 11400000, guid: a1ed30ac813b9ec468743a8834373c1a, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: e16ca3f8f6ca939459648867a6b2b0d8, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: e16ca3f8f6ca939459648867a6b2b0d8, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: e16ca3f8f6ca939459648867a6b2b0d8, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  _fitTexts:
+  - {fileID: 1740975746104316105}
+  - {fileID: 7243831472458469764}
+  - {fileID: 2465899655919626917}
+  - {fileID: 2078704271080850299}
+  - {fileID: 9204714862110667473}
+  - {fileID: 816245423686479915}
+  - {fileID: 3588166236522214958}
+  - {fileID: 6881475829442637602}
+  - {fileID: 8309322647126299054}
+  - {fileID: 6947040530428311937}
+  - {fileID: 512217057779245568}
+  - {fileID: 8890203077576184993}
+  - {fileID: 6693855281987794691}
+  - {fileID: 7119340109357714415}
+  - {fileID: 768852386271754668}
+  - {fileID: 133624742037885124}
+  - {fileID: 1604927524132005096}
+  - {fileID: 1652602749234955554}
+  - {fileID: 3672564999610314202}
+  - {fileID: 4094739315895639315}
+  - {fileID: 7962078019098735564}
+  - {fileID: 8990969949989375980}
+  - {fileID: 4160555174080277505}
+  - {fileID: 1337649052345092075}
+  - {fileID: 1119053957736938565}
+  - {fileID: 7982644191917160166}
+  - {fileID: 6646297653734408260}
+  - {fileID: 1448487804171026508}
+  - {fileID: 7772716803821559557}
+  - {fileID: 8678934478974030983}
+  - {fileID: 6942047995850511443}
+  - {fileID: 6967603251225862249}
+  - {fileID: 208704171632810310}
+  - {fileID: 289805390979871310}
+  - {fileID: 7082024810415389478}
+  - {fileID: 1687697027626797653}
+  - {fileID: 596420709737949132}
+  - {fileID: 1991364077110646160}
+  - {fileID: 3589930104073068816}
+  - {fileID: 3736830430702281115}
+  - {fileID: 10369561600087937}
+  - {fileID: 7934693307397550734}
+  - {fileID: 7266183438292059383}
+  - {fileID: 164718573436439100}
+  - {fileID: 5518973930780933726}
+  - {fileID: 7312904395350161903}
+  - {fileID: 7543642888235107871}
+  - {fileID: 9028295053178921354}
+  - {fileID: 3770521608488322319}
+  - {fileID: 7180412343495127016}
+  - {fileID: 2309657727062208654}
+  _fitSizes:
+  - 14
+  - 26
+  - 17
+  - 19
+  - 19
+  - 19
+  - 19
+  - 19
+  - 19
+  - 19
+  - 19
+  - 19
+  - 19
+  - 19
+  - 19
+  - 18
+  - 18
+  - 18
+  - 16
+  - 16
+  - 16
+  - 18
+  - 20
+  - 24
+  - 18
+  - 18
+  - 20
+  - 13
+  - 13
+  - 13
+  - 18
+  - 18
+  - 18
+  - 18
+  - 18
+  - 18
+  - 14
+  - 13
+  - 19
+  - 19
+  - 15
+  - 18
+  - 18
+  - 24
+  - 18
+  - 20
+  - 16
+  - 16
+  - 16
+  - 18
+  - 20
+  _fitMins:
+  - 0
+  - 0
+  - 0.65
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  _fitAlways: 000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+  _minFitScale: 0.8
+  _rects:
+  - {fileID: 3871429436248581133}
+  - {fileID: 6662956442261418479}
+  - {fileID: 7313152369305655372}
+  - {fileID: 2850353316274673856}
+  - {fileID: 4989502128484111036}
+  - {fileID: 7815782793576003443}
+  - {fileID: 6695536113905249986}
+  - {fileID: 5356165231759894063}
+  - {fileID: 337564711037770156}
+  - {fileID: 6195285988348131986}
+  - {fileID: 2646826860772445244}
+  - {fileID: 6260078090594769110}
+  - {fileID: 8291455675700878570}
+  - {fileID: 6611228452457572648}
+  - {fileID: 3508161523050694436}
+  - {fileID: 3471861987632543348}
+  - {fileID: 3346666662791567705}
+  - {fileID: 8771677457071604311}
+  - {fileID: 4330473065676875851}
+  - {fileID: 6890900732039093387}
+  - {fileID: 8655513200353667891}
+  - {fileID: 5234555820295427020}
+  - {fileID: 3703980799675265010}
+  - {fileID: 1280639493804068675}
+  - {fileID: 8766673723157472841}
+  - {fileID: 8597887611103363095}
+  - {fileID: 8408078064465366365}
+  - {fileID: 2065257626838996165}
+  _layout:
+  - {x: 67.5, y: 0, z: 128.5, w: 64}
+  - {x: 64, y: 0, z: 132, w: 64}
+  - {x: 77.5, y: 0, z: 118.5, w: 64}
+  - {x: 35.5, y: -21, z: 22, w: 22}
+  - {x: 32, y: -21, z: 22, w: 22}
+  - {x: 45.5, y: -21, z: 22, w: 22}
+  - {x: 65.5, y: 0, z: 98.5, w: 64}
+  - {x: 60, y: 0, z: 104, w: 64}
+  - {x: 61.5, y: 0, z: 102.5, w: 64}
+  - {x: 33.5, y: -21, z: 22, w: 22}
+  - {x: 28, y: -21, z: 22, w: 22}
+  - {x: 29.5, y: -21, z: 22, w: 22}
+  - {x: 53, y: 0, z: 115, w: 64}
+  - {x: 61, y: 0, z: 107, w: 64}
+  - {x: 63.5, y: 0, z: 104.5, w: 64}
+  - {x: 21, y: -21, z: 22, w: 22}
+  - {x: 29, y: -21, z: 22, w: 22}
+  - {x: 31.5, y: -21, z: 22, w: 22}
+  - {x: 65, y: 0, z: 103, w: 64}
+  - {x: 61.5, y: 0, z: 106.5, w: 64}
+  - {x: 63.5, y: 0, z: 104.5, w: 64}
+  - {x: 33, y: -21, z: 22, w: 22}
+  - {x: 29.5, y: -21, z: 22, w: 22}
+  - {x: 31.5, y: -21, z: 22, w: 22}
+  - {x: 91.5, y: 0, z: 108.5, w: 64}
+  - {x: 74.5, y: 0, z: 125.5, w: 64}
+  - {x: 95.5, y: 0, z: 104.5, w: 64}
+  - {x: 59.5, y: -21, z: 22, w: 22}
+  - {x: 42.5, y: -21, z: 22, w: 22}
+  - {x: 63.5, y: -21, z: 22, w: 22}
+  - {x: 61, y: 0, z: 119, w: 64}
+  - {x: 70, y: 0, z: 110, w: 64}
+  - {x: 69.5, y: 0, z: 110.5, w: 64}
+  - {x: 29, y: -21, z: 22, w: 22}
+  - {x: 38, y: -21, z: 22, w: 22}
+  - {x: 37.5, y: -21, z: 22, w: 22}
+  - {x: 71, y: 0, z: 93, w: 64}
+  - {x: 58, y: 0, z: 106, w: 64}
+  - {x: 79.5, y: 0, z: 84.5, w: 64}
+  - {x: 39, y: -21, z: 22, w: 22}
+  - {x: 26, y: -21, z: 22, w: 22}
+  - {x: 47.5, y: -21, z: 22, w: 22}
+  - {x: 83, y: 0, z: 101, w: 64}
+  - {x: 84, y: 0, z: 100, w: 64}
+  - {x: 87.5, y: 0, z: 96.5, w: 64}
+  - {x: 51, y: -21, z: 22, w: 22}
+  - {x: 52, y: -21, z: 22, w: 22}
+  - {x: 55.5, y: -21, z: 22, w: 22}
+  - {x: 65.5, y: 0, z: 114.5, w: 64}
+  - {x: 56.5, y: 0, z: 123.5, w: 64}
+  - {x: 69.5, y: 0, z: 110.5, w: 64}
+  - {x: 33.5, y: -21, z: 22, w: 22}
+  - {x: 24.5, y: -21, z: 22, w: 22}
+  - {x: 37.5, y: -21, z: 22, w: 22}
+  - {x: 85, y: 0, z: 127, w: 64}
+  - {x: 83, y: 0, z: 129, w: 64}
+  - {x: 85.5, y: 0, z: 126.5, w: 64}
+  - {x: 53, y: -21, z: 22, w: 22}
+  - {x: 51, y: -21, z: 22, w: 22}
+  - {x: 53.5, y: -21, z: 22, w: 22}
+  - {x: 67, y: 0, z: 129, w: 64}
+  - {x: 67.5, y: 0, z: 128.5, w: 64}
+  - {x: 77.5, y: 0, z: 118.5, w: 64}
+  - {x: 35, y: -21, z: 22, w: 22}
+  - {x: 35.5, y: -21, z: 22, w: 22}
+  - {x: 45.5, y: -21, z: 22, w: 22}
+  - {x: 69, y: 0, z: 161, w: 64}
+  - {x: 46.5, y: 0, z: 183.5, w: 64}
+  - {x: 90.5, y: 0, z: 139.5, w: 64}
+  - {x: 37, y: -21, z: 22, w: 22}
+  - {x: 14.5, y: -21, z: 22, w: 22}
+  - {x: 58.5, y: -21, z: 22, w: 22}
+  - {x: 66.5, y: 0, z: 113.5, w: 64}
+  - {x: 40, y: 0, z: 140, w: 64}
+  - {x: 69.5, y: 0, z: 110.5, w: 64}
+  - {x: 34.5, y: -21, z: 22, w: 22}
+  - {x: 8, y: -21, z: 22, w: 22}
+  - {x: 37.5, y: -21, z: 22, w: 22}
+  - {x: 78.5, y: 0, z: 141.5, w: 64}
+  - {x: 49, y: 0, z: 171, w: 64}
+  - {x: 85.5, y: 0, z: 134.5, w: 64}
+  - {x: 46.5, y: -21, z: 22, w: 22}
+  - {x: 17, y: -21, z: 22, w: 22}
+  - {x: 53.5, y: -21, z: 22, w: 22}
 --- !u!1 &4099815811606614179
 GameObject:
   m_ObjectHideFlags: 0
@@ -9913,8 +10385,8 @@ MonoBehaviour:
   m_fontSizeBase: 14
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 14
+  m_fontSizeMax: 14
   m_fontStyle: 16
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
@@ -10473,7 +10945,7 @@ MonoBehaviour:
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMax: 18
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 4096
@@ -10656,8 +11128,8 @@ MonoBehaviour:
   m_fontSizeBase: 13
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 13
+  m_fontSizeMax: 13
   m_fontStyle: 16
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
@@ -10868,8 +11340,8 @@ MonoBehaviour:
   m_fontSizeBase: 17
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 17
+  m_fontSizeMax: 17
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
@@ -11198,8 +11670,8 @@ MonoBehaviour:
   m_fontSizeBase: 24
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 24
+  m_fontSizeMax: 24
   m_fontStyle: 16
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
@@ -11763,8 +12235,8 @@ MonoBehaviour:
   m_fontSizeBase: 19
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 19
+  m_fontSizeMax: 19
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 256
@@ -12280,7 +12752,7 @@ MonoBehaviour:
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMax: 18
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -12416,8 +12888,8 @@ MonoBehaviour:
   m_fontSizeBase: 20
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 20
+  m_fontSizeMax: 20
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 4096
@@ -12629,7 +13101,7 @@ MonoBehaviour:
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMax: 18
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 4096
@@ -13068,8 +13540,8 @@ MonoBehaviour:
   m_fontSizeBase: 19
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 19
+  m_fontSizeMax: 19
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 256
@@ -14372,8 +14844,8 @@ MonoBehaviour:
   m_fontSizeBase: 14
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 14
+  m_fontSizeMax: 14
   m_fontStyle: 16
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
@@ -14810,7 +15282,7 @@ MonoBehaviour:
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMax: 18
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -15915,8 +16387,8 @@ MonoBehaviour:
   m_fontSizeBase: 19
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 19
+  m_fontSizeMax: 19
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 256
@@ -16052,8 +16524,8 @@ MonoBehaviour:
   m_fontSizeBase: 16
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 16
+  m_fontSizeMax: 16
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
@@ -16341,8 +16813,8 @@ MonoBehaviour:
   m_fontSizeBase: 19
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 19
+  m_fontSizeMax: 19
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -16940,8 +17412,8 @@ MonoBehaviour:
   m_fontSizeBase: 16
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 16
+  m_fontSizeMax: 16
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
@@ -17860,7 +18332,7 @@ MonoBehaviour:
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMax: 18
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 4096
@@ -18071,8 +18543,8 @@ MonoBehaviour:
   m_fontSizeBase: 20
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 20
+  m_fontSizeMax: 20
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 4096
@@ -18284,7 +18756,7 @@ MonoBehaviour:
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMax: 18
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 4096
@@ -18848,7 +19320,7 @@ MonoBehaviour:
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMax: 18
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 4096
@@ -19256,8 +19728,8 @@ MonoBehaviour:
   m_fontSizeBase: 19
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 19
+  m_fontSizeMax: 19
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 256
@@ -19393,8 +19865,8 @@ MonoBehaviour:
   m_fontSizeBase: 19
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 19
+  m_fontSizeMax: 19
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 256
@@ -19605,8 +20077,8 @@ MonoBehaviour:
   m_fontSizeBase: 13
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 13
+  m_fontSizeMax: 13
   m_fontStyle: 16
   m_HorizontalAlignment: 4
   m_VerticalAlignment: 256
@@ -20381,8 +20853,8 @@ MonoBehaviour:
   m_fontSizeBase: 19
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 19
+  m_fontSizeMax: 19
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 256
@@ -21278,8 +21750,8 @@ MonoBehaviour:
   m_fontSizeBase: 19
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 19
+  m_fontSizeMax: 19
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 256
@@ -21415,8 +21887,8 @@ MonoBehaviour:
   m_fontSizeBase: 15
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 15
+  m_fontSizeMax: 15
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -21593,8 +22065,8 @@ MonoBehaviour:
   m_fontSizeBase: 24
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 24
+  m_fontSizeMax: 24
   m_fontStyle: 16
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
@@ -22504,8 +22976,8 @@ MonoBehaviour:
   m_fontSizeBase: 19
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 19
+  m_fontSizeMax: 19
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 256
@@ -22641,8 +23113,8 @@ MonoBehaviour:
   m_fontSizeBase: 19
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 19
+  m_fontSizeMax: 19
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -22778,8 +23250,8 @@ MonoBehaviour:
   m_fontSizeBase: 13
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 13
+  m_fontSizeMax: 13
   m_fontStyle: 16
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256

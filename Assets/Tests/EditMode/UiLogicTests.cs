@@ -230,7 +230,7 @@ namespace UayBalam.NeonMarimba.Tests
             Assert.IsFalse(ScalePreview.Lit(65, true, 0, ScaleType.MajorPentatonic), "F4");
             Assert.IsFalse(ScalePreview.Lit(61, true, 0, ScaleType.MajorPentatonic), "C#4");
             Assert.IsTrue(ScalePreview.Lit(65, false, 0, ScaleType.MajorPentatonic), "every bar is lit while the highlight is off");
-            Assert.AreEqual("C major pentatonic", ScalePreview.Title(0, ScaleType.MajorPentatonic));
+            Assert.AreEqual("C major pentatonic", new ScaleTexts().Title(0, ScaleType.MajorPentatonic));
             Assert.AreEqual("Preview · Standard · 52 bars", ScalePreview.SizeLine(RangePreset.Standard));
         }
 
@@ -240,7 +240,9 @@ namespace UayBalam.NeonMarimba.Tests
             Assert.AreEqual("F\u266F", ScalePreview.Label(NoteLabelMode.Letters, 6));
             Assert.AreEqual("Sol\u266F", ScalePreview.Label(NoteLabelMode.Solfege, 8));
             Assert.AreEqual(string.Empty, ScalePreview.Label(NoteLabelMode.Off, 0));
-            Assert.AreEqual("A\u266F blues", ScalePreview.Title(10, ScaleType.Blues));
+            Assert.AreEqual("A\u266F blues", new ScaleTexts().Title(10, ScaleType.Blues));
+            Assert.AreEqual("Si", ScalePreview.Label(NoteLabelMode.Solfege, 11, true), "Spanish and Chinese");
+            Assert.AreEqual("Ti", ScalePreview.Label(NoteLabelMode.Solfege, 11));
         }
     }
 

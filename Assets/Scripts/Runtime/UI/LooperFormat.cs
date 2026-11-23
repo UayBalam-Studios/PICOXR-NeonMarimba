@@ -1,38 +1,64 @@
 using System;
+using UayBalam.NeonMarimba.Localization;
 using UayBalam.NeonMarimba.Looper;
 using UnityEngine;
 
 namespace UayBalam.NeonMarimba.UI
 {
     /// <summary>
-    /// The looper console's texts (UI-08), plain C#: the status chip's strings, built once, and the time readout
-    /// "m:ss / m:ss" written into a caller-owned char buffer (TMP_Text.SetCharArray), so the console allocates nothing
-    /// per frame.
+    /// The looper console's texts (UI-08), plain C#: the status chip's strings, built once per language (UI-18), and the
+    /// time readout "m:ss / m:ss" written into a caller-owned char buffer (TMP_Text.SetCharArray), so the console
+    /// allocates nothing per frame.
     /// </summary>
     public sealed class LooperFormat
     {
         /// <summary>"m:ss / m:ss".</summary>
         public const int TimeLength = 11;
 
-        public const string Ready = "Ready";
-        public const string Armed = "Armed · play a note";
-        public const string Recording = "Recording";
-        public const string Stopped = "Stopped";
-        public const string SnapOn = "Loops snap to whole bars";
-        public const string SnapOff = "Free timing";
+        [Localized] public const string Ready = "Ready";
+        [Localized] public const string Armed = "Armed · play a note";
+        [Localized] public const string Recording = "Recording";
+        [Localized] public const string Stopped = "Stopped";
+        [Localized] public const string SnapOn = "Loops snap to whole bars";
+        [Localized] public const string SnapOff = "Free timing";
+        [Localized] const string OverdubFormat = "Overdub · layer {0}";
+        [Localized] const string PlayingFormat = "Playing · {0} of {1}";
 
+        readonly int _maxLayers;
         readonly string[] _overdub;
         readonly string[] _playing;
+        string _ready = Ready, _armed = Armed, _recording = Recording, _stopped = Stopped;
 
-        public LooperFormat(int maxLayers)
+        /// <param name="localization">The UI language; null: English.</param>
+        public LooperFormat(int maxLayers, LocalizationService localization = null)
         {
-            maxLayers = Mathf.Max(1, maxLayers);
-            _overdub = new string[maxLayers + 1];
-            _playing = new string[maxLayers + 1];
-            for (int i = 0; i <= maxLayers; i++)
+            _maxLayers = Mathf.Max(1, maxLayers);
+            _overdub = new string[_maxLayers + 1];
+            _playing = new string[_maxLayers + 1];
+            Localize(localization);
+        }
+
+        /// <summary>The snap line under the metronome, metronome on.</summary>
+        public string SnapOnText { get; private set; } = SnapOn;
+
+        /// <summary>The snap line under the metronome, metronome off.</summary>
+        public string SnapOffText { get; private set; } = SnapOff;
+
+        /// <summary>Builds every string in <paramref name="localization"/>'s language (once per language change).</summary>
+        public void Localize(LocalizationService localization)
+        {
+            _ready = localization.T(Ready);
+            _armed = localization.T(Armed);
+            _recording = localization.T(Recording);
+            _stopped = localization.T(Stopped);
+            SnapOnText = localization.T(SnapOn);
+            SnapOffText = localization.T(SnapOff);
+            string overdub = localization.T(OverdubFormat);
+            string playing = localization.T(PlayingFormat);
+            for (int i = 0; i <= _maxLayers; i++)
             {
-                _overdub[i] = "Overdub · layer " + i;
-                _playing[i] = "Playing · " + i + " of " + maxLayers;
+                _overdub[i] = string.Format(overdub, i);
+                _playing[i] = string.Format(playing, i, _maxLayers);
             }
         }
 
@@ -43,17 +69,17 @@ namespace UayBalam.NeonMarimba.UI
             switch (state)
             {
                 case LoopState.Armed:
-                    return Armed;
+                    return _armed;
                 case LoopState.Recording:
-                    return Recording;
+                    return _recording;
                 case LoopState.Overdubbing:
                     return _overdub[i];
                 case LoopState.Playing:
                     return _playing[i];
                 case LoopState.Stopped:
-                    return Stopped;
+                    return _stopped;
                 default:
-                    return Ready;
+                    return _ready;
             }
         }
 

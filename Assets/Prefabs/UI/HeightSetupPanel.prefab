@@ -171,8 +171,8 @@ MonoBehaviour:
   m_fontSizeBase: 32
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 32
+  m_fontSizeMax: 32
   m_fontStyle: 16
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
@@ -383,8 +383,8 @@ MonoBehaviour:
   m_fontSizeBase: 19
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 19
+  m_fontSizeMax: 19
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -857,8 +857,8 @@ MonoBehaviour:
   m_fontSizeBase: 14
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 14
+  m_fontSizeMax: 14
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -1091,8 +1091,8 @@ MonoBehaviour:
   m_fontSizeBase: 19
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 19
+  m_fontSizeMax: 19
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -1228,8 +1228,8 @@ MonoBehaviour:
   m_fontSizeBase: 35
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 35
+  m_fontSizeMax: 35
   m_fontStyle: 16
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
@@ -1740,8 +1740,8 @@ MonoBehaviour:
   m_fontSizeBase: 13
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 13
+  m_fontSizeMax: 13
   m_fontStyle: 16
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
@@ -1952,8 +1952,8 @@ MonoBehaviour:
   m_fontSizeBase: 19
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 19
+  m_fontSizeMax: 19
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -2126,8 +2126,8 @@ MonoBehaviour:
   m_fontSizeBase: 13
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 13
+  m_fontSizeMax: 13
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -2666,8 +2666,8 @@ MonoBehaviour:
   m_fontSizeBase: 19
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 19
+  m_fontSizeMax: 19
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 512
@@ -2804,8 +2804,8 @@ MonoBehaviour:
   m_fontSizeBase: 15
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 15
+  m_fontSizeMax: 15
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
@@ -3336,8 +3336,8 @@ MonoBehaviour:
   m_fontSizeBase: 19
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 19
+  m_fontSizeMax: 19
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
@@ -3794,8 +3794,8 @@ MonoBehaviour:
   m_fontSizeBase: 14
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 14
+  m_fontSizeMax: 14
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -3886,6 +3886,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1743732512233048292}
   - component: {fileID: 3734815840691433075}
+  - component: {fileID: 3184691692697386077}
   m_Layer: 5
   m_Name: HeightSetupPanel
   m_TagString: Untagged
@@ -3936,6 +3937,121 @@ MonoBehaviour:
   _ghost: {fileID: 3109105530892278427}
   _ghostFilter: {fileID: 8274444334016287899}
   _ghostRenderer: {fileID: 3454303832049548783}
+--- !u!114 &3184691692697386077
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8709043373560632242}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: db5b1ffd3b7c0d94f92cf9f886f53572, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: NeonMarimba.Runtime::UayBalam.NeonMarimba.Localization.LocalizedPanel
+  _texts:
+  - {fileID: 8876177175741242780}
+  - {fileID: 1780760687594062761}
+  - {fileID: 5708364297598059488}
+  - {fileID: 3352225142508502254}
+  - {fileID: 1578153024342535761}
+  - {fileID: 5469248758589474973}
+  - {fileID: 1431712583114094755}
+  - {fileID: 3577200132715516087}
+  - {fileID: 526531110077088183}
+  - {fileID: 709415884298021013}
+  - {fileID: 8124583357548794034}
+  - {fileID: 6564094455555150231}
+  _ids:
+  - Set your playing height
+  - "Hold both mallets where you\u2019d like the bars, then pull either trigger.
+    The marimba appears at that height."
+  - Compact
+  - 3 octaves
+  - Standard
+  - "4.3 octaves \xB7 52 bars"
+  - Concert
+  - 5 octaves
+  - "Compact suits seated play and small rooms. You can change size later in Options
+    \u203A Instrument."
+  - Bar height
+  - TRIGGER
+  - Place marimba
+  _fontTexts:
+  - {fileID: 8876177175741242780}
+  - {fileID: 1780760687594062761}
+  - {fileID: 5708364297598059488}
+  - {fileID: 3352225142508502254}
+  - {fileID: 1578153024342535761}
+  - {fileID: 5469248758589474973}
+  - {fileID: 1431712583114094755}
+  - {fileID: 3577200132715516087}
+  - {fileID: 526531110077088183}
+  - {fileID: 709415884298021013}
+  - {fileID: 4607595142972707862}
+  - {fileID: 8124583357548794034}
+  - {fileID: 6564094455555150231}
+  _roles: 00000000010000000000000001000000000000000100000000000000010000000100000002000000000000000000000000000000
+  _baseFonts:
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: e16ca3f8f6ca939459648867a6b2b0d8, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: e16ca3f8f6ca939459648867a6b2b0d8, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: e16ca3f8f6ca939459648867a6b2b0d8, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: e16ca3f8f6ca939459648867a6b2b0d8, type: 2}
+  - {fileID: 11400000, guid: e16ca3f8f6ca939459648867a6b2b0d8, type: 2}
+  - {fileID: 11400000, guid: a1ed30ac813b9ec468743a8834373c1a, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  _fitTexts:
+  - {fileID: 8876177175741242780}
+  - {fileID: 1780760687594062761}
+  - {fileID: 5708364297598059488}
+  - {fileID: 3352225142508502254}
+  - {fileID: 1578153024342535761}
+  - {fileID: 5469248758589474973}
+  - {fileID: 1431712583114094755}
+  - {fileID: 3577200132715516087}
+  - {fileID: 526531110077088183}
+  - {fileID: 709415884298021013}
+  - {fileID: 4607595142972707862}
+  - {fileID: 8124583357548794034}
+  - {fileID: 6564094455555150231}
+  _fitSizes:
+  - 35
+  - 19
+  - 19
+  - 14
+  - 19
+  - 14
+  - 19
+  - 14
+  - 15
+  - 13
+  - 32
+  - 13
+  - 19
+  _fitMins:
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  _fitAlways: 00000000000000000000000000
+  _minFitScale: 0.8
+  _rects: []
+  _layout: []
 --- !u!1 &8791115423012870922
 GameObject:
   m_ObjectHideFlags: 0
@@ -4107,8 +4223,8 @@ MonoBehaviour:
   m_fontSizeBase: 14
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 14
+  m_fontSizeMax: 14
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512

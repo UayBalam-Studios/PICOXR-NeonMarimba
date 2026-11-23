@@ -3,6 +3,7 @@ using TMPro;
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Core;
 using UayBalam.NeonMarimba.Instrument;
+using UayBalam.NeonMarimba.Localization;
 using UayBalam.NeonMarimba.Persistence;
 using UayBalam.NeonMarimba.Reactive;
 using UnityEngine;
@@ -24,10 +25,10 @@ namespace UayBalam.NeonMarimba.UI
 
         [SerializeField] UIConfig _config;
         [SerializeField] Canvas _canvas;
-        [SerializeField] TMP_Text _header;
+        [SerializeField, RuntimeText] TMP_Text _header;
         [Tooltip("Horizontal filled images: low, lowmid, mid, presence, brilliance, click, rms, onset.")]
         [SerializeField] Image[] _meters = Array.Empty<Image>();
-        [SerializeField] TMP_Text[] _readouts = Array.Empty<TMP_Text>();
+        [SerializeField, RuntimeText] TMP_Text[] _readouts = Array.Empty<TMP_Text>();
 
         readonly char[] _digits = new char[2];
         readonly int[] _shown = new int[MeterCount];

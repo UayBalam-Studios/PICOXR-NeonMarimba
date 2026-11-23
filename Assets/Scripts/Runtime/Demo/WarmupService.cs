@@ -1,6 +1,7 @@
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Core;
 using UayBalam.NeonMarimba.Instrument;
+using UayBalam.NeonMarimba.Localization;
 using UayBalam.NeonMarimba.Looper;
 using UayBalam.NeonMarimba.Persistence;
 using UayBalam.NeonMarimba.Reactive;
@@ -23,14 +24,14 @@ namespace UayBalam.NeonMarimba.Demo
     /// </summary>
     public sealed class WarmupService : MonoBehaviour
     {
-        static readonly string[] Titles =
+        [Localized] static readonly string[] Titles =
         {
             "Strike", "Follow the lights", "Soft and loud", "Roll", "Slide", "Loop", "Play along to a beat", "Open the menu",
             "Note names", "Scales", "Change the world", "Songs",
         };
 
         /// <summary>What to do, at the marimba (the stand).</summary>
-        static readonly string[] Lines =
+        [Localized] static readonly string[] Lines =
         {
             "Swing a mallet down onto the glowing bar.",
             "Strike the bright bar. The dimmer ones come next.",
@@ -47,7 +48,7 @@ namespace UayBalam.NeonMarimba.Demo
         };
 
         /// <summary>What to do, in the menu (the tour card); null: resume to carry on.</summary>
-        static readonly string[] MenuLines =
+        [Localized] static readonly string[] MenuLines =
         {
             null, null, null, null, null, null, null, null,
             "Open Options, then Practice › Note labels: pick Letters or Solfège.",
@@ -56,8 +57,17 @@ namespace UayBalam.NeonMarimba.Demo
             "Back in the pause menu, open Songs.",
         };
 
-        const string ResumeLine = "Resume to carry on with the tour.";
-        const string PickWorldLine = "Pick a world on the panel, or close it.";
+        [Localized] const string ResumeLine = "Resume to carry on with the tour.";
+        [Localized] const string PickWorldLine = "Pick a world on the panel, or close it.";
+        [Localized] const string WelcomeEyebrow = "Welcome";
+        [Localized] const string WelcomeTitle = "Neon Marimba tour";
+        [Localized] const string WelcomeLine = "Play the basics, then find the menu, note names, scales, worlds, beats and songs. About three minutes.";
+        [Localized] const string StepFormat = "Tour · Step {0:0} of {1:0}";
+        [Localized] const string DoneEyebrow = "Tour · Done";
+        [Localized] const string DoneTitle = "You're all set";
+        [Localized] const string DoneLine = "Everything lives in the menu: press Menu on the left controller. Learn a song, or just play.";
+        [Localized] const string DoneCardLine = "Listen to a song or learn one — or Resume and just play.";
+        [Localized] const string Nice = "Nice!";
 
         static readonly WarmupStrip[] Strips =
         {
@@ -89,6 +99,7 @@ namespace UayBalam.NeonMarimba.Demo
         PanelRouter _router;
         ScenarioService _scenarios;
         LooperFormat _loopFormat;
+        LocalizationService _localization;
         bool _firstLaunch;
         bool _doneRecorded;
         bool _selectWasOpen;
@@ -147,7 +158,8 @@ namespace UayBalam.NeonMarimba.Demo
             GameServices.Registry.TryGet(out _lessons);
             GameServices.Registry.TryGet(out _demo);
             GameServices.Registry.TryGet(out _router);
-            if (GameServices.Registry.TryGet(out _looper)) _loopFormat = new LooperFormat(_looper.Config.MaxLayers);
+            if (GameServices.Registry.TryGet(out _localization)) _localization.Changed += OnLanguageChanged;
+            if (GameServices.Registry.TryGet(out _looper)) _loopFormat = new LooperFormat(_looper.Config.MaxLayers, _localization);
             _anchor.Adjusted += OnAdjusted;
 
             _stand.SkipStepPressed += OnSkip;
@@ -169,6 +181,7 @@ namespace UayBalam.NeonMarimba.Demo
             if (_session != null) _session.MenuPressed -= OnMenuPressed;
             if (_flow != null) _flow.StateChanged -= OnFlowChanged;
             if (_settings != null) _settings.Changed -= OnSettingChanged;
+            if (_localization != null) _localization.Changed -= OnLanguageChanged;
             if (_scenarios != null) _scenarios.ScenarioChanged -= OnScenarioChanged;
             if (_anchor != null) _anchor.Adjusted -= OnAdjusted;
             if (_card != null)
@@ -283,7 +296,7 @@ namespace UayBalam.NeonMarimba.Demo
             float glow = LessonCue.Breath(_clock, _config.CueGlowMin, _config.CueGlowMax, _config.CuePulseHz);
             _globals.SetLessonFocus(new LessonFocus(layout.IndexOfMidi(cue), ahead0, ahead1, glow), _config.LookAheadHighlight,
                 _config.RestHighlight);
-            _cue.Show(cue, LessonCue.Name(cue, LabelMode), RepeatsAhead(), dt);
+            _cue.Show(cue, LessonCue.Name(cue, LabelMode, SolfegeSi), RepeatsAhead(), dt);
         }
 
         /// <summary>Step 2's tune can play a bar twice in a row; the cue says how many times.</summary>
@@ -300,6 +313,17 @@ namespace UayBalam.NeonMarimba.Demo
 
         NoteLabelMode LabelMode => _settings != null ? _settings.NoteLabels : NoteLabelMode.Off;
 
+        bool SolfegeSi => Languages.SolfegeSi(_localization.LanguageOrEnglish());
+
+        /// <summary>UI-18: the stand, the cue and the card again in the new language.</summary>
+        void OnLanguageChanged(GameLanguage language)
+        {
+            _loopFormat?.Localize(_localization);
+            _shownWelcome = false;
+            _shownStep = (WarmupStep)(-1);
+            _cardStep = (WarmupStep)(-1);
+        }
+
         void RefreshStand()
         {
             if (_model.AtWelcome)
@@ -309,9 +333,9 @@ namespace UayBalam.NeonMarimba.Demo
                 _shownWelcome = true;
                 _shownStep = (WarmupStep)(-1);
                 _stand.SetMode(StandMode.TourWelcome);
-                _stand.SetEyebrow("Welcome");
-                _stand.SetTitle("Neon Marimba tour");
-                _stand.SetStatus("Play the basics, then find the menu, note names, scales, worlds, beats and songs. About three minutes.");
+                _stand.SetEyebrow(_localization.T(WelcomeEyebrow));
+                _stand.SetTitle(_localization.T(WelcomeTitle));
+                _stand.SetStatus(_localization.T(WelcomeLine));
                 return;
             }
 
@@ -331,9 +355,9 @@ namespace UayBalam.NeonMarimba.Demo
                 {
                     _stand.SetMode(StandMode.WarmupDone);
                     _stand.SetSteps(WarmupModel.StepCount);
-                    _stand.SetEyebrow("Tour · Done");
-                    _stand.SetTitle("You're all set");
-                    _stand.SetStatus("Everything lives in the menu: press Menu on the left controller. Learn a song, or just play.");
+                    _stand.SetEyebrow(_localization.T(DoneEyebrow));
+                    _stand.SetTitle(_localization.T(DoneTitle));
+                    _stand.SetStatus(_localization.T(DoneLine));
                     return;
                 }
 
@@ -341,9 +365,9 @@ namespace UayBalam.NeonMarimba.Demo
                 _stand.SetMode(StandMode.Warmup);
                 _stand.SetStrip(Strips[index]);
                 _stand.SetSteps(index);
-                _stand.SetEyebrow("Tour · Step {0:0} of {1:0}", index + 1, WarmupModel.StepCount);
-                _stand.SetTitle(Titles[index]);
-                _stand.SetStatus(_model.Celebrating ? "Nice!" : step == WarmupStep.World && selectOpen ? PickWorldLine : Lines[index]);
+                _stand.SetEyebrow(_localization.T(StepFormat), index + 1, WarmupModel.StepCount);
+                _stand.SetTitle(_localization.T(Titles[index]));
+                _stand.SetStatus(_localization.T(_model.Celebrating ? Nice : step == WarmupStep.World && selectOpen ? PickWorldLine : Lines[index]));
                 if (newStep && step == WarmupStep.SoftLoud) SetMeterMarks();
             }
 
@@ -414,17 +438,17 @@ namespace UayBalam.NeonMarimba.Demo
             _cardCelebrating = _model.Celebrating;
             if (step == WarmupStep.Done)
             {
-                _card.SetEyebrow("Tour · Done");
-                _card.SetTitle("You're all set");
-                _card.SetLine("Listen to a song or learn one — or Resume and just play.");
+                _card.SetEyebrow(_localization.T(DoneEyebrow));
+                _card.SetTitle(_localization.T(DoneTitle));
+                _card.SetLine(_localization.T(DoneCardLine));
                 _card.SetSkipVisible(false);
                 return;
             }
 
             int index = (int)step;
-            _card.SetEyebrow("Tour · Step {0:0} of {1:0}", index + 1, WarmupModel.StepCount);
-            _card.SetTitle(Titles[index]);
-            _card.SetLine(_model.Celebrating ? "Nice!" : MenuLines[index] ?? ResumeLine);
+            _card.SetEyebrow(_localization.T(StepFormat), index + 1, WarmupModel.StepCount);
+            _card.SetTitle(_localization.T(Titles[index]));
+            _card.SetLine(_localization.T(_model.Celebrating ? Nice : MenuLines[index] ?? ResumeLine));
             _card.SetSkipVisible(true);
         }
 
@@ -438,7 +462,7 @@ namespace UayBalam.NeonMarimba.Demo
             for (int i = 0; i < shown; i++)
             {
                 ChipState chip = i < _model.TuneIndex ? ChipState.Played : i == _model.TuneIndex && !_model.Celebrating ? ChipState.Next : ChipState.Rest;
-                _stand.SetChip(i, LessonCue.Name(tune[i], mode), PitchColorMap.NoteColor(tune[i]), chip);
+                _stand.SetChip(i, LessonCue.Name(tune[i], mode, SolfegeSi), PitchColorMap.NoteColor(tune[i]), chip);
             }
         }
 

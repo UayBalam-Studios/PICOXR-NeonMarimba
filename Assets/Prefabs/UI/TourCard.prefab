@@ -137,7 +137,7 @@ MonoBehaviour:
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMax: 18
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 4096
@@ -477,6 +477,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4455339975299588351}
   - component: {fileID: 87870173783593873}
+  - component: {fileID: 9190206175788208219}
   m_Layer: 10
   m_Name: TourCard
   m_TagString: Untagged
@@ -520,6 +521,75 @@ MonoBehaviour:
   _line: {fileID: 4457475104451660207}
   _skipStep: {fileID: 7327676259278764140}
   _endTour: {fileID: 6792183608000796344}
+--- !u!114 &9190206175788208219
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 614048250170288371}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: db5b1ffd3b7c0d94f92cf9f886f53572, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: NeonMarimba.Runtime::UayBalam.NeonMarimba.Localization.LocalizedPanel
+  _texts:
+  - {fileID: 3064950646957808668}
+  - {fileID: 946457413179083220}
+  _ids:
+  - Skip step
+  - End tour
+  _fontTexts:
+  - {fileID: 2717351055614332094}
+  - {fileID: 3500442265952215498}
+  - {fileID: 4457475104451660207}
+  - {fileID: 3064950646957808668}
+  - {fileID: 946457413179083220}
+  _roles: 0200000000000000010000000000000000000000
+  _baseFonts:
+  - {fileID: 11400000, guid: a1ed30ac813b9ec468743a8834373c1a, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: e16ca3f8f6ca939459648867a6b2b0d8, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  - {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
+  _fitTexts:
+  - {fileID: 2717351055614332094}
+  - {fileID: 3500442265952215498}
+  - {fileID: 4457475104451660207}
+  - {fileID: 3064950646957808668}
+  - {fileID: 946457413179083220}
+  _fitSizes:
+  - 14
+  - 24
+  - 17
+  - 18
+  - 18
+  _fitMins:
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  _fitAlways: 0000000000
+  _minFitScale: 0.8
+  _rects:
+  - {fileID: 5930291322077038397}
+  - {fileID: 1402574401916299634}
+  - {fileID: 3314264078041952521}
+  - {fileID: 7373454764637793981}
+  _layout:
+  - {x: 60.5, y: 0, z: 109.5, w: 64}
+  - {x: 51.5, y: 0, z: 118.5, w: 64}
+  - {x: 64.5, y: 0, z: 105.5, w: 64}
+  - {x: 28.5, y: -21, z: 22, w: 22}
+  - {x: 19.5, y: -21, z: 22, w: 22}
+  - {x: 32.5, y: -21, z: 22, w: 22}
+  - {x: 62, y: 0, z: 104, w: 64}
+  - {x: 60, y: 0, z: 106, w: 64}
+  - {x: 62.5, y: 0, z: 103.5, w: 64}
+  - {x: 30, y: -21, z: 22, w: 22}
+  - {x: 28, y: -21, z: 22, w: 22}
+  - {x: 30.5, y: -21, z: 22, w: 22}
 --- !u!1 &1302621659609115239
 GameObject:
   m_ObjectHideFlags: 0
@@ -616,8 +686,8 @@ MonoBehaviour:
   m_fontSizeBase: 24
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 24
+  m_fontSizeMax: 24
   m_fontStyle: 16
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
@@ -753,8 +823,8 @@ MonoBehaviour:
   m_fontSizeBase: 17
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 17
+  m_fontSizeMax: 17
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
@@ -1237,8 +1307,8 @@ MonoBehaviour:
   m_fontSizeBase: 14
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 14
+  m_fontSizeMax: 14
   m_fontStyle: 16
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
@@ -1793,7 +1863,7 @@ MonoBehaviour:
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMax: 18
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 4096

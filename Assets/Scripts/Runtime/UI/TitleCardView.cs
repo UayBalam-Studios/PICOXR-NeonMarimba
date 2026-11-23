@@ -1,6 +1,7 @@
 using TMPro;
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Core;
+using UayBalam.NeonMarimba.Localization;
 using Unity.XR.CoreUtils;
 using UnityEngine;
 
@@ -16,7 +17,7 @@ namespace UayBalam.NeonMarimba.UI
         [SerializeField] UIConfig _config;
         [SerializeField] Canvas _canvas;
         [SerializeField] CanvasGroup _group;
-        [SerializeField] TMP_Text _text;
+        [SerializeField, RuntimeText(KeepFont = true)] TMP_Text _text;
 
         Transform _camera;
         GameFlow _flow;
