@@ -2781,7 +2781,7 @@ Human, on the Swan devkit:
   - `MalletVisualSolver.LevelAxis(sideways, shaft)`: the controller's right with its tilt taken out (past about 84° of roll, the level axis across the shaft). About a level axis the head only rises and moves along its heading.
   - `SolvePitch(pivot, head, axis, previousDegrees)` takes the turn nearer this mallet's last one (0 when unclamped: the smaller, as before).
   - `MalletRig.SetVisualTurn(degrees, worldAxis)` turns the drawn mallet about that axis through the grip (as a local rotation, so it stays with the controller), and `ClearVisualTurn`. `InstrumentController` keeps each mallet's last turn and straightens the mallets when the game pauses or strikes are off.
-- **Results:** EditMode RESULTS3. Three new `MalletVisualSolverTests`: a 40° roll lifts the head onto the plane without a millimetre to the side (about the rolled right it swung over 1 cm); a right pointing up falls back to the axis across the shaft; a shaft rocking past upright keeps turning to the same side (no memory: it flips).
+- **Results:** EditMode 670/670 in the open Editor (667 before). Three new `MalletVisualSolverTests`: a 40° roll lifts the head onto the plane without a millimetre to the side (about the rolled right it swung over 1 cm); a right pointing up falls back to the axis across the shaft; a shaft rocking past upright keeps turning to the same side (no memory: it flips).
 - **Not checked by Claude:** how it looks on the Swan. The head still moves a little along its own heading as it lifts (2–5 cm toward the bar's far end on a deep push), along the bar it struck. Pushes deeper than the 40° limit still draw the head under the bar.
 
 Human, on the Swan devkit:
