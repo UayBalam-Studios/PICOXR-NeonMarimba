@@ -4,13 +4,15 @@ using UayBalam.NeonMarimba.Persistence;
 using UayBalam.NeonMarimba.Reactive;
 using UayBalam.NeonMarimba.XR;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.XR.Interaction.Toolkit;
 
 namespace UayBalam.NeonMarimba.Instrument
 {
     /// <summary>
-    /// Runs strike (and slide, GM-05b) and dead-stroke detection each LateUpdate on both mallet heads in instrument space
-    /// and publishes the results on <see cref="StrikeBus"/> (GM-05 – GM-08). Just before rendering it applies the visual
+    /// Runs strike (and slide, GM-05b: while that controller's grip is held) and dead-stroke detection each LateUpdate on
+    /// both mallet heads in instrument space and publishes the results on <see cref="StrikeBus"/> (GM-05 – GM-08). Just
+    /// before rendering it applies the visual
     /// clamp and places each contact ring under the head as drawn (GM-11, GM-11b). Skipped
     /// while paused (the rings hide); every mallet's previous sample resets when the anchor moves, the range changes,
     /// tracking changes or the game resumes.
@@ -28,11 +30,16 @@ namespace UayBalam.NeonMarimba.Instrument
         [SerializeField] ContactRingView _leftRing;
         [SerializeField] ContactRingView _rightRing;
 
+        [Tooltip("GM-05b: a mallet slides along the bars only while its controller's grip is held (Play/GripLeft, GripRight).")]
+        [SerializeField] InputActionReference _gripLeft;
+        [SerializeField] InputActionReference _gripRight;
+
         StrikeDetector _strikes;
         DeadStrokeDetector _deadStrokes;
         MalletVisualSolver _visual;
         readonly MalletRig[] _mallets = new MalletRig[MalletCount];
         readonly ContactRingView[] _rings = new ContactRingView[MalletCount];
+        readonly InputAction[] _grips = new InputAction[MalletCount];
         readonly bool[] _wasTracked = new bool[MalletCount];
         SessionState _session;
         StrikeBus _bus;
@@ -75,6 +82,8 @@ namespace UayBalam.NeonMarimba.Instrument
             _mallets[1] = _rightMallet;
             _rings[0] = _leftRing;
             _rings[1] = _rightRing;
+            _grips[0] = _gripLeft != null ? _gripLeft.action : null;
+            _grips[1] = _gripRight != null ? _gripRight.action : null;
         }
 
         void OnEnable()
@@ -82,6 +91,7 @@ namespace UayBalam.NeonMarimba.Instrument
             GameServices.Registry.Unregister<InstrumentController>();
             GameServices.Registry.Register(this);
             Application.onBeforeRender += OnBeforeRenderVisuals;
+            for (int i = 0; i < MalletCount; i++) _grips[i]?.Enable(); // shared with DebugInputRouter: never disabled here
         }
 
         void OnDisable()
@@ -144,6 +154,7 @@ namespace UayBalam.NeonMarimba.Instrument
                 }
 
                 Vector3 head = instrument.InverseTransformPoint(mallet.HeadWorld);
+                _strikes.SetGrip(i, _grips[i] != null && _grips[i].IsPressed());
                 if (_strikes.Step(i, head, dt, time, out StrikeHit hit))
                 {
                     BarSpec bar = layout[hit.BarIndex];

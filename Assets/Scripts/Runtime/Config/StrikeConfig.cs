@@ -38,19 +38,21 @@ namespace UayBalam.NeonMarimba.Config
         public float VelocityCurveExponent = 0.8f;
         public float MinVelocity01 = 0.02f;
 
-        [Header("Drag (GM-05b)")]
+        [Header("Drag (GM-05b): only while the mallet's grip is held")]
         [Tooltip("A head center this far below a bar's hit plane still slides on the bar (m): the visual clamp shows it resting on top that deep. Deeper, it has gone through.")]
         public float DragDepth = 0.10f;
         [Tooltip("...or this far above it: just touching (m).")]
         public float DragAbove = 0.006f;
         [Tooltip("A slide onto a bar slower than this along the bars doesn't sound (m/s).")]
         public float DragMinSpeed = 0.05f;
-        [Tooltip("A slide this fast sounds at DragMaxVelocity01 (m/s).")]
+        [Tooltip("A slide that wasn't struck first starts this fast at DragMaxVelocity01 (m/s).")]
         public float DragMaxSpeed = 1.5f;
-        [Tooltip("The softest a slide sounds, at DragMinSpeed: always audible.")]
+        [Tooltip("The softest a slide sounds: an unstruck slide's start at DragMinSpeed, and the floor a slide's notes fade to (unless the first note was softer). Always audible.")]
         public float DragMinVelocity01 = 0.2f;
-        [Tooltip("The loudest a slide sounds (a strike reaches 1).")]
+        [Tooltip("The loudest an unstruck slide starts (a strike reaches 1).")]
         public float DragMaxVelocity01 = 0.7f;
+        [Tooltip("Each next bar a slide reaches sounds this much of the note before (velocity), down to DragMinVelocity01: the force of the first note fades along the slide (2026-11-24).")]
+        public float DragDecay = 0.9f;
         [Tooltip("A head moving up or down faster than this (m/s)...")]
         public float DragSteepSpeed = 0.4f;
         [Tooltip("...and more than this much up or down per metre along the bars is a stroke's follow-through, not a slide.")]

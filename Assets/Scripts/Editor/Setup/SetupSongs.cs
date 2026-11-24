@@ -248,9 +248,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
             RectTransform slide = UiFactory.Node(warmup, "Slide", 0f, 0f, size);
             RectTransform up = f.Box(slide, "Up", 24f, 114f, V(260f, 54f), UITheme.Fade(t.Presence, 0.05f), UITheme.Fade(t.Presence, 0.35f), 4f);
-            TextMeshProUGUI upText = f.Text(up, "Text", "→  High notes", UiFont.Title, 19f, t.Ink, 0f, 0f, V(260f, 54f), TextAlignmentOptions.Center);
+            TextMeshProUGUI upText = f.Text(up, "Text", "←  High notes", UiFont.Title, 19f, t.Ink, 0f, 0f, V(260f, 54f), TextAlignmentOptions.Center);
             RectTransform down = f.Box(slide, "Down", 300f, 114f, V(260f, 54f), UITheme.Fade(t.Presence, 0.05f), UITheme.Fade(t.Presence, 0.35f), 4f);
-            TextMeshProUGUI downText = f.Text(down, "Text", "←  Back", UiFont.Title, 19f, t.Ink, 0f, 0f, V(260f, 54f), TextAlignmentOptions.Center);
+            TextMeshProUGUI downText = f.Text(down, "Text", "→  Back", UiFont.Title, 19f, t.Ink, 0f, 0f, V(260f, 54f), TextAlignmentOptions.Center);
 
             RectTransform loop = UiFactory.Node(warmup, "Loop", 0f, 0f, size);
             RectTransform loopChip = f.Box(loop, "Chip", 24f, 116f, V(330f, 40f), UITheme.Fade(t.Presence, t.ChipFillAlpha), UITheme.Fade(t.Presence, 0.3f), 4f);

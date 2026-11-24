@@ -85,6 +85,8 @@ context	en	es	zh	note
 	Controls	Controles	操作	
 	Play	Tocar	演奏	
 	Swing a mallet	Mueve la baqueta	挥动琴槌	
+	Drag across the bars	Arrastrar la baqueta	拖动琴槌	
+	Hold grip	Mantén el grip	按住握持键	
 	Turn 45°	Girar 45°	转向 45°	
 	Right stick	Stick derecho	右摇杆	
 	Slide an octave	Mover una octava	移动一个八度	
@@ -296,8 +298,8 @@ dynamics	Loud	Fuerte	重	a loud strike
 	R	D	右	right hand (the roll)
 	{0:0} of {1:0}	{0:0} de {1:0}	{0:0}/{1:0}	the roll count
 	A pause or the same mallet twice starts over	Una pausa o la misma baqueta dos veces reinicia	停顿或同一支琴槌连敲两次会重新开始	
-	→  High notes	→  Notas agudas	→  高音	
-	←  Back	←  Volver	←  返回	
+	←  High notes	←  Notas agudas	←  高音	
+	→  Back	→  Volver	→  返回	
 	Skip step	Saltar paso	跳过此步	
 	End tour	Terminar	结束导览	
 	Tour done	Recorrido terminado	导览完成	
@@ -323,7 +325,7 @@ dynamics	Loud	Fuerte	重	a loud strike
 	Strike the bright bar. The dimmer ones come next.	Golpea la tecla brillante. Las tenues van después.	敲击最亮的音条，较暗的是接下来的音。	
 	Tap the glowing bar gently, then strike it firmly.	Toca suave la tecla iluminada y luego golpéala fuerte.	先轻敲发光的音条，再用力敲击。	
 	Alternate both mallets on the glowing bar: left, right, left, right.	Alterna las baquetas en la tecla: izquierda, derecha, izquierda, derecha.	双槌交替敲击发光的音条：左、右、左、右。	
-	Flick the left stick → to bring the high notes to you, then ← back.	Mueve el stick izquierdo → para traer los agudos y luego ← de vuelta.	向 → 拨动左摇杆把高音移到面前，再向 ← 拨回。	
+	Flick the left stick ← to bring the high notes to you, then → back.	Mueve el stick izquierdo ← para traer los agudos y luego → de vuelta.	向 ← 拨动左摇杆把高音移到面前，再向 → 拨回。	
 	Press A, play a few notes, press A again, then play along.	Pulsa A, toca unas notas, pulsa A otra vez y toca encima.	按 A，弹几个音，再按一次 A，然后跟着演奏。	
 	On the looper console, poke a beat in the BEAT row: Cumbia, Pop, Vals or Son.	En la consola del looper, toca un ritmo en la fila RITMO: Cumbia, Pop, Vals o Son.	在循环器控制台的“节拍”一行点选：昆比亚、流行、华尔兹或颂乐。	
 	Press the Menu button on your left controller.	Pulsa el botón Menú del control izquierdo.	按下左手柄上的菜单键。	

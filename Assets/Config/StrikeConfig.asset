@@ -32,6 +32,7 @@ MonoBehaviour:
   DragMaxSpeed: 1.5
   DragMinVelocity01: 0.2
   DragMaxVelocity01: 0.7
+  DragDecay: 0.9
   DragSteepSpeed: 0.4
   DragMaxSlope: 1
   RearmHeight: 0.012

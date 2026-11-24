@@ -18,12 +18,16 @@ namespace UayBalam.NeonMarimba.Instrument
 
     /// <summary>
     /// Downward plane-crossing strike detection on mallet head centers in instrument space (GM-05 – GM-07), and slides
-    /// (GM-05b): a head that stays at bar level and slides onto another bar sounds that bar, as a mallet dragged across a
-    /// real marimba does, as loud as it slid. One instance tracks every mallet; <see cref="Step"/> runs once per frame
-    /// per mallet and allocates nothing.
+    /// (GM-05b): while its grip is held (<see cref="SetGrip"/>), a head that stays at bar level and slides onto another
+    /// bar sounds that bar, as a mallet dragged across a real marimba does. The force of the strike that began the slide
+    /// carries into it and fades bar by bar (DragDecay); without the grip a mallet only strikes, and each strike's force
+    /// is its own note's. One instance tracks every mallet; <see cref="Step"/> runs once per frame per mallet and
+    /// allocates nothing.
     /// </summary>
     public sealed class StrikeDetector
     {
+        const float NoChain = -1f;
+
         readonly StrikeConfig _config;
         readonly Vector3[] _previous;
         readonly bool[] _hasPrevious;
@@ -33,6 +37,8 @@ namespace UayBalam.NeonMarimba.Instrument
         readonly int[] _lockoutBar;
         readonly float[] _lockoutUntil;
         readonly int[] _slideBar;
+        readonly bool[] _grip;
+        readonly float[] _chainVelocity;
         InstrumentLayout _layout;
 
         public StrikeDetector(StrikeConfig config, int malletCount = 2)
@@ -46,14 +52,29 @@ namespace UayBalam.NeonMarimba.Instrument
             _lockoutBar = new int[malletCount];
             _lockoutUntil = new float[malletCount];
             _slideBar = new int[malletCount];
+            _grip = new bool[malletCount];
+            _chainVelocity = new float[malletCount];
             for (int m = 0; m < malletCount; m++)
             {
                 _armed[m] = true;
                 _lastStrikeTime[m] = float.NegativeInfinity;
                 _lockoutBar[m] = -1;
                 _slideBar[m] = -1;
+                _chainVelocity[m] = NoChain;
             }
         }
+
+        /// <summary>
+        /// GM-05b: whether the mallet's grip is held, sampled before each <see cref="Step"/>. Only a held grip slides;
+        /// letting go ends the slide, and the next one starts afresh.
+        /// </summary>
+        public void SetGrip(int mallet, bool held)
+        {
+            if (!held) _chainVelocity[mallet] = NoChain;
+            _grip[mallet] = held;
+        }
+
+        public bool GripHeld(int mallet) => _grip[mallet];
 
         public InstrumentLayout Layout => _layout;
 
@@ -75,6 +96,7 @@ namespace UayBalam.NeonMarimba.Instrument
         {
             _hasPrevious[mallet] = false;
             _slideBar[mallet] = -1;
+            _chainVelocity[mallet] = NoChain;
         }
 
         public float HitPlaneY(BarRow row) => _layout.RowTopY(row) + _config.HeadRadius;
@@ -143,14 +165,25 @@ namespace UayBalam.NeonMarimba.Instrument
         }
 
         /// <summary>
-        /// GM-05b: a slide's velocity from its speed along the bars, from DragMinVelocity01 at DragMinSpeed to
-        /// DragMaxVelocity01 at DragMaxSpeed: lerp(min, max, clamp01((speed − DragMin) / (DragMax − DragMin)) ^ exponent).
+        /// GM-05b: the first note of a slide that wasn't struck first (the grip held with the head already at bar level),
+        /// from its speed along the bars: DragMinVelocity01 at DragMinSpeed to DragMaxVelocity01 at DragMaxSpeed,
+        /// lerp(min, max, clamp01((speed − DragMin) / (DragMax − DragMin)) ^ exponent).
         /// </summary>
         public static float DragVelocity01(float speed, StrikeConfig config)
         {
             float range = Mathf.Max(0.0001f, config.DragMaxSpeed - config.DragMinSpeed);
             float t = Mathf.Pow(Mathf.Clamp01((speed - config.DragMinSpeed) / range), config.VelocityCurveExponent);
             return Mathf.Max(Mathf.Lerp(config.DragMinVelocity01, config.DragMaxVelocity01, t), config.MinVelocity01);
+        }
+
+        /// <summary>
+        /// GM-05b: the next bar of a slide after a note of <paramref name="previous"/>: DragDecay of it, fading to
+        /// DragMinVelocity01 and staying there (never louder than the note before, so a soft first note stays soft).
+        /// </summary>
+        public static float NextDragVelocity01(float previous, StrikeConfig config)
+        {
+            float floor = Mathf.Min(previous, config.DragMinVelocity01);
+            return Mathf.Max(Mathf.Max(previous * config.DragDecay, floor), config.MinVelocity01);
         }
 
         bool TryStrike(int mallet, int bar, BarRow row, float drop, float dt, float time, out StrikeHit hit)
@@ -167,18 +200,24 @@ namespace UayBalam.NeonMarimba.Instrument
             hit.BarIndex = bar;
             hit.Speed = speed;
             hit.Velocity01 = Velocity01(speed, _config);
+
+            // A strike with the grip held is a slide's first note: its force carries into the slide. Without the grip
+            // the force is this note's alone.
+            _chainVelocity[mallet] = _grip[mallet] ? hit.Velocity01 : NoChain;
             return true;
         }
 
         /// <summary>
-        /// GM-05b: the head is on <paramref name="contact"/> now, came from bar level (on another bar, or past a bar's end
-        /// or a wide space at bar level), moved along the bars at DragMinSpeed or faster, and isn't a stroke's
-        /// follow-through (faster than DragSteepSpeed up or down and steeper than DragMaxSlope). Armed or not: a slide is how
-        /// a mallet that stays down plays.
+        /// GM-05b: the grip is held, the head is on <paramref name="contact"/> now, came from bar level (on another bar, or
+        /// past a bar's end or a wide space at bar level), moved along the bars at DragMinSpeed or faster, and isn't a
+        /// stroke's follow-through (faster than DragSteepSpeed up or down and steeper than DragMaxSlope). Armed or not: a
+        /// slide is how a mallet that stays down plays. It sounds <see cref="NextDragVelocity01"/> of the slide's last
+        /// note (the strike that began it, or the bar before), or <see cref="DragVelocity01"/> when it's the first.
         /// </summary>
         bool TrySlide(int mallet, Vector3 p0, Vector3 p1, int contact, BarRow row, float dt, float time, out StrikeHit hit)
         {
             hit = default;
+            if (!_grip[mallet]) return false;
             if (contact < 0 || contact == _slideBar[mallet]) return false;
             if (!AtBarLevel(p0.y, row)) return false; // came down onto it (a strike's job) or up from under it
 
@@ -193,10 +232,12 @@ namespace UayBalam.NeonMarimba.Instrument
 
             Disarm(mallet, row);
             _lastStrikeTime[mallet] = time;
+            float previous = _chainVelocity[mallet];
             hit.BarIndex = contact;
             hit.Speed = speed;
-            hit.Velocity01 = DragVelocity01(speed, _config);
+            hit.Velocity01 = previous >= 0f ? NextDragVelocity01(previous, _config) : DragVelocity01(speed, _config);
             hit.Dragged = true;
+            _chainVelocity[mallet] = hit.Velocity01;
             return true;
         }
 
@@ -267,9 +308,17 @@ namespace UayBalam.NeonMarimba.Instrument
             _hasPrevious[mallet] = true;
             if (!_armed[mallet] && p.y > _rearmY[mallet]) _armed[mallet] = true;
 
-            // The bar a slide comes from: kept between bars and off the ends at bar level, forgotten above or below it.
-            if (contact >= 0) _slideBar[mallet] = contact;
-            else if (!AtBarLevel(p.y, BarRow.Natural) && !AtBarLevel(p.y, BarRow.Accidental)) _slideBar[mallet] = -1;
+            // The bar a slide comes from: kept between bars and off the ends at bar level, forgotten above or below it,
+            // and with it the slide's fading force: a mallet lifted off the bars ends its slide.
+            if (contact >= 0)
+            {
+                _slideBar[mallet] = contact;
+            }
+            else if (!AtBarLevel(p.y, BarRow.Natural) && !AtBarLevel(p.y, BarRow.Accidental))
+            {
+                _slideBar[mallet] = -1;
+                _chainVelocity[mallet] = NoChain;
+            }
         }
     }
 }

@@ -656,6 +656,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         static readonly string[,] ControlRows =
         {
             { "Play", "Swing a mallet" },
+            { "Drag across the bars", "Hold grip" }, // GM-05b: slides only while the grip is held (2026-11-24)
             { "Turn 45°", "Right stick" },
             { "Slide an octave", "Left stick ← →" },
             { "Raise or lower 1 cm", "Left stick ↑ ↓" },
