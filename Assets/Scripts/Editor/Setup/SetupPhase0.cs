@@ -29,6 +29,16 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
         /// <summary>The app version (PlayerSettings.bundleVersion; PRD 5.2): 1.1.3 since 2026-11-20, 0.1.0 before.</summary>
         public const string AppVersion = "1.1.3";
+
+        /// <summary>
+        /// AUD-06's Real Voices: above every AudioSource that can sound at once (since GM-09c the 64 instrument voices, the
+        /// 2 ambience beds, 10 drums, 2 clicks and the UI's one-shots), so Unity never virtualizes, and so cuts, a voice.
+        /// 48 before GM-09c.
+        /// </summary>
+        public const int RealVoices = 96;
+
+        /// <summary>AUD-06's Virtual Voices: above Real Voices (64 before GM-09c).</summary>
+        public const int VirtualVoices = 128;
         const string CubeMaterialPath = "Assets/Art/Placeholder/PH_CubeMat.mat";
         const string PicoRuntimeAssembly = "ByteDance.PICO.XR";
         const string AndroidQualityLevel = "Mobile";
@@ -73,14 +83,14 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         }
 
         /// <summary>AUD-06 through the AudioManager SerializedObject (persists to ProjectSettings/AudioManager.asset).</summary>
-        static void ApplyAudioSettings()
+        internal static void ApplyAudioSettings()
         {
             var audioManager = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/AudioManager.asset")[0]);
             audioManager.FindProperty("m_SampleRate").intValue = 48000;
             audioManager.FindProperty("m_DSPBufferSize").intValue = 256; // "Best latency"
             audioManager.FindProperty("m_RequestedDSPBufferSize").intValue = 256;
-            audioManager.FindProperty("m_RealVoiceCount").intValue = 48;
-            audioManager.FindProperty("m_VirtualVoiceCount").intValue = 64;
+            audioManager.FindProperty("m_RealVoiceCount").intValue = RealVoices;
+            audioManager.FindProperty("m_VirtualVoiceCount").intValue = VirtualVoices;
             audioManager.FindProperty("m_SpatializerPlugin").stringValue = string.Empty;
             audioManager.ApplyModifiedPropertiesWithoutUndo();
             Debug.Log("[Setup] Audio settings applied through the AudioManager SerializedObject.");

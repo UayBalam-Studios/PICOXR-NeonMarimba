@@ -15,13 +15,18 @@ MonoBehaviour:
   VelocityDbMin: -24
   VelocityDbExponent: 0.6
   MaxNoteDb: -3
-  VoiceCount: 32
+  VoiceCount: 64
+  Polyphony: 48
   MaxVoicesPerNote: 2
+  StealFadeSeconds: 0.05
   InstrumentSpatialBlend: 0.6
   InstrumentMinDistance: 1
   InstrumentMaxDistance: 30
   InstrumentSpread: 60
   StopAllFadeSeconds: 0.1
+  LimiterEnabled: 1
+  LimiterCeilingDb: -1
+  LimiterReleaseSeconds: 0.1
   AmbienceCrossfadeSeconds: 0.5
   PauseAmbienceDuckDb: -12
   AmbienceDuckFadeSeconds: 0.3

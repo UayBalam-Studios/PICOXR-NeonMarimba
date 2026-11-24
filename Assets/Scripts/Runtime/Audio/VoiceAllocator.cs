@@ -17,12 +17,12 @@ namespace UayBalam.NeonMarimba.Audio
         Free,
         Playing,
 
-        /// <summary>Fading out (dead stroke or StopAll), then freed.</summary>
+        /// <summary>Fading out (a dead stroke, StopAll, or taken back for a new note), then freed.</summary>
         Fading,
 
         /// <summary>
         /// Reserved for a note that starts at its StartTime (a loop note scheduled on the DSP clock, GM-26): it counts
-        /// toward its note's limit from now, and a dead stroke or StopAll doesn't fade it.
+        /// toward its note's limit and the polyphony from now, and nothing fades it (a dead stroke, StopAll or a new note).
         /// </summary>
         Scheduled,
     }
@@ -36,11 +36,16 @@ namespace UayBalam.NeonMarimba.Audio
     }
 
     /// <summary>
-    /// Voice allocation and stealing (GM-09) over a fixed pool: at most MaxVoicesPerNote per note (the oldest of that
-    /// note is stolen first); otherwise a free voice; otherwise the voice with the lowest estimated level,
-    /// gain × exp(−6.908 × elapsed / T60Fundamental(midi)). A scheduled voice counts from the moment it's reserved and
-    /// isn't stolen first (it starts later than its note's sounding voices, at full level). Allocates nothing after
-    /// construction.
+    /// Voice allocation (GM-09, GM-09c) over a fixed pool of more voices than may sound at once, so a new note never cuts
+    /// one that's still ringing: it always starts on a free voice, and a voice it takes back fades out on its own.
+    /// A voice sounds while it's Playing or Scheduled. For a new note:
+    /// 1. its note already sounds MaxVoicesPerNote times: the oldest of them that has started fades (the bar struck again);
+    /// 2. Polyphony voices sound: the one that has started with the lowest estimated level,
+    ///    gain × exp(−6.908 × elapsed / T60Fundamental(midi)), fades;
+    /// 3. the note takes a free voice;
+    /// 4. only with every spare still fading: the quietest fading voice is cut for it;
+    /// 5. only with more scheduled notes than voices: the quietest voice of all is cut for it.
+    /// The caller ramps the voices this marks Fading (VoicePool). Allocates nothing after construction.
     /// </summary>
     public sealed class VoiceAllocator
     {
@@ -49,18 +54,44 @@ namespace UayBalam.NeonMarimba.Audio
 
         readonly VoiceRecord[] _voices;
         readonly int _maxPerNote;
+        readonly int _polyphony;
 
-        public VoiceAllocator(int voiceCount, int maxVoicesPerNote)
+        /// <param name="voiceCount">Voices in the pool.</param>
+        /// <param name="maxVoicesPerNote">Voices one note may sound at once.</param>
+        /// <param name="polyphony">Voices that may sound at once (at most <paramref name="voiceCount"/>); the rest are spares
+        /// for the voices taken back while they fade.</param>
+        public VoiceAllocator(int voiceCount, int maxVoicesPerNote, int polyphony)
         {
-            _voices = new VoiceRecord[voiceCount];
+            _voices = new VoiceRecord[Mathf.Max(1, voiceCount)];
             _maxPerNote = Mathf.Max(1, maxVoicesPerNote);
+            _polyphony = Mathf.Clamp(polyphony, 1, _voices.Length);
         }
 
         public int VoiceCount => _voices.Length;
 
+        public int Polyphony => _polyphony;
+
         public VoiceRecord this[int voice] => _voices[voice];
 
-        /// <summary>Picks the voice for a new note and records it as Playing. Returns the voice index.</summary>
+        /// <summary>Voices sounding now (Playing or Scheduled).</summary>
+        public int SoundingCount
+        {
+            get
+            {
+                int count = 0;
+                for (int i = 0; i < _voices.Length; i++)
+                {
+                    if (IsSounding(_voices[i].State)) count++;
+                }
+
+                return count;
+            }
+        }
+
+        /// <summary>
+        /// Picks the voice for a new note and records it as Playing. Returns the voice index. A voice taken back for it is
+        /// left Fading for the caller to ramp out.
+        /// </summary>
         public int Allocate(int midi, float gain, float time)
         {
             int voice = PickVoice(midi, time);
@@ -70,7 +101,8 @@ namespace UayBalam.NeonMarimba.Audio
 
         /// <summary>
         /// Reserves a voice for a note that starts at <paramref name="startTime"/> (in the same clock as Allocate's time) and
-        /// records it as Scheduled until <see cref="MarkStarted"/>. Returns the voice index.
+        /// records it as Scheduled until <see cref="MarkStarted"/>. Returns the voice index. A voice taken back for it is
+        /// left Fading; the caller starts its ramp when the note starts.
         /// </summary>
         public int AllocateScheduled(int midi, float gain, float startTime)
         {
@@ -129,32 +161,66 @@ namespace UayBalam.NeonMarimba.Audio
             return x < config.LayerThresholdHard ? SampleLayer.Medium : SampleLayer.Hard;
         }
 
+        static bool IsSounding(VoiceState state) => state == VoiceState.Playing || state == VoiceState.Scheduled;
+
         int PickVoice(int midi, float time)
         {
-            // 1. Too many voices of this note: steal its oldest.
+            // 1. Its bar struck again past the note's limit: the oldest of it that has started fades out.
             int sameNote = 0;
             int oldestOfNote = -1;
             for (int i = 0; i < _voices.Length; i++)
             {
-                if (_voices[i].State == VoiceState.Free || _voices[i].Midi != midi) continue;
+                if (!IsSounding(_voices[i].State) || _voices[i].Midi != midi) continue;
 
                 sameNote++;
-                if (oldestOfNote < 0 || _voices[i].StartTime < _voices[oldestOfNote].StartTime) oldestOfNote = i;
+                if (_voices[i].State == VoiceState.Playing &&
+                    (oldestOfNote < 0 || _voices[i].StartTime < _voices[oldestOfNote].StartTime)) oldestOfNote = i;
             }
 
-            if (sameNote >= _maxPerNote) return oldestOfNote;
+            if (sameNote >= _maxPerNote && oldestOfNote >= 0) _voices[oldestOfNote].State = VoiceState.Fading;
 
-            // 2. A free voice.
+            // 2. Polyphony voices sounding: the quietest that has started fades out.
+            if (SoundingCount >= _polyphony)
+            {
+                int quietest = Quietest(VoiceState.Playing, time);
+                if (quietest >= 0) _voices[quietest].State = VoiceState.Fading;
+            }
+
+            // 3. A free voice.
             for (int i = 0; i < _voices.Length; i++)
             {
                 if (_voices[i].State == VoiceState.Free) return i;
             }
 
-            // 3. The quietest voice.
-            int quietest = 0;
+            // 4. Every spare still fading: cut the quietest fading voice.
+            int fading = Quietest(VoiceState.Fading, time);
+            if (fading >= 0) return fading;
+
+            // 5. More scheduled notes than voices: cut the quietest voice of all.
+            int any = 0;
             float lowest = float.MaxValue;
             for (int i = 0; i < _voices.Length; i++)
             {
+                float level = EstimatedLevel(i, time);
+                if (level < lowest)
+                {
+                    lowest = level;
+                    any = i;
+                }
+            }
+
+            return any;
+        }
+
+        /// <summary>The voice in <paramref name="state"/> with the lowest estimated level, or −1 if none is.</summary>
+        int Quietest(VoiceState state, float time)
+        {
+            int quietest = -1;
+            float lowest = float.MaxValue;
+            for (int i = 0; i < _voices.Length; i++)
+            {
+                if (_voices[i].State != state) continue;
+
                 float level = EstimatedLevel(i, time);
                 if (level < lowest)
                 {

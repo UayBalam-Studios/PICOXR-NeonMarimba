@@ -8,11 +8,13 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.Audio
 {
     /// <summary>
-    /// Instrument voices (GM-09, AUD-01, TECH-09): a fixed pool of AudioSources created in Awake under
+    /// Instrument voices (GM-09, GM-09c, AUD-01, TECH-09): a fixed pool of AudioSources created in Awake under
     /// Bootstrap/Audio/Voices. Plays live strikes in the frame they are detected and loop notes at their DSP time
     /// (<see cref="PlayScheduled"/>, GM-26: the looper schedules them ahead, so loop strikes on the bus aren't replayed
-    /// here), damps dead strokes, and on pause cancels what's scheduled and fades everything out. Volume ramps are
-    /// per-frame writes; nothing allocates after Awake.
+    /// here), damps dead strokes, and on pause cancels what's scheduled and fades everything out. Every note starts on a
+    /// voice of its own and rings out: a voice the allocator takes back for a new note fades over StealFadeSeconds (from
+    /// the moment the new note starts) instead of being cut. Volume ramps are per-frame writes; nothing allocates after
+    /// Awake.
     /// </summary>
     public sealed class VoicePool : MonoBehaviour
     {
@@ -31,6 +33,7 @@ namespace UayBalam.NeonMarimba.Audio
         float[] _fadeFrom;
         float[] _fadeElapsed;
         float[] _fadeDuration;
+        double[] _fadeStartDsp;
         double[] _scheduledDsp;
         StrikeBus _bus;
         SessionState _session;
@@ -59,12 +62,13 @@ namespace UayBalam.NeonMarimba.Audio
             }
 
             int count = _audio.VoiceCount;
-            _allocator = new VoiceAllocator(count, _audio.MaxVoicesPerNote);
+            _allocator = new VoiceAllocator(count, _audio.MaxVoicesPerNote, _audio.Polyphony);
             _sources = new AudioSource[count];
             _sourceTransforms = new Transform[count];
             _fadeFrom = new float[count];
             _fadeElapsed = new float[count];
             _fadeDuration = new float[count];
+            _fadeStartDsp = new double[count];
             _scheduledDsp = new double[count];
 
             for (int i = 0; i < count; i++)
@@ -140,7 +144,14 @@ namespace UayBalam.NeonMarimba.Audio
                     continue;
                 }
 
-                // Fading
+                // Fading: a voice taken back for a scheduled note holds until that note starts; one whose clip ended is free.
+                if (dsp < _fadeStartDsp[i]) continue;
+                if (!_sources[i].isPlaying)
+                {
+                    StopVoice(i);
+                    continue;
+                }
+
                 _fadeElapsed[i] += dt;
                 float t = _fadeDuration[i] > 0f ? _fadeElapsed[i] / _fadeDuration[i] : 1f;
                 if (t >= 1f)
@@ -163,6 +174,7 @@ namespace UayBalam.NeonMarimba.Audio
             float volume = AudioGain.InstrumentVolume(velocity01, MasterStep, InstrumentStep, _audio);
             int voice = _allocator.Allocate(midi, volume, Time.unscaledTime);
             _fadeDuration[voice] = 0f;
+            StartPendingFades(_audio.StealFadeSeconds, 0d); // the voice it took back, if any
 
             AudioSource source = _sources[voice];
             source.Stop();
@@ -188,6 +200,7 @@ namespace UayBalam.NeonMarimba.Audio
             int voice = _allocator.AllocateScheduled(midi, volume, start);
             _fadeDuration[voice] = 0f;
             _scheduledDsp[voice] = dspTime;
+            StartPendingFades(_audio.StealFadeSeconds, dspTime); // the voice it took back fades as it starts
 
             AudioSource source = _sources[voice];
             source.Stop();
@@ -218,18 +231,21 @@ namespace UayBalam.NeonMarimba.Audio
         /// <summary>Ramps this note's voices to silence over DampFadeSeconds, then stops them (GM-08).</summary>
         public void Damp(int midi)
         {
-            if (_allocator.BeginFade(midi) > 0) StartPendingFades(_strike.DampFadeSeconds);
+            if (_allocator.BeginFade(midi) > 0) StartPendingFades(_strike.DampFadeSeconds, 0d);
         }
 
         /// <summary>Ramps every voice to silence over <paramref name="fadeSeconds"/>, then stops it.</summary>
         public void StopAll(float fadeSeconds)
         {
             _allocator.BeginFadeAll();
-            StartPendingFades(fadeSeconds);
+            StartPendingFades(fadeSeconds, 0d);
         }
 
-        /// <summary>Starts a ramp on every voice the allocator marked as fading that has no ramp yet.</summary>
-        void StartPendingFades(float seconds)
+        /// <summary>
+        /// Starts a ramp of <paramref name="seconds"/> on every voice the allocator marked as fading that has no ramp yet,
+        /// from <paramref name="startDsp"/> on the DSP clock (0: now).
+        /// </summary>
+        void StartPendingFades(float seconds, double startDsp)
         {
             for (int i = 0; i < _sources.Length; i++)
             {
@@ -244,6 +260,7 @@ namespace UayBalam.NeonMarimba.Audio
                 _fadeFrom[i] = _sources[i].volume;
                 _fadeElapsed[i] = 0f;
                 _fadeDuration[i] = seconds;
+                _fadeStartDsp[i] = startDsp;
             }
         }
 
