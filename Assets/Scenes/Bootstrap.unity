@@ -5052,6 +5052,8 @@ MonoBehaviour:
   _rightRing: {fileID: 1487245580}
   _gripLeft: {fileID: -2156920166931952122, guid: 9289220f7254e314d875ac9cdbfb4f28, type: 3}
   _gripRight: {fileID: -6261352982723226374, guid: 9289220f7254e314d875ac9cdbfb4f28, type: 3}
+  _gripLeftValue: {fileID: -3366818442315471649, guid: 9289220f7254e314d875ac9cdbfb4f28, type: 3}
+  _gripRightValue: {fileID: 241030902557282113, guid: 9289220f7254e314d875ac9cdbfb4f28, type: 3}
 --- !u!114 &1779745122
 MonoBehaviour:
   m_ObjectHideFlags: 0

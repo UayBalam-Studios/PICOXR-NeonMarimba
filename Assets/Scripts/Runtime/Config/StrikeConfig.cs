@@ -43,6 +43,12 @@ namespace UayBalam.NeonMarimba.Config
         public float DragDepth = 0.10f;
         [Tooltip("...or this far above it: just touching (m).")]
         public float DragAbove = 0.006f;
+        [Tooltip("Once a slide has begun (a strike with the grip held, or its first note), the head stays on the bars down to this far below the hit plane (m): a hard hit's follow-through carries the tracked hand well past DragDepth, and the slide goes on. Lifting it over the bars or letting go of the grip ends it (2026-11-24).")]
+        public float SlideHoldDepth = 0.30f;
+        [Tooltip("The grip counts as held from this far in (0–1 of its travel), whether or not the controller reports its grip button pressed (2026-11-24)...")]
+        public float GripHoldValue = 0.3f;
+        [Tooltip("...and stays held until it eases back under this.")]
+        public float GripReleaseValue = 0.15f;
         [Tooltip("A slide onto a bar slower than this along the bars doesn't sound (m/s).")]
         public float DragMinSpeed = 0.05f;
         [Tooltip("A slide that wasn't struck first starts this fast at DragMaxVelocity01 (m/s).")]

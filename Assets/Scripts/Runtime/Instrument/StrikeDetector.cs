@@ -20,8 +20,8 @@ namespace UayBalam.NeonMarimba.Instrument
     /// Downward plane-crossing strike detection on mallet head centers in instrument space (GM-05 – GM-07), and slides
     /// (GM-05b): while its grip is held (<see cref="SetGrip"/>), a head that stays at bar level and slides onto another
     /// bar sounds that bar, as a mallet dragged across a real marimba does. The force of the strike that began the slide
-    /// carries into it and fades bar by bar (DragDecay); without the grip a mallet only strikes, and each strike's force
-    /// is its own note's. One instance tracks every mallet; <see cref="Step"/> runs once per frame per mallet and
+    /// carries into it and fades bar by bar (DragDecay), and once begun the slide holds down to SlideHoldDepth, through a
+    /// hard hit's follow-through; without the grip a mallet only strikes, and each strike's force is its own note's. One instance tracks every mallet; <see cref="Step"/> runs once per frame per mallet and
     /// allocates nothing.
     /// </summary>
     public sealed class StrikeDetector
@@ -76,6 +76,17 @@ namespace UayBalam.NeonMarimba.Instrument
 
         public bool GripHeld(int mallet) => _grip[mallet];
 
+        /// <summary>
+        /// GM-05b (2026-11-24): the grip as the controller reports it. Held while its grip button reports pressed, or
+        /// once the grip's travel reaches GripHoldValue, until it eases back under GripReleaseValue: the PICO grip button
+        /// alone missed grips held lightly. Calls <see cref="SetGrip"/>.
+        /// </summary>
+        public void SampleGrip(int mallet, bool buttonPressed, float value)
+        {
+            float threshold = _grip[mallet] ? _config.GripReleaseValue : _config.GripHoldValue;
+            SetGrip(mallet, buttonPressed || value >= threshold);
+        }
+
         public InstrumentLayout Layout => _layout;
 
         /// <summary>Uses a new layout (range change) and resets every mallet's previous sample.</summary>
@@ -110,7 +121,8 @@ namespace UayBalam.NeonMarimba.Instrument
             hit = default;
             if (_layout == null) return false;
 
-            int contact = ContactBar(p1, out BarRow contactRow);
+            float depth = SlideDepth(mallet);
+            int contact = ContactBar(p1, depth, out BarRow contactRow);
             if (!_hasPrevious[mallet])
             {
                 Store(mallet, p1, contact);
@@ -150,9 +162,12 @@ namespace UayBalam.NeonMarimba.Instrument
                 }
             }
 
-            if (!struck) struck = TrySlide(mallet, p0, p1, contact, contactRow, dt, time, out hit);
+            bool deferred = false;
+            if (!struck) struck = TrySlide(mallet, p0, p1, contact, contactRow, depth, dt, time, out hit, out deferred);
 
-            Store(mallet, p1, contact);
+            // A bar the head reached in a stroke's follow-through isn't taken as passed: it sounds once the head moves
+            // along it (2026-11-24; it was skipped, so a slide begun with a hard hit lost its first bars).
+            Store(mallet, p1, deferred ? -1 : contact);
             return struck;
         }
 
@@ -214,12 +229,14 @@ namespace UayBalam.NeonMarimba.Instrument
         /// slide is how a mallet that stays down plays. It sounds <see cref="NextDragVelocity01"/> of the slide's last
         /// note (the strike that began it, or the bar before), or <see cref="DragVelocity01"/> when it's the first.
         /// </summary>
-        bool TrySlide(int mallet, Vector3 p0, Vector3 p1, int contact, BarRow row, float dt, float time, out StrikeHit hit)
+        bool TrySlide(int mallet, Vector3 p0, Vector3 p1, int contact, BarRow row, float depth, float dt, float time, out StrikeHit hit,
+            out bool deferred)
         {
             hit = default;
+            deferred = false;
             if (!_grip[mallet]) return false;
             if (contact < 0 || contact == _slideBar[mallet]) return false;
-            if (!AtBarLevel(p0.y, row)) return false; // came down onto it (a strike's job) or up from under it
+            if (!AtBarLevel(p0.y, row, depth)) return false; // came down onto it (a strike's job) or up from under it
 
             float dx = p1.x - p0.x;
             float dz = p1.z - p0.z;
@@ -227,8 +244,12 @@ namespace UayBalam.NeonMarimba.Instrument
             float speed = along / dt;
             if (speed < _config.DragMinSpeed) return false;
             float rise = Mathf.Abs(p1.y - p0.y);
-            if (rise > _config.DragSteepSpeed * dt && rise > _config.DragMaxSlope * along) return false;
-            if (time - _lastStrikeTime[mallet] < _config.MinRestrikeInterval) return false;
+            if ((rise > _config.DragSteepSpeed * dt && rise > _config.DragMaxSlope * along) ||
+                time - _lastStrikeTime[mallet] < _config.MinRestrikeInterval)
+            {
+                deferred = true; // a follow-through, or too soon after the last note: this bar may still sound
+                return false;
+            }
 
             Disarm(mallet, row);
             _lastStrikeTime[mallet] = time;
@@ -278,15 +299,16 @@ namespace UayBalam.NeonMarimba.Instrument
 
         /// <summary>
         /// GM-05b: the bar the head is on: over its footprint or a gap narrower than the head beside it (the nearer bar's),
-        /// from DragDepth below its hit plane to DragAbove over it. The raised accidentals first, as the visual clamp and
-        /// the strikes take them, so the bar that sounds is the bar the mallet is drawn on. −1 when it's on none.
+        /// from <paramref name="depth"/> below its hit plane to DragAbove over it. The raised accidentals first, as the
+        /// visual clamp and the strikes take them, so the bar that sounds is the bar the mallet is drawn on. −1 when it's
+        /// on none.
         /// </summary>
-        int ContactBar(Vector3 p, out BarRow row)
+        int ContactBar(Vector3 p, float depth, out BarRow row)
         {
             for (int r = 1; r >= 0; r--)
             {
                 row = (BarRow)r;
-                if (!AtBarLevel(p.y, row)) continue;
+                if (!AtBarLevel(p.y, row, depth)) continue;
 
                 int found = _layout.FindBarBridged(row, p.x, p.z, _config.FootprintMargin, _config.GapBridge);
                 if (found >= 0) return found;
@@ -296,11 +318,18 @@ namespace UayBalam.NeonMarimba.Instrument
             return -1;
         }
 
-        bool AtBarLevel(float y, BarRow row)
+        bool AtBarLevel(float y, BarRow row, float depth)
         {
             float plane = HitPlaneY(row);
-            return y <= plane + _config.DragAbove && y >= plane - _config.DragDepth;
+            return y <= plane + _config.DragAbove && y >= plane - depth;
         }
+
+        /// <summary>
+        /// How far under the bars the head still counts as on them: DragDepth, or SlideHoldDepth once a slide has begun
+        /// (a strike with the grip held, or its first note), so a hard hit's follow-through doesn't end it.
+        /// </summary>
+        float SlideDepth(int mallet) =>
+            _chainVelocity[mallet] >= 0f ? Mathf.Max(_config.DragDepth, _config.SlideHoldDepth) : _config.DragDepth;
 
         void Store(int mallet, Vector3 p, int contact)
         {
@@ -314,7 +343,7 @@ namespace UayBalam.NeonMarimba.Instrument
             {
                 _slideBar[mallet] = contact;
             }
-            else if (!AtBarLevel(p.y, BarRow.Natural) && !AtBarLevel(p.y, BarRow.Accidental))
+            else if (!AtBarLevel(p.y, BarRow.Natural, SlideDepth(mallet)) && !AtBarLevel(p.y, BarRow.Accidental, SlideDepth(mallet)))
             {
                 _slideBar[mallet] = -1;
                 _chainVelocity[mallet] = NoChain;

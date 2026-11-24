@@ -2751,3 +2751,22 @@ Human, on the Swan devkit:
 - [ ] Without the grip: strikes sound as before; a mallet held on the bars and moved along them plays nothing more.
 - [ ] Holding a mallet's grip, strike hard and slide along the bars: the first note is loud, each next bar a little softer, settling soft but audible on a long slide. Strike gently and slide: it stays gentle. Each grip works for its own mallet; letting go mid-slide stops it.
 - [ ] Pause › Controls shows "Drag across the bars — Hold grip" in English, Spanish and Chinese, all rows inside the panel.
+
+### Swan test 1 (2026-11-24)
+- **The report:** "The Grip button being held is not detected on many occassions, making a strong hit on the marimba only play once even if the user is holding the button while this is happening."
+- **Causes (read from the code; not seen on the headset):**
+  - The grip came only from Play/GripLeft and GripRight, bound to `gripPressed`, which PICO sets in its native code (no threshold in the SDK's C#). A grip held lightly may never report pressed.
+  - A hard hit's follow-through carries the tracked hand well past `DragDepth` (10 cm under the hit plane) while the visual clamp still draws the mallet on the bar. Past 10 cm the detector dropped both the bar the slide came from and the strike's force, so dragging on at that depth was silent. Coming back up, the first bar was entered from below and skipped, and the rest played at the unstruck, speed-based level.
+  - A bar reached during the follow-through (steeper than `DragMaxSlope` and faster than `DragSteepSpeed`), or within `MinRestrikeInterval` of the strike, was marked as passed and never sounded.
+- **Fixes:**
+  - `StrikeDetector.SampleGrip(mallet, button, value)`: held while the button reports pressed or once the grip's analog travel reaches `GripHoldValue` 0.3, until it eases under `GripReleaseValue` 0.15. The new Value actions Play/GripLeftValue and GripRightValue read `<XRController>{LeftHand}/grip` and `{RightHand}/grip` (`PXR_Controller.grip`, an AxisControl).
+  - Once a slide has begun (a strike with the grip held, or its first note), the head counts as on the bars down to `SlideHoldDepth` 0.30 m. A slide still begins only within `DragDepth`, and lifting the head over the bars, going past 0.30 m or letting go of the grip ends it.
+  - A bar reached in a follow-through or too soon after a note is deferred, not skipped: it sounds once the head moves along it.
+  - `SetupGripSlides` adds the two actions to NeonInput (ids kept; 42 lines added, nothing else changed), wires them on the InstrumentController and writes the three new StrikeConfig fields.
+- **Results:** EditMode 667/667 in the open Editor (662 before). Five new `SlideTests`: grip hysteresis; a hard hit following through 18 cm under the bars, the slide goes on with the strike's force; 18 cm under with no slide begun, silent; past `SlideHoldDepth` the slide ends; a steep follow-through onto the neighbour, then along it, the neighbour sounds.
+- **Not checked by Claude:** the Swan's grip travel values (if a light hold still isn't seen, lower `GripHoldValue`), and how a 30 cm hold feels. The visual clamp still holds the drawn mallet at its 40° limit, so a slide pushed far under the bars can sound while the mallet is drawn through them (PR #35 reworks the clamp).
+
+Human, on the Swan devkit:
+- [ ] Holding a grip lightly (not squeezed all the way), strike and slide: the slide plays.
+- [ ] Holding a grip, strike hard and let the hand follow through, then drag along the bars: each bar plays, the first loud, then softer.
+- [ ] Without the grip, a hard strike plays only its note.

@@ -691,6 +691,94 @@ namespace UayBalam.NeonMarimba.Tests
         }
 
         [Test]
+        public void SampleGrip_TheGripsTravelCounts_WithHysteresis()
+        {
+            _detector.SetGrip(0, false);
+            _detector.SampleGrip(0, false, 0.29f);
+            Assert.IsFalse(_detector.GripHeld(0), "under GripHoldValue 0.3");
+            _detector.SampleGrip(0, false, 0.30f);
+            Assert.IsTrue(_detector.GripHeld(0), "held lightly, the button not yet reporting pressed");
+            _detector.SampleGrip(0, false, 0.16f);
+            Assert.IsTrue(_detector.GripHeld(0), "still held until it eases under GripReleaseValue 0.15");
+            _detector.SampleGrip(0, false, 0.14f);
+            Assert.IsFalse(_detector.GripHeld(0));
+            _detector.SampleGrip(0, true, 0f);
+            Assert.IsTrue(_detector.GripHeld(0), "the button alone");
+        }
+
+        [Test]
+        public void HardHit_FollowingThroughDeepUnderTheBars_TheSlideGoesOn()
+        {
+            float t = 0f;
+            StrikeHit strike = StrikeDown(Bar(60), 4.0f, ref t);
+
+            // The hand carries on 18 cm under the bars (past DragDepth 10 cm) before the drag begins.
+            float deep = _detector.HitPlaneY(BarRow.Natural) - 0.18f;
+            for (float y = BarLevel; y > deep;)
+            {
+                y = Mathf.Max(deep, y - 1.5f * Dt);
+                t += Dt;
+                Assert.IsFalse(_detector.Step(0, new Vector3(Bar(60).X, y, FrontZ), Dt, t, out _), "straight down: no more notes");
+            }
+
+            var hits = new List<StrikeHit>();
+            CollectionAssert.AreEqual(new[] { 62, 64 }, Slide(Bar(60).X, Bar(64).X, deep, 0.5f, ref t, hits), "the slide goes on");
+            Assert.AreEqual(strike.Velocity01 * _strike.DragDecay, hits[0].Velocity01, 1e-5f, "with the strike's force");
+        }
+
+        [Test]
+        public void DeepUnderTheBars_NoSlideBegun_Silent()
+        {
+            float t = 0f;
+            float deep = _detector.HitPlaneY(BarRow.Natural) - 0.18f;
+            CollectionAssert.IsEmpty(Slide(Bar(60).X, Bar(65).X, deep, 0.5f, ref t), "past DragDepth a slide doesn't begin");
+        }
+
+        [Test]
+        public void PastSlideHoldDepth_TheSlideEnds()
+        {
+            float t = 0f;
+            StrikeDown(Bar(60), 4.0f, ref t);
+            float plane = _detector.HitPlaneY(BarRow.Natural);
+            float tooDeep = plane - _strike.SlideHoldDepth - 0.02f;
+            float deep = plane - 0.18f;
+            for (float y = BarLevel; y > tooDeep;)
+            {
+                y = Mathf.Max(tooDeep, y - 1.5f * Dt);
+                t += Dt;
+                _detector.Step(0, new Vector3(Bar(60).X, y, FrontZ), Dt, t, out _);
+            }
+
+            for (float y = tooDeep; y < deep;)
+            {
+                y = Mathf.Min(deep, y + 1.0f * Dt);
+                t += Dt;
+                _detector.Step(0, new Vector3(Bar(60).X, y, FrontZ), Dt, t, out _);
+            }
+
+            CollectionAssert.IsEmpty(Slide(Bar(60).X, Bar(65).X, deep, 0.5f, ref t), "through the bars: the slide ended");
+        }
+
+        [Test]
+        public void SteepFollowThroughOntoTheNeighbour_ThenAlongIt_TheNeighbourSounds()
+        {
+            BarSpec c4 = Bar(60);
+            BarSpec d4 = Bar(62);
+            float t = 0f;
+            StrikeHit strike = StrikeDown(c4, 3.0f, ref t);
+
+            // One steep frame down onto D4 (8 cm down, about 5 cm along): a follow-through, not a slide...
+            float y = BarLevel - 0.08f;
+            t += Dt;
+            Assert.IsFalse(_detector.Step(0, new Vector3(d4.X - 0.01f, y, FrontZ), Dt, t, out _));
+
+            // ...but D4 isn't skipped: moving along it, it sounds, with the strike's force.
+            var hits = new List<StrikeHit>();
+            CollectionAssert.AreEqual(new[] { 62 }, Slide(d4.X - 0.01f, d4.X + 0.01f, y, 0.3f, ref t, hits));
+            Assert.AreEqual(strike.Velocity01 * _strike.DragDecay, hits[0].Velocity01, 1e-5f);
+        }
+
+        [Test]
         public void NoAllocations_SlidingBackAndForth()
         {
             float left = Bar(60).X;
