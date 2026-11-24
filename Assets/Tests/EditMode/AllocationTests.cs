@@ -68,7 +68,7 @@ namespace UayBalam.NeonMarimba.Tests
         [Test]
         public void VoiceAllocator_AllocateScheduleFade()
         {
-            var allocator = new VoiceAllocator(32, 2);
+            var allocator = new VoiceAllocator(64, 2, 48);
             int note = 0;
             float time = 0f;
             AssertNoAlloc(() =>
@@ -83,6 +83,20 @@ namespace UayBalam.NeonMarimba.Tests
                 if (note % 13 == 0) allocator.BeginFadeAll();
                 if (note % 5 == 0) allocator.Release(voice);
             }, "VoiceAllocator");
+        }
+
+        [Test]
+        public void MixLimiter_Process()
+        {
+            var limiter = new MixLimiter(-1f, 0.1f, 48000);
+            var block = new float[512]; // one 256-frame stereo DSP buffer
+            int frame = 0;
+            AssertNoAlloc(() =>
+            {
+                for (int i = 0; i < block.Length; i++) block[i] = 1.5f * Mathf.Sin((frame + i / 2) * 0.05f);
+                frame += 256;
+                limiter.Process(block, 2);
+            }, "MixLimiter.Process");
         }
 
         [Test]
