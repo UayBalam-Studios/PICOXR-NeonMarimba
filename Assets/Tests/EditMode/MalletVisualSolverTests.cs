@@ -107,6 +107,61 @@ namespace UayBalam.NeonMarimba.Tests
             Assert.AreEqual(head, MalletVisualSolver.DrawnHead(pivot, head, Vector3.right, 0f), "no clamp: the tracked head");
         }
 
+        [Test]
+        public void RolledWrist_TheHeadLiftsWithoutSwingingSideways()
+        {
+            // A controller facing the bar, rolled 40° about its forward, the mallet 20° down from it, pushed 6 cm in.
+            Quaternion controller = Quaternion.AngleAxis(40f, Vector3.forward);
+            Vector3 shaft = controller * Quaternion.Euler(20f, 0f, 0f) * new Vector3(0f, 0f, _strike.ShaftLength);
+            var head = new Vector3(_c4.X, _plane - 0.06f, _c4.CenterLocal.z);
+            Vector3 pivot = head - shaft;
+            Vector3 rolledRight = controller * Vector3.right;
+
+            float tilted = _solver.SolvePitch(pivot, head, rolledRight);
+            Vector3 swung = MalletVisualSolver.DrawnHead(pivot, head, rolledRight, tilted);
+            Assert.Greater(Mathf.Abs(swung.x - head.x), 0.01f, "precondition: about the rolled right, the head swung sideways");
+
+            Vector3 axis = MalletVisualSolver.LevelAxis(rolledRight, shaft);
+            Assert.AreEqual(0f, axis.y, 1e-6f, "level");
+            float degrees = _solver.SolvePitch(pivot, head, axis);
+            Vector3 drawn = MalletVisualSolver.DrawnHead(pivot, head, axis, degrees);
+            Assert.AreEqual(_plane, drawn.y, 1e-4f, "on the plane");
+            Assert.AreEqual(head.x, drawn.x, 1e-4f, "not a millimetre to the side");
+        }
+
+        [Test]
+        public void LevelAxis_ARightPointingUp_UsesTheAxisAcrossTheShaft()
+        {
+            Vector3 shaft = new Vector3(0f, -0.12f, 0.34f);
+            Vector3 axis = MalletVisualSolver.LevelAxis(Vector3.up, shaft);
+            Assert.AreEqual(0f, axis.y, 1e-6f);
+            Assert.AreEqual(1f, axis.x, 1e-5f, "the right of a mallet pointing ahead");
+        }
+
+        [Test]
+        public void ShaftPassingUpright_TheTurnNeverFlipsSides()
+        {
+            // The grip 25 cm over the plane, the head pushed 11 cm under C4, rocking 1 cm either side of straight below.
+            float previous = 0f;
+            float first = 0f;
+            for (int frame = 0; frame <= 20; frame++)
+            {
+                float z = _c4.CenterLocal.z + 0.01f - 0.001f * frame;
+                var head = new Vector3(_c4.X, _plane - 0.11f, z);
+                var pivot = new Vector3(_c4.X, _plane + 0.25f, _c4.CenterLocal.z);
+                float degrees = _solver.SolvePitch(pivot, head, Vector3.right, previous);
+                Assert.AreNotEqual(0f, degrees, $"frame {frame}: clamped");
+                if (frame == 0) first = degrees;
+                Assert.AreEqual(Mathf.Sign(first), Mathf.Sign(degrees), $"frame {frame}: the same side as it began");
+                previous = degrees;
+            }
+
+            // Taking the smaller turn each frame (no memory) flips it once the head passes under the grip.
+            var behind = new Vector3(_c4.X, _plane - 0.11f, _c4.CenterLocal.z - 0.01f);
+            var grip = new Vector3(_c4.X, _plane + 0.25f, _c4.CenterLocal.z);
+            Assert.AreNotEqual(Mathf.Sign(first), Mathf.Sign(_solver.SolvePitch(grip, behind, Vector3.right)), "precondition: the old flip");
+        }
+
         Vector3 Rendered(Vector3 pivot, Vector3 head) =>
             pivot + Quaternion.AngleAxis(_solver.SolvePitch(pivot, head, Vector3.right), Vector3.right) * (head - pivot);
     }

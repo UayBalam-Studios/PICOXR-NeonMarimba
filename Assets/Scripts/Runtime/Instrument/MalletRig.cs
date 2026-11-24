@@ -44,7 +44,7 @@ namespace UayBalam.NeonMarimba.Instrument
 
         public Vector3 GripWorld => transform.TransformPoint(_model.ShaftOrigin);
 
-        /// <summary>The axis the mallet pitches about: the controller's right.</summary>
+        /// <summary>The controller's right; the visual clamp levels it (MalletVisualSolver.LevelAxis).</summary>
         public Vector3 PitchAxisWorld => transform.right;
 
         /// <summary>Mallet angle in degrees (Options, Phase 6). Positive pitches the head down.</summary>
@@ -90,13 +90,32 @@ namespace UayBalam.NeonMarimba.Instrument
             SetVisible(tracked);
         }
 
-        /// <summary>Extra pitch from the visual clamp, in degrees about the grip (0 = unclamped).</summary>
-        public void SetVisualPitch(float degrees)
+        /// <summary>
+        /// The visual clamp: the mallet turned by <paramref name="degrees"/> about <paramref name="worldAxis"/> through the
+        /// grip (a level axis, MalletVisualSolver.LevelAxis, so the head never swings sideways; until 2026-11-24 it pitched
+        /// about the controller's own right). Set every frame it applies: the axis is the world's, and the controller turns
+        /// under it. 0 draws the mallet as tracked.
+        /// </summary>
+        public void SetVisualTurn(float degrees, Vector3 worldAxis)
         {
-            if (Mathf.Approximately(degrees, _visualPitch)) return;
+            if (degrees == 0f)
+            {
+                ClearVisualTurn();
+                return;
+            }
 
             _visualPitch = degrees;
-            _malletPivot.localRotation = Quaternion.Euler(_model.AngleDegrees + degrees, 0f, 0f);
+            Vector3 localAxis = _malletPivot.parent.InverseTransformDirection(worldAxis);
+            _malletPivot.localRotation = Quaternion.AngleAxis(degrees, localAxis) * Quaternion.Euler(_model.AngleDegrees, 0f, 0f);
+        }
+
+        /// <summary>Back to the tracked pose.</summary>
+        public void ClearVisualTurn()
+        {
+            if (_visualPitch == 0f) return;
+
+            _visualPitch = 0f;
+            _malletPivot.localRotation = Quaternion.Euler(_model.AngleDegrees, 0f, 0f);
         }
 
         void ApplyGeometry()

@@ -46,6 +46,7 @@ namespace UayBalam.NeonMarimba.Instrument
         readonly InputAction[] _grips = new InputAction[MalletCount];
         readonly InputAction[] _gripValues = new InputAction[MalletCount];
         readonly bool[] _wasTracked = new bool[MalletCount];
+        readonly float[] _visualDegrees = new float[MalletCount];
         SessionState _session;
         StrikeBus _bus;
         SettingsModel _settings;
@@ -70,11 +71,7 @@ namespace UayBalam.NeonMarimba.Instrument
                     return;
                 }
 
-                for (int i = 0; i < MalletCount; i++)
-                {
-                    _mallets[i].SetVisualPitch(0f);
-                    _rings[i].Hide();
-                }
+                for (int i = 0; i < MalletCount; i++) ClearVisual(i);
             }
         }
 
@@ -138,7 +135,7 @@ namespace UayBalam.NeonMarimba.Instrument
         {
             if (_session.IsPaused || !_strikesEnabled)
             {
-                for (int i = 0; i < MalletCount; i++) _rings[i].Hide();
+                for (int i = 0; i < MalletCount; i++) ClearVisual(i); // a mallet bent when the game paused straightens
                 return;
             }
 
@@ -195,19 +192,32 @@ namespace UayBalam.NeonMarimba.Instrument
             for (int i = 0; i < MalletCount; i++)
             {
                 MalletRig mallet = _mallets[i];
-                if (!mallet.IsTracked) continue;
+                if (!mallet.IsTracked)
+                {
+                    _visualDegrees[i] = 0f;
+                    continue;
+                }
 
                 Vector3 head = instrument.InverseTransformPoint(mallet.HeadWorld);
                 Vector3 grip = instrument.InverseTransformPoint(mallet.GripWorld);
-                Vector3 axis = instrument.InverseTransformDirection(mallet.PitchAxisWorld);
-                float pitch = _visual.SolvePitch(grip, head, axis);
-                mallet.SetVisualPitch(pitch);
+                Vector3 axis = MalletVisualSolver.LevelAxis(instrument.InverseTransformDirection(mallet.PitchAxisWorld), head - grip);
+                float pitch = _visual.SolvePitch(grip, head, axis, _visualDegrees[i]);
+                _visualDegrees[i] = pitch;
+                mallet.SetVisualTurn(pitch, instrument.TransformDirection(axis));
 
                 Vector3 drawn = MalletVisualSolver.DrawnHead(grip, head, axis, pitch);
                 ContactRing ring = ContactRingModel.Solve(layout, drawn, _config.HeadRadius, _marimba.ContactRingDistance, _marimba.ContactRingLift);
                 if (ring.Visible) _rings[i].Show(ring, PitchColorMap.NoteColor(layout[ring.BarIndex].Midi).linear);
                 else _rings[i].Hide();
             }
+        }
+
+        /// <summary>The mallet drawn as tracked and its ring hidden (paused, or strikes off).</summary>
+        void ClearVisual(int mallet)
+        {
+            _mallets[mallet].ClearVisualTurn();
+            _visualDegrees[mallet] = 0f;
+            _rings[mallet].Hide();
         }
 
         void SetLayout(InstrumentLayout layout)

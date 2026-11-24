@@ -8,10 +8,15 @@ namespace UayBalam.NeonMarimba.Instrument
     /// two bars narrower than the head (<see cref="StrikeConfig.GapBridge"/>: it rests on their edges), find the extra pitch
     /// about the grip that puts the head on the plane, up to VisualClampMaxDegrees. A push deeper than that holds the
     /// mallet at the limit, so the head never drops through the bars or into a gap. Visual only: strike detection always
-    /// uses the tracked pose (and counts the same surface: <see cref="StrikeDetector"/>).
+    /// uses the tracked pose (and counts the same surface: <see cref="StrikeDetector"/>). Since 2026-11-24 the turn is
+    /// about a level axis (<see cref="LevelAxis"/>) and carries on from the frame before, so the head only lifts and moves
+    /// along its heading: it never swings sideways or flips from one side to the other.
     /// </summary>
     public sealed class MalletVisualSolver
     {
+        /// <summary>Below this much level length (squared, of a unit right) the wrist is rolled past about 84°.</summary>
+        const float MinLevelSqr = 0.01f;
+
         readonly StrikeConfig _config;
         InstrumentLayout _layout;
 
@@ -23,11 +28,31 @@ namespace UayBalam.NeonMarimba.Instrument
         public void SetLayout(InstrumentLayout layout) => _layout = layout;
 
         /// <summary>
+        /// GM-11 (2026-11-24): the axis the clamp turns the mallet about, in instrument space (y up): the controller's
+        /// right (<paramref name="sideways"/>) with its tilt taken out. A rolled wrist tilts the controller's own right,
+        /// and a turn about a tilted axis swung the head sideways as it lifted it, by about lift × tan(roll) (the human:
+        /// "the mallet now moves to the right or left when the end hits a key … a bit dizzy"). About a level axis the head
+        /// only rises and moves along its heading. With the wrist rolled past about 84° (the right nearly vertical), the
+        /// level axis across <paramref name="shaft"/> instead.
+        /// </summary>
+        public static Vector3 LevelAxis(Vector3 sideways, Vector3 shaft)
+        {
+            var level = new Vector3(sideways.x, 0f, sideways.z);
+            if (level.sqrMagnitude > MinLevelSqr * sideways.sqrMagnitude) return level.normalized;
+
+            Vector3 across = Vector3.Cross(Vector3.up, shaft); // the controller's right, for a shaft pointing ahead
+            return across.sqrMagnitude > 1e-8f ? across.normalized : Vector3.right;
+        }
+
+        /// <summary>
         /// The extra rotation in degrees about <paramref name="axis"/> through <paramref name="pivot"/> (all in
         /// instrument space, Unity's Quaternion.AngleAxis convention) that lifts the head onto the hit plane, held at
-        /// ±VisualClampMaxDegrees, or 0 when no clamp applies.
+        /// ±VisualClampMaxDegrees, or 0 when no clamp applies. Of the two turns that do, the one nearer
+        /// <paramref name="previousDegrees"/> (this mallet's last frame; 0 when it wasn't clamped, so the smaller turn):
+        /// as the shaft passes upright the two come close, and taking the smaller one each frame flipped the mallet from
+        /// leaning one way to the other.
         /// </summary>
-        public float SolvePitch(Vector3 pivot, Vector3 head, Vector3 axis)
+        public float SolvePitch(Vector3 pivot, Vector3 head, Vector3 axis, float previousDegrees = 0f)
         {
             if (_layout == null || !TryFindPlane(head, out float plane)) return 0f;
 
@@ -55,7 +80,8 @@ namespace UayBalam.NeonMarimba.Instrument
                 float spread = Mathf.Acos(Mathf.Max(ratio, -1f));
                 float first = WrapRadians(phase + spread);
                 float second = WrapRadians(phase - spread);
-                theta = Mathf.Abs(first) <= Mathf.Abs(second) ? first : second;
+                float previous = previousDegrees * Mathf.Deg2Rad;
+                theta = Mathf.Abs(first - previous) <= Mathf.Abs(second - previous) ? first : second;
             }
 
             float max = _config.VisualClampMaxDegrees;

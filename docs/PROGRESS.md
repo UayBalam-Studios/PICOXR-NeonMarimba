@@ -2770,3 +2770,20 @@ Human, on the Swan devkit:
 - [ ] Holding a grip lightly (not squeezed all the way), strike and slide: the slide plays.
 - [ ] Holding a grip, strike hard and let the hand follow through, then drag along the bars: each bar plays, the first loud, then softer.
 - [ ] Without the grip, a hard strike plays only its note.
+
+### Swan test 2 (2026-11-24)
+- **The report:** "the mallet now moves to the right or left when the end hits a key in the marimba and makes a weird visual glitch that makes the user feel a bit dizzy … The mallet should not move that crazy towards the left or the right. It should feel more natural and realistic." The human chose a fix on top of this branch's logic over bringing in the open steady-mallets branch (PR #35).
+- **The headset:** `adb shell screencap`, `screenrecord` and `pico-cli capture` all fail on the Swan with the game in front and the display awake ("Capturing failed"; a 0-byte recording). Its own recorder saves to `/sdcard/DCIM/ScreenRecording`, which adb can pull. Nothing was recorded this round.
+- **Causes (read from the code):**
+  - The visual clamp turned the drawn mallet about the controller's own right (`MalletRig.PitchAxisWorld`). A rolled wrist tilts that axis, so lifting the head onto the bar also moved it sideways, by about lift × tan(roll): a 6 cm push at 40° of roll threw it about 5 cm. Hard hits and grip slides push the hand deeper, so the throw grew.
+  - Of the two turns that put the head on the plane, `SolvePitch` took the smaller each frame. As the shaft passes upright the two are nearly equal and opposite, so the mallet flipped from leaning one way to the other.
+- **Fixes:**
+  - `MalletVisualSolver.LevelAxis(sideways, shaft)`: the controller's right with its tilt taken out (past about 84° of roll, the level axis across the shaft). About a level axis the head only rises and moves along its heading.
+  - `SolvePitch(pivot, head, axis, previousDegrees)` takes the turn nearer this mallet's last one (0 when unclamped: the smaller, as before).
+  - `MalletRig.SetVisualTurn(degrees, worldAxis)` turns the drawn mallet about that axis through the grip (as a local rotation, so it stays with the controller), and `ClearVisualTurn`. `InstrumentController` keeps each mallet's last turn and straightens the mallets when the game pauses or strikes are off.
+- **Results:** EditMode RESULTS3. Three new `MalletVisualSolverTests`: a 40° roll lifts the head onto the plane without a millimetre to the side (about the rolled right it swung over 1 cm); a right pointing up falls back to the axis across the shaft; a shaft rocking past upright keeps turning to the same side (no memory: it flips).
+- **Not checked by Claude:** how it looks on the Swan. The head still moves a little along its own heading as it lifts (2–5 cm toward the bar's far end on a deep push), along the bar it struck. Pushes deeper than the 40° limit still draw the head under the bar.
+
+Human, on the Swan devkit:
+- [ ] With the wrist rolled either way, strike gently and hard: the mallet lifts straight onto the bar, never jumping left or right, never flipping sides.
+- [ ] Grip slides still drag across the bars as before.
