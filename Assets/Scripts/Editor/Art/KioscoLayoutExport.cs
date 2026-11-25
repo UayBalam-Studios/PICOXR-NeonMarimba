@@ -4,7 +4,7 @@ namespace UayBalam.NeonMarimba.Editor.Art
 {
     /// <summary>
     /// Writes KioscoLayout to ArtSource/kiosco_layout.json (GM-35) so the Blender kit (kit/Kiosco/) builds the plaza around
-    /// the same numbers: the kiosk's octagon, the bandstand, the garland's twelve flowers, the plaza's walks, the fiesta's
+    /// the same numbers: the kiosk's octagon, the bandstand, the garland's flowers round the eave, the plaza's walks, the fiesta's
     /// strings, the cathedral, the castillo and the valley. The layout stays the single source; a test keeps the file
     /// current. Positions are Unity world space (x right, y up, z toward the cathedral).
     /// </summary>
@@ -40,6 +40,9 @@ namespace UayBalam.NeonMarimba.Editor.Art
             json.Entry("garland", LayoutJsonWriter.Fields(("az0", Layout.GarlandAzimuth.x), ("az1", Layout.GarlandAzimuth.y), ("y", Layout.GarlandHeight),
                 ("size", Layout.FlowerRadius), ("inset", Layout.GarlandInset)));
             json.List("flowers", Layout.FlowerCount, pc => LayoutJsonWriter.Point(Layout.Flower(pc), Layout.FlowerAzimuth(pc), 1f, pc));
+            // The garland-ring feature: every flower round the eave (the front's twelve, then the repeats'), kind its pitch class.
+            json.List("ringFlowers", Layout.RingFlowerCount, i => LayoutJsonWriter.Point(Layout.RingFlower(i), Layout.RingFlowerAzimuth(i), 1f,
+                Layout.RingFlowerPitchClass(i)));
             json.List("columns", 8, k => LayoutJsonWriter.Point(Layout.Column(k), Layout.ColumnAzimuth(k), 1f, k));
 
             json.Entry("papel", LayoutJsonWriter.Fields(("poleR", Layout.PapelPoleRadius), ("poleH", Layout.PapelPoleHeight), ("flagW", Layout.PapelFlag.x),

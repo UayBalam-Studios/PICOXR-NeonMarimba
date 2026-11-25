@@ -21,7 +21,15 @@ Modules:
   distance from its flower's centre over the flower's radius, so a strike of its pitch class opens the flower toward
   the player (NM_Lit's pump along TEXCOORD3.zw), the tips most, the heart not at all.
 - Rope (AR_KioscoPaper): the twine's two strands in the leaf cell's darkest stretch, and its crepe leaves (two-sided).
-- Cores (AR_KioscoPaper): each flower's fringed centre in the ámbar cell."""
+- Cores (AR_KioscoPaper): each flower's fringed centre in the ámbar cell.
+
+The garland round the eave (the Kiosco garland-ring feature): so the flowers close round the player, the front garland is
+repeated over the other five faces (kiosco_layout.json's ringFlowers: its left two thirds turned three faces, C to G over
+the right side; the whole of it turned five faces, C to B behind and over the left side). A repeated flower is its pitch
+class's twin at the front (the same seed, the same petals), lit and opened as the front's are; each face's twine sags from
+column to column with its leaves as the front's. Each repeated face is its own two modules, so only those in view draw:
+- Flowers2 … Flowers6 (AR_KioscoGarland): that face's four dahlias, its channels written by Unity as the front's.
+- Paper2 … Paper6 (AR_KioscoPaper): that face's twine and leaves, and its dahlias' fringed centres."""
 
 import math
 
@@ -32,7 +40,11 @@ import _selva as selva
 import nm_blender as nm
 
 SEED = 6104
+# The faces the repeats hang over (face k at azimuth 45k; the front garland's are 7, 0 and 1).
+RING_FACES = (2, 3, 4, 5, 6)
 BUDGETS = {"Flowers": 31000, "Rope": 4000, "Cores": 3000}
+BUDGETS.update({f"Flowers{k}": 10400 for k in RING_FACES})
+BUDGETS.update({f"Paper{k}": 2200 for k in RING_FACES})
 
 
 def build(ctx):
@@ -43,6 +55,9 @@ def build(ctx):
     entries = [kk.export(ctx, flowers(K, G), "Flowers", BUDGETS["Flowers"]),
                kk.export(ctx, rope(K), "Rope", BUDGETS["Rope"]),
                kk.export(ctx, cores(K, G), "Cores", BUDGETS["Cores"])]
+    for face in RING_FACES:
+        entries.append(kk.export(ctx, ring_flowers(K, G, face), f"Flowers{face}", BUDGETS[f"Flowers{face}"]))
+        entries.append(kk.export(ctx, ring_paper(K, G, face), f"Paper{face}", BUDGETS[f"Paper{face}"]))
     kk.write_sidecar(ctx, entries, "KioscoPaper")
 
 
@@ -58,37 +73,73 @@ def flower_at(K, G, pc):
     return az, on_chord(K, az, G["inset"], G["y"])
 
 
+def ring_on(K, G, face):
+    """The repeated flowers over a face (the garland-ring feature): (azimuth in radians, position, pitch class) each."""
+    out = []
+    for az_deg, pc in G["ring"][G["count"]:]:
+        az = az_deg * kk.DEG
+        if math.floor(az / (45 * kk.DEG) + 0.5) % 8 == face:
+            out.append((az, on_chord(K, az, G["inset"], G["y"]), pc))
+    return out
+
+
+def dahlia(p, G, az, at, pc):
+    """One of the garland's dahlias at `at` (azimuth `az`), facing the middle. Its seed is its pitch class's, so a
+    repeated flower is the front one's twin."""
+    centre = kk.to_blender(at)
+
+    def opening(co, centre=centre, r0=G["size"]):
+        # Blender co: the petal's reach from its flower's heart, 0 at the heart to 1 at the outer tips.
+        return min(1.0, math.dist(tuple(co), centre) / r0)
+
+    with p.frame(at, kk.in_q(az)), p.b.moving(opening):
+        kk.crepe_flower(p, G["size"], kk.CREPE_DAHLIA, 4, 5, seed=SEED + 31 * pc)
+
+
 def flowers(K, G):
     p = kk.KPart("Flowers", uv=kk.paper_uv("neutral"))
     for pc in range(G["count"]):
         az, at = flower_at(K, G, pc)
-        centre = kk.to_blender(at)
-
-        def opening(co, centre=centre, r0=G["size"]):
-            # Blender co: the petal's reach from its flower's heart, 0 at the heart to 1 at the outer tips.
-            return min(1.0, math.dist(tuple(co), centre) / r0)
-
-        with p.frame(at, kk.in_q(az)), p.b.moving(opening):
-            kk.crepe_flower(p, G["size"], kk.CREPE_DAHLIA, 4, 5, seed=SEED + 31 * pc)
+        dahlia(p, G, az, at, pc)
     return p
 
 
-def rope_path(K):
-    a0, a1 = -67.5 * kk.DEG, 67.5 * kk.DEG
+def ring_flowers(K, G, face):
+    p = kk.KPart(f"Flowers{face}", uv=kk.paper_uv("neutral"))
+    for az, at, pc in ring_on(K, G, face):
+        dahlia(p, G, az, at, pc)
+    return p
+
+
+def ring_paper(K, G, face):
+    """A repeated face's paper: the twine from column to column with its leaves, and its dahlias' fringed centres."""
+    a = kk.f_az(face)
+    p = twine(f"Paper{face}", rope_path(K, a - 22.5 * kk.DEG, a + 22.5 * kk.DEG, 32), SEED + 7 + 101 * face)
+    with p.using(kk.paper_uv("ambar")):
+        for az, at, pc in ring_on(K, G, face):
+            centre(p, G, az, at)
+    return p
+
+
+def rope_path(K, a0=-67.5 * kk.DEG, a1=67.5 * kk.DEG, n=96):
+    """The twine's sag from column to column along the eave's chords, inside the beam: n segments from a0 to a1."""
     pts = []
-    for i in range(97):
-        a = kk.lerp(a0, a1, i / 96)
+    for i in range(n + 1):
+        a = kk.lerp(a0, a1, i / n)
         seg = ((a - a0) / (45 * kk.DEG)) % 1.0
         pts.append(on_chord(K, a, 0.14, K["colH"] - 0.05 - 0.28 * math.sin(math.pi * seg)))
     return pts
 
 
 def rope(K):
+    return twine("Rope", rope_path(K), SEED + 7)
+
+
+def twine(name, pts, seed):
     """The twine: two strands twisted round the sag (a turn every 9 cm), and crepe leaves tied along it every 17 cm,
     each folded on its midrib and hanging off the twine at its own angle."""
     leaf_cell = kk.paper_uv("leaf")
-    p = kk.KPart("Rope", uv=lambda u, v: leaf_cell(0.02 + 0.06 * (u % 1.0), 0.02 + 0.04 * v))
-    pts = rope_path(K)
+    p = kk.KPart(name, uv=lambda u, v: leaf_cell(0.02 + 0.06 * (u % 1.0), 0.02 + 0.04 * v))
     # the strands' frames: a side vector across the sag (horizontal), the second axis from it
     along, frames = [0.0], []
     for i in range(1, len(pts)):
@@ -106,7 +157,7 @@ def rope(K):
             path.append(kk.vadd(q, kk.vadd(kk.vscale(side, 0.009 * math.cos(a)), kk.vscale(up, 0.009 * math.sin(a)))))
         p.tube(path, 0.007, 5)
     # the leaves
-    r = kk.rng(SEED + 7)
+    r = kk.rng(seed)
     leaf = kk.paper_uv("leaf")
     p.double = True
     acc = 0.0
@@ -136,12 +187,17 @@ def rope(K):
     return p
 
 
+def centre(p, G, az, at):
+    """A dahlia's fringed centre, 5.5 cm in front of its heart."""
+    with p.frame(at, kk.in_q(az)), p.frame([0.0, 0.0, 0.055]):
+        kk.fringe_centre(p, G["size"] * 0.17, 22, G["size"] * 0.16)
+
+
 def cores(K, G):
     p = kk.KPart("Cores", uv=kk.paper_uv("ambar"))
     for pc in range(G["count"]):
         az, at = flower_at(K, G, pc)
-        with p.frame(at, kk.in_q(az)), p.frame([0.0, 0.0, 0.055]):
-            kk.fringe_centre(p, G["size"] * 0.17, 22, G["size"] * 0.16)
+        centre(p, G, az, at)
     return p
 
 

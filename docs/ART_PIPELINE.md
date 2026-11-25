@@ -257,7 +257,8 @@ Then import in Unity: open the project (or run `Tools/NeonMarimba/Setup/Run All`
     material's drift speed is negative. The garland's petals carry a Motion weight (UV2: 0 at a flower's heart, 1 at its
     tips) for NM_Lit's pump.
   - **Unity writes the channels:** `KioscoWorldBuilder` writes the garland's TEXCOORD3 (the nearest flower's pitch
-    class and the way it faces) and the lampposts' collars' (the band of the plaza's sector they stand in), and merges
+    class and the way it faces, over the whole ring round the eave since the garland-ring feature: the front's
+    `Flowers` and each repeated face's `Flowers2` … `Flowers6`, the layout's `ringFlowers`) and the lampposts' collars' (the band of the plaza's sector they stand in), and merges
     the small lights into three NM_Glow renderers with their channels in UV1 (`Kiosco_Halos`, `Kiosco_Lights`,
     `Kiosco_Sparkles`).
   - **The realism pass (the Kiosco realism feature).** Real geometry where the standalone had cards, and light from

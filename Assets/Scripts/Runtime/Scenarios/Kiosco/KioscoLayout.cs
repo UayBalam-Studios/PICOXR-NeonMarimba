@@ -87,6 +87,16 @@ namespace UayBalam.NeonMarimba.Scenarios.Kiosco
         /// <summary>The flowers hang this far inside the eave beam's inner edge.</summary>
         public const float GarlandInset = 0.2f;
 
+        /// <summary>
+        /// The garland repeated round the eave (the Kiosco garland-ring feature), so its flowers close round the player: each
+        /// repeat is the front garland turned <c>Yaw</c> degrees clockwise about the kiosk's axis (whole faces, so its flowers
+        /// land on the eave's chords as the front's do), its first <c>Count</c> flowers from C. Its left two thirds turned
+        /// three faces hang C to G over the right side, after the front's B; the whole garland turned five faces hangs C to B
+        /// behind and over the left side, its B beside the front's C. Eight faces of four flowers; the run's one break (G to C)
+        /// is at the back-right column, behind the player.
+        /// </summary>
+        public static readonly (float Yaw, int Count)[] GarlandRepeats = { (135f, 8), (225f, 12) };
+
         // ---------------------------------------------------------------- the fiesta
 
         public const float PapelPoleRadius = 17.5f;
@@ -166,12 +176,59 @@ namespace UayBalam.NeonMarimba.Scenarios.Kiosco
         public static float FlowerAzimuth(int pitchClass) => Mathf.Lerp(GarlandAzimuth.x, GarlandAzimuth.y, pitchClass / (FlowerCount - 1f));
 
         /// <summary>A pitch class's flower: on the eave's chord nearest its azimuth, GarlandInset inside the beam, facing the middle.</summary>
-        public static Vector3 Flower(int pitchClass)
+        public static Vector3 Flower(int pitchClass) => OnEave(FlowerAzimuth(pitchClass));
+
+        /// <summary>A garland flower's place at azimuth <paramref name="degrees"/>: on the eave's chord there, GarlandInset inside the beam.</summary>
+        public static Vector3 OnEave(float degrees)
         {
-            float az = FlowerAzimuth(pitchClass);
-            float face = Mathf.Round(az / 45f) * 45f;
-            float distance = (Apothem(ColumnRadius) - GarlandInset) / Mathf.Cos((az - face) * Mathf.Deg2Rad);
-            return AtAzimuth(az, distance, GarlandHeight);
+            float face = Mathf.Round(degrees / 45f) * 45f;
+            float distance = (Apothem(ColumnRadius) - GarlandInset) / Mathf.Cos((degrees - face) * Mathf.Deg2Rad);
+            return AtAzimuth(degrees, distance, GarlandHeight);
+        }
+
+        /// <summary>Every flower round the eave: the front's twelve and the repeats' (<see cref="GarlandRepeats"/>).</summary>
+        public static int RingFlowerCount
+        {
+            get
+            {
+                int count = FlowerCount;
+                foreach ((float Yaw, int Count) repeat in GarlandRepeats) count += repeat.Count;
+                return count;
+            }
+        }
+
+        /// <summary>Ring flower <paramref name="index"/>'s pitch class and azimuth: the front's twelve first (index = pitch
+        /// class), then each repeat's flowers in order.</summary>
+        public static int RingFlowerPitchClass(int index) => RingFlowerAt(index, out _);
+
+        public static float RingFlowerAzimuth(int index)
+        {
+            int pitchClass = RingFlowerAt(index, out float yaw);
+            return FlowerAzimuth(pitchClass) + yaw;
+        }
+
+        public static Vector3 RingFlower(int index) => OnEave(RingFlowerAzimuth(index));
+
+        /// <summary>The face (0–7, face k at azimuth 45k) a ring flower hangs over.</summary>
+        public static int RingFlowerFace(int index) => (int)Mathf.Repeat(Mathf.Round(RingFlowerAzimuth(index) / 45f), 8f);
+
+        static int RingFlowerAt(int index, out float yaw)
+        {
+            yaw = 0f;
+            if (index < FlowerCount) return index;
+            index -= FlowerCount;
+            foreach ((float turn, int count) in GarlandRepeats)
+            {
+                if (index < count)
+                {
+                    yaw = turn;
+                    return index;
+                }
+
+                index -= count;
+            }
+
+            throw new System.ArgumentOutOfRangeException(nameof(index));
         }
 
         /// <summary>The castillo's yaw (degrees): its front toward the kiosk.</summary>
