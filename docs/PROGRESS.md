@@ -2787,3 +2787,19 @@ Human, on the Swan devkit:
 Human, on the Swan devkit:
 - [ ] With the wrist rolled either way, strike gently and hard: the mallet lifts straight onto the bar, never jumping left or right, never flipping sides.
 - [ ] Grip slides still drag across the bars as before.
+
+### Swan test 3 (2026-11-25)
+- **The report:** "The mallet goes below the height of the higher row of keys in the marimba, causing a similar issue than before with the empty space between each key. This causes the mallet to render lower that what is supposed to be on there."
+- **Causes (read from the code; not seen on the headset):**
+  - The raised row has a 6–7 cm space between its groups (E–F, B–C). Past the naturals' far ends nothing lies under it, so the visual clamp found no surface and the drawn head sank with the hand, as it did in the narrow gaps before GM-05b's rework. Those gaps were bridged; these spaces weren't (2 × the head's radius is 3.2 cm).
+  - The clamp finds the surface under the tracked head, then lifts the head along its arc, which carries it a few cm along its heading: from a natural's far end onto the accidental behind it (12 cm in at 30°: about 4 cm). The head was then drawn at the natural's height, inside the accidental.
+- **Fixes (visual only; strikes and slides unchanged):**
+  - `MalletVisualSolver.SolvePitch` solves again onto a higher bar's top when the lift carries the drawn head over it.
+  - `InUpperRowSpace`: in the raised row's spaces up to `StrikeConfig.UpperRowSpaceBridge` 0.08 m wide, with no natural beneath, the head is held at the accidentals' height. Over a natural's far end it rests on the natural, lower, as before. A stroke into a space still sounds nothing.
+  - `SetupGripSlides` writes the new field.
+- **Results:** EditMode 672/673 in the open Editor, which the human had just reopened (a batch run was refused while it was opening). The one failure is a timeout, not a failed check: `PerformanceBudgetTests.TextureFormats_AstcOnAndroid` ran past its 180 s limit (211 s, then 283 s alone), with 0.6 GB of RAM free. It checks the build's texture import formats, which this change doesn't touch (no texture or .meta in the diff; subtarget ASTC), and it passed in the run before (670/670). Re-run it alone once the Editor has warmed up. Three new `MalletVisualSolverTests`: the head held at the accidentals' height in the E–F space past the naturals; over E4's far end under that space it rests on E4; a turn carrying the head from C4 onto C#4 puts it on C#4's top.
+- **Not checked by Claude:** how it looks on the Swan. Where the space meets a natural's far end, the head steps up 2.2 cm onto the space's height, as it does onto an accidental.
+
+Human, on the Swan devkit:
+- [ ] Slide or rest a mallet along the raised row across the gaps between its groups: the head stays at the raised bars' height.
+- [ ] Strike near a lower bar's far end and push in: the head is never drawn inside the raised bar behind it.

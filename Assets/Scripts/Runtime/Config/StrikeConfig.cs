@@ -90,6 +90,8 @@ namespace UayBalam.NeonMarimba.Config
         [Header("Visual clamp (GM-11)")]
         [Tooltip("The most the mallet pitches up to keep its head on the bars; deeper pushes hold it here (GM-05b; 25 and then unclamped before).")]
         public float VisualClampMaxDegrees = 40f;
+        [Tooltip("Spaces in the raised accidental row up to this wide (the E–F and B–C spaces, 6–7 cm) hold a drawn head at the accidentals' height where no natural lies beneath, so it glides across the row instead of sinking (m; 2026-11-24). Visual only: a stroke into the space still sounds nothing.")]
+        public float UpperRowSpaceBridge = 0.08f;
 
         public float HardnessBias(MalletHardness hardness)
         {

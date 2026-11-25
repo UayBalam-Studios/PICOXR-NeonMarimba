@@ -21,7 +21,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
     ///   while its grip is held), and the DebugInputRouter Play/TriggerLeft and TriggerRight (SetupPhase8 added them for
     ///   the height setup): the dev Surge shortcut moves to both grips + both triggers, since a held grip is now how a
     ///   mallet slides. The scene saves only when a reference changed.
-    /// - StrikeConfig gets its new fields (DragDecay, SlideHoldDepth, GripHoldValue, GripReleaseValue) written with
+    /// - StrikeConfig gets its new fields (DragDecay, SlideHoldDepth, GripHoldValue, GripReleaseValue, UpperRowSpaceBridge) written with
     ///   their defaults.
     /// The rest of the feature is code (StrikeDetector's grip and fading slides, PlayInputRouter's stick direction) and
     /// the setups that build the changed text (SetupPhase8's Controls row, SetupSongs' slide strip).
@@ -41,7 +41,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
             // A field new to the class loads with its default; writing the asset puts it in the file.
             string configText = AssetText(StrikeConfigPath);
-            bool configChanged = !configText.Contains("DragDecay:") || !configText.Contains("SlideHoldDepth:") || !configText.Contains("GripHoldValue:");
+            bool configChanged = !configText.Contains("DragDecay:") || !configText.Contains("SlideHoldDepth:") || !configText.Contains("GripHoldValue:") ||
+                                 !configText.Contains("UpperRowSpaceBridge:");
             if (configChanged)
             {
                 EditorUtility.SetDirty(strike);

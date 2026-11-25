@@ -10,7 +10,9 @@ namespace UayBalam.NeonMarimba.Instrument
     /// mallet at the limit, so the head never drops through the bars or into a gap. Visual only: strike detection always
     /// uses the tracked pose (and counts the same surface: <see cref="StrikeDetector"/>). Since 2026-11-24 the turn is
     /// about a level axis (<see cref="LevelAxis"/>) and carries on from the frame before, so the head only lifts and moves
-    /// along its heading: it never swings sideways or flips from one side to the other.
+    /// along its heading: it never swings sideways or flips from one side to the other. The head is also never drawn
+    /// lower than the raised accidental row where it is: a turn that carries it over an accidental lifts it onto that
+    /// accidental's top, and it glides across the row's wide spaces at the accidentals' height.
     /// </summary>
     public sealed class MalletVisualSolver
     {
@@ -57,6 +59,23 @@ namespace UayBalam.NeonMarimba.Instrument
             if (_layout == null || !TryFindPlane(head, out float plane)) return 0f;
 
             axis = axis.normalized;
+            float degrees = SolveForPlane(pivot, head, axis, plane, previousDegrees);
+
+            // The turn moves the head along its heading as it lifts it. If that carries it over a higher bar (an
+            // accidental just past the end of the natural it struck), it would be drawn inside that bar: lift it onto
+            // that bar's top instead (2026-11-24, the human: the mallet "render[s] lower than what is supposed to be").
+            Vector3 drawn = DrawnHead(pivot, head, axis, degrees);
+            if (TryFindPlane(drawn, out float higher) && higher > plane + 1e-4f)
+            {
+                degrees = SolveForPlane(pivot, head, axis, higher, previousDegrees);
+            }
+
+            return degrees;
+        }
+
+        /// <summary>The turn about the normalized <paramref name="axis"/> that puts the head on <paramref name="plane"/>.</summary>
+        float SolveForPlane(Vector3 pivot, Vector3 head, Vector3 axis, float plane, float previousDegrees)
+        {
             Vector3 r = head - pivot;
             Vector3 parallel = Vector3.Dot(r, axis) * axis;
             Vector3 perpendicular = r - parallel;
@@ -105,10 +124,24 @@ namespace UayBalam.NeonMarimba.Instrument
                 var row = (BarRow)r;
                 plane = _layout.RowTopY(row) + _config.HeadRadius;
                 if (head.y < plane && _layout.FindBarBridged(row, head.x, head.z, _config.FootprintMargin, _config.GapBridge) >= 0) return true;
+                if (row == BarRow.Accidental && head.y < plane && InUpperRowSpace(head)) return true;
             }
 
             plane = 0f;
             return false;
+        }
+
+        /// <summary>
+        /// GM-11 (2026-11-24): in one of the accidental row's wide spaces (E–F, B–C) where no natural lies beneath (past
+        /// the naturals' far ends): the head glides across at the accidentals' height instead of sinking into the space,
+        /// as it does over the narrow gaps. Over a natural's far end it rests on that natural, lower, as before.
+        /// </summary>
+        bool InUpperRowSpace(Vector3 head)
+        {
+            float margin = _config.FootprintMargin;
+            if (_layout.FindBarBridged(BarRow.Natural, head.x, head.z, margin, _config.GapBridge) >= 0) return false;
+
+            return _layout.FindBarBridged(BarRow.Accidental, head.x, head.z, margin, _config.UpperRowSpaceBridge) >= 0;
         }
 
         static float WrapRadians(float angle)
