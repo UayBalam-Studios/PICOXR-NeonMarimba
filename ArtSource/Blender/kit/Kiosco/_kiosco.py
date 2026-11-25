@@ -78,7 +78,9 @@ def L_():
             "plaza": {"floor": p["floor"], "half": p["half"], "street": p["street"], "front": p["front"], "ringWalk": p["ringWalk"],
                       "orthWalk": p["orthWalk"], "diagWalk": p["diagWalk"], "bedH": p["bedH"], "perimeter": p["perimeter"]},
             "garland": {"count": len(j["flowers"]), "az": [j["garland"]["az0"], j["garland"]["az1"]], "y": j["garland"]["y"],
-                        "size": j["garland"]["size"], "inset": j["garland"]["inset"]},
+                        "size": j["garland"]["size"], "inset": j["garland"]["inset"],
+                        # every flower round the eave (the garland-ring feature): (azimuth in degrees, pitch class)
+                        "ring": [(f["yaw"], f["kind"]) for f in j.get("ringFlowers", [])]},
             "papel": {"poleR": j["papel"]["poleR"], "poleH": j["papel"]["poleH"], "flag": [j["papel"]["flagW"], j["papel"]["flagH"]],
                       "spacing": j["papel"]["spacing"]},
             "lights": {"strings": j["lights"]["strings"], "from": [j["lights"]["fromR"], j["lights"]["fromY"]], "to": j["lights"]["to"],

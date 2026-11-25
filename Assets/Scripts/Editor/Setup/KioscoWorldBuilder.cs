@@ -94,6 +94,18 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             new("KioscoGarland", "Flowers", "Garland", "AR_KioscoGarland", Near),
             new("KioscoGarland", "Rope", "Garland", "AR_KioscoPaper", Near),
             new("KioscoGarland", "Cores", "Garland", "AR_KioscoPaper", Near),
+            // The garland repeated over the other five faces (the garland-ring feature), so the flowers close round the
+            // player; each face its own pair (its dahlias; its twine, leaves and centres), so only those in view are drawn.
+            new("KioscoGarland", "Flowers2", "Garland", "AR_KioscoGarland", Near),
+            new("KioscoGarland", "Paper2", "Garland", "AR_KioscoPaper", Near),
+            new("KioscoGarland", "Flowers3", "Garland", "AR_KioscoGarland", Near),
+            new("KioscoGarland", "Paper3", "Garland", "AR_KioscoPaper", Near),
+            new("KioscoGarland", "Flowers4", "Garland", "AR_KioscoGarland", Near),
+            new("KioscoGarland", "Paper4", "Garland", "AR_KioscoPaper", Near),
+            new("KioscoGarland", "Flowers5", "Garland", "AR_KioscoGarland", Near),
+            new("KioscoGarland", "Paper5", "Garland", "AR_KioscoPaper", Near),
+            new("KioscoGarland", "Flowers6", "Garland", "AR_KioscoGarland", Near),
+            new("KioscoGarland", "Paper6", "Garland", "AR_KioscoPaper", Near),
             new("KioscoBody", "Plaster", "Body", "AR_KioscoPlaster", Mid),
             new("KioscoBody", "Red", "Body", "AR_KioscoRed", Mid),
             new("KioscoBody", "Wood", "Body", "AR_KioscoTrim", Mid),
@@ -639,14 +651,15 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         /// <summary>The channel data a kit's modules get: the garland's pitch classes, the lampposts' collars' bands.</summary>
         static Func<string, Action<Mesh>> Channels(string kit) => kit switch
         {
-            "KioscoGarland" => module => module == "Flowers" ? WriteFlowerChannels : null,
+            "KioscoGarland" => module => module.StartsWith("Flowers", StringComparison.Ordinal) ? WriteFlowerChannels : null,
             "KioscoStreetLife" => module => module == "Collars" ? WriteCollarChannels : null,
             _ => null,
         };
 
         /// <summary>
-        /// TEXCOORD3 for the garland: x the pitch class of the nearest flower (C on the left to B on the right, GM-19), zw the
-        /// way that flower faces (toward the kiosk's axis, x and z), for the feature's third part.
+        /// TEXCOORD3 for the garland's flowers (the front's and, since the garland-ring feature, the repeats' round the eave):
+        /// x the pitch class of the nearest flower (the front's C on the left to B on the right, GM-19), zw the way that
+        /// flower faces (toward the kiosk's axis, x and z), for the feature's third part.
         /// </summary>
         static void WriteFlowerChannels(Mesh mesh)
         {
@@ -654,27 +667,27 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             var data = new List<Vector4>(vertices.Length);
             foreach (Vector3 v in vertices)
             {
-                int pc = NearestFlower(v);
-                Vector3 at = Layout.Flower(pc);
+                int flower = NearestRingFlower(v);
+                Vector3 at = Layout.RingFlower(flower);
                 Vector2 inward = new Vector2(-at.x, -at.z).normalized;
-                data.Add(new Vector4(ChannelState.PitchClassStart + pc, 0f, inward.x, inward.y));
+                data.Add(new Vector4(ChannelState.PitchClassStart + Layout.RingFlowerPitchClass(flower), 0f, inward.x, inward.y));
             }
 
             mesh.SetUVs(3, data);
         }
 
-        /// <summary>The garland flower nearest a point, across the plan (x, z).</summary>
-        public static int NearestFlower(Vector3 position)
+        /// <summary>The garland flower round the eave nearest a point, across the plan (x, z): its ring index.</summary>
+        public static int NearestRingFlower(Vector3 position)
         {
             int nearest = 0;
             float best = float.MaxValue;
-            for (int pc = 0; pc < Layout.FlowerCount; pc++)
+            for (int i = 0; i < Layout.RingFlowerCount; i++)
             {
-                Vector3 at = Layout.Flower(pc);
+                Vector3 at = Layout.RingFlower(i);
                 float d = new Vector2(position.x - at.x, position.z - at.z).sqrMagnitude;
                 if (d >= best) continue;
                 best = d;
-                nearest = pc;
+                nearest = i;
             }
 
             return nearest;

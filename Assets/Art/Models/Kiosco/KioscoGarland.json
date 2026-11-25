@@ -28,6 +28,96 @@
       "budget": 3000,
       "isStatic": true,
       "anchors": []
+    },
+    {
+      "name": "Flowers2",
+      "mesh": "KioscoGarland_Flowers2",
+      "lod1": "",
+      "triangles": 10240,
+      "budget": 10400,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Paper2",
+      "mesh": "KioscoGarland_Paper2",
+      "lod1": "",
+      "triangles": 1800,
+      "budget": 2200,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Flowers3",
+      "mesh": "KioscoGarland_Flowers3",
+      "lod1": "",
+      "triangles": 10240,
+      "budget": 10400,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Paper3",
+      "mesh": "KioscoGarland_Paper3",
+      "lod1": "",
+      "triangles": 1800,
+      "budget": 2200,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Flowers4",
+      "mesh": "KioscoGarland_Flowers4",
+      "lod1": "",
+      "triangles": 10240,
+      "budget": 10400,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Paper4",
+      "mesh": "KioscoGarland_Paper4",
+      "lod1": "",
+      "triangles": 1800,
+      "budget": 2200,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Flowers5",
+      "mesh": "KioscoGarland_Flowers5",
+      "lod1": "",
+      "triangles": 10240,
+      "budget": 10400,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Paper5",
+      "mesh": "KioscoGarland_Paper5",
+      "lod1": "",
+      "triangles": 1800,
+      "budget": 2200,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Flowers6",
+      "mesh": "KioscoGarland_Flowers6",
+      "lod1": "",
+      "triangles": 10240,
+      "budget": 10400,
+      "isStatic": true,
+      "anchors": []
+    },
+    {
+      "name": "Paper6",
+      "mesh": "KioscoGarland_Paper6",
+      "lod1": "",
+      "triangles": 1800,
+      "budget": 2200,
+      "isStatic": true,
+      "anchors": []
     }
   ]
 }

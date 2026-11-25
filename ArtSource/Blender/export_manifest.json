@@ -147,11 +147,21 @@
       ]
     },
     "Kiosco/KioscoGarland": {
-      "inputs": "0a2a64df257321272c81dde0e1db07cb8525b30282fca9f76956a76bb4a30791",
+      "inputs": "5ed4bcab9215b29bcb8b4d5fa27c58b1c413c2cb76e31d7a9bd54e48e926dd6a",
       "outputs": [
         "Assets/Art/Models/Kiosco/KioscoGarland.json",
         "Assets/Art/Models/Kiosco/KioscoGarland_Cores.fbx",
         "Assets/Art/Models/Kiosco/KioscoGarland_Flowers.fbx",
+        "Assets/Art/Models/Kiosco/KioscoGarland_Flowers2.fbx",
+        "Assets/Art/Models/Kiosco/KioscoGarland_Flowers3.fbx",
+        "Assets/Art/Models/Kiosco/KioscoGarland_Flowers4.fbx",
+        "Assets/Art/Models/Kiosco/KioscoGarland_Flowers5.fbx",
+        "Assets/Art/Models/Kiosco/KioscoGarland_Flowers6.fbx",
+        "Assets/Art/Models/Kiosco/KioscoGarland_Paper2.fbx",
+        "Assets/Art/Models/Kiosco/KioscoGarland_Paper3.fbx",
+        "Assets/Art/Models/Kiosco/KioscoGarland_Paper4.fbx",
+        "Assets/Art/Models/Kiosco/KioscoGarland_Paper5.fbx",
+        "Assets/Art/Models/Kiosco/KioscoGarland_Paper6.fbx",
         "Assets/Art/Models/Kiosco/KioscoGarland_Rope.fbx",
         "Assets/Art/Textures/Kiosco/KioscoPaper_Albedo.png",
         "Assets/Art/Textures/Kiosco/KioscoPaper_Emissive.png",

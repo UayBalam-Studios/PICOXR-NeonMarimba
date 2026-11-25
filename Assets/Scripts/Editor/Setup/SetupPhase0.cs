@@ -27,8 +27,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
     {
         public const string BootstrapScenePath = "Assets/Scenes/Bootstrap.unity";
 
-        /// <summary>The app version (PlayerSettings.bundleVersion; PRD 5.2): 1.1.3 since 2026-11-20, 0.1.0 before.</summary>
-        public const string AppVersion = "1.1.3";
+        /// <summary>The app version (PlayerSettings.bundleVersion; PRD 5.2): 1.1.6 since 2026-11-25 (the garland-ring
+        /// feature, at the human's request), 1.1.3 from 2026-11-20, 0.1.0 before.</summary>
+        public const string AppVersion = "1.1.6";
 
         /// <summary>
         /// AUD-06's Real Voices: above every AudioSource that can sound at once (since GM-09c the 64 instrument voices, the
