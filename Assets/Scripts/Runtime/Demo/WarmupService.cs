@@ -37,7 +37,7 @@ namespace UayBalam.NeonMarimba.Demo
             "Strike the bright bar. The dimmer ones come next.",
             "Tap the glowing bar gently, then strike it firmly.",
             "Alternate both mallets on the glowing bar: left, right, left, right.",
-            "Flick the left stick → to bring the high notes to you, then ← back.",
+            "Flick the left stick ← to bring the high notes to you, then → back.",
             "Press A, play a few notes, press A again, then play along.",
             "On the looper console, poke a beat in the BEAT row: Cumbia, Pop, Vals or Son.",
             "Press the Menu button on your left controller.",

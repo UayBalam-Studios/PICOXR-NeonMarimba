@@ -5050,6 +5050,10 @@ MonoBehaviour:
   _rightMallet: {fileID: 630039478}
   _leftRing: {fileID: 592363855}
   _rightRing: {fileID: 1487245580}
+  _gripLeft: {fileID: -2156920166931952122, guid: 9289220f7254e314d875ac9cdbfb4f28, type: 3}
+  _gripRight: {fileID: -6261352982723226374, guid: 9289220f7254e314d875ac9cdbfb4f28, type: 3}
+  _gripLeftValue: {fileID: -3366818442315471649, guid: 9289220f7254e314d875ac9cdbfb4f28, type: 3}
+  _gripRightValue: {fileID: 241030902557282113, guid: 9289220f7254e314d875ac9cdbfb4f28, type: 3}
 --- !u!114 &1779745122
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5994,6 +5998,8 @@ MonoBehaviour:
   _config: {fileID: 11400000, guid: e7396cde71e604941908f062a034cdd7, type: 2}
   _gripLeft: {fileID: -3474108189044215142, guid: 9289220f7254e314d875ac9cdbfb4f28, type: 3}
   _gripRight: {fileID: -6261352982723226374, guid: 9289220f7254e314d875ac9cdbfb4f28, type: 3}
+  _triggerLeft: {fileID: 4037524836946706620, guid: 9289220f7254e314d875ac9cdbfb4f28, type: 3}
+  _triggerRight: {fileID: 5772220656590315485, guid: 9289220f7254e314d875ac9cdbfb4f28, type: 3}
 --- !u!114 &2108196204
 MonoBehaviour:
   m_ObjectHideFlags: 0

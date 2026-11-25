@@ -20,6 +20,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             SetupMenuRay.Run,
             SetupLanguages.Run,
             SetupVoices.Run,
+            SetupGripSlides.Run,
         };
 
         [MenuItem("Tools/NeonMarimba/Setup/Run All")]

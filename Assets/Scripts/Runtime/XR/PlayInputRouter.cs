@@ -8,8 +8,8 @@ using UnityEngine.InputSystem;
 namespace UayBalam.NeonMarimba.XR
 {
     /// <summary>
-    /// Left stick → StickFlick → InstrumentAnchor (slide left/right, height up/down); stick click re-centers
-    /// (GM-03, XR-04). Only in Play, and ignored while paused.
+    /// Left stick → StickFlick → InstrumentAnchor (the marimba slides the way the stick is flicked, height up/down);
+    /// stick click re-centers (GM-03, XR-04). Only in Play, and ignored while paused.
     /// </summary>
     public sealed class PlayInputRouter : MonoBehaviour
     {
@@ -60,10 +60,8 @@ namespace UayBalam.NeonMarimba.XR
             switch (flick)
             {
                 case FlickDirection.Left:
-                    _anchor.Slide(-1);
-                    break;
                 case FlickDirection.Right:
-                    _anchor.Slide(+1);
+                    _anchor.Slide(StickFlick.SlideSign(flick)); // the marimba moves the way the stick is flicked
                     break;
                 case FlickDirection.Up:
                     _anchor.NudgeHeight(+1);

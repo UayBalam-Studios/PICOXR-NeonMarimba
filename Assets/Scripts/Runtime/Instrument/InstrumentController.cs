@@ -4,13 +4,15 @@ using UayBalam.NeonMarimba.Persistence;
 using UayBalam.NeonMarimba.Reactive;
 using UayBalam.NeonMarimba.XR;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.XR.Interaction.Toolkit;
 
 namespace UayBalam.NeonMarimba.Instrument
 {
     /// <summary>
-    /// Runs strike (and slide, GM-05b) and dead-stroke detection each LateUpdate on both mallet heads in instrument space
-    /// and publishes the results on <see cref="StrikeBus"/> (GM-05 – GM-08). Just before rendering it applies the visual
+    /// Runs strike (and slide, GM-05b: while that controller's grip is held) and dead-stroke detection each LateUpdate on
+    /// both mallet heads in instrument space and publishes the results on <see cref="StrikeBus"/> (GM-05 – GM-08). Just
+    /// before rendering it applies the visual
     /// clamp and places each contact ring under the head as drawn (GM-11, GM-11b). Skipped
     /// while paused (the rings hide); every mallet's previous sample resets when the anchor moves, the range changes,
     /// tracking changes or the game resumes.
@@ -28,12 +30,23 @@ namespace UayBalam.NeonMarimba.Instrument
         [SerializeField] ContactRingView _leftRing;
         [SerializeField] ContactRingView _rightRing;
 
+        [Tooltip("GM-05b: a mallet slides along the bars only while its controller's grip is held: the grip button (Play/GripLeft, GripRight)...")]
+        [SerializeField] InputActionReference _gripLeft;
+        [SerializeField] InputActionReference _gripRight;
+
+        [Tooltip("...or the grip's travel past StrikeConfig.GripHoldValue (Play/GripLeftValue, GripRightValue).")]
+        [SerializeField] InputActionReference _gripLeftValue;
+        [SerializeField] InputActionReference _gripRightValue;
+
         StrikeDetector _strikes;
         DeadStrokeDetector _deadStrokes;
         MalletVisualSolver _visual;
         readonly MalletRig[] _mallets = new MalletRig[MalletCount];
         readonly ContactRingView[] _rings = new ContactRingView[MalletCount];
+        readonly InputAction[] _grips = new InputAction[MalletCount];
+        readonly InputAction[] _gripValues = new InputAction[MalletCount];
         readonly bool[] _wasTracked = new bool[MalletCount];
+        readonly float[] _visualDegrees = new float[MalletCount];
         SessionState _session;
         StrikeBus _bus;
         SettingsModel _settings;
@@ -58,11 +71,7 @@ namespace UayBalam.NeonMarimba.Instrument
                     return;
                 }
 
-                for (int i = 0; i < MalletCount; i++)
-                {
-                    _mallets[i].SetVisualPitch(0f);
-                    _rings[i].Hide();
-                }
+                for (int i = 0; i < MalletCount; i++) ClearVisual(i);
             }
         }
 
@@ -75,6 +84,10 @@ namespace UayBalam.NeonMarimba.Instrument
             _mallets[1] = _rightMallet;
             _rings[0] = _leftRing;
             _rings[1] = _rightRing;
+            _grips[0] = _gripLeft != null ? _gripLeft.action : null;
+            _grips[1] = _gripRight != null ? _gripRight.action : null;
+            _gripValues[0] = _gripLeftValue != null ? _gripLeftValue.action : null;
+            _gripValues[1] = _gripRightValue != null ? _gripRightValue.action : null;
         }
 
         void OnEnable()
@@ -82,6 +95,11 @@ namespace UayBalam.NeonMarimba.Instrument
             GameServices.Registry.Unregister<InstrumentController>();
             GameServices.Registry.Register(this);
             Application.onBeforeRender += OnBeforeRenderVisuals;
+            for (int i = 0; i < MalletCount; i++)
+            {
+                _grips[i]?.Enable(); // shared with DebugInputRouter: never disabled here
+                _gripValues[i]?.Enable();
+            }
         }
 
         void OnDisable()
@@ -117,7 +135,7 @@ namespace UayBalam.NeonMarimba.Instrument
         {
             if (_session.IsPaused || !_strikesEnabled)
             {
-                for (int i = 0; i < MalletCount; i++) _rings[i].Hide();
+                for (int i = 0; i < MalletCount; i++) ClearVisual(i); // a mallet bent when the game paused straightens
                 return;
             }
 
@@ -144,6 +162,7 @@ namespace UayBalam.NeonMarimba.Instrument
                 }
 
                 Vector3 head = instrument.InverseTransformPoint(mallet.HeadWorld);
+                _strikes.SampleGrip(i, _grips[i] != null && _grips[i].IsPressed(), _gripValues[i] != null ? _gripValues[i].ReadValue<float>() : 0f);
                 if (_strikes.Step(i, head, dt, time, out StrikeHit hit))
                 {
                     BarSpec bar = layout[hit.BarIndex];
@@ -173,19 +192,32 @@ namespace UayBalam.NeonMarimba.Instrument
             for (int i = 0; i < MalletCount; i++)
             {
                 MalletRig mallet = _mallets[i];
-                if (!mallet.IsTracked) continue;
+                if (!mallet.IsTracked)
+                {
+                    _visualDegrees[i] = 0f;
+                    continue;
+                }
 
                 Vector3 head = instrument.InverseTransformPoint(mallet.HeadWorld);
                 Vector3 grip = instrument.InverseTransformPoint(mallet.GripWorld);
-                Vector3 axis = instrument.InverseTransformDirection(mallet.PitchAxisWorld);
-                float pitch = _visual.SolvePitch(grip, head, axis);
-                mallet.SetVisualPitch(pitch);
+                Vector3 axis = MalletVisualSolver.LevelAxis(instrument.InverseTransformDirection(mallet.PitchAxisWorld), head - grip);
+                float pitch = _visual.SolvePitch(grip, head, axis, _visualDegrees[i]);
+                _visualDegrees[i] = pitch;
+                mallet.SetVisualTurn(pitch, instrument.TransformDirection(axis));
 
                 Vector3 drawn = MalletVisualSolver.DrawnHead(grip, head, axis, pitch);
                 ContactRing ring = ContactRingModel.Solve(layout, drawn, _config.HeadRadius, _marimba.ContactRingDistance, _marimba.ContactRingLift);
                 if (ring.Visible) _rings[i].Show(ring, PitchColorMap.NoteColor(layout[ring.BarIndex].Midi).linear);
                 else _rings[i].Hide();
             }
+        }
+
+        /// <summary>The mallet drawn as tracked and its ring hidden (paused, or strikes off).</summary>
+        void ClearVisual(int mallet)
+        {
+            _mallets[mallet].ClearVisualTurn();
+            _visualDegrees[mallet] = 0f;
+            _rings[mallet].Hide();
         }
 
         void SetLayout(InstrumentLayout layout)

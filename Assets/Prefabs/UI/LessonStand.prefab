@@ -9813,8 +9813,8 @@ MonoBehaviour:
   - L
   - R
   - A pause or the same mallet twice starts over
-  - "\u2192  High notes"
-  - "\u2190  Back"
+  - "\u2190  High notes"
+  - "\u2192  Back"
   - Skip step
   - End tour
   - Tour done
@@ -11340,7 +11340,7 @@ MonoBehaviour:
   m_fontSizeBase: 17
   m_fontWeight: 400
   m_enableAutoSizing: 0
-  m_fontSizeMin: 17
+  m_fontSizeMin: 11
   m_fontSizeMax: 17
   m_fontStyle: 0
   m_HorizontalAlignment: 1
@@ -16782,7 +16782,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u2192  High notes"
+  m_text: "\u2190  High notes"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
   m_sharedMaterial: {fileID: 856748162957389612, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
@@ -23082,7 +23082,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u2190  Back"
+  m_text: "\u2192  Back"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}
   m_sharedMaterial: {fileID: 856748162957389612, guid: 80040639c3eca9f4ba4e1bba3157a98d, type: 2}

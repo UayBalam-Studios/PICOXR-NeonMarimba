@@ -21671,7 +21671,7 @@ MonoBehaviour:
   m_text: "\u4E2D\u6587"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 2926b1bc30dd19548826665ef1c92a32, type: 2}
-  m_sharedMaterial: {fileID: 1641975644398161322, guid: 2926b1bc30dd19548826665ef1c92a32, type: 2}
+  m_sharedMaterial: {fileID: 4552604210985549013, guid: 2926b1bc30dd19548826665ef1c92a32, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []

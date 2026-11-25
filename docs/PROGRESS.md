@@ -2730,3 +2730,76 @@ Human, on the Swan devkit:
 - [ ] Fast runs over the whole marimba, then a held low chord: every note rings out, none drops or clicks, low notes keep ringing under the run.
 - [ ] With a fast loop playing and Master and Instrument at 10, playing hard over it: no crackle or distortion.
 - [ ] Normal playing sounds as before: a single note's level and tail, the dead stroke, the drum loops, the ambience.
+
+## Feature: Grip slides and the stick's direction (2026-11-24)
+- **The request:** "When the user uses the left control stick to the left or to the right, the marimba moves to the opposite direction. Can you make it so that, when the user moves the stick to the left, the marimba moves to that direction instead?" and "When the user drags the mallet to the sides and it plays various notes (like a keyboard) still feels unpolished … they need to hold the Grip button. If the user is not holding the Grip button, then the mallet should hit the note and not allow for dragging. This should also make the force of the hit only appliable when the user hits the first note … If the user hits the first note with force, then volume goes up. As they drag, the volume of the next note should decrease slowly and so on." PRD: GM-03, GM-05b, GM-33's step 5, UI-05, §2.1, §3, R28, "Feature — Grip slides and the stick's direction". Branch `feature/grip-slides` from main a074a9f.
+- **The stick:** `PlayInputRouter` called `InstrumentAnchor.Slide(+1)` for a flick right. `Slide(+1)` brings the high notes to the player by moving the Instrument to the left (its local x is −SlideOffset), so the marimba moved against the stick. Now `StickFlick.SlideSign` maps Left → +1 and Right → −1: the marimba moves the way it's flicked. The tour's step 5 follows: "Flick the left stick ← to bring the high notes to you, then → back.", its chips "←  High notes" and "→  Back" (Spanish and Chinese too).
+- **The grip:** `InstrumentController` samples Play/GripLeft and GripRight (already in NeonInput) into `StrikeDetector.SetGrip` every frame before `Step`. `TrySlide` returns at once without the grip, so a mallet whose grip isn't held only strikes.
+- **The fading force:** the detector keeps each mallet's slide velocity. A strike with the grip held sets it to the strike's own velocity (GM-06); each slide note sounds `NextDragVelocity01` = max(previous × `DragDecay` 0.9, min(previous, `DragMinVelocity01` 0.2)) and becomes the new previous. About 1 dB softer a bar (0.9 in velocity under GM-09's −24 dB × (1 − v^0.6) curve), down to 0.2 (≈ −15 dB) on a long slide, never louder than the note before. A slide with no strike first (gripped with the head already at bar level) starts at `DragVelocity01` by its speed, as before, and fades the same way. A strike without the grip clears it (its force is its own note's), as do letting go of the grip, leaving bar level and `ResetMallet`. Above about v 0.8 GM-09b's −3 dB ceiling flattens the first notes of a very hard hit's slide: they all play at the ceiling until the velocity falls under it.
+- **The dev Surge:** in development builds holding both grips for a second forced a Surge, which a two-mallet drag would now trigger. `DebugInputRouter` now also needs both triggers (Play/TriggerLeft, TriggerRight, which SetupPhase8 added for the height setup).
+- **Controls:** a row "Drag across the bars — Hold grip" after Play in Pause › Controls (`SetupPhase8.ControlRows`; Spanish "Arrastrar la baqueta" / "Mantén el grip", Chinese "拖动琴槌" / "按住握持键"). Eleven rows with the worlds' row; the last ends at y 675 of the 704-unit panel.
+- **Setup:** `SetupGripSlides` (Run All, after `SetupVoices`) wires the two grips on the InstrumentController and the two triggers on the DebugInputRouter in Bootstrap, saving only when one changed, and writes `DragDecay` into StrikeConfig. Languages - Rebuild Localized UI rebuilt the panels with the new text; the Chinese faces gained the new characters (握, 持, 键, 拖 …), so the Noto SC SDF assets and the materials they hand the panels changed.
+- **Results:**
+  - **Setup:** in the open Editor: Languages - Rebuild Localized UI, then `SetupGripSlides` (Bootstrap: 4 references; StrikeConfig: `DragDecay: 0.9`). The rebuild also regenerated `ScenarioSelectPanel.prefab` with new file IDs and nothing else (checked with the IDs normalized), so it was reverted. NeonInput.inputactions is unchanged: Input System 1.20 imports two references per action (the earlier one DebugInputRouter's grips use, and the one the setup picks), both valid.
+  - **EditMode:** the whole suite 662/662 in the open Editor (650 before; 12 new): `StickFlickTests.SlideSign_…`, `StrikeDetectorTests.LateralMoveBelowPlane_IntoNeighbor_WithoutTheGrip_Silent` (and `…_WithTheGrip_Slides`, renamed), nine new `SlideTests` (no slide without the grip; the strike’s force its own without it; the force carries and fades; a harder strike a louder slide; C3 → C6 fades to the floor; a soft strike stays soft; gripped after the strike, a fresh slide; letting go ends it; lifted off and struck again, a new force), `VelocityTests.NextDrag_…`; the existing `SlideTests` run with the grip held and the allocation test toggles it.
+  - **Mockups:** the pause page and its copy (two pages) gain the Controls row; rendered with headless Edge, the panel holds all eleven rows. The tour's slide step isn't in the mockups. The product PRD (playing, moving the marimba, Controls, the features table, a risk, the changelog) and the external PRD copy updated.
+  - **APK:** not built (not asked).
+- **Not checked by Claude:** how slides feel and sound on the Swan; whether 0.9 a bar fades "slowly" enough (tune `StrikeConfig.DragDecay`: higher fades slower), and whether players press the grip before the mallet lands (the strike's force carries only if it's down then; a grip pressed just after starts a fresh, speed-based slide).
+
+Human, on the Swan devkit:
+- [ ] Flick the left stick ←: the marimba moves left and the high notes come to you; → moves it right. The tour's slide step reads ← for the high notes and ticks both ways.
+- [ ] Without the grip: strikes sound as before; a mallet held on the bars and moved along them plays nothing more.
+- [ ] Holding a mallet's grip, strike hard and slide along the bars: the first note is loud, each next bar a little softer, settling soft but audible on a long slide. Strike gently and slide: it stays gentle. Each grip works for its own mallet; letting go mid-slide stops it.
+- [ ] Pause › Controls shows "Drag across the bars — Hold grip" in English, Spanish and Chinese, all rows inside the panel.
+
+### Swan test 1 (2026-11-24)
+- **The report:** "The Grip button being held is not detected on many occassions, making a strong hit on the marimba only play once even if the user is holding the button while this is happening."
+- **Causes (read from the code; not seen on the headset):**
+  - The grip came only from Play/GripLeft and GripRight, bound to `gripPressed`, which PICO sets in its native code (no threshold in the SDK's C#). A grip held lightly may never report pressed.
+  - A hard hit's follow-through carries the tracked hand well past `DragDepth` (10 cm under the hit plane) while the visual clamp still draws the mallet on the bar. Past 10 cm the detector dropped both the bar the slide came from and the strike's force, so dragging on at that depth was silent. Coming back up, the first bar was entered from below and skipped, and the rest played at the unstruck, speed-based level.
+  - A bar reached during the follow-through (steeper than `DragMaxSlope` and faster than `DragSteepSpeed`), or within `MinRestrikeInterval` of the strike, was marked as passed and never sounded.
+- **Fixes:**
+  - `StrikeDetector.SampleGrip(mallet, button, value)`: held while the button reports pressed or once the grip's analog travel reaches `GripHoldValue` 0.3, until it eases under `GripReleaseValue` 0.15. The new Value actions Play/GripLeftValue and GripRightValue read `<XRController>{LeftHand}/grip` and `{RightHand}/grip` (`PXR_Controller.grip`, an AxisControl).
+  - Once a slide has begun (a strike with the grip held, or its first note), the head counts as on the bars down to `SlideHoldDepth` 0.30 m. A slide still begins only within `DragDepth`, and lifting the head over the bars, going past 0.30 m or letting go of the grip ends it.
+  - A bar reached in a follow-through or too soon after a note is deferred, not skipped: it sounds once the head moves along it.
+  - `SetupGripSlides` adds the two actions to NeonInput (ids kept; 42 lines added, nothing else changed), wires them on the InstrumentController and writes the three new StrikeConfig fields.
+- **Results:** EditMode 667/667 in the open Editor (662 before). Five new `SlideTests`: grip hysteresis; a hard hit following through 18 cm under the bars, the slide goes on with the strike's force; 18 cm under with no slide begun, silent; past `SlideHoldDepth` the slide ends; a steep follow-through onto the neighbour, then along it, the neighbour sounds.
+- **Not checked by Claude:** the Swan's grip travel values (if a light hold still isn't seen, lower `GripHoldValue`), and how a 30 cm hold feels. The visual clamp still holds the drawn mallet at its 40° limit, so a slide pushed far under the bars can sound while the mallet is drawn through them (PR #35 reworks the clamp).
+
+Human, on the Swan devkit:
+- [ ] Holding a grip lightly (not squeezed all the way), strike and slide: the slide plays.
+- [ ] Holding a grip, strike hard and let the hand follow through, then drag along the bars: each bar plays, the first loud, then softer.
+- [ ] Without the grip, a hard strike plays only its note.
+
+### Swan test 2 (2026-11-24)
+- **The report:** "the mallet now moves to the right or left when the end hits a key in the marimba and makes a weird visual glitch that makes the user feel a bit dizzy … The mallet should not move that crazy towards the left or the right. It should feel more natural and realistic." The human chose a fix on top of this branch's logic over bringing in the open steady-mallets branch (PR #35).
+- **The headset:** `adb shell screencap`, `screenrecord` and `pico-cli capture` all fail on the Swan with the game in front and the display awake ("Capturing failed"; a 0-byte recording). Its own recorder saves to `/sdcard/DCIM/ScreenRecording`, which adb can pull. Nothing was recorded this round.
+- **Causes (read from the code):**
+  - The visual clamp turned the drawn mallet about the controller's own right (`MalletRig.PitchAxisWorld`). A rolled wrist tilts that axis, so lifting the head onto the bar also moved it sideways, by about lift × tan(roll): a 6 cm push at 40° of roll threw it about 5 cm. Hard hits and grip slides push the hand deeper, so the throw grew.
+  - Of the two turns that put the head on the plane, `SolvePitch` took the smaller each frame. As the shaft passes upright the two are nearly equal and opposite, so the mallet flipped from leaning one way to the other.
+- **Fixes:**
+  - `MalletVisualSolver.LevelAxis(sideways, shaft)`: the controller's right with its tilt taken out (past about 84° of roll, the level axis across the shaft). About a level axis the head only rises and moves along its heading.
+  - `SolvePitch(pivot, head, axis, previousDegrees)` takes the turn nearer this mallet's last one (0 when unclamped: the smaller, as before).
+  - `MalletRig.SetVisualTurn(degrees, worldAxis)` turns the drawn mallet about that axis through the grip (as a local rotation, so it stays with the controller), and `ClearVisualTurn`. `InstrumentController` keeps each mallet's last turn and straightens the mallets when the game pauses or strikes are off.
+- **Results:** EditMode 670/670 in the open Editor (667 before). Three new `MalletVisualSolverTests`: a 40° roll lifts the head onto the plane without a millimetre to the side (about the rolled right it swung over 1 cm); a right pointing up falls back to the axis across the shaft; a shaft rocking past upright keeps turning to the same side (no memory: it flips).
+- **Not checked by Claude:** how it looks on the Swan. The head still moves a little along its own heading as it lifts (2–5 cm toward the bar's far end on a deep push), along the bar it struck. Pushes deeper than the 40° limit still draw the head under the bar.
+
+Human, on the Swan devkit:
+- [ ] With the wrist rolled either way, strike gently and hard: the mallet lifts straight onto the bar, never jumping left or right, never flipping sides.
+- [ ] Grip slides still drag across the bars as before.
+
+### Swan test 3 (2026-11-25)
+- **The report:** "The mallet goes below the height of the higher row of keys in the marimba, causing a similar issue than before with the empty space between each key. This causes the mallet to render lower that what is supposed to be on there."
+- **Causes (read from the code; not seen on the headset):**
+  - The raised row has a 6–7 cm space between its groups (E–F, B–C). Past the naturals' far ends nothing lies under it, so the visual clamp found no surface and the drawn head sank with the hand, as it did in the narrow gaps before GM-05b's rework. Those gaps were bridged; these spaces weren't (2 × the head's radius is 3.2 cm).
+  - The clamp finds the surface under the tracked head, then lifts the head along its arc, which carries it a few cm along its heading: from a natural's far end onto the accidental behind it (12 cm in at 30°: about 4 cm). The head was then drawn at the natural's height, inside the accidental.
+- **Fixes (visual only; strikes and slides unchanged):**
+  - `MalletVisualSolver.SolvePitch` solves again onto a higher bar's top when the lift carries the drawn head over it.
+  - `InUpperRowSpace`: in the raised row's spaces up to `StrikeConfig.UpperRowSpaceBridge` 0.08 m wide, with no natural beneath, the head is held at the accidentals' height. Over a natural's far end it rests on the natural, lower, as before. A stroke into a space still sounds nothing.
+  - `SetupGripSlides` writes the new field.
+- **Results:** EditMode 672/673 in the open Editor, which the human had just reopened (a batch run was refused while it was opening). The one failure is a timeout, not a failed check: `PerformanceBudgetTests.TextureFormats_AstcOnAndroid` ran past its 180 s limit (211 s, then 283 s alone), with 0.6 GB of RAM free. It checks the build's texture import formats, which this change doesn't touch (no texture or .meta in the diff; subtarget ASTC), and it passed in the run before (670/670). Re-run it alone once the Editor has warmed up. Three new `MalletVisualSolverTests`: the head held at the accidentals' height in the E–F space past the naturals; over E4's far end under that space it rests on E4; a turn carrying the head from C4 onto C#4 puts it on C#4's top.
+- **Not checked by Claude:** how it looks on the Swan. Where the space meets a natural's far end, the head steps up 2.2 cm onto the space's height, as it does onto an accidental.
+
+Human, on the Swan devkit:
+- [ ] Slide or rest a mallet along the raised row across the gaps between its groups: the head stays at the raised bars' height.
+- [ ] Strike near a lower bar's far end and push in: the head is never drawn inside the raised bar behind it.

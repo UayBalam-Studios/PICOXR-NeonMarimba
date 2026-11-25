@@ -146,7 +146,10 @@ namespace UayBalam.NeonMarimba.Instrument
             if (!Mathf.Approximately(before, _playHeight)) Adjusted?.Invoke(InstrumentAdjustment.HeightNudge);
         }
 
-        /// <summary>Slide one octave (sign +1: toward higher notes), eased over SlideEaseSeconds.</summary>
+        /// <summary>
+        /// Slide one octave, eased over SlideEaseSeconds. Sign +1 brings the higher notes to the player: the Instrument
+        /// moves to their left (the left stick flicked left, PlayInputRouter).
+        /// </summary>
         public void Slide(int sign)
         {
             if (!_placed) return;

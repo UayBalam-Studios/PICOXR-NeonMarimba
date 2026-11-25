@@ -32,6 +32,18 @@ namespace UayBalam.NeonMarimba.Tests
         }
 
         [Test]
+        public void SlideSign_TheMarimbaMovesTheWayTheStickIsFlicked()
+        {
+            // Slide(+1) raises SlideOffset, and the Instrument sits at local x = −SlideOffset: it moves left, bringing
+            // the high notes (its right end) to the player.
+            Assert.AreEqual(+1, StickFlick.SlideSign(FlickDirection.Left), "flicked left: the marimba moves left");
+            Assert.AreEqual(-1, StickFlick.SlideSign(FlickDirection.Right), "flicked right: the marimba moves right");
+            Assert.AreEqual(0, StickFlick.SlideSign(FlickDirection.Up));
+            Assert.AreEqual(0, StickFlick.SlideSign(FlickDirection.Down));
+            Assert.AreEqual(0, StickFlick.SlideSign(FlickDirection.None));
+        }
+
+        [Test]
         public void DiagonalUsesDominantAxis()
         {
             Assert.AreEqual(FlickDirection.Up, Create().Update(new Vector2(0.6f, 0.8f)));

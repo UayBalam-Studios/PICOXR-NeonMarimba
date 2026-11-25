@@ -28,10 +28,14 @@ MonoBehaviour:
   MinVelocity01: 0.02
   DragDepth: 0.1
   DragAbove: 0.006
+  SlideHoldDepth: 0.3
+  GripHoldValue: 0.3
+  GripReleaseValue: 0.15
   DragMinSpeed: 0.05
   DragMaxSpeed: 1.5
   DragMinVelocity01: 0.2
   DragMaxVelocity01: 0.7
+  DragDecay: 0.9
   DragSteepSpeed: 0.4
   DragMaxSlope: 1
   RearmHeight: 0.012
@@ -47,3 +51,4 @@ MonoBehaviour:
   LayerThresholdMedium: 0.33
   LayerThresholdHard: 0.66
   VisualClampMaxDegrees: 40
+  UpperRowSpaceBridge: 0.08

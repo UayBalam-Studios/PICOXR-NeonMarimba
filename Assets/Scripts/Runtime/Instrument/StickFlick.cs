@@ -48,5 +48,13 @@ namespace UayBalam.NeonMarimba.Instrument
         }
 
         public void Reset() => _armed = true;
+
+        /// <summary>
+        /// GM-03: the octave slide a flick asks for, so the marimba moves the way the stick is flicked. Left → +1
+        /// (<see cref="InstrumentAnchor.Slide"/> brings the high notes to the player: the instrument moves left), right
+        /// → −1, anything else 0. (Until 2026-11-24 right was +1, and the marimba moved against the stick.)
+        /// </summary>
+        public static int SlideSign(FlickDirection flick) =>
+            flick == FlickDirection.Left ? 1 : flick == FlickDirection.Right ? -1 : 0;
     }
 }
