@@ -2818,7 +2818,7 @@ Human, on the Swan devkit:
   - **EditMode:** 676/676 in the open Editor (3 new: `KioscoGarlandRingTests` — the ring closes with one break behind the player; each repeated face's flowers are the front's twins, lit and opened by their pitch classes, in the front's materials; the ten renderers static and baked).
   - **Budget:** Scenario_Kiosco's worst view 294,260 triangles at heading 225° (285,048 at 0° before), 97 draws (unchanged), 446,926 in all; plaza textures 93.6 MB; with the marimba and UI 334,972 triangles and 146 draws (≤ 400k, ≤ 150).
   - **Docs:** PRD (2.4, GM-35's garland row, 5.2's version, "Feature — Kiosco garland ring", the changelog), its copy in the product folder, the product PRD (the pitch, the flowers' row, the features table, the changelog) and ART_PIPELINE. The mockups name the flowers but not where they hang and show no version, so they're unchanged.
-  - **APK:** not built (not asked).
+  - **APK (the human's request after the PR):** built in the open Editor in 48 min (`BuildScript.BuildAndroid` queued from RunCommand, the Editor in front; most of it the IL2CPP link with 0.9–2.7 GB of RAM free): `Builds/NeonMarimba.apk`, 236.1 MB (a copy kept as `NeonMarimba_GarlandRing.apk`). `adb install -r` on the Swan succeeded; it reports versionName 1.1.6 (versionCode 1) and the installed APK's MD5 matches. The build left no tracked file changed, the subtarget at ASTC and no preloaded assets.
 - **Not checked by Claude:** how the ring looks and plays on the Swan, and the frame rate looking behind (the worst view moved behind-left, still under budget).
 
 Human, on the Swan devkit:
