@@ -4,7 +4,7 @@
 
 .DESCRIPTION
     Prints one line per prerequisite (OK, MISSING or OPTIONAL) with a hint, following docs/SETUP.md.
-    Exits with 1 when a required item is missing. Blender, uv and Claude Code are needed from PRD Phase 7 on.
+    Exits with 1 when a required item is missing. Blender and uv are needed for the art pipeline.
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File scripts/check-setup.ps1
@@ -78,7 +78,7 @@ Report 'Dev keystore' (Test-Path $signing) 'Keystores/dev-signing.json' 'Run: po
 $relay = Join-Path $env:USERPROFILE '.unity\relay\relay_win.exe'
 Report 'Unity MCP relay' (Test-Path $relay) $relay 'Open the project once in Unity (the AI Assistant package installs it), then point .mcp.json "unity-mcp" at this path.' -Optional
 
-# Art pipeline (PRD Phase 7 on): Python, uv, Blender.
+# Art pipeline: Python, uv, Blender.
 $py = Get-Command python -ErrorAction SilentlyContinue
 $pyVersion = $null
 if ($py) { $pyVersion = FirstLine 'python' @('--version') }
@@ -92,9 +92,9 @@ $blenderDetail = $null
 if ($blender.Count -gt 0) { $blenderDetail = $blender[0].FullName }
 Report 'Blender 5.2 LTS' ($blender.Count -gt 0) $blenderDetail 'Install Blender 5.2 LTS and the Blender Lab "Blender MCP" add-on (docs/SETUP.md, PRD 5.7).' -Optional
 
-# Claude Code (the project is built phase by phase with it; see CLAUDE.md).
+# Claude Code (the project is built with it; see CLAUDE.md).
 $claude = Get-Command claude -ErrorAction SilentlyContinue
-Report 'Claude Code CLI' ($null -ne $claude) $null 'Optional: install Claude Code to continue the PRD phases the way they were built (CLAUDE.md).' -Optional
+Report 'Claude Code CLI' ($null -ne $claude) $null 'Optional: install Claude Code to work on the project the way it was built (CLAUDE.md).' -Optional
 
 Write-Host ''
 if ($script:missing -gt 0) {

@@ -19,7 +19,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
     ///   plain 4 px square for filled images (meters).
     /// - UI_RoundLine: a 256 px circle outline 8 px wide (3 units on the looper's 96-unit REC, UI-08); UI_GlowRound: the
     ///   REC's hollow glow, drawn at 96 + 2 × GlowSize units: clear inside the circle, fading out over the band.
-    /// The Phase 6 PH_UI_Rounded and PH_UI_Ring are renamed in place (same GUIDs).
     /// </summary>
     public static class UiSpriteGenerator
     {
@@ -39,8 +38,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         /// <summary>The REC diameter UI_GlowRound and UI_RoundLine are drawn for (canvas units, UI-08).</summary>
         public const float RoundButtonUnits = 96f;
 
-        const string LegacyRoundedPath = Folder + "/PH_UI_Rounded.png";
-        const string LegacyRingPath = Folder + "/PH_UI_Ring.png";
         const int ChamferSize = 128;
         const int GlowSize4 = 160;
         const int GlowBorder4 = 64;
@@ -56,7 +53,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             GlowRoundPath,
         };
 
-        [MenuItem("Tools/NeonMarimba/Setup/Phase 8 - Generate UI Sprites")]
+        [MenuItem("Tools/NeonMarimba/Generate/UI Sprites")]
         public static void Run()
         {
             Directory.CreateDirectory(Folder);
@@ -111,11 +108,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             Debug.Log($"[Setup] Generated the UI sprites in {Folder}.");
         }
 
-        /// <summary>Renames the Phase 6 sprites (keeping their GUIDs); if any sprite is missing, generates them all (the output is deterministic).</summary>
+        /// <summary>If any sprite is missing, generates them all (the output is deterministic).</summary>
         public static void GenerateIfMissing()
         {
-            Rename(LegacyRoundedPath, RoundedPath);
-            Rename(LegacyRingPath, RingPath);
             foreach (string path in AllPaths)
             {
                 if (File.Exists(path)) continue;
@@ -123,14 +118,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 Run();
                 return;
             }
-        }
-
-        static void Rename(string from, string to)
-        {
-            if (!File.Exists(from) || File.Exists(to)) return;
-
-            string error = AssetDatabase.MoveAsset(from, to);
-            if (!string.IsNullOrEmpty(error)) Debug.LogError($"[Setup] Couldn't rename {from}: {error}");
         }
 
         /// <summary>Signed distance (px, negative inside) to the square with all four corners cut by <paramref name="c"/>.</summary>

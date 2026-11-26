@@ -14,14 +14,14 @@ using Object = UnityEngine.Object;
 namespace UayBalam.NeonMarimba.Editor.Setup
 {
     /// <summary>
-    /// Builds Scenario_Kiosco's World from the Kiosco kit (PRD GM-35, 5.2, 5.7; the Kiosco feature, part 2), group by group
+    /// Builds Scenario_Kiosco's World from the Kiosco kit (PRD GM-35, 5.2, 5.7), group by group
     /// under ScenarioRoot/World: each kit module (built in place by Blender, in world space) under its NM_Lit material
     /// (<see cref="SelvaMaterials"/> by area), static and lightmapped; the cut-outs (the lattice, the lace, the papel
     /// picado, the leaves) and the far hills lit by the probes; the additive glows (NM_Glow), the small lights merged into a
     /// few renderers with their channels per vertex; the vane and the castillo's wheels and crown on pivots at their
     /// anchors; the eleven baked lights; the probes; and the light pools (<see cref="LightPoolsView"/>). Unity writes the
     /// reactive channels: the garland's pitch classes and the lampposts' bands (TEXCOORD3), the glows' channels (UV1).
-    /// Part 3, the motion: the flowers open on their pitch classes (NM_Lit's pump), the vane sways, the globos rise and the
+    /// The motion: the flowers open on their pitch classes (NM_Lit's pump), the vane sways, the globos rise and the
     /// mist thickens in Idle (NM_Glow's drift and Idle channel), and the castillo's Surge (<see cref="CastilloSurge"/>:
     /// the wheels, the crown, the falling sparks, the burst and the Surge's globos). Every object updates in place by
     /// name. Idempotent.
@@ -64,7 +64,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         {
             new("KioscoBandstand", "Deck", "Bandstand", "AR_KioscoTiles", Deck),
             new("KioscoBandstand", "Brocade", "Bandstand", "AR_KioscoBrocade", Near),
-            // The bandstand's iron in eight sectors (the visual-quality pass's third round), so only those in view are drawn;
+            // The bandstand's iron in eight sectors, so only those in view are drawn;
             // the ring that runs round it; its gilt accents on the trim's gilt band, as the chandelier's brass.
             new("KioscoBandstand", "Iron1", "Bandstand", "AR_KioscoIron", Near),
             new("KioscoBandstand", "Iron2", "Bandstand", "AR_KioscoIron", Near),
@@ -94,7 +94,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             new("KioscoGarland", "Flowers", "Garland", "AR_KioscoGarland", Near),
             new("KioscoGarland", "Rope", "Garland", "AR_KioscoPaper", Near),
             new("KioscoGarland", "Cores", "Garland", "AR_KioscoPaper", Near),
-            // The garland repeated over the other five faces (the garland-ring feature), so the flowers close round the
+            // The garland repeated over the other five faces, so the flowers close round the
             // player; each face its own pair (its dahlias; its twine, leaves and centres), so only those in view are drawn.
             new("KioscoGarland", "Flowers2", "Garland", "AR_KioscoGarland", Near),
             new("KioscoGarland", "Paper2", "Garland", "AR_KioscoPaper", Near),
@@ -142,7 +142,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             new("KioscoCathedral", "Windows", "Cathedral", "AR_KioscoLamps", Far),
             new("KioscoCathedral", "Atrium", "Cathedral", "AR_KioscoFlagstone", Far),
             new("KioscoCathedral", "Rails", "Cathedral", "AR_KioscoIron", Far),
-            // The portales' fronts in eight sectors round the plaza (the visual-quality pass's third round), so only those in
+            // The portales' fronts in eight sectors round the plaza, so only those in
             // view are drawn.
             new("KioscoPortales", "Fronts1", "Portales", "AR_KioscoFacades", Far),
             new("KioscoPortales", "Fronts2", "Portales", "AR_KioscoFacades", Far),
@@ -155,7 +155,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             new("KioscoPortales", "Roofs", "Portales", "AR_KioscoClayTiles", Far),
             new("KioscoPortales", "Sides", "Portales", "AR_KioscoPlaster", Far),
             new("KioscoCastillo", "Cane", "Castillo", "AR_KioscoTrim", Far),
-            // The visual-quality pass: a castillo standing on each of the other diagonal walks, in cane, unlit.
+            // A castillo standing on each of the other diagonal walks, in cane, unlit.
             new("KioscoCastillo", "Tower2", "Castillo", "AR_KioscoTrim", Far),
             new("KioscoCastillo", "Tower3", "Castillo", "AR_KioscoTrim", Far),
             new("KioscoCastillo", "Tower4", "Castillo", "AR_KioscoTrim", Far),
@@ -222,7 +222,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             SelvaMaterialSpec tiles = Spec("AR_KioscoTiles", "KioscoTiles", "AR_KioscoTiles");
             tiles.Ripples = true;
             yield return tiles;
-            // The iron, lit by real fixtures (the Kiosco realism feature), each light falling off per vertex from its fixture
+            // The iron, lit by real fixtures, each light falling off per vertex from its fixture
             // (the kit writes the weights): the railing's scrollwork from the LED strip under the handrail (lowmid), the columns
             // from the uplights at their feet (rms), the spandrels from the cove under the beam (mid); warm, leaning toward the
             // notes' colours, the strikes' pulses running out from the deck. Its emissive map is the paint lit, so the iron
@@ -291,14 +291,14 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             yield return Spec("AR_KioscoFlagstone", "KioscoFlagstone", "AR_KioscoFlagstone");
             yield return Spec("AR_KioscoCobble", "KioscoCobble", "AR_KioscoCobble");
             yield return Spec("AR_KioscoSoil", "KioscoSoil", "AR_KioscoSoil");
-            // The trees lit from uplights in their planters (the realism feature, part 3): each vertex's first slot is its
+            // The trees lit from uplights in their planters: each vertex's first slot is its
             // share of the light, the maps' emission the leaves' and the bark's own colours.
             SelvaMaterialSpec foliage = Slots("AR_KioscoFoliage", "KioscoFoliage", "AR_KioscoFoliageLit");
             foliage.AlphaClip = true;
             foliage.Lightmapped = false;
             yield return foliage;
             yield return Slots("AR_KioscoBark", "KioscoBark", "AR_KioscoBarkLit");
-            // Each broadleaf species its own bark at true scale (the visual-quality pass's third round), lit as the palms'.
+            // Each broadleaf species its own bark at true scale, lit as the palms'.
             yield return Slots("AR_KioscoBarkAsh", "KioscoBarkAsh", "AR_KioscoBarkLit");
             yield return Slots("AR_KioscoBarkLaurel", "KioscoBarkLaurel", "AR_KioscoBarkLit");
             // The papel picado: presence, the pulses running outward along the strings.
@@ -307,7 +307,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             papel.Lightmapped = false;
             papel.Pulse = new PulseSpec { Axis = PulseSpec.PulseAxis.DistanceFromDeck, Match = StrikeMatch.Any, Gain = 1.5f };
             yield return papel;
-            // The cathedral's façade floodlit in four zones (the realism feature, part 3: storey 1 low, storey 2 lowmid, the
+            // The cathedral's façade floodlit in four zones (storey 1 low, storey 2 lowmid, the
             // remate mid, the glass and niches lit from within presence; safe), leaning a little toward the notes; the fog is
             // thinner on it (the standalone's unfog 0.45), so it reads across the plaza.
             yield return new SelvaMaterialSpec
@@ -316,7 +316,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 Rows = new[] { "AR_KioscoCathedral_Low", "AR_KioscoCathedral_LowMid", "AR_KioscoCathedral_Mid", "AR_KioscoCathedral_Presence" },
                 Tint = new TintSpec { Amount = 0.4f, SwellLift = 0.3f, Slots = Vector4.one },
             };
-            // The cathedral's carved stone (the visual-quality pass): lit by the floods as the façade is, each vertex carrying
+            // The cathedral's carved stone: lit by the floods as the façade is, each vertex carrying
             // its storey's wash on the same three rows.
             SelvaMaterialSpec stone = Slots("AR_KioscoCathedralStone", "KioscoStone", "AR_KioscoCathedral_Low", "AR_KioscoCathedral_LowMid",
                 "AR_KioscoCathedral_Mid");
@@ -381,9 +381,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             Glow("AR_KioscoCrystals", "#FFFFFF", 1f, Flat, ChannelState.Harmony, 0.9f, 4.1f, colorSource: 5);
             // The cathedral's floodlight, washing up the façade from its foot.
             Glow("AR_KioscoFlood", "#FFBF6A", 0.18f, Flat, alongFade: 1f);
-            // The fiesta's neon on the church (the visual-quality pass), in its colours in the vertices: swelling with the mids.
+            // The fiesta's neon on the church, in its colours in the vertices: swelling with the mids.
             Glow("AR_KioscoChurchNeon", "#FFFFFF", 1f, Flat, ChannelState.BandMid, 1f, 1.6f);
-            // The castillo's pinwheels' and crown's fire: dark at rest (the realism feature, part 3: the cane shows) until the
+            // The castillo's pinwheels' and crown's fire: dark at rest (the cane shows) until the
             // Surge lights them (CastilloSurge sets each one's intensity through a property block); the crown's burst, lit only
             // in its flight's last moments.
             Glow("AR_KioscoWheels", "#FFFFFF", config.WheelRestGlow, Flat);
@@ -461,7 +461,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 Expect(group, name);
             }
 
-            // The vane (built round its pivot): probe-lit, so the feature's third part can sway it.
+            // The vane (built round its pivot): probe-lit, so it can sway.
             ArtMeshBaker.BakedModule vane = Module(kits, "KioscoRoof", "VaneBody");
             GameObject vanePivot = Pivot(Group("Roof"), "VanePivot", Anchor(vane), Quaternion.identity);
             Expect("Roof", vanePivot.name);
@@ -496,7 +496,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             KioscoConfig config, Func<string, GameObject> group, Action<string, string> expect)
         {
             GameObject castillo = group("Castillo");
-            // The wheels face the player's spot (the Kiosco realism feature), not the kiosk's centre.
+            // The wheels face the player's spot, not the kiosk's centre.
             Quaternion facing = Quaternion.LookRotation(new Vector3(Layout.CastilloBase.x - Layout.PlayerSpot.x, 0f,
                 Layout.CastilloBase.z - Layout.PlayerSpot.z));
             (GameObject Pivot, Renderer Renderer) Piece(string module, string material, Quaternion rotation, string cane = null)
@@ -508,7 +508,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 var keep = new HashSet<string> { glow.name };
                 if (cane != null)
                 {
-                    // The pinwheel itself in cane, what shows at rest (the realism feature, part 3): probe-lit as it turns.
+                    // The pinwheel itself in cane, what shows at rest: probe-lit as it turns.
                     GameObject body = ProbeRenderer(pivot, $"KioscoCastillo_{cane}", Module(kits, "KioscoCastillo", cane).Lod0,
                         materials["AR_KioscoTrim"]);
                     body.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
@@ -550,7 +550,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             globosRenderer.enabled = false;
             shown.Add(globosRenderer);
 
-            // The standing castillos (the visual-quality pass), animated: each tower static (a Static placement), its five
+            // The standing castillos, animated: each tower static (a Static placement), its five
             // pinwheels and crown in cane on pivots at the tower's anchors (the front-right one's meshes, built round their own
             // origins), facing the kiosk as the tower does; its fire one glow in place, dark at rest.
             var otherWheels = new List<Object>();
@@ -604,7 +604,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         }
 
         /// <summary>
-        /// The sky (the Kiosco realism feature): NM_Sky with the night's own map at full weight (the Milky Way, the clouds, the
+        /// The sky: NM_Sky with the night's own map at full weight (the Milky Way, the clouds, the
         /// moon, the town's glow) and its three layers of stars, thickest where the map's alpha says (the Milky Way) and none
         /// under cloud; a thin haze at the horizon; it barely answers the music (a quiet sky reads real).
         /// </summary>
@@ -657,9 +657,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         };
 
         /// <summary>
-        /// TEXCOORD3 for the garland's flowers (the front's and, since the garland-ring feature, the repeats' round the eave):
+        /// TEXCOORD3 for the garland's flowers (the front's and the repeats' round the eave):
         /// x the pitch class of the nearest flower (the front's C on the left to B on the right, GM-19), zw the way that
-        /// flower faces (toward the kiosk's axis, x and z), for the feature's third part.
+        /// flower faces (toward the kiosk's axis, x and z), for the flowers' opening.
         /// </summary>
         static void WriteFlowerChannels(Mesh mesh)
         {
@@ -815,7 +815,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         // ---------------------------------------------------------------- light
 
         /// <summary>
-        /// KioscoConfig's point lights (plaza.js's eleven and, since the visual-quality pass, a rosa light for each standing
+        /// KioscoConfig's point lights (plaza.js's eleven and a rosa light for each standing
         /// castillo), all Baked (5.2), and the standalone's hemisphere ambient, which the bake carries
         /// into the lightmaps and probes.
         /// </summary>

@@ -56,16 +56,10 @@ namespace UayBalam.NeonMarimba.Config
         [Tooltip("Glow decay of a damped bar until it next sounds (s).")]
         public float BarGlowDampedTau = 0.08f;
 
-        [Header("Bars shader (GM-11)")]
-        public Color BarBaseColor = new Color32(0x3B, 0x22, 0x19, 0xFF);
-        [Tooltip("Neon edge line width (m).")]
-        public float BarEdgeWidth = 0.0025f;
-        [Tooltip("Edge line intensity = EdgeBase + EdgeGlowScale x glow.")]
-        public float BarEdgeBase = 0.25f;
-        public float BarEdgeGlowScale = 0.75f;
-        public float ResonatorGlowScale = 0.5f;
-        [Tooltip("Base and edge multiplier for out-of-scale bars (GM-28).")]
+        [Header("Out-of-scale bars (GM-28)")]
+        [Tooltip("Brightness multiplier for out-of-scale bars (NM_Lit's _OutOfScaleScale).")]
         public float OutOfScaleScale = 0.45f;
+
         [Header("Practice aids (GM-28; first-run settings)")]
         public NoteLabelMode NoteLabelsDefault = NoteLabelMode.Off;
         public bool ScaleHighlightDefault = false;
@@ -77,14 +71,9 @@ namespace UayBalam.NeonMarimba.Config
         public float LabelCapHeight = 0.018f;
         [Tooltip("Labels float this far above the bar tops (m).")]
         public float LabelLift = 0.0005f;
-        public Color FrameColor = new Color32(0x22, 0x16, 0x12, 0xFF);
 
         [Header("Mallets (GM-11)")]
-        public float MalletShaftRadius = 0.005f;
-        public Color MalletShaftColor = new Color32(0xC8, 0xA8, 0x7A, 0xFF);
-        public Color MalletHeadBaseColor = new Color32(0x30, 0x30, 0x38, 0xFF);
-        [Tooltip("Head emission = KeyColor x this + last note color x flash.")]
-        public float MalletKeyColorWeight = 0.3f;
+        [Tooltip("Decay of a mallet head's flash after its strike (s).")]
         public float MalletFlashTau = 0.15f;
     }
 }

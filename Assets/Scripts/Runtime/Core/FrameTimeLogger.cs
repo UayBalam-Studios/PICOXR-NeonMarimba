@@ -5,7 +5,7 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.Core
 {
     /// <summary>
-    /// Development builds only (PERF-01, Phase 12): every FrameTimeLogIntervalSeconds logs the average and longest frame,
+    /// Development builds only (PERF-01): every FrameTimeLogIntervalSeconds logs the average and longest frame,
     /// the frames over the display rate's budget and the garbage collections since the last line, for adb logcat. The
     /// statistics allocate nothing; only the log line does, once per interval. Disabled in release builds.
     /// </summary>

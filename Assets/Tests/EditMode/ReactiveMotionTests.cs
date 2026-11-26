@@ -211,7 +211,7 @@ namespace UayBalam.NeonMarimba.Tests
         }
 
         /// <summary>
-        /// GM-15 for the slow Intensity lift on large areas' idle glow: under the v1.1 trains (5 Hz and 10 Hz, v = 1, one
+        /// GM-15 for the slow Intensity lift on large areas' idle glow: under the flash-audit trains (5 Hz and 10 Hz, v = 1, one
         /// note) the lift swings by at most 0.10 once the density meter has settled (6 s in, the last second).
         /// </summary>
         [Test]
@@ -263,7 +263,7 @@ namespace UayBalam.NeonMarimba.Tests
     }
 
     /// <summary>
-    /// The note tint (GM-18, follow-up 3): large areas lean toward the hue of the notes just played and lift with the swell;
+    /// The note tint (GM-18): large areas lean toward the hue of the notes just played and lift with the swell;
     /// a melody shows each note's colour, fast playing blends them, so the trains stay within GM-15.
     /// </summary>
     public class NoteTintTests

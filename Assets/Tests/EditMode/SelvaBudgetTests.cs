@@ -78,7 +78,7 @@ namespace UayBalam.NeonMarimba.Tests
             {
                 foreach (GameObject root in scene.GetRootGameObjects())
                 {
-                    Transform world = root.transform.Find(SetupPhase10.WorldRoot);
+                    Transform world = root.transform.Find(SetupSelva.WorldRoot);
                     if (world == null) continue;
                     foreach (Renderer renderer in world.GetComponentsInChildren<Renderer>(true))
                     {

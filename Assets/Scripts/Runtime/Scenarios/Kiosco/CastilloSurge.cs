@@ -9,7 +9,7 @@ namespace UayBalam.NeonMarimba.Scenarios.Kiosco
     /// light from the bottom tier up and spin fast; the crown lights, spins and flies up, and bursts in a ring of light
     /// (<see cref="CastilloModel"/>). The sparks, the burst and the Surge's extra globos are its renderers, shown only while
     /// the Surge plays. Glows go through a property block (no per-frame allocations). On reactive time, so it holds still
-    /// while paused. The standing castillos (the visual-quality pass) turn with it: their wheels as the front-right one's
+    /// while paused. The standing castillos turn with it: their wheels as the front-right one's
     /// (wheel k of each as wheel k), their crowns with its crown's spin (they don't fly), their fire one glow each.
     /// </summary>
     public sealed class CastilloSurge : SurgeSetPiece

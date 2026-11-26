@@ -15,10 +15,10 @@ using Object = UnityEngine.Object;
 namespace UayBalam.NeonMarimba.Editor.Setup
 {
     /// <summary>
-    /// Builds Scenario_Pakal's World from the Pakal kit (PRD GM-30, 5.2, 5.7; Phases 15–16), group by group under
+    /// Builds Scenario_Pakal's World from the Pakal kit (PRD GM-30, 5.2, 5.7), group by group under
     /// ScenarioRoot/World: each kit module (built in place by Blender, in world space) under its NM_Lit material
     /// (<see cref="SelvaMaterials"/> by area), static and lightmapped unless noted; the moving pieces at their anchors,
-    /// probe-lit or additive (NM_Glow), moved by Phase 16's components (the mask floating, swaying and breathing on its pivot,
+    /// probe-lit or additive (NM_Glow), moved by their components (the mask floating, swaying and breathing on its pivot,
     /// the scanner sweeping, the scan sheet and the bust's ring travelling, the motes and smoke drifting, the lords' cones
     /// pumping, the Ascension Surge); the console's spectrum and scope (<see cref="ScopeFeed"/>); the plaque's and labels'
     /// words (TextMeshPro, Chakra Petch); the twelve baked lights; the probes; and the light pools
@@ -103,8 +103,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
         const string MergedFolder = "Assets/Art/Meshes/Pakal/Merged";
 
-        /// <summary>Glow materials Phase 16 merged away (the mask's shell and spools are AR_PakalMaskAccents).</summary>
-        static readonly string[] RetiredMaterials = { "AR_PakalMaskShell", "AR_PakalMaskSpools" };
 
         // ---------------------------------------------------------------- materials
 
@@ -121,7 +119,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 new() { Name = name, Area = Area, TextureSet = set, Rows = rows, Pools = true };
 
             var flowPulse = new PulseSpec { Axis = PulseSpec.PulseAxis.U, Match = StrikeMatch.Any, Gain = 3f, Slots = new Vector3(1f, 1f, 0f) };
-            // The room answers every note (GM-30, after Phase 16), within GM-15: each strike's ripple spreads on through the
+            // The room answers every note (GM-30), within GM-15: each strike's ripple spreads on through the
             // vault's stone as a sphere from the strike (thin arcs climbing the walls and corbels, meeting the floor's ring at
             // the walls' feet, fading toward the capstone; lifted for the fade by the time they reach the walls), and the large
             // emissive surfaces lean toward the notes' colours and swell as you play (the slow note tint), as Selva's world does.
@@ -274,11 +272,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             // (the shell's × 0.875, for its lower range) in the vertices (MergedGlow).
             Glow("AR_PakalMaskTiles", "#1EF5A8", 1f, Flat, 8, 0.55f, 3.95f, colorSource: 4, vertexChannel: true);
             Glow("AR_PakalMaskAccents", "#FFFFFF", 1f, Flat, -1, 0.8f, 3.2f, vertexChannel: true);
-            foreach (string retired in RetiredMaterials)
-            {
-                string path = SelvaMaterials.MaterialPath(Area, retired);
-                if (AssetDatabase.LoadAssetAtPath<Material>(path) != null) AssetDatabase.DeleteAsset(path);
-            }
             Glow("AR_PakalHolo", "#1EF5A8", 1f, Flat, 2, 0.18f, 0.52f, alongFade: 1f, surgeBoost: config.HoloSurgeBoost);
             // The lamps' cones: fainter than the standalone's 0.12, which its bloom spreads; the nearest hang over the dais.
             Glow("AR_PakalShaft", "#FFD9A0", 0.05f, Flat, alongFade: 1f, endSoftness: 0.25f);
@@ -288,7 +281,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             Glow("AR_PakalScanSheet", "#FF6A4A", 1f, Flat, 3, 0.8f, 1.8f, alongFade: 1f);
             Glow("AR_PakalScannerLens", "#FF3A1F", 1f, Flat, 5, 1.5f, 4.5f);
             Glow("AR_PakalScannerBeam", "#FF3A1F", 1f, Strip, 3, 0.22f, 0.98f, alongFade: 1f);
-            // Phase 16: the motes (rms) and the copal smoke drift; the bust's scan ring (presence); the Ascension's lights in the
+            // The motes (rms) and the copal smoke drift; the bust's scan ring (presence); the Ascension's lights in the
             // KeyColor, the lords' beams filling up the corbels with the envelope and the column climbing the stairway.
             Glow("AR_PakalMotes", "#FFB38A", 1f, Flat, ChannelState.Rms, 0.8f, 2.2f, drift: config.MotesDrift);
             Glow("AR_PakalSmoke", "#D8C9A8", 0.22f, Flat, drift: config.SmokeDrift);
@@ -440,7 +433,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         }
 
         /// <summary>
-        /// Phase 16's moving lights (kit/Pakal/PakalMotion.py): the motes over the sarcophagus and the copal smoke (NM_Glow
+        /// The crypt's moving lights (kit/Pakal/PakalMotion.py): the motes over the sarcophagus and the copal smoke (NM_Glow
         /// drift), the bust's scan ring rising and falling, and the Ascension Surge's lords' beams and stairway column, shown
         /// only during a Surge.
         /// </summary>
@@ -494,7 +487,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             for (int k = 0; k < channels.Length; k++)
             {
                 if (!table.TryGet($"AR_PakalLord{k + 1}", out ReactiveMaterialTable.Entry row))
-                    throw new InvalidOperationException($"[Setup] The reactive table has no AR_PakalLord{k + 1} row (Phase 15).");
+                    throw new InvalidOperationException($"[Setup] The reactive table has no AR_PakalLord{k + 1} row (SetupPakal).");
                 channels[k] = row.Channel;
             }
 
@@ -595,7 +588,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             EditorUtility.SetDirty(component);
         }
 
-        /// <summary>An additive NM_Glow renderer: no GI, no shadows, not static (Phase 16 moves some).</summary>
+        /// <summary>An additive NM_Glow renderer: no GI, no shadows, not static (the crypt's motion moves some).</summary>
         static GameObject GlowRenderer(GameObject parent, string name, Mesh mesh, Material material)
         {
             GameObject go = Unlit(parent, name, mesh, material);
@@ -614,7 +607,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             return go;
         }
 
-        /// <summary>A renderer lit by the probes (it moves in Phase 16): no lightmap, no shadows, not static.</summary>
+        /// <summary>A renderer lit by the probes (it moves): no lightmap, no shadows, not static.</summary>
         static GameObject ProbeRenderer(GameObject parent, string name, Mesh mesh, Material material)
         {
             GameObject go = SetupUtils.EnsureChild(parent, name);

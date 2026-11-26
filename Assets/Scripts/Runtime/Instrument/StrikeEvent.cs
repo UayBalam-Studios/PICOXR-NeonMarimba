@@ -9,7 +9,7 @@ namespace UayBalam.NeonMarimba.Instrument
     }
 
     /// <summary>
-    /// A sounded note (GM-05). Loop playback (Phase 7) publishes these with <see cref="FromLoop"/> set; the demo song (GM-31)
+    /// A sounded note (GM-05). Loop playback publishes these with <see cref="FromLoop"/> set; the demo song (GM-31)
     /// with <see cref="FromDemo"/>: the world takes it like live playing, but it was scheduled on the DSP clock (no voice
     /// starts here), it isn't the player's (no haptics, mallet flash, recording or note count) and the player's own
     /// strike stops it.

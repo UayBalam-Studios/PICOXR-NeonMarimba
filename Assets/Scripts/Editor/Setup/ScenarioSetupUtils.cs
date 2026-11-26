@@ -1,44 +1,14 @@
 using System;
-using UayBalam.NeonMarimba.Scenarios.MeshGen;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
 namespace UayBalam.NeonMarimba.Editor.Setup
 {
-    /// <summary>Shared helpers for the scenario setup scripts: generated meshes, NM materials and scene objects (TECH-06).</summary>
+    /// <summary>Shared helpers for the world setup scripts: NM material properties and serialized wiring (TECH-06).</summary>
     public static class ScenarioSetupUtils
     {
-        public const string PlaceholderFolder = "Assets/Art/Placeholder";
-        public const string MeshFolder = PlaceholderFolder + "/Meshes";
-
-        public const string NeonUnlit = "NeonMarimba/NM_NeonUnlit";
-        public const string RippleSurface = "NeonMarimba/NM_RippleSurface";
         public const string Glow = "NeonMarimba/NM_Glow";
-
-        public static string MeshPath(string assetName) => $"{MeshFolder}/{assetName}.asset";
-
-        public static string MaterialPath(string assetName) => $"{PlaceholderFolder}/{assetName}.mat";
-
-        /// <summary>Saves the buffers as the mesh asset <paramref name="assetName"/>, overwriting in place.</summary>
-        public static Mesh SaveMesh(MeshData data, string assetName)
-        {
-            Mesh mesh = data.ToMesh(assetName);
-            Mesh saved = SetupUtils.SaveMeshAsset(mesh, MeshPath(assetName));
-            if (saved != mesh) Object.DestroyImmediate(mesh);
-            return saved;
-        }
-
-        public static Mesh LoadMesh(string assetName) => AssetDatabase.LoadAssetAtPath<Mesh>(MeshPath(assetName));
-
-        public static Material LoadMaterial(string assetName) => AssetDatabase.LoadAssetAtPath<Material>(MaterialPath(assetName));
-
-        public static Material EnsureMaterial(string assetName, string shader)
-        {
-            Material material = SetupUtils.EnsureMaterial(MaterialPath(assetName), shader);
-            if (material == null) throw new InvalidOperationException($"[Setup] Shader '{shader}' is missing.");
-            return material;
-        }
 
         public static void SetFloat(Material material, string property, float value)
         {
@@ -72,26 +42,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             return color;
         }
 
-        /// <summary>The named child with a MeshFilter and an unlit MeshRenderer, updated in place.</summary>
-        public static GameObject MeshObject(GameObject parent, string name, Vector3 localPosition, Quaternion localRotation, Mesh mesh,
-            Material material)
-        {
-            GameObject go = SetupUtils.EnsureChild(parent, name);
-            go.transform.SetLocalPositionAndRotation(localPosition, localRotation);
-            go.transform.localScale = Vector3.one;
-            SetupUtils.EnsureComponent<MeshFilter>(go).sharedMesh = mesh;
-            SetupUtils.ConfigureUnlitRenderer(SetupUtils.EnsureComponent<MeshRenderer>(go), material);
-            return go;
-        }
-
-        public static GameObject StaticMeshObject(GameObject parent, string name, Vector3 localPosition, Quaternion localRotation, Mesh mesh,
-            Material material)
-        {
-            GameObject go = MeshObject(parent, name, localPosition, localRotation, mesh, material);
-            GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic);
-            return go;
-        }
-
         public static void WireArray(Object target, string field, Object[] values)
         {
             var serialized = new SerializedObject(target);
@@ -108,7 +58,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        /// <summary>Deletes children of <paramref name="parent"/> whose names aren't expected (rebuilding a Generated root).</summary>
+        /// <summary>Deletes children of <paramref name="parent"/> whose names aren't expected (rebuilding a group in place).</summary>
         public static void RemoveUnexpectedChildren(GameObject parent, System.Collections.Generic.ICollection<string> expected)
         {
             for (int i = parent.transform.childCount - 1; i >= 0; i--)

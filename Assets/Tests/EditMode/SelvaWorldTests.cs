@@ -13,7 +13,7 @@ using Selva = UayBalam.NeonMarimba.Scenarios.Selva.SelvaLacandonaLayout;
 
 namespace UayBalam.NeonMarimba.Tests
 {
-    /// <summary>Scenario_Selva's World (PRD GM-20, 5.2, 5.7; Phase 10): the kit's modules, their placement and the bake.</summary>
+    /// <summary>Scenario_Selva's World (PRD GM-20, 5.2, 5.7): the kit's modules, their placement and the bake.</summary>
     public class SelvaWorldTests
     {
         const string ScenePath = "Assets/Scenes/Scenario_Selva.unity";
@@ -28,7 +28,7 @@ namespace UayBalam.NeonMarimba.Tests
             scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
             foreach (GameObject root in scene.GetRootGameObjects())
             {
-                Transform world = root.transform.Find(SetupPhase10.WorldRoot);
+                Transform world = root.transform.Find(SetupSelva.WorldRoot);
                 if (world != null) return world;
             }
 
@@ -50,17 +50,15 @@ namespace UayBalam.NeonMarimba.Tests
         }
 
         [Test]
-        public void World_ReplacesTheGrayBox_DeckTerrainSky()
+        public void World_HasEveryGroup_DeckTerrainSky()
         {
             Transform world = OpenWorld(out Scene scene);
             try
             {
                 Assert.IsNotNull(world);
-                foreach (string group in new[] { "Deck", "Terrain", "Sky", "Foliage", "Hardware", "Machinery", "Ceibas", "FarCeibas", "Temple", "Crown", "Drones", "Lighting" })
+                foreach (string group in new[] { "Deck", "Terrain", "Sky", "Foliage", "Hardware", "Machinery", "Ceibas", "FarCeibas", "Temple", "Crown", "Drones", "Stelae", "Lighting" })
                     Assert.IsNotNull(world.Find(group), group);
-                Transform generated = world.parent.Find("Generated");
-                foreach (string piece in new[] { "Deck", "Ground", "Sky", "Heliconias", "HardwareMarkers", "CeibaMarkers", "Temple", "TempleEdges", "Mandala" })
-                    Assert.IsNull(generated.Find(piece), $"gray-box {piece}");
+                Assert.AreEqual(1, world.parent.childCount, "ScenarioRoot holds only the World");
 
                 // The deck's top is at y 0 and spans the layout's hexagon; the terrain meets its skirt.
                 Bounds top = world.Find("Deck/DeckTop").GetComponent<MeshFilter>().sharedMesh.bounds;
@@ -245,7 +243,7 @@ namespace UayBalam.NeonMarimba.Tests
             Assert.LessOrEqual(peak, 2f, "a sinusoid's peak angular speed: 2π × amplitude × frequency");
         }
 
-        /// <summary>Phase 12 (XR-06): every sweep actually in the shipped scenes, as configured on its component.</summary>
+        /// <summary>XR-06: every sweep actually in the shipped scenes, as configured on its component.</summary>
         [Test]
         public void EverySweepInTheScenes_Under2DegreesPerSecond()
         {
@@ -278,7 +276,7 @@ namespace UayBalam.NeonMarimba.Tests
             Assert.Greater(sweeps, 0, "the lasers are found");
         }
 
-        /// <summary>Phase 12 (v1.1 comfort audit): no shipped material scrolls its pattern (a band speed of 0).</summary>
+        /// <summary>The comfort audit: no shipped material scrolls its pattern (a band speed of 0).</summary>
         [Test]
         public void NoShippedMaterialScrolls()
         {
@@ -295,7 +293,7 @@ namespace UayBalam.NeonMarimba.Tests
         }
 
         /// <summary>
-        /// Phase 12 (PERF-03, GM-15): the far ceibas are impostor cards 30–73 m out (FarCeibasAndDrones_InTheirShells keeps
+        /// PERF-03, GM-15: the far ceibas are impostor cards 30–73 m out (FarCeibasAndDrones_InTheirShells keeps
         /// them there), and a card spans more than 10° both ways, so NM_Impostor lights it only through the flash-limited
         /// channels; the understory turns to LOD1 at 12 m.
         /// </summary>
@@ -309,7 +307,7 @@ namespace UayBalam.NeonMarimba.Tests
             Assert.AreEqual(12f, Config.UnderstoryLod1Radius);
         }
 
-        /// <summary>Phase 12 (XR-03, UI-01, XR-08): a 45° snap turn; menus between 1 and 2 m; every fade at most 0.4 s.</summary>
+        /// <summary>XR-03, UI-01, XR-08: a 45° snap turn; menus between 1 and 2 m; every fade at most 0.4 s.</summary>
         [Test]
         public void SnapTurnMenuDistancesAndFades()
         {

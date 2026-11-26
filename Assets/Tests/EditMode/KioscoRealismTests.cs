@@ -14,7 +14,7 @@ using Layout = UayBalam.NeonMarimba.Scenarios.Kiosco.KioscoLayout;
 namespace UayBalam.NeonMarimba.Tests
 {
     /// <summary>
-    /// The Kiosco realism feature (GM-35 revised): the player stands 1.5 m from the kiosk's centre toward the cathedral (the
+    /// The plaza's realism (GM-35): the player stands 1.5 m from the kiosk's centre toward the cathedral (the
     /// World offset, the pools with it, the flowers and the castillo's wheels still within XR-06), the bandstand's iron lit
     /// by real fixtures (per-vertex falloff on warm rows, no outlines), the sky under NM_Sky with its layered stars, and the
     /// config's air migrated; part 2's canopy; part 3's plaza: the cathedral floodlit, the portales' arcades and balconies,
@@ -170,7 +170,7 @@ namespace UayBalam.NeonMarimba.Tests
         [Test]
         public void Part2_PaperFlowers_Detailed_CentresInPaper()
         {
-            // The realism feature, part 2: each dahlia is five rings of petals (64), each petal a 4 × 5 grid; a fringed
+            // Each dahlia is five rings of petals (64), each petal a 4 × 5 grid; a fringed
             // paper centre, not a gilt ball.
             var flowers = AssetDatabase.LoadAssetAtPath<Mesh>(ArtMeshBaker.MeshPath("Kiosco", "KioscoGarland_Flowers"));
             Assert.GreaterOrEqual(flowers.GetIndexCount(0) / 3, Layout.FlowerCount * 64 * 40, "five rings of petals in each flower");
@@ -339,10 +339,9 @@ namespace UayBalam.NeonMarimba.Tests
         }
 
         [Test]
-        public void Config_AirMigrated_IdleFogStillDenser()
+        public void Config_AirAtDefaults_IdleFogStillDenser()
         {
             var config = AssetDatabase.LoadAssetAtPath<KioscoConfig>(SetupKiosco.KioscoConfigPath);
-            Assert.AreEqual(KioscoConfig.CurrentRevision, config.Revision);
             var defaults = ScriptableObject.CreateInstance<KioscoConfig>();
             Assert.AreEqual(defaults.FogDensity, config.FogDensity);
             Assert.AreEqual(defaults.FogColor, config.FogColor);

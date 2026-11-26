@@ -5,7 +5,7 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.XR
 {
     /// <summary>
-    /// Head-locked black fade quad 0.3 m ahead of the Main Camera (XR-06, GM-25). Uses PH_Fade (URP Unlit,
+    /// Head-locked black fade quad 0.3 m ahead of the Main Camera (XR-06, GM-25). Uses ScreenFade.mat (URP Unlit,
     /// transparent) until NM_Fade exists.
     /// </summary>
     public sealed class ScreenFade : MonoBehaviour

@@ -6,7 +6,7 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.Tests
 {
     /// <summary>
-    /// GM-15's audit (Phase 12, v1.1's FlashSafetyAuditTests) beyond the single-note trains, at every reactivity level, on
+    /// GM-15's audit beyond the single-note trains, at every reactivity level, on
     /// every flash-limited output (RegisterSafe and the safe channels, × SafeMaxBoost), over 10 s after 2 s to settle:
     /// - a 10 Hz roll on one note swings by at most 0.10 in every 1 s window (stepping by 0.5 s), as the trains do;
     /// - a seeded stream of random strikes at 12/s (random notes and velocities, ±25 % timing) makes at most 3 flashes

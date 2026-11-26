@@ -14,7 +14,7 @@ using Layout = UayBalam.NeonMarimba.Scenarios.Pakal.PakalLayout;
 
 namespace UayBalam.NeonMarimba.Tests
 {
-    /// <summary>Scenario_Pakal's World (PRD GM-30, GM-19, GM-15, 5.2, 5.7; Phase 15): the kit's modules, the gray box replaced, the lid's
+    /// <summary>Scenario_Pakal's World (PRD GM-30, GM-19, GM-15, 5.2, 5.7): the kit's modules, the world's own materials, the lid's
     /// zones, the mask's pitch classes, the lords' channels, the lights and the bake.</summary>
     public class PakalWorldTests
     {
@@ -26,7 +26,7 @@ namespace UayBalam.NeonMarimba.Tests
             scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
             foreach (GameObject root in scene.GetRootGameObjects())
             {
-                Transform world = root.transform.Find(SetupPhase15.WorldRoot);
+                Transform world = root.transform.Find(SetupPakal.WorldRoot);
                 if (world != null) return world;
             }
 
@@ -51,7 +51,7 @@ namespace UayBalam.NeonMarimba.Tests
         }
 
         [Test]
-        public void World_ReplacesTheGrayBox()
+        public void World_HasEveryGroup_AndItsOwnMaterials()
         {
             Transform world = OpenWorld(out Scene scene);
             try
@@ -63,7 +63,6 @@ namespace UayBalam.NeonMarimba.Tests
                              "Incensarios", "Door", "Head", "Lighting",
                          })
                     Assert.IsNotNull(world.Find(group), group);
-                Assert.IsNull(world.parent.Find("Generated"), "the gray box is gone");
                 foreach (Renderer renderer in world.GetComponentsInChildren<Renderer>(true))
                     foreach (Material material in renderer.sharedMaterials)
                         StringAssert.DoesNotStartWith("PH_", material.name, renderer.name);
@@ -165,7 +164,7 @@ namespace UayBalam.NeonMarimba.Tests
                 }
             }
 
-            var config = AssetDatabase.LoadAssetAtPath<PakalConfig>(SetupPhase14.PakalConfigPath);
+            var config = AssetDatabase.LoadAssetAtPath<PakalConfig>(SetupPakal.PakalConfigPath);
             Assert.LessOrEqual(config.Pools.Length, LightPools.Capacity);
             foreach (LightPool pool in config.Pools) Assert.That(pool.SafeChannel, Is.InRange(0, ChannelState.SafeCount - 1), pool.Name);
         }

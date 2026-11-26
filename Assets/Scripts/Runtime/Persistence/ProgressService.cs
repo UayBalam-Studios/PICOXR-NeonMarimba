@@ -11,7 +11,7 @@ namespace UayBalam.NeonMarimba.Persistence
     /// </summary>
     public sealed class ProgressService
     {
-        /// <summary>One bit per world, at its ScenarioId's number (the ids have gaps where v1's worlds were).</summary>
+        /// <summary>One bit per world, at its ScenarioId's number (the ids have gaps where retired worlds were).</summary>
         public static readonly int AllVisitedMask = MaskOfAllWorlds();
 
         /// <summary>LearntMask holds this many songs.</summary>
@@ -26,7 +26,7 @@ namespace UayBalam.NeonMarimba.Persistence
             _data.VisitedMask &= AllVisitedMask;
             if (_data.SurgesTriggered < 0) _data.SurgesTriggered = 0;
             if (_data.MaxLoopLayers < 0) _data.MaxLoopLayers = 0;
-            // A save from before v1's worlds were removed may name one of them: boot into Selva instead.
+            // A save may name a retired world: boot into Selva instead.
             if (!Enum.IsDefined(typeof(ScenarioId), _data.LastScenario)) _data.LastScenario = ScenarioId.Selva;
             if (_data.LearntMask < 0) _data.LearntMask = 0;
             _data.MenuOpens = System.Math.Max(0, System.Math.Min(MaxMenuOpens, _data.MenuOpens));

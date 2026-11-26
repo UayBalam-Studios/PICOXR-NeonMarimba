@@ -12,7 +12,7 @@ namespace UayBalam.NeonMarimba.Scenarios.Common
 {
     /// <summary>
     /// Scenario switching adapter (GM-25): owns a <see cref="ScenarioSwitcher"/> over the shipping scenarios whose
-    /// scenes are in this build (PRD v2.0: Selva Lacandona only, so switching is inactive), and performs its transition: the black fade, applying the definition (palette, ripples, reverb
+    /// scenes are in this build (with one world, switching is inactive), and performs its transition: the black fade, applying the definition (palette, ripples, reverb
     /// preset, ambience crossfade) and the title card. The instrument keeps sounding throughout. Registered in the
     /// service registry; GameBootstrap boots the first scenario through it.
     /// </summary>

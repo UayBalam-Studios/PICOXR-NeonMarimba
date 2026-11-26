@@ -29,7 +29,7 @@ namespace UayBalam.NeonMarimba.Config
         [Tooltip("A larger head step between frames is a tracking glitch: no strike (m).")]
         public float MaxHeadStep = 0.5f;
         public float FootprintMargin = 0.002f;
-        [Tooltip("Phase 8 experiment; 0 = off (s).")]
+        [Tooltip("How far ahead strikes are predicted (GM-05; a development experiment); 0 = off (s).")]
         public float PredictionSeconds = 0f;
 
         [Header("Velocity (GM-06)")]
@@ -43,9 +43,9 @@ namespace UayBalam.NeonMarimba.Config
         public float DragDepth = 0.10f;
         [Tooltip("...or this far above it: just touching (m).")]
         public float DragAbove = 0.006f;
-        [Tooltip("Once a slide has begun (a strike with the grip held, or its first note), the head stays on the bars down to this far below the hit plane (m): a hard hit's follow-through carries the tracked hand well past DragDepth, and the slide goes on. Lifting it over the bars or letting go of the grip ends it (2026-11-24).")]
+        [Tooltip("Once a slide has begun (a strike with the grip held, or its first note), the head stays on the bars down to this far below the hit plane (m): a hard hit's follow-through carries the tracked hand well past DragDepth, and the slide goes on. Lifting it over the bars or letting go of the grip ends it.")]
         public float SlideHoldDepth = 0.30f;
-        [Tooltip("The grip counts as held from this far in (0–1 of its travel), whether or not the controller reports its grip button pressed (2026-11-24)...")]
+        [Tooltip("The grip counts as held from this far in (0–1 of its travel), whether or not the controller reports its grip button pressed...")]
         public float GripHoldValue = 0.3f;
         [Tooltip("...and stays held until it eases back under this.")]
         public float GripReleaseValue = 0.15f;
@@ -57,7 +57,7 @@ namespace UayBalam.NeonMarimba.Config
         public float DragMinVelocity01 = 0.2f;
         [Tooltip("The loudest an unstruck slide starts (a strike reaches 1).")]
         public float DragMaxVelocity01 = 0.7f;
-        [Tooltip("Each next bar a slide reaches sounds this much of the note before (velocity), down to DragMinVelocity01: the force of the first note fades along the slide (2026-11-24).")]
+        [Tooltip("Each next bar a slide reaches sounds this much of the note before (velocity), down to DragMinVelocity01: the force of the first note fades along the slide.")]
         public float DragDecay = 0.9f;
         [Tooltip("A head moving up or down faster than this (m/s)...")]
         public float DragSteepSpeed = 0.4f;

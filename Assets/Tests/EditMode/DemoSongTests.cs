@@ -149,7 +149,6 @@ namespace UayBalam.NeonMarimba.Tests
                 i++;
             }
 
-            Assert.IsNull(AssetDatabase.LoadAssetAtPath<DemoSong>(DemoSongBuilder.LegacySongPath), "GM-31's DemoSong.asset became Song_LaCucaracha.asset");
             StringAssert.StartsWith("Traditional", config.Songs[0].Credit);
             StringAssert.StartsWith("Narciso Serradell", config.Songs[1].Credit);
             StringAssert.StartsWith("Juventino Rosas", config.Songs[2].Credit);
@@ -264,7 +263,7 @@ namespace UayBalam.NeonMarimba.Tests
             Assert.AreEqual(704f, ui.PauseSize.y, "the songs' row");
             Assert.AreEqual(704f, ui.ControlsSize.y);
 
-            Scene scene = EditorSceneManager.OpenScene(SetupPhase0.BootstrapScenePath, OpenSceneMode.Additive);
+            Scene scene = EditorSceneManager.OpenScene(SetupProject.BootstrapScenePath, OpenSceneMode.Additive);
             try
             {
                 DemoService service = null;

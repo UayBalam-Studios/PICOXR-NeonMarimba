@@ -42,7 +42,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         const int ChinesePadding = 4;
         static readonly Vector2Int[] ChineseAtlasSizes = { new Vector2Int(1024, 1024), new Vector2Int(2048, 1024), new Vector2Int(2048, 2048) };
 
-        [MenuItem("Tools/NeonMarimba/Setup/Phase 8 - Build UI Fonts")]
+        [MenuItem("Tools/NeonMarimba/Generate/UI Fonts")]
         public static void BuildIfMissing()
         {
             TMP_FontAsset symbols = Build(SymbolsSource, SymbolsPath, Symbols, null, SymbolsAtlasSize);

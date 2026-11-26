@@ -11,15 +11,15 @@ using UnityEngine.SceneManagement;
 namespace UayBalam.NeonMarimba.Tests
 {
     /// <summary>
-    /// Phase 12's whole-build budgets: PERF-02's worst view (the world's worst heading + the Standard marimba + the costliest
+    /// The whole build's budgets: PERF-02's worst view (the world's worst heading + the Standard marimba + the costliest
     /// front panel — Options, Songs, or the lesson stand with its cue — and the RESONADOR, looper console and notice)
     /// ≤ 400k triangles and ≤ 150 draws; PERF-07's ≤ 800 particles and ≤ 40 transparent draws in that view; PERF-09's
-    /// ≤ 320 MB of textures (256 MB until PRD v2.2 added the third world) for everything the build scenes use, and their
+    /// ≤ 320 MB of textures for everything the build scenes use, and their
     /// Android formats.
     /// </summary>
     public class PerformanceBudgetTests
     {
-        /// <summary>Bootstrap, then the shipping worlds (PRD v2.1: Selva Lacandona and Tumba de Pakal).</summary>
+        /// <summary>Bootstrap, then the shipping worlds.</summary>
         static string[] BuildScenes => EditorBuildSettings.scenes.Select(s => s.path).ToArray();
         static readonly string[] SidePanels = { "ResonadorPanel", "LooperConsole", "Notice" };
 

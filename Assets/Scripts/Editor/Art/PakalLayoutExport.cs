@@ -4,7 +4,7 @@ using Layout = UayBalam.NeonMarimba.Scenarios.Pakal.PakalLayout;
 namespace UayBalam.NeonMarimba.Editor.Art
 {
     /// <summary>
-    /// Writes PakalLayout to ArtSource/pakal_layout.json (GM-30) so the Blender kit (kit/Pakal/, Phase 15) builds the
+    /// Writes PakalLayout to ArtSource/pakal_layout.json (GM-30) so the Blender kit (kit/Pakal/) builds the
     /// crypt around the same numbers: the vault's courses, the sarcophagus and its lid, the lords' niches, the stairway and
     /// the psychoduct's path. The layout stays the single source; a test keeps the file current. Positions are Unity world
     /// space (x right, y up, z toward the lid).

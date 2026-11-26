@@ -7,7 +7,7 @@ using Bed = UayBalam.NeonMarimba.Editor.Audio.SelvaBedGenerator;
 namespace UayBalam.NeonMarimba.Editor.Audio
 {
     /// <summary>
-    /// Kiosco de Jovel's plaza bed (AUD-03, GM-35; the Kiosco feature, part 3): the fiesta night round the bandstand as a
+    /// Kiosco de Jovel's plaza bed (AUD-03, GM-35): the fiesta night round the bandstand as a
     /// seeded mono 48 kHz loop of 24 s, Assets/Audio/Kiosco/Kiosco_PlazaBed.wav, peak −12 dBFS, closed with a 0.5 s
     /// equal-power crossfade. Every layer is filtered noise, so nothing in it has a pitch to clash with the marimba:
     /// - the crowd on the flagstones: a low murmur (brown noise under 350 Hz, swelling slowly) and its chatter, many short
@@ -26,7 +26,7 @@ namespace UayBalam.NeonMarimba.Editor.Audio
         const float CrossfadeSeconds = 0.5f;
         const int Seed = 6016;
 
-        [MenuItem("Tools/NeonMarimba/Setup/Kiosco - Generate Plaza Bed")]
+        [MenuItem("Tools/NeonMarimba/Generate/Kiosco Plaza Bed")]
         public static void Run()
         {
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path));

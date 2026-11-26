@@ -9,19 +9,17 @@ using UnityEngine.TextCore.LowLevel;
 namespace UayBalam.NeonMarimba.Editor.Setup
 {
     /// <summary>
-    /// Bakes the note-label atlas (GM-28, restyled in Phase 9): the 25 label strings (LabelAtlasLayout: 12 letter names,
+    /// Bakes the note-label atlas (GM-28): the 25 label strings (LabelAtlasLayout: 12 letter names,
     /// 12 solfège names, then "Si" for Spanish and Chinese, UI-18) in Chakra Petch Bold, one per 128 px cell of a 1024 × 512 image, cap height
     /// LabelAtlasLayout.CapHeightFraction of the cell (wider labels shrink to fit), each with a rounded underline below
     /// it (the mockup). Red holds the glyphs, green the underline (NM_BarLabels draws it in the bar's note colour), alpha
     /// both. Glyphs come from a temporary dynamic TMP font asset and are composed on the CPU, so it works in batch mode
-    /// without a graphics device and writes the same file every time. Saved as Art/UI/LabelAtlas.png (moved from the
-    /// Phase 6 placeholder, keeping its GUID), linear and uncompressed without mipmaps; the importer's userData records
-    /// the bake's Version.
+    /// without a graphics device and writes the same file every time. Saved as Art/UI/LabelAtlas.png, linear and
+    /// uncompressed without mipmaps; the importer's userData records the bake's Version.
     /// </summary>
     public static class LabelAtlasBaker
     {
         public const string AtlasPath = "Assets/Art/UI/LabelAtlas.png";
-        const string PlaceholderPath = "Assets/Art/UI/PH_LabelAtlas.png";
         const string FontPath = "Assets/Art/UI/Fonts/ChakraPetch-Bold.ttf";
         const string Version = "chakra-petch-underline-si-2";
         const int SamplingPointSize = 96;
@@ -32,10 +30,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         const float UnderlineThickness = 0.05f;
         const float UnderlineDrop = 0.12f;
 
-        [MenuItem("Tools/NeonMarimba/Setup/Phase 9 - Bake Label Atlas")]
+        [MenuItem("Tools/NeonMarimba/Generate/Label Atlas")]
         public static void Bake()
         {
-            MigratePlaceholder();
             var font = AssetDatabase.LoadAssetAtPath<Font>(FontPath);
             if (font == null)
             {
@@ -81,25 +78,14 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
         public static void BakeIfMissing()
         {
-            MigratePlaceholder();
             if (!File.Exists(AtlasPath)) Bake();
         }
 
-        /// <summary>Bakes when the atlas is missing or was baked by an older version (Phase 9 restyle).</summary>
+        /// <summary>Bakes when the atlas is missing or was baked by another version of the bake.</summary>
         public static void EnsureCurrent()
         {
-            MigratePlaceholder();
             var importer = AssetImporter.GetAtPath(AtlasPath) as TextureImporter;
             if (importer == null || importer.userData != Version) Bake();
-        }
-
-        /// <summary>Moves the Phase 6 placeholder atlas to its final path once, so materials keep their reference.</summary>
-        static void MigratePlaceholder()
-        {
-            if (File.Exists(AtlasPath) || !File.Exists(PlaceholderPath)) return;
-
-            string error = AssetDatabase.MoveAsset(PlaceholderPath, AtlasPath);
-            if (!string.IsNullOrEmpty(error)) Debug.LogError($"[Setup] Label atlas: {error}");
         }
 
         static string AllCharacters()

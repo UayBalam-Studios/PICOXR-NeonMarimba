@@ -11,16 +11,15 @@ using UnityEngine.XR.Interaction.Toolkit.UI;
 namespace UayBalam.NeonMarimba.Editor.Setup
 {
     /// <summary>
-    /// Feature — The menu ray and mallet slides (UI-15, XR-13; a feature, not a numbered phase). Idempotent: in Bootstrap,
-    /// every Near-Far Interactor's far caster takes into its raycast mask every layer a ray-reachable canvas is on. XRI's
-    /// UI raycast (TrackedDeviceGraphicRaycaster) skips graphics on layers outside the caster's mask, so once SetupTour
-    /// moved the pause menu, Options, Songs and the tour card to the Menu layer the ray couldn't reach them: no line, and
-    /// the trigger pressed nothing. Saves only when a mask changed. The rest of the feature is code and config defaults
-    /// (UiRayLineGate.SetMenuRays, UIConfig.MenuRayLength, StrikeConfig's Drag section, AudioConfig.MaxNoteDb).
+    /// The menu ray (UI-15, XR-13). Idempotent: in Bootstrap, every Near-Far Interactor's far caster takes into its raycast
+    /// mask every layer a ray-reachable canvas is on. XRI's UI raycast (TrackedDeviceGraphicRaycaster) skips graphics on
+    /// layers outside the caster's mask, and SetupTour puts the pause menu, Options, Songs and the tour card on the Menu
+    /// layer. Saves only when a mask changed. The ray itself is code and config (UiRayLineGate.SetMenuRays,
+    /// UIConfig.MenuRayLength).
     /// </summary>
     public static class SetupMenuRay
     {
-        [MenuItem("Tools/NeonMarimba/Setup/Menu ray - The Ray Reaches the Menus")]
+        [MenuItem("Tools/NeonMarimba/Setup/Menu Ray")]
         public static void Run()
         {
             if (LayerMask.NameToLayer(SetupTour.MenuLayerName) < 0)
@@ -28,7 +27,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 throw new InvalidOperationException("[Setup] Run SetupTour first (the Menu layer).");
             }
 
-            Scene scene = SetupUtils.OpenOrCreateScene(SetupPhase0.BootstrapScenePath);
+            Scene scene = SetupUtils.OpenOrCreateScene(SetupProject.BootstrapScenePath);
             int changed = IncludeUiLayers(scene);
             if (changed > 0)
             {

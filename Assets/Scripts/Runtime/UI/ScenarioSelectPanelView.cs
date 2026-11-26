@@ -7,7 +7,7 @@ namespace UayBalam.NeonMarimba.UI
 {
     /// <summary>
     /// Choose a world (UI-04, mockup "World select"), opened from Pause › Choose world: one card per shipping world (built
-    /// by the setup from the catalog; Selva Lacandona alone in v1) with a NOW tag and outline on the current world, and
+    /// by the setup from the catalog) with a NOW tag and outline on the current world, and
     /// Close. Selecting a card switches worlds (GM-25) and closes the panel; selecting the current one just closes it.
     /// Worlds whose scenes aren't in the build are disabled. The instrument stays playable while it's open.
     /// </summary>

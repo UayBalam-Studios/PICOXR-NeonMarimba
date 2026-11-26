@@ -16,7 +16,7 @@ namespace UayBalam.NeonMarimba.Scenarios.Common
         public string DisplayName;
         public string SceneName;
 
-        [Tooltip("In this release's build (PRD v2.1: Selva Lacandona and Tumba de Pakal). The setup puts shipping scenes in Build Settings.")]
+        [Tooltip("In this release's build. The setup puts shipping scenes in Build Settings.")]
         public bool Shipping = true;
 
         [Header("Minor palette (gamma)")]
@@ -37,11 +37,11 @@ namespace UayBalam.NeonMarimba.Scenarios.Common
         [Range(0f, 1f)] public float StarDensity;
         public AudioReverbPreset ReverbPreset = AudioReverbPreset.Off;
 
-        [Tooltip("Phase 4 (AUD-03).")]
+        [Tooltip("The world's ambience bed (AUD-03).")]
         public AudioClip AmbienceClip;
         public float AmbienceDb = -20f;
 
-        [Tooltip("The two swatch colors of this world's tile in the scenario select panel (Phase 6).")]
+        [Tooltip("The two swatch colors of this world's tile in the scenario select panel.")]
         public Color[] TileSwatch = new Color[2];
 
         [Tooltip("The world's card in Choose a world (UI-04): one line about the place.")]

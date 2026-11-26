@@ -6,7 +6,7 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.Editor.Audio
 {
     /// <summary>
-    /// Placeholder marimba voice (GM-10): three decaying modal partials at ratios {1, 4, 9.9}, the Chiapas charleo (a
+    /// The marimba's voice (GM-10): three decaying modal partials at ratios {1, 4, 9.9}, the Chiapas charleo (a
     /// copy of partial 1 through a tanh waveshaper and a band-pass around 6 f, after the reference demo), a filtered
     /// mallet noise burst, a linear attack, a 20 ms cosine fade and a −1 dBFS peak. Renders mono at 48 kHz into a
     /// preallocated buffer.

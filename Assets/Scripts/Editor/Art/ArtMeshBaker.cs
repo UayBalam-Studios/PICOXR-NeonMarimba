@@ -11,7 +11,7 @@ namespace UayBalam.NeonMarimba.Editor.Art
     /// <summary>
     /// Turns an imported Blender model into the mesh asset the scenes use (PRD 5.7): Assets/Art/Meshes/&lt;Area&gt;/
     /// &lt;Asset&gt;.asset, updated in place so its GUID and references survive a rebuild. Unity owns the reactive channel
-    /// data: <c>addChannels</c> writes it (UV2.x = bar index for the marimba bars, Phase 9). <see cref="CheckContract"/>
+    /// data: <c>addChannels</c> writes it (UV2.x = bar index for the marimba bars). <see cref="CheckContract"/>
     /// is what the EditMode contract tests check every baked mesh against.
     /// </summary>
     public static class ArtMeshBaker

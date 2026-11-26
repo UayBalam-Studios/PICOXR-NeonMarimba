@@ -6,7 +6,7 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.Editor.Audio
 {
     /// <summary>
-    /// Selva Lacandona's night bed (AUD-03, Phase 10): the demo's night jungle as a seeded mono 48 kHz loop of 24 s,
+    /// Selva Lacandona's night bed (AUD-03): the demo's night jungle as a seeded mono 48 kHz loop of 24 s,
     /// Assets/Audio/Selva/Selva_NightBed.wav, peak −12 dBFS, closed with a 0.5 s equal-power crossfade. Every layer is
     /// filtered noise, so nothing in it has a pitch to clash with the marimba:
     /// - a low industrial rumble (brown noise under 140 Hz) breathing slowly;
@@ -25,7 +25,7 @@ namespace UayBalam.NeonMarimba.Editor.Audio
         const float CrossfadeSeconds = 0.5f;
         const int Seed = 3110;
 
-        [MenuItem("Tools/NeonMarimba/Setup/Phase 10 - Generate Night Bed")]
+        [MenuItem("Tools/NeonMarimba/Generate/Selva Night Bed")]
         public static void Run()
         {
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path));

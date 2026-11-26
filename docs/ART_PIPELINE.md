@@ -46,10 +46,10 @@ ArtSource/Blender/
   kit/<Area>/<Asset>.py   one deterministic script per asset, exposing build(ctx)
   kit/<Area>/_*.py        an area's shared helpers (kit/Marimba/_marimba.py), hashed into its assets
   kit/Marimba/            MarimbaWood, MarimbaHardware, MarimbaEmissive: the marimba kit's modules and texture sets
-  kit/Selva/              the world (Phase 10): deck, terrain, sky, foliage, hardware, ceiba towers, impostors,
+  kit/Selva/              the world: deck, terrain, sky, foliage, hardware, ceiba towers, impostors,
                           temple, calendar wheel, the industrial trim, machinery, drones and the stela, sharing
                           _selva.py and _trim.py
-  kit/Pakal/              Tumba de Pakal's crypt (Phases 15–16): vault, glyphs, dais, sarcophagus, lid, lords, beams,
+  kit/Pakal/              Tumba de Pakal's crypt: vault, glyphs, dais, sarcophagus, lid, lords, beams,
                           stairway and psychoduct, sky, scaffold, console, mask, relics, incensarios, door, the
                           stucco head (head/pakal_head.py) and its moving lights (PakalMotion), sharing _pakal.py
   kit/Kiosco/             Kiosco de Jovel's plaza (the Kiosco feature, part 2): bandstand, roof, chandelier, garland,
@@ -125,7 +125,7 @@ Then import in Unity: open the project (or run `Tools/NeonMarimba/Setup/Run All`
     `kit.sample`. To look at a pattern without Blender, run it with Blender's bundled Python and numpy.
   - **Custom UVs.** `Module.loft(..., uv=...)` sets each corner's UV: the mallet grip maps each half of its
     circumference to its own half of the woven band, so the weave has twice the texels.
-  - **In Unity.** The modules import readable (`ArtModelPostprocessor`). SetupPhase9 bakes them and fills
+  - **In Unity.** The modules import readable (`ArtModelPostprocessor`). SetupMarimbaKit bakes them and fills
     `Config/MarimbaKit.asset` from the sidecars. `KitModule` stretches a module along its axis only: its end zones keep
     their shape, and u shifts where the texture tiles.
   - **Determinism.** A forced rebuild exports byte-identical PNGs, but not byte-identical FBX (the header and the last
@@ -134,9 +134,9 @@ Then import in Unity: open the project (or run `Tools/NeonMarimba/Setup/Run All`
   `kit/`, e.g. `"Marimba/_brocade.py"`) and data files it reads in `INPUTS` (relative to the repo, e.g.
   `"ArtSource/selva_layout.json"`). `build_all` reads both from the syntax tree without running the script, puts the
   helpers' folders on the import path and hashes everything into the asset's inputs.
-- **The Selva kit (Phase 10):**
+- **The Selva kit:**
   - **One layout.** Positions come from `SelvaLacandonaLayout` in Unity, exported to `ArtSource/selva_layout.json`
-    (`SelvaLayoutExport`; the `LayoutJson_UpToDate` test fails when it's stale: run the Phase 10 setup). Its points are
+    (`SelvaLayoutExport`; the `LayoutJson_UpToDate` test fails when it's stale: run SetupSelva). Its points are
     Unity world space; `_selva.to_blender` swaps y and z (Blender x = Unity x).
   - **Helpers (`_selva.py`).** `Builder` makes faces, grids and lathes (each face's outside from its profile's normal)
     with UV0 and the `Slots` corner colour: rgb = NM_Lit's emission-slot weights, a = the wind weight. Textures are
@@ -188,7 +188,7 @@ Then import in Unity: open the project (or run `Tools/NeonMarimba/Setup/Run All`
     tiers, the grips' woven figures on the speaker banners. Its table rows emit white, so the picture keeps its colours.
   - **Calendar day signs** follow Mark Pitts, *The Maya Days* (FAMSI): Manik', Ok, Eb and Men, which are heads and a
     hand, hold SAT seeds.
-- **The Pakal kit (Phases 15–16):**
+- **The Pakal kit:**
   - **A port of the standalone.** The crypt is the reference standalone's (`Reference/tumba_de_pakal_src/crypt.js`),
     rebuilt part by part. `_pakal.py`'s `Part` is crypt.js's `Mesh` over `_selva.Builder`: the same primitives (face,
     box, rbox, tube, cyl, ring, lathe, sphere, octa, extrude_z) and transform stack, in the standalone's frame, each
@@ -219,7 +219,7 @@ Then import in Unity: open the project (or run `Tools/NeonMarimba/Setup/Run All`
   - **The head** (`head/pakal_head.py`, the standalone's, with `TRIM_SUNKEN`) is decimated part by part: one collapse
     over the joined mesh keeps the 54 parts' open edges and flattens the face. Its AO is baked on itself and it's
     probe-lit (its parts overlap: rays and lightmap texels land inside one another).
-  - **The moving lights** (`PakalMotion.py`, Phase 16) are NM_Glow meshes Unity moves or lights: the motes and the copal
+  - **The moving lights** (`PakalMotion.py`) are NM_Glow meshes Unity moves or lights: the motes and the copal
     smoke (crypt.js's octahedra from its own seeded sequences, a mulberry32 port), each with every corner on one UV =
     (its phase, its speed) and standing its phase × the drift's height above its base, so the mesh fills the space it
     drifts through and NM_Glow's `_Drift` lifts, wraps and sways it from there (the heights match PakalConfig's
@@ -330,11 +330,11 @@ Then import in Unity: open the project (or run `Tools/NeonMarimba/Setup/Run All`
   kept off the marimba), and the mallets breaking out of the window over a soft shadow, on the night's brocade
   lattice. The 2D art is drawn at every size; the renders are filtered down to it. It exports the 1024 px master and
   the adaptive icon at 432 … 81 px: the night as the background, the emblem as the foreground, scaled into the 66 dp
-  safe zone. `ArtStoreImporter` keeps them at their exported size, uncompressed; `AppIconSetup` (Phase 0) assigns
+  safe zone. `ArtStoreImporter` keeps them at their exported size, uncompressed; `AppIconSetup` (run by SetupProject) assigns
   them. Re-render the layers after the marimba, the mallets or their shaders change, then build.
 - **Names:** final art has no `PH_` prefix; placeholders keep it.
 - **Licensing:** everything is made by our scripts; no downloaded models, textures or HDRIs. The reference demo is
   reference only.
 - **Review:** each asset gets a Blender render and a Unity render check; the human approves the look before it
-  replaces its placeholder. For the Selva world (Phase 10), at the human's request, the review happens in Unity render
+  replaces its placeholder. For the Selva world, at the human's request, the review happens in Unity render
   checks and the emulator only.

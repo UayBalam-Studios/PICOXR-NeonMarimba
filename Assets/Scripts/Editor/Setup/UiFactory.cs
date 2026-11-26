@@ -32,7 +32,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
     /// prefab leaves it unchanged. No layout groups; only localized texts shrink to fit (UI-18, LocalizedPanelBaker).
     /// Everything is on the UI layer, which the ray hits.
     /// UI-18: every text is a string table id (its English text, or <see cref="StringTable.Id"/> with a context) and shows
-    /// in the build <see cref="Language"/>, in that language's fonts; SetupPhase8.BuildPrefab builds each panel once per
+    /// in the build <see cref="Language"/>, in that language's fonts; SetupInterface.BuildPrefab builds each panel once per
     /// language so what depends on the words (a chip's width) is measured in each, and records which id each text shows.
     /// </summary>
     public sealed class UiFactory

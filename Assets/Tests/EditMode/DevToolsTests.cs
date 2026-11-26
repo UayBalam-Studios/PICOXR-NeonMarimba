@@ -5,7 +5,7 @@ using UayBalam.NeonMarimba.Core;
 
 namespace UayBalam.NeonMarimba.Tests
 {
-    /// <summary>Phase 12's development tools: frame-time intervals, strike-to-Play() frames, and the experiments file.</summary>
+    /// <summary>The development tools: frame-time intervals, strike-to-Play() frames, and the experiments file.</summary>
     public class DevToolsTests
     {
         [Test]
@@ -50,15 +50,13 @@ namespace UayBalam.NeonMarimba.Tests
         [Test]
         public void DevExperimentSettings_Parse()
         {
-            DevExperimentSettings settings = DevExperimentSettings.Parse("{\"PredictionMs\": 10, \"Bloom\": true, \"Foveation\": \"high\"}");
+            DevExperimentSettings settings = DevExperimentSettings.Parse("{\"PredictionMs\": 10, \"Foveation\": \"high\"}");
             Assert.AreEqual(10f, settings.PredictionMs);
-            Assert.IsTrue(settings.Bloom);
             Assert.IsTrue(settings.TryGetFoveation(out FoveationLevel level));
             Assert.AreEqual(FoveationLevel.High, level);
 
             DevExperimentSettings empty = DevExperimentSettings.Parse("{}");
             Assert.Less(empty.PredictionMs, 0f, "keeps StrikeConfig's");
-            Assert.IsFalse(empty.Bloom);
             Assert.IsFalse(empty.TryGetFoveation(out _));
             Assert.IsFalse(DevExperimentSettings.Parse("{\"Foveation\": \"Ultra\"}").TryGetFoveation(out _));
         }

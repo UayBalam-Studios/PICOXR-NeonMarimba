@@ -63,7 +63,6 @@ namespace UayBalam.NeonMarimba.Tests
         public void Canvases_AtTheConfiguredScale()
         {
             var ui = AssetDatabase.LoadAssetAtPath<UIConfig>("Assets/Config/UIConfig.asset");
-            Assert.AreEqual(UIConfig.CurrentVersion, ui.Version);
             Assert.AreEqual(0.00125f, ui.CanvasScale, 1e-7f, "1 unit = 1 mockup px = 1.25 mm");
 
             foreach (string name in Panels)
@@ -265,7 +264,7 @@ namespace UayBalam.NeonMarimba.Tests
             GameObject select = Load("ScenarioSelectPanel");
             var view = select.GetComponent<ScenarioSelectPanelView>();
             var serialized = new SerializedObject(view);
-            Assert.AreEqual(catalog.ShippingCount, serialized.FindProperty("_tiles").arraySize, "v2.2: Selva Lacandona, Tumba de Pakal and Kiosco de Jovel");
+            Assert.AreEqual(catalog.ShippingCount, serialized.FindProperty("_tiles").arraySize, "Selva Lacandona, Tumba de Pakal and Kiosco de Jovel");
             Assert.AreEqual((int)ScenarioId.Selva, serialized.FindProperty("_worlds").GetArrayElementAtIndex(0).intValue);
             Assert.AreEqual((int)ScenarioId.Pakal, serialized.FindProperty("_worlds").GetArrayElementAtIndex(1).intValue);
             Assert.AreEqual((int)ScenarioId.Kiosco, serialized.FindProperty("_worlds").GetArrayElementAtIndex(2).intValue);

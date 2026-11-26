@@ -5,17 +5,17 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.Editor.Audio
 {
     /// <summary>
-    /// Generates the placeholder UI sounds (AUD-05): PH_UiPress, a 20 ms 2 kHz sine at −12 dBFS with 2 ms fades so it
-    /// doesn't click; and the metronome's PH_Click and PH_ClickAccent (GM-27), 8 ms ticks of seeded white noise through
+    /// Generates the UI sounds (AUD-05): UiPress, a 20 ms 2 kHz sine at −12 dBFS with 2 ms fades so it doesn't click; and
+    /// the metronome's Click and ClickAccent (GM-27), 8 ms ticks of seeded white noise through
     /// a band-pass biquad centered at 2 and 3 kHz, peak-normalized to −9 and −6 dBFS, with 1 ms fades. Mono, 48 kHz,
     /// imported as uncompressed PCM decompressed on load. Deterministic: rerunning writes the same files.
     /// </summary>
     public static class UiSoundGenerator
     {
-        public const string Folder = "Assets/Audio/Placeholder/UI";
-        public const string UiPressPath = Folder + "/PH_UiPress.wav";
-        public const string ClickPath = Folder + "/PH_Click.wav";
-        public const string ClickAccentPath = Folder + "/PH_ClickAccent.wav";
+        public const string Folder = "Assets/Audio/UI";
+        public const string UiPressPath = Folder + "/UiPress.wav";
+        public const string ClickPath = Folder + "/Click.wav";
+        public const string ClickAccentPath = Folder + "/ClickAccent.wav";
         public const int SampleRate = 48000;
 
         const float PressSeconds = 0.020f;
@@ -33,7 +33,7 @@ namespace UayBalam.NeonMarimba.Editor.Audio
         const float AccentDb = -6f;
         const int AccentSeed = 1108;
 
-        [MenuItem("Tools/NeonMarimba/Setup/Phase 6 - Generate UI Sounds")]
+        [MenuItem("Tools/NeonMarimba/Generate/UI Sounds")]
         public static void Run()
         {
             Directory.CreateDirectory(Folder);

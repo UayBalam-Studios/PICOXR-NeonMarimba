@@ -11,7 +11,7 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.Editor.Setup
 {
     /// <summary>
-    /// UI-18: stores a setup-built panel's languages in its <see cref="LocalizedPanel"/>. SetupPhase8.BuildPrefab builds
+    /// UI-18: stores a setup-built panel's languages in its <see cref="LocalizedPanel"/>. SetupInterface.BuildPrefab builds
     /// the panel once per language (Spanish, Chinese, then English last, which is what the prefab keeps); before each pass
     /// <see cref="Restore"/> shows what the panel stored for that language, so the parts another setup built keep theirs,
     /// and <see cref="Snapshot"/> records every rect. <see cref="Bake"/> then keeps: each static text's id (the views'

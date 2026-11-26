@@ -7,7 +7,7 @@ using Bed = UayBalam.NeonMarimba.Editor.Audio.SelvaBedGenerator;
 namespace UayBalam.NeonMarimba.Editor.Audio
 {
     /// <summary>
-    /// Tumba de Pakal's crypt bed (AUD-03, GM-30, Phase 16): the standalone's crypt as a seeded mono 48 kHz loop of 24 s,
+    /// Tumba de Pakal's crypt bed (AUD-03, GM-30): the standalone's crypt as a seeded mono 48 kHz loop of 24 s,
     /// Assets/Audio/Pakal/Pakal_CryptBed.wav, peak −12 dBFS, closed with a 0.5 s equal-power crossfade. Every layer is
     /// filtered noise, so nothing in it has a pitch to clash with the marimba:
     /// - the stone's hum: brown noise under 90 Hz, breathing slowly;
@@ -27,7 +27,7 @@ namespace UayBalam.NeonMarimba.Editor.Audio
         const float CrossfadeSeconds = 0.5f;
         const int Seed = 5016;
 
-        [MenuItem("Tools/NeonMarimba/Setup/Phase 16 - Generate Crypt Bed")]
+        [MenuItem("Tools/NeonMarimba/Generate/Pakal Crypt Bed")]
         public static void Run()
         {
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path));

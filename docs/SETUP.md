@@ -20,14 +20,14 @@ powershell -ExecutionPolicy Bypass -File scripts/check-setup.ps1
 | pico-cli | Tested 0.6.0 | PICO emulator, app install/launch, screenshots, logs, the PICO agent plugin | `npm install -g @picoxr/pico-cli` |
 | Android Studio | Any recent | Android SDK Platform 35, platform-tools (`adb`) and the emulator runtime for the PICO Emulator | Install, then let `pico-cli emulator setup` list anything missing |
 | PICO Emulator | 6.1 image (PICO Swan) | Device testing until Swan hardware exists | Section 4 |
-| Python + uv | Python ≥ 3.10, uv | Launch the Blender Lab MCP server (PRD Phase 7 on) | python.org; uv's official installer |
-| Blender | 5.2 LTS | The art pipeline (PRD Phase 7 on, `docs/ART_PIPELINE.md`) | blender.org, plus the Blender Lab "Blender MCP" add-on |
-| Claude Code | Optional, recommended | The project is built phase by phase with it (`CLAUDE.md`) | claude.com/claude-code |
+| Python + uv | Python ≥ 3.10, uv | Launch the Blender Lab MCP server | python.org; uv's official installer |
+| Blender | 5.2 LTS | The art pipeline (`docs/ART_PIPELINE.md`) | blender.org, plus the Blender Lab "Blender MCP" add-on |
+| Claude Code | Optional, recommended | The project is built with it (`CLAUDE.md`) | claude.com/claude-code |
 
 Accounts and access:
 - GitHub: [UayBalam-Studios/PICOXR-NeonMarimba](https://github.com/UayBalam-Studios/PICOXR-NeonMarimba).
 - The design sources, which live outside the repo in the studio's `05_MarimbaSimulator` folder: the product PRD, the "Neon Marimba — VR UI Mockups" and the reference demo `Reference/marimba_selva_lacandona_standalone.html`. Ask the project owner for a copy. `docs/PRD.md` section 0 explains how they rank.
-- PICO Developer account (only for store work, PRD Phase 13).
+- PICO Developer account (only for the store work still pending, PRD §7).
 
 ## 2. First-time setup
 
@@ -63,7 +63,7 @@ Batch commands need the Editor **closed** (Unity refuses a second instance on th
 | Clean first launch | `adb shell pm clear com.uaybalam.marimba` |
 | Logs | `adb logcat -s Unity` |
 | Screenshot | `pico-cli.cmd capture screenshot --out shot.png` |
-| Build art (Phase 7 on) | `"<BLENDER>" --background --factory-startup --python ArtSource/Blender/build_all.py` |
+| Build art | `"<BLENDER>" --background --factory-startup --python ArtSource/Blender/build_all.py` |
 
 `adb` lives in the Android SDK (`%LOCALAPPDATA%\Android\Sdk\platform-tools`) if it isn't on PATH.
 
@@ -85,10 +85,10 @@ pico-cli.cmd emulator doctor                # health check
 
 ## 5. Working on the project
 
-- **Read first:** `CLAUDE.md` (rules and commands), `docs/PRD.md` (the spec, v2.0; v1.1 in `docs/archive/`), `docs/PROGRESS.md` (what each phase built, deviations, device checklists, known issues).
-- **Phases:** work one PRD phase at a time on a branch named `phase-N-…`, cut from `origin/main`. Finish with compile, tests, the APK, `docs/PROGRESS.md`, and the phase's human checklist, then a PR merged with a merge commit and a full message.
-- **Rules that matter:** never hand-edit `.unity`, `.prefab`, `.asset` or `.meta` files (change the idempotent setup scripts under `Assets/Scripts/Editor/Setup` and rerun them); game logic in plain C# with EditMode tests; tunables in ScriptableObjects (`Assets/Config`); no per-frame allocations; placeholder assets use the `PH_` prefix; confirm every PICO SDK, XRI and bpy API against its source or docs before using it.
-- **Layout:** the project's folders sit directly under `Assets/` (Art, Audio, Config, Input, Prefabs, Scenes, Scripts, Shaders, Tests). From Phase 7, Blender build scripts live in `ArtSource/Blender/`.
+- **Read first:** `CLAUDE.md` (rules and commands), `docs/PRD.md` (the spec, v2.2; earlier versions in `docs/archive/`), `docs/PROGRESS.md` (what ships, how it's built and verified, what's pending).
+- **Features:** work one feature at a time on a branch named `feature/…`, cut from `origin/main`. Finish with compile, tests, `docs/PROGRESS.md` and the feature's human checklist (an APK when asked for), then a PR merged with a merge commit and a full message.
+- **Rules that matter:** never hand-edit `.unity`, `.prefab`, `.asset` or `.meta` files (change the idempotent setup scripts under `Assets/Scripts/Editor/Setup` and rerun them); game logic in plain C# with EditMode tests; tunables in ScriptableObjects (`Assets/Config`); no per-frame allocations; placeholder assets (none ship) use the `PH_` prefix; confirm every PICO SDK, XRI and bpy API against its source or docs before using it.
+- **Layout:** the project's folders sit directly under `Assets/` (Art, Audio, Config, Input, Prefabs, Scenes, Scripts, Shaders, Tests). Blender build scripts live in `ArtSource/Blender/`.
 - **Design sources:** every PRD change is mirrored in the product PRD and the UI mockups (outside the repo).
 
 ### Claude Code (optional)

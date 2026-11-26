@@ -10,15 +10,6 @@ namespace UayBalam.NeonMarimba.Config
     [CreateAssetMenu(menuName = "NeonMarimba/Config/Demo Config", fileName = "DemoConfig")]
     public sealed class DemoConfig : ScriptableObject
     {
-        /// <summary>
-        /// The values' version; SetupTour moves older assets on. 2: no attract mode; the tour's first bar isn't the tune's
-        /// first note, and its soft, loud and roll steps are within a beginner's reach.
-        /// </summary>
-        public const int CurrentVersion = 2;
-
-        [Tooltip("Setup migration marker (CurrentVersion).")]
-        public int Version;
-
         [Tooltip("The songs, in the Songs panel's order (UI-13). They play only from Songs › Listen (GM-31).")]
         public DemoSong[] Songs = Array.Empty<DemoSong>();
         [Tooltip("From Listen to the first note (s).")]

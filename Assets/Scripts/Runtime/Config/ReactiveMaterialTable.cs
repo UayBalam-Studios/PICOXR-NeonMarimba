@@ -6,7 +6,7 @@ namespace UayBalam.NeonMarimba.Config
     /// <summary>
     /// The reactive material table (PRD 5.7, GM-18): per reactive material, the channel it follows, whether it is a
     /// large-area element that may read only its flash-limited channel (GM-15), and its emission and albedo response.
-    /// Seeded from the reference demo's 81 reactive groups and tuned in Phase 10; the setup writes it into the NM_Lit
+    /// Seeded from the reference demo's 81 reactive groups and tuned per world; the setup writes it into the NM_Lit
     /// materials (<c>_Channel</c>, <c>_SafeChannel</c>, <c>_EmissionColor</c>, <c>_EmissionIdle/Peak</c>,
     /// <c>_AlbedoIdle/Peak</c>).
     /// </summary>

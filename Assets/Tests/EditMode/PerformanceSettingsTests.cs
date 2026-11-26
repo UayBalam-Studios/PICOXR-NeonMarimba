@@ -9,9 +9,9 @@ using UnityEngine.Rendering.Universal;
 namespace UayBalam.NeonMarimba.Tests
 {
     /// <summary>
-    /// PERF-03 / PERF-04 as built (Phase 12): the Android render settings the setup enforces — MSAA 4x, HDR off, render
-    /// scale 1, the SRP Batcher, no depth or opaque texture, no realtime shadows, Vulkan only, multiview, fixed foveated
-    /// rendering at Med — and the camera's post-processing off (the bloom experiment stays a development switch).
+    /// PERF-03 / PERF-04 as built: the Android render settings the setup enforces — MSAA 4x, HDR off, render scale 1, the
+    /// SRP Batcher, no depth or opaque texture, no realtime shadows, Vulkan only, multiview, fixed foveated rendering at
+    /// Med — and the camera's post-processing off.
     /// </summary>
     public class PerformanceSettingsTests
     {
@@ -43,21 +43,16 @@ namespace UayBalam.NeonMarimba.Tests
         }
 
         [Test]
-        public void BloomExperiment_ProfileReady_VolumeOffInBootstrap()
+        public void Bootstrap_NoPostProcessing_NoVolume()
         {
-            var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(Editor.Setup.SetupPhase12.BloomProfilePath);
-            Assert.IsTrue(profile.TryGet(out Bloom bloom));
-            Assert.AreEqual(0.9f, bloom.threshold.value);
-            Assert.AreEqual(0.6f, bloom.intensity.value);
-            Assert.IsFalse(bloom.highQualityFiltering.value);
-            Assert.AreEqual(BloomDownscaleMode.Half, bloom.downscale.value);
+            Assert.AreEqual(AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/Settings/Mobile_RPAsset.asset"),
+                GraphicsSettings.defaultRenderPipeline, "the Mobile asset is the only pipeline");
 
             UnityEngine.SceneManagement.Scene scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(
-                Editor.Setup.SetupPhase0.BootstrapScenePath, UnityEditor.SceneManagement.OpenSceneMode.Additive);
+                Editor.Setup.SetupProject.BootstrapScenePath, UnityEditor.SceneManagement.OpenSceneMode.Additive);
             try
             {
-                Volume volume = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Volume>(true)).Single(v => v.sharedProfile == profile);
-                Assert.IsFalse(volume.enabled, "never on in a release build");
+                Assert.IsEmpty(scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Volume>(true)), "no post-processing volume");
                 foreach (Camera camera in scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Camera>(true)))
                 {
                     Assert.IsFalse(camera.GetUniversalAdditionalCameraData().renderPostProcessing, $"{camera.name}: post-processing off (PERF-04)");

@@ -6,7 +6,7 @@ namespace UayBalam.NeonMarimba.Config
     /// Kiosco de Jovel's world tunables (GM-35): the highland night's fog, the key light for dynamic objects, the ambient,
     /// the eleven baked lights, the light pools that carry the channel-driven lights' reactive part, and the lightmap
     /// densities, from the reference standalone (Reference/kiosco_de_jovel_src: plaza.js's env and lights, z flipped to
-    /// Unity's forward); and the feature's third part: Idle's fog, the flowers opening, the vane's sway, the globos', sparks'
+    /// Unity's forward); and the motion: Idle's fog, the flowers opening, the vane's sway, the globos', sparks'
     /// and mist's drift and light, and the castillo's Surge (<see cref="Scenarios.Kiosco.CastilloModel"/>'s timings).
     /// </summary>
     [CreateAssetMenu(menuName = "NeonMarimba/Config/Kiosco Config", fileName = "KioscoConfig")]
@@ -18,14 +18,8 @@ namespace UayBalam.NeonMarimba.Config
         /// <summary>The World stands at −PlayerSpot, so the player is at the scene's origin, 1.5 m from the kiosk's centre.</summary>
         Vector3 ILightPoolSource.PoolOrigin => -Scenarios.Kiosco.KioscoLayout.PlayerSpot;
 
-        /// <summary>The config's tuning revision: 2 since the Kiosco realism feature retuned the air (SetupKiosco migrates an
-        /// older asset's fog and ambient to the new defaults once).</summary>
-        public const int CurrentRevision = 3;
-
-        [HideInInspector] public int Revision;
-
         [Header("Fog (GM-35)")]
-        [Tooltip("Gamma: a thin blue-grey highland haze (the Kiosco realism feature; the standalone's was an indigo-violet); " +
+        [Tooltip("Gamma: a thin blue-grey highland haze (the standalone's was an indigo-violet); " +
                  "blended toward the palette horizon by FogHorizonBlend (GM-17).")]
         public Color FogColor = new Color32(0x2C, 0x30, 0x3A, 0xFF);
         [Tooltip("Exponential: transmittance = exp(−density × distance). The cathedral, 44 m ahead, keeps about 70%.")]
@@ -43,7 +37,7 @@ namespace UayBalam.NeonMarimba.Config
 
         [Header("Ambient (5.2)")]
         [Tooltip("The hemisphere ambient (gamma): a cool moonlit sky over the lamps' warm bounce from the stone, dimmer than the " +
-                 "standalone's so the fixtures carry the night (the Kiosco realism feature).")]
+                 "standalone's so the fixtures carry the night.")]
         public Color AmbientSky = new Color32(0x2F, 0x37, 0x49, 0xFF);
         public Color AmbientGround = new Color32(0x4A, 0x3D, 0x30, 0xFF);
         public float AmbientIntensity = 0.85f;
@@ -51,8 +45,8 @@ namespace UayBalam.NeonMarimba.Config
         [Header("Baked lights (GM-35, 5.2)")]
         [Tooltip("plaza.js's eleven point lights, all Baked (z flipped), converted as Pakal's are: the colour is the standalone's " +
                  "normalised to its brightest channel (gamma), the intensity its brightest channel over π. The ones driven by " +
-                 "channels bake at their idle level; their reactive part is a light pool. Since the Kiosco visual-quality pass " +
-                 "each castillo has its own rosa light 3 m in front of its tower, as the front-right one's (Castillo2–4).")]
+                 "channels bake at their idle level; their reactive part is a light pool. " +
+                 "Each castillo has its own rosa light 3 m in front of its tower, as the front-right one's (Castillo2–4).")]
         public BakedPointLight[] PointLights =
         {
             new BakedPointLight { Name = "Chandelier", Position = new Vector3(0f, 4.2f, 0.2f), Color = new Color32(0xFF, 0xF1, 0xDD, 0xFF), Intensity = 0.83f, Range = 10f },
@@ -119,7 +113,7 @@ namespace UayBalam.NeonMarimba.Config
         public float WheelSurgeSpin = 7.5f;
         [Tooltip("A lit wheel's glow over its resting glow (the standalone's 0.35 → 7).")]
         public float WheelSurgeGlow = 20f;
-        [Tooltip("The wheels' fire at rest (the Kiosco realism feature, part 3): 0, the cane pinwheels dark until the Surge.")]
+        [Tooltip("The wheels' fire at rest: 0, the cane pinwheels dark until the Surge.")]
         public float WheelRestGlow = 0f;
         [Tooltip("The crown lights at CrownLit s, rises CrownRise m between CrownRiseStart and CrownRiseEnd s, spinning at " +
                  "CrownSpin rad/s, and is gone at CrownEnd s.")]
@@ -132,7 +126,7 @@ namespace UayBalam.NeonMarimba.Config
         public float CrownEnd = 9.5f;
         [Tooltip("The crown's glow lit over its resting glow (the standalone's 0.5 → 7).")]
         public float CrownSurgeGlow = 14f;
-        [Tooltip("The crown's fire at rest (the Kiosco realism feature, part 3): 0, dark until it lights in the Surge.")]
+        [Tooltip("The crown's fire at rest: 0, dark until it lights in the Surge.")]
         public float CrownRestGlow = 0f;
         [Tooltip("The burst at the top of the crown's flight: from CrownRiseEnd for BurstSeconds, growing to " +
                  "0.5 + BurstScale × √t m and fading from BurstGlow.")]

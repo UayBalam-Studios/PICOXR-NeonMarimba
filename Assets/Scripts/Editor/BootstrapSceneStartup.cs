@@ -24,7 +24,7 @@ namespace UayBalam.NeonMarimba.Editor
 
         static void Apply()
         {
-            var bootstrap = AssetDatabase.LoadAssetAtPath<SceneAsset>(SetupPhase0.BootstrapScenePath);
+            var bootstrap = AssetDatabase.LoadAssetAtPath<SceneAsset>(SetupProject.BootstrapScenePath);
             if (bootstrap == null) return;
 
             EditorSceneManager.playModeStartScene = bootstrap;
@@ -34,7 +34,7 @@ namespace UayBalam.NeonMarimba.Editor
 
             Scene active = SceneManager.GetActiveScene();
             bool untitled = SceneManager.sceneCount == 1 && string.IsNullOrEmpty(active.path) && !active.isDirty;
-            if (untitled && !EditorApplication.isPlayingOrWillChangePlaymode) EditorSceneManager.OpenScene(SetupPhase0.BootstrapScenePath);
+            if (untitled && !EditorApplication.isPlayingOrWillChangePlaymode) EditorSceneManager.OpenScene(SetupProject.BootstrapScenePath);
         }
     }
 }

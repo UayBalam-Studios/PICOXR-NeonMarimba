@@ -12,7 +12,7 @@ using UnityEngine.XR.Interaction.Toolkit.UI;
 namespace UayBalam.NeonMarimba.UI
 {
     /// <summary>
-    /// Button press feedback (AUD-05, XR-11): PH_UiPress on a 2D source that ignores listener pause, at the Master
+    /// Button press feedback (AUD-05, XR-11): UiPress on a 2D source that ignores listener pause, at the Master
     /// volume, and the UiPress haptic on the hand that pressed (from the XRI pointer's interactor). Registered in the
     /// service registry for every UiButton.
     /// </summary>

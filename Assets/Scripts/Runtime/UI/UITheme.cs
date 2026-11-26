@@ -45,18 +45,12 @@ namespace UayBalam.NeonMarimba.UI
         /// <summary>The rounded sprite's corner radius in pixels (UiSpriteGenerator).</summary>
         public const float SpriteRadiusPixels = 128f;
 
-        /// <summary>The design language the asset's values belong to; SetupPhase8 resets older assets to the V2 defaults.</summary>
-        public const int CurrentVersion = 2;
-
         [Serializable]
         public struct IconSprite
         {
             public UiIcon Icon;
             public Sprite Sprite;
         }
-
-        [Tooltip("Setup migration marker (CurrentVersion).")]
-        public int Version;
 
         [Header("Channel colours (UI-11)")]
         public Color Void = new Color32(0x05, 0x07, 0x0C, 0xFF);

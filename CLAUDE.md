@@ -15,10 +15,10 @@ Commands:
 - Install: adb install -r Builds/NeonMarimba.apk
 
 Rules:
-- Work one phase at a time. Stop at the end of each phase and wait for the human.
+- Work one feature at a time. Stop at the end of each feature and wait for the human.
 - Never hand-edit .unity, .prefab, .asset, or .meta files, and never invent GUIDs. Use idempotent Editor setup scripts under Tools/NeonMarimba/Setup.
 - Confirm every PICO SDK and XRI API in the installed package source before using it, and every bpy API with the Blender MCP's API docs. Stop and report if it's missing. XRI is 3.x.
-- Don't add packages or change project settings unless the current phase says to.
+- Don't add packages or change project settings unless the current feature says to.
 - Game logic lives in plain C# (testable in EditMode). MonoBehaviours are thin adapters.
 - All gameplay numbers live in ScriptableObjects.
 - No runtime Find* or SendMessage, no per-frame allocations, and no singletons beyond the service registry.

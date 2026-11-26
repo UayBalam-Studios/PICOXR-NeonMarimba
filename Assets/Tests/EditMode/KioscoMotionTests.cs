@@ -18,7 +18,7 @@ using Layout = UayBalam.NeonMarimba.Scenarios.Kiosco.KioscoLayout;
 namespace UayBalam.NeonMarimba.Tests
 {
     /// <summary>
-    /// The plaza in motion (PRD GM-35, XR-06, AUD-03; the Kiosco feature, part 3): nothing within 2.5 m of the player moves,
+    /// The plaza in motion (PRD GM-35, XR-06, AUD-03): nothing within 2.5 m of the player moves,
     /// the vane sweeps under 2°/s, the flowers open within 8 cm on their pitch classes, the castillo's pinwheels stay small in
     /// view, the globos and sparks drift, the castillo's Surge, Idle's fog and mist, and the plaza's bed.
     /// </summary>
@@ -107,7 +107,7 @@ namespace UayBalam.NeonMarimba.Tests
         public void CastilloWheels_SmallInView_FromTheBandstand()
         {
             // GM-35: the pinwheels spin as fireworks do; XR-06's audit takes them by their size in view, ≤ 6° each from the
-            // player's eyes on the bandstand (the largest is under 6° from its pivot, from the realism feature's spot 1.5 m toward the
+            // player's eyes on the bandstand (the largest is under 6° from its pivot, from the player's spot 1.5 m toward the
             // cathedral), where its 2°/s is for set pieces that fill the view.
             Vector3 eye = Layout.PlayerSpot + Vector3.up * 1.6f;
             float largest = 0f;
@@ -251,7 +251,7 @@ namespace UayBalam.NeonMarimba.Tests
             Assert.AreEqual(ChannelState.Idle, mist.GetFloat("_Channel"), "the mist on the Idle channel");
             Assert.Greater(mist.GetFloat("_ChannelGain"), 0f);
 
-            foreach (string path in new[] { "Assets/Config/SelvaConfig.asset", SetupPhase14.PakalConfigPath })
+            foreach (string path in new[] { "Assets/Config/SelvaConfig.asset", SetupPakal.PakalConfigPath })
             {
                 Assert.IsTrue(WorldLook.TryRead(AssetDatabase.LoadAssetAtPath<ScriptableObject>(path), out WorldLook look), path);
                 Assert.IsFalse(look.HasIdleFog, $"{path}: Idle leaves the fog as it is");

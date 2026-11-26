@@ -8,7 +8,7 @@ namespace UayBalam.NeonMarimba.Instrument
     /// two bars narrower than the head (<see cref="StrikeConfig.GapBridge"/>: it rests on their edges), find the extra pitch
     /// about the grip that puts the head on the plane, up to VisualClampMaxDegrees. A push deeper than that holds the
     /// mallet at the limit, so the head never drops through the bars or into a gap. Visual only: strike detection always
-    /// uses the tracked pose (and counts the same surface: <see cref="StrikeDetector"/>). Since 2026-11-24 the turn is
+    /// uses the tracked pose (and counts the same surface: <see cref="StrikeDetector"/>). The turn is
     /// about a level axis (<see cref="LevelAxis"/>) and carries on from the frame before, so the head only lifts and moves
     /// along its heading: it never swings sideways or flips from one side to the other. The head is also never drawn
     /// lower than the raised accidental row where it is: a turn that carries it over an accidental lifts it onto that
@@ -30,11 +30,10 @@ namespace UayBalam.NeonMarimba.Instrument
         public void SetLayout(InstrumentLayout layout) => _layout = layout;
 
         /// <summary>
-        /// GM-11 (2026-11-24): the axis the clamp turns the mallet about, in instrument space (y up): the controller's
+        /// GM-11: the axis the clamp turns the mallet about, in instrument space (y up): the controller's
         /// right (<paramref name="sideways"/>) with its tilt taken out. A rolled wrist tilts the controller's own right,
-        /// and a turn about a tilted axis swung the head sideways as it lifted it, by about lift × tan(roll) (the human:
-        /// "the mallet now moves to the right or left when the end hits a key … a bit dizzy"). About a level axis the head
-        /// only rises and moves along its heading. With the wrist rolled past about 84° (the right nearly vertical), the
+        /// and a turn about a tilted axis would swing the head sideways as it lifted it, by about lift × tan(roll). About a
+        /// level axis the head only rises and moves along its heading. With the wrist rolled past about 84° (the right nearly vertical), the
         /// level axis across <paramref name="shaft"/> instead.
         /// </summary>
         public static Vector3 LevelAxis(Vector3 sideways, Vector3 shaft)
@@ -63,7 +62,7 @@ namespace UayBalam.NeonMarimba.Instrument
 
             // The turn moves the head along its heading as it lifts it. If that carries it over a higher bar (an
             // accidental just past the end of the natural it struck), it would be drawn inside that bar: lift it onto
-            // that bar's top instead (2026-11-24, the human: the mallet "render[s] lower than what is supposed to be").
+            // that bar's top instead.
             Vector3 drawn = DrawnHead(pivot, head, axis, degrees);
             if (TryFindPlane(drawn, out float higher) && higher > plane + 1e-4f)
             {
@@ -132,7 +131,7 @@ namespace UayBalam.NeonMarimba.Instrument
         }
 
         /// <summary>
-        /// GM-11 (2026-11-24): in one of the accidental row's wide spaces (E–F, B–C) where no natural lies beneath (past
+        /// GM-11: in one of the accidental row's wide spaces (E–F, B–C) where no natural lies beneath (past
         /// the naturals' far ends): the head glides across at the accidentals' height instead of sinking into the space,
         /// as it does over the narrow gaps. Over a natural's far end it rests on that natural, lower, as before.
         /// </summary>

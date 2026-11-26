@@ -1,7 +1,7 @@
 namespace UayBalam.NeonMarimba.Core
 {
     /// <summary>
-    /// Frame-time statistics over fixed intervals (PERF-01's development logging, Phase 12), plain C#: feed every frame's
+    /// Frame-time statistics over fixed intervals (PERF-01's development logging), plain C#: feed every frame's
     /// duration; when an interval completes, its average, longest frame and frames over budget are ready to read until
     /// the next one starts. Allocates nothing.
     /// </summary>

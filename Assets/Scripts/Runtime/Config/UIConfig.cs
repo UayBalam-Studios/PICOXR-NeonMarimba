@@ -11,17 +11,6 @@ namespace UayBalam.NeonMarimba.Config
     [CreateAssetMenu(menuName = "NeonMarimba/Config/UI Config", fileName = "UIConfig")]
     public sealed class UIConfig : ScriptableObject
     {
-        /// <summary>
-        /// The layout the asset's values belong to; SetupPhase8 resets older assets to the defaults. 5: the RESONADOR and
-        /// the looper console beside the player, at the UI-01 scale. 6: the pause menu lowered (UI-05). 7: the looper console
-        /// a row taller for its BEAT row (GM-34). 8: the menus at eye level, following the view (UI-15), the menu hint
-        /// (UI-16), the tour card (UI-17) and the cue's pop.
-        /// </summary>
-        public const int CurrentVersion = 8;
-
-        [Tooltip("Setup migration marker (CurrentVersion).")]
-        public int Version;
-
         [Header("Canvas (UI-01)")]
         [Tooltip("World-space canvas scale (m per canvas unit): 1 unit = 1 mockup px = 1.25 mm.")]
         public float CanvasScale = 0.00125f;

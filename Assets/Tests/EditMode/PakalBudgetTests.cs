@@ -7,9 +7,9 @@ using UnityEngine.SceneManagement;
 namespace UayBalam.NeonMarimba.Tests
 {
     /// <summary>
-    /// PERF-02, PERF-09 for Scenario_Pakal's World (GM-30, Phase 15): at most 300k triangles and 100 draws in the worst view
+    /// PERF-02, PERF-09 for Scenario_Pakal's World (GM-30): at most 300k triangles and 100 draws in the worst view
     /// from the dais, 700k triangles in all, and the crypt's textures (Android formats, mipmaps, the lightmaps) within the
-    /// whole build's 320 MB (PRD v2.2) beside Selva's and the plaza's.
+    /// whole build's 320 MB beside Selva's and the plaza's.
     /// </summary>
     public class PakalBudgetTests
     {
@@ -39,7 +39,7 @@ namespace UayBalam.NeonMarimba.Tests
         public void CryptTextures_Under96MB()
         {
             // Android sizes: ASTC 4×4 is 1 byte per texel, 6×6 is 16/36; mipmaps add a third. The lightmaps count too. The
-            // build's whole 320 MB (PerformanceBudgetTests, PRD v2.2) holds Selva's ~143 MB and the plaza's ≤ 96 MB beside it.
+            // build's whole 320 MB (PerformanceBudgetTests) holds Selva's ~143 MB and the plaza's ≤ 96 MB beside it.
             double bytes = 0;
             foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Art/Textures/Pakal", "Assets/Scenes/Scenario_Pakal" }))
             {

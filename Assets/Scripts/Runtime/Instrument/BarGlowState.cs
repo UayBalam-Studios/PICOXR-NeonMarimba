@@ -34,7 +34,7 @@ namespace UayBalam.NeonMarimba.Instrument
         /// <summary>Glow per bar index; pushed to _NM_BarGlow.</summary>
         public float[] Values => _glow;
 
-        /// <param name="scale">1 for live strikes; LooperConfig.LoopVisualScale for loop notes (Phase 7).</param>
+        /// <param name="scale">1 for live strikes; LooperConfig.LoopVisualScale for loop notes.</param>
         public void Strike(int index, float velocity01, float scale = 1f)
         {
             if (index < 0 || index >= Capacity) return;

@@ -14,13 +14,13 @@ namespace UayBalam.NeonMarimba.UI
         /// <summary>"Range: Standard" (value: the RangePreset).</summary>
         Range,
 
-        /// <summary>"Loop: recording" (Phase 7).</summary>
+        /// <summary>"Loop: recording".</summary>
         LoopRecording,
 
-        /// <summary>"Loop: 4 layers max" (Phase 7).</summary>
+        /// <summary>"Loop: 4 layers max".</summary>
         LoopMaxLayers,
 
-        /// <summary>"Loop cleared" (Phase 7).</summary>
+        /// <summary>"Loop cleared".</summary>
         LoopCleared,
 
         /// <summary>"Calibrated".</summary>

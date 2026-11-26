@@ -147,7 +147,7 @@ namespace UayBalam.NeonMarimba.Tests
         {
             // Past Real Voices Unity virtualizes the quietest voices, which cuts them: everything Bootstrap plays fits.
             var audio = AssetDatabase.LoadAssetAtPath<AudioConfig>(AudioConfigPath);
-            Scene scene = EditorSceneManager.OpenScene(Editor.Setup.SetupPhase0.BootstrapScenePath, OpenSceneMode.Additive);
+            Scene scene = EditorSceneManager.OpenScene(Editor.Setup.SetupProject.BootstrapScenePath, OpenSceneMode.Additive);
             try
             {
                 int sources = scene.GetRootGameObjects().Sum(r => r.GetComponentsInChildren<AudioSource>(true).Length);
@@ -156,7 +156,7 @@ namespace UayBalam.NeonMarimba.Tests
                 var manager = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/AudioManager.asset")[0]);
                 int real = manager.FindProperty("m_RealVoiceCount").intValue;
                 int virtualVoices = manager.FindProperty("m_VirtualVoiceCount").intValue;
-                Assert.AreEqual(Editor.Setup.SetupPhase0.RealVoices, real);
+                Assert.AreEqual(Editor.Setup.SetupProject.RealVoices, real);
                 Assert.GreaterOrEqual(real, needed, $"{sources} scene sources + {audio.VoiceCount} voices + {AmbienceSources} beds + {OneShotHeadroom} one-shots");
                 Assert.Greater(virtualVoices, real);
             }
@@ -170,7 +170,7 @@ namespace UayBalam.NeonMarimba.Tests
         public void Bootstrap_ListenerHasTheMixLimiter()
         {
             var audio = AssetDatabase.LoadAssetAtPath<AudioConfig>(AudioConfigPath);
-            Scene scene = EditorSceneManager.OpenScene(Editor.Setup.SetupPhase0.BootstrapScenePath, OpenSceneMode.Additive);
+            Scene scene = EditorSceneManager.OpenScene(Editor.Setup.SetupProject.BootstrapScenePath, OpenSceneMode.Additive);
             try
             {
                 AudioListener[] listeners = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<AudioListener>(true)).ToArray();

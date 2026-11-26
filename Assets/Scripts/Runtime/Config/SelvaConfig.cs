@@ -12,8 +12,6 @@ namespace UayBalam.NeonMarimba.Config
     {
         public WorldLook Look => new WorldLook(FogColor, FogDensity, FogHorizonBlend, KeyLightPosition, KeyLightIntensity);
 
-        /// <summary>The fog colour PRD v2.0 first had: the demo's linear value read as bytes (Phase 10 migrates it).</summary>
-        public static readonly Color LegacyFogColor = new Color32(0x09, 0x0B, 0x0B, 0xFF);
 
         [Header("Fog (GM-20)")]
         [Tooltip("Gamma (the demo's linear 0.035, 0.04, 0.045); blended toward the palette horizon by FogHorizonBlend (GM-17).")]

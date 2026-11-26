@@ -7,7 +7,7 @@ using Layout = UayBalam.NeonMarimba.Scenarios.Pakal.PakalLayout;
 namespace UayBalam.NeonMarimba.Tests
 {
     /// <summary>
-    /// Tumba de Pakal's layout (GM-30, Phase 14): the reference standalone's LAYOUT with z flipped to Unity's forward, the
+    /// Tumba de Pakal's layout (GM-30): the reference standalone's LAYOUT with z flipped to Unity's forward, the
     /// comfort radius kept clear, and ArtSource/pakal_layout.json current for the Blender kit.
     /// </summary>
     public class PakalLayoutTests
@@ -60,7 +60,7 @@ namespace UayBalam.NeonMarimba.Tests
         [Test]
         public void MovingElements_OutsideTheStillRadius()
         {
-            // What Phase 16 moves: the mask's float, the bust's scan ring, the scanner on the scaffold, the cinnabar's scan
+            // What moves: the mask's float, the bust's scan ring, the scanner on the scaffold, the cinnabar's scan
             // bar and the motes over the sarcophagus (XR-06: nothing within 2.5 m moves).
             Vector3 head = new Vector3(0f, 1.6f, 0f);
             float Horizontal(Vector3 p) => new Vector2(p.x - head.x, p.z - head.z).magnitude;
@@ -74,9 +74,9 @@ namespace UayBalam.NeonMarimba.Tests
         [Test]
         public void LayoutJson_UpToDate()
         {
-            Assert.IsTrue(File.Exists(PakalLayoutExport.Path), "run Phase 14's setup");
+            Assert.IsTrue(File.Exists(PakalLayoutExport.Path), "run SetupPakal");
             Assert.AreEqual(PakalLayoutExport.Json(), File.ReadAllText(PakalLayoutExport.Path).Replace("\r\n", "\n"),
-                "ArtSource/pakal_layout.json is stale: run Tools/NeonMarimba/Setup/Phase 14");
+                "ArtSource/pakal_layout.json is stale: run Tools/NeonMarimba/Setup/Tumba de Pakal");
         }
     }
 }

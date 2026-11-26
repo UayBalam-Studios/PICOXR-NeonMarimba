@@ -13,11 +13,11 @@ using UnityEngine.SceneManagement;
 namespace UayBalam.NeonMarimba.Editor.Setup
 {
     /// <summary>
-    /// Feature — Languages (UI-18): English, Spanish and Simplified Chinese. Makes Config/LocalizationConfig.asset from
+    /// Languages (UI-18): English, Spanish and Simplified Chinese. Makes Config/LocalizationConfig.asset from
     /// the string table Config/Localization/Strings.txt (the source of every UI string; edit it, then run "Languages -
     /// Rebuild Localized UI") and the Chinese faces (Noto Sans SC, UiFontBuilder.EnsureChinese), wires GameBootstrap, and
     /// rebakes the note-label atlas with "Si". UiFactory calls <see cref="EnsureAssets"/>, so every panel setup builds its
-    /// prefab in all three languages (SetupPhase8.BuildPrefab, LocalizedPanelBaker). Idempotent.
+    /// prefab in all three languages (SetupInterface.BuildPrefab, LocalizedPanelBaker). Idempotent.
     /// </summary>
     public static class SetupLanguages
     {
@@ -25,7 +25,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         public const string TableFolder = "Assets/Config/Localization";
         public const string TablePath = TableFolder + "/Strings.txt";
 
-        [MenuItem("Tools/NeonMarimba/Setup/Languages - Strings, Fonts and Bootstrap")]
+        [MenuItem("Tools/NeonMarimba/Setup/Languages")]
         public static void Run()
         {
             LocalizationConfig config = EnsureAssets();
@@ -41,8 +41,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         [MenuItem("Tools/NeonMarimba/Setup/Languages - Rebuild Localized UI")]
         public static void RebuildUi()
         {
-            SetupPhase8.Run();
-            SetupPhase11.Run();
+            SetupInterface.Run();
+            SetupLooper.Run();
             SetupSongs.Run();
             SetupTour.Run();
             SetupMenuRay.Run();
@@ -99,7 +99,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
         static void WireBootstrap()
         {
-            Scene scene = SetupUtils.OpenOrCreateScene(SetupPhase0.BootstrapScenePath);
+            Scene scene = SetupUtils.OpenOrCreateScene(SetupProject.BootstrapScenePath);
             var config = AssetDatabase.LoadAssetAtPath<LocalizationConfig>(ConfigPath); // after the scene opened
             GameBootstrap bootstrap = scene.GetRootGameObjects().Select(r => r.GetComponentInChildren<GameBootstrap>(true)).FirstOrDefault(b => b != null);
             if (bootstrap == null) throw new InvalidOperationException("[Setup] Languages: no GameBootstrap in Bootstrap; run Run All.");

@@ -1,7 +1,7 @@
 namespace UayBalam.NeonMarimba.Audio
 {
     /// <summary>
-    /// Strike-to-sound bookkeeping for LatencyProbe (AUD-02, Phase 12), plain C#: each live strike's detection frame waits
+    /// Strike-to-sound bookkeeping for LatencyProbe (AUD-02), plain C#: each live strike's detection frame waits
     /// in a fixed queue until its voice plays; the largest gap in frames is kept. A strike that never plays (no clip) is
     /// dropped once it is <see cref="StaleFrames"/> old. Allocates nothing after construction.
     /// </summary>

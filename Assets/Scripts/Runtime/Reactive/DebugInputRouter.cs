@@ -7,8 +7,7 @@ namespace UayBalam.NeonMarimba.Reactive
 {
     /// <summary>
     /// Development builds only (GM-17, 5.4): holding both grips and both triggers for DevForceSurgeHoldSeconds forces a
-    /// Surge (both grips alone did until 2026-11-24, when a held grip became how a mallet slides, GM-05b). Disabled in
-    /// release builds.
+    /// Surge (a held grip alone is how a mallet slides, GM-05b). Disabled in release builds.
     /// </summary>
     public sealed class DebugInputRouter : MonoBehaviour
     {

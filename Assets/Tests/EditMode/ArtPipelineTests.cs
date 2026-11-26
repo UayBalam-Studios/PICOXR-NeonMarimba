@@ -108,7 +108,7 @@ namespace UayBalam.NeonMarimba.Tests
                 Transform stelae = null;
                 foreach (GameObject root in scene.GetRootGameObjects())
                 {
-                    stelae ??= root.transform.Find("Generated/Stelae");
+                    stelae ??= root.transform.Find("World/Stelae");
                 }
 
                 Assert.IsNotNull(stelae);
@@ -139,9 +139,9 @@ namespace UayBalam.NeonMarimba.Tests
         public void LargeAreaMaterials_UseSafeChannels()
         {
             var table = AssetDatabase.LoadAssetAtPath<ReactiveMaterialTable>(TablePath);
-            Assert.AreEqual(92 + SetupPhase15.NewRows.Length + SetupKiosco.NewRows.Length, table.Entries.Length,
-                "the demo's 81 reactive groups, the marimba kit's 5 frame lights, Phase 10's 6 (heliconia, liana fibre, banner, " +
-                "temple frieze, note beacon, ruins), the crypt's (Phase 15) and the plaza's (the Kiosco feature, part 2)");
+            Assert.AreEqual(92 + SetupPakal.NewRows.Length + SetupKiosco.NewRows.Length, table.Entries.Length,
+                "the demo's 81 reactive groups, the marimba kit's 5 frame lights, Selva's 6 (heliconia, liana fibre, banner, " +
+                "temple frieze, note beacon, ruins), the crypt's and the plaza's");
             int large = 0;
             foreach (ReactiveMaterialTable.Entry entry in table.Entries)
             {
@@ -164,7 +164,7 @@ namespace UayBalam.NeonMarimba.Tests
             Assert.Greater(large, 0);
 
             // Every NM_Lit material follows its rows: its own name's, or the list in its NMRows tag (one per emission
-            // slot, Phase 10); a large-area slot reads only its safe channel. The marimba kit's materials (_NM_INLAY)
+            // slot); a large-area slot reads only its safe channel. The marimba kit's materials (_NM_INLAY)
             // take their reactivity per vertex, from the frame-light rows (GM-11b); a per-vertex channel material's
             // row gives only its response, and must not be a large area.
             string[] suffixes = { string.Empty, "2", "3", "4" };
@@ -386,9 +386,9 @@ namespace UayBalam.NeonMarimba.Tests
         [Test]
         public void LayoutJson_UpToDate()
         {
-            Assert.IsTrue(System.IO.File.Exists(SelvaLayoutExport.Path), "run Phase 10's setup");
+            Assert.IsTrue(System.IO.File.Exists(SelvaLayoutExport.Path), "run SetupSelva");
             Assert.AreEqual(SelvaLayoutExport.Json(), System.IO.File.ReadAllText(SelvaLayoutExport.Path).Replace("\r\n", "\n"),
-                "ArtSource/selva_layout.json is stale: run Tools/NeonMarimba/Setup/Phase 10");
+                "ArtSource/selva_layout.json is stale: run Tools/NeonMarimba/Setup/Selva Lacandona");
         }
     }
 }

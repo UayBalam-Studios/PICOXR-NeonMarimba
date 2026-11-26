@@ -8,7 +8,7 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.Editor.Audio
 {
     /// <summary>
-    /// Synthesizes the drum loops' placeholder kit (GM-34, AUD-05), so nothing is licensed: PH_Drum{Kick, Snare, Rim,
+    /// Synthesizes the drum loops' kit (GM-34, AUD-05), so nothing is licensed: Drum{Kick, Snare, Rim,
     /// Hat, Shaker, Scrape, ScrapeShort, Conga}.wav — a pitch-swept sine kick with a click, a tone-and-noise snare, a woody
     /// rim click, a metallic closed hi-hat (six square waves and noise, high-passed), a shaker, a guacharaca's scrape
     /// (band-passed noise in ridges) long and short, and a conga's open tone with its slap. Seeded white noise through RBJ
@@ -17,17 +17,17 @@ namespace UayBalam.NeonMarimba.Editor.Audio
     /// </summary>
     public static class DrumSampleGenerator
     {
-        public const string Folder = "Assets/Audio/Placeholder/Drums";
+        public const string Folder = "Assets/Audio/Drums";
         public const int SampleRate = 48000;
         const int SeedBase = 3400;
         const float FadeInSeconds = 0.0003f;
         const float FadeOutSeconds = 0.004f;
 
-        public static string PathOf(DrumVoice voice) => $"{Folder}/PH_Drum{voice}.wav";
+        public static string PathOf(DrumVoice voice) => $"{Folder}/Drum{voice}.wav";
 
         public static DrumVoice[] Voices => (DrumVoice[])Enum.GetValues(typeof(DrumVoice));
 
-        [MenuItem("Tools/NeonMarimba/Setup/Drum loops - Generate Drum Sounds")]
+        [MenuItem("Tools/NeonMarimba/Generate/Drum Sounds")]
         public static void Run()
         {
             SetupUtils.EnsureFolder(Folder);
