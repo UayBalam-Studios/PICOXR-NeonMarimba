@@ -207,7 +207,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8303136933457380527}
   m_Layer: 5
-  m_Name: Number0
+  m_Name: Badge1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2126,7 +2126,7 @@ GameObject:
   - component: {fileID: 5007861199879096338}
   - component: {fileID: 4094739315895639315}
   m_Layer: 5
-  m_Name: Step1
+  m_Name: Instruction2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -3056,7 +3056,7 @@ GameObject:
   - component: {fileID: 1077966091279098653}
   - component: {fileID: 7962078019098735564}
   m_Layer: 5
-  m_Name: Step2
+  m_Name: Instruction3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -3873,7 +3873,7 @@ GameObject:
   - component: {fileID: 4468930610332202986}
   - component: {fileID: 3672564999610314202}
   m_Layer: 5
-  m_Name: Step0
+  m_Name: Instruction1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -5272,7 +5272,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2282057550495134098}
   m_Layer: 5
-  m_Name: Number1
+  m_Name: Badge2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -5697,7 +5697,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6655626838793862130}
   m_Layer: 5
-  m_Name: Number1
+  m_Name: Badge2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -9202,7 +9202,7 @@ GameObject:
   - component: {fileID: 3870591969167305364}
   - component: {fileID: 7543642888235107871}
   m_Layer: 5
-  m_Name: Step0
+  m_Name: Instruction1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -11721,7 +11721,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7748587135327943445}
   m_Layer: 5
-  m_Name: Number2
+  m_Name: Badge3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -12512,7 +12512,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6084029802816076440}
   m_Layer: 5
-  m_Name: Number0
+  m_Name: Badge1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -14645,7 +14645,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1203598742584950784}
   m_Layer: 5
-  m_Name: Number2
+  m_Name: Badge3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -16440,7 +16440,7 @@ GameObject:
   - component: {fileID: 2681456230130378261}
   - component: {fileID: 3770521608488322319}
   m_Layer: 5
-  m_Name: Step2
+  m_Name: Instruction3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -17328,7 +17328,7 @@ GameObject:
   - component: {fileID: 4614852553107519246}
   - component: {fileID: 9028295053178921354}
   m_Layer: 5
-  m_Name: Step1
+  m_Name: Instruction2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
