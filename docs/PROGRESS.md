@@ -49,6 +49,7 @@ The game the PRD describes is built. One block of work is still to be added: **p
 
 - **EditMode tests:** 670 tests over the plain-C# game logic, the setups' output (scenes, prefabs, configs, materials), the art pipeline's contract, the three worlds' layouts, motion and comfort, the flash-safety audit, the allocation audit, and the build's budgets.
 - **Budgets (PERF-02, PERF-07, PERF-09):** each world's worst view within 300k triangles, 100 draws and 40 transparent draws (Kiosco de Jovel's, the heaviest, 294k triangles and 97 draws); the whole build with the marimba and the interface within 400k triangles and 150 draws; the build's textures within 320 MB.
+- **Latest run (2026-11-26, the project cleanup), all in batch Unity 6000.3.25f1:** compile clean (no warnings from the project's code); Run All end to end with no exception; EditMode 669/670, the one failure Selva's lighting stamp after its stelae moved under `World`, rewritten (same meshes, materials and world transforms) and then reading current, as Pakal's and Kiosco's already did; `BuildScript.BuildAndroid` succeeded in 38 min with 0 errors, `Builds/NeonMarimba.apk` 236.1 MB (a copy kept as `NeonMarimba_ProjectCleanup.apk`), and the build left no tracked file changed. `adb install -r` on the Swan succeeded (versionName 1.1.6); the launch from adb waited for the PICO Guardian because the headset was asleep.
 - **On the PICO Swan devkit:** the studio tests each release on its devkit; 1.1.6 is installed there.
 
 ## Pending (to be added)
