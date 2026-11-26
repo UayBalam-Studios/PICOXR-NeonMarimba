@@ -6,26 +6,18 @@ PICO Swan isn't on the market yet: the studio tests on a Swan devkit (since 2026
 
 ## Status
 
-Built phase by phase, then feature by feature, from [`docs/PRD.md`](docs/PRD.md) (v2.2). Progress, deviations and device checklists are in [`docs/PROGRESS.md`](docs/PROGRESS.md).
+Release **1.1.6**, built from [`docs/PRD.md`](docs/PRD.md) (v2.2). [`docs/PROGRESS.md`](docs/PROGRESS.md) describes what ships, how it's built and how it's verified.
 
-| Phases | State |
+| Area | What ships |
 |---|---|
-| 0–6: setup, XR rig, playable marimba, reactive engine, five worlds, menus, options and saving | Done in the emulator; controller and performance checks wait for Swan hardware |
-| 7–8: Selva-only build, reactive channels, Blender art pipeline, V2 interface | Done in the emulator |
-| 9: the marimba (Blender kit, brocade inlays, woven mallet grips, sonochromatic note colours) | Built; checks with the simulated controllers pending |
-| 10: Selva Lacandona (the world: Blender kit, baked night lighting, the calendar wheel, brocade across the world) | Built; checks with the simulated controllers pending |
-| 11: looper and metronome (record, overdub 4 layers, undo, clear, play/stop on a console beside the marimba; sample-accurate playback; clicks on a bar grid) | Built; emulator and controller checks pending |
-| 12: performance and comfort (foveation, no realtime shadows, an atlased UI, budgets and flash/comfort audits, development frame-time and latency logging, prediction and bloom experiments as development switches) | Done in the Editor and emulator; frame-rate and feel checks wait for Swan hardware |
-| 13: platform services, store | Waiting for the PICO Developer Center items (App ID, achievements, test accounts, release keystore, store art); the app icon is made |
-| 14–16: Tumba de Pakal (two worlds and switching, the crypt's kit and bake, its motion, Ascension Surge and soundscape) | Built; checks on the headset pending |
-| Features: songs and lessons, launch fixes, drum loops, menus at eye level and the tour, texture quality | Built; checks on the headset pending |
-| Feature: Kiosco de Jovel (three parts: the third world and its gray box; the plaza; motion and the castillo) | Built; checks on the headset pending |
-| Feature: the menu ray (reaches and shows over the menus) and mallet slides (play each bar a mallet slides onto; a ceiling on every note) | Built; checks on the headset pending |
-| Feature: Kiosco realism (three parts: the spot, the bandstand and the sky; the canopy overhead; the plaza round the kiosk) | All three parts built |
-| Feature: Kiosco visual quality (castillos turning and lit on every walk, the cathedral carved and weathered with lights and neon, the bandstand's iron joined in glossy enamel, the portales in relief, trees on real bark, faroles, bark, corners and town, coloured bulbs, the roof) | Built |
-| Feature: grip slides (a mallet slides along the bars only while its grip is held, the strike's force fading bar by bar) and the stick's direction (the marimba moves the way the left stick is flicked) | Built; checks on the headset pending |
+| The marimba | A full-size, tuned Chiapas marimba in three sizes (Compact, Standard, Concert) from the Blender kit, with brocade inlays, woven mallet grips and sonochromatic note colours; two tracked mallets that strike, damp, roll and slide along the bars while the grip is held; 64 independent voices with a mix limiter; note labels and scale highlighting |
+| The worlds | Selva Lacandona, Tumba de Pakal and Kiosco de Jovel, each with baked lighting, its own reactive channels, Surge, Idle, ambience and reverb; chosen from the pause menu or with B/Y |
+| The looper | Four layers of up to 32 s on a console beside the marimba, with a metronome that plays a click or one of four drum loops (Cumbia, Pop, Vals, Son) |
+| Songs | Four public-domain Mexican songs to listen to or learn phrase by phrase, a first-run warm-up and a skippable tour |
+| The interface | Menus at eye level that follow the view, options and practice aids, saved settings and progress, in English, Spanish and Simplified Chinese |
+| Performance and comfort | Fixed foveation, no realtime shadows, an atlased UI, flash-safe large surfaces, a stationary comfort design; frame-time and latency logging in development builds |
 
-PRD v2.0 refocused v1 on one hand-crafted world, v2.1 added Tumba de Pakal and v2.2 adds Kiosco de Jovel. The four other worlds built in Phases 3–5 (Synth Horizon, Bioluminescent Abyss, Crystal Cavern, Celestial Observatory) were removed from the project on 2026-11-19; git history keeps them.
+Still to be added: **platform services and store readiness** (the purchase check, four achievements, the signed release build, store art and the store checklist). They wait for the PICO Developer Center items; the list is in the PRD's §7, "Pending".
 
 ## Art direction & inspirations
 
@@ -109,21 +101,22 @@ Unity 6000.3.25f1 · URP 17.3.0 · PICO Unity SDK `com.bytedance.pico.xr` 6.1.1 
 
 ```
 Assets/
-  Art/ Audio/ Config/ Input/ Prefabs/ Scenes/ Shaders/   project content (placeholders use the PH_ prefix)
+  Art/ Audio/ Config/ Input/ Prefabs/ Scenes/ Shaders/   project content
   Scripts/Runtime/      game code (plain C# logic, thin MonoBehaviours)
-  Scripts/Editor/       build script, signing, idempotent setup scripts (Tools > NeonMarimba > Setup)
+  Scripts/Editor/       build script, signing, art importers, sound generators, idempotent setup scripts
   Tests/EditMode/       EditMode tests
 docs/                   PRD, progress log, setup, signing, art pipeline (archive/ holds PRD v1.1, v2.0 and v2.1)
 ArtSource/              Blender build scripts (kit/<Area>/) and the worlds' layouts exported by Unity
 scripts/                create-dev-keystore.ps1, check-setup.ps1
-CLAUDE.md               rules and commands for Claude Code, which builds the project phase by phase
+CLAUDE.md               rules and commands for Claude Code
 .mcp.json, .claude/     MCP servers and the PICO agent plugin (see docs/SETUP.md)
 ```
 
 ## Working on it
 
-- One PRD phase or feature per branch (`phase-N-…` or `feature/…` from `origin/main`), finished with a compile check, passing EditMode tests, an updated `docs/PROGRESS.md` and the human checklist (a development APK when the human asks for one), then a PR merged with a merge commit.
+- One feature per branch (`feature/…` from `origin/main`), finished with a compile check, passing EditMode tests, an updated `docs/PROGRESS.md` and the human checklist (a development APK when the human asks for one), then a PR merged with a merge commit.
 - Never hand-edit `.unity`, `.prefab`, `.asset` or `.meta` files: change the setup scripts and rerun them (they're idempotent).
+- **Tools › NeonMarimba › Setup › Run All** runs every setup in the order they build on each other: `SetupProject` (player, audio, XR and URP settings), `SetupXrRig` (layers, input actions, the Bootstrap rig and services), `SetupInstrument`, `SetupReactive`, `SetupScenarios`, `SetupInterface`, `SetupMarimbaKit`, `SetupSelva`, `SetupLooper`, `SetupPerformance`, `SetupPakal`, `SetupSongs`, `SetupDrums`, `SetupTour`, `SetupKiosco`, `SetupMenuRay` and `SetupLanguages`. Each also has its own item in that menu, beside the three worlds' bakes (Bake Selva, Pakal, Kiosco Lighting). The generated sounds, sprites, fonts, label atlas and songs are under **Tools › NeonMarimba › Generate**.
 - The design sources (product PRD, VR UI mockups, the reference demos of Selva Lacandona, Tumba de Pakal and Kiosco de Jovel) live outside the repo; ask the project owner for them. Every PRD change is mirrored there.
 
 ## Repository

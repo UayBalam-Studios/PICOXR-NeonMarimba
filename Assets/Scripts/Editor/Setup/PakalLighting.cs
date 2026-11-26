@@ -13,7 +13,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
     {
         public static readonly WorldLighting.Target Target = new()
         {
-            Name = "Pakal", ScenePath = SetupPhase14.PakalScenePath, ConfigPath = SetupPhase14.PakalConfigPath,
+            Name = "Pakal", ScenePath = SetupPakal.PakalScenePath, ConfigPath = SetupPakal.PakalConfigPath,
             DefinitionPath = "Assets/Config/Scenarios/Pakal.asset",
         };
 

@@ -21,14 +21,14 @@ using Object = UnityEngine.Object;
 namespace UayBalam.NeonMarimba.Editor.Setup
 {
     /// <summary>
-    /// The Songs feature (a feature after Phase 16, not a numbered phase; PRD "Feature — Songs, lessons and the warm-up"):
-    /// GM-31's four songs, GM-32's lessons and GM-33's first-run warm-up. Idempotent:
+    /// Songs, lessons and the warm-up (PRD "Feature — Songs, lessons and the warm-up"): GM-31's four songs, GM-32's lessons
+    /// and GM-33's first-run warm-up. Idempotent:
     /// - The songs (<see cref="DemoSongBuilder"/>: La Cucaracha, La Golondrina, Sobre las Olas, Jarabe Tapatío) and DemoConfig's
-    ///   Songs list (GM-31's DemoSong.asset becomes Song_LaCucaracha.asset).
+    ///   Songs list.
     /// - The prefabs SongsPanel (UI-13), LessonStand and LessonCue (UI-14), from the mockups' numbers (the pause menu's Songs row
-    ///   is SetupPhase8's).
-    /// - In Bootstrap: the Songs panel under UI (wired to the PanelRouter), the cue under UI, the stand under the
-    ///   InstrumentAnchor, the LessonService and WarmupService beside the DemoService on the Demo root, and the notice's songs.
+    ///   is SetupInterface's).
+    /// - In Bootstrap: the Demo root with the DemoService, the LessonService and the WarmupService; the Songs panel under UI
+    ///   (wired to the PanelRouter), the cue under UI, the stand under the InstrumentAnchor, and the notice's songs.
     /// </summary>
     public static class SetupSongs
     {
@@ -41,26 +41,26 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         public const string StandPrefab = "LessonStand";
         public const string CuePrefab = "LessonCue";
 
-        [MenuItem("Tools/NeonMarimba/Setup/Songs - Songs, Lessons and Warm-up")]
+        [MenuItem("Tools/NeonMarimba/Setup/Songs")]
         public static void Run()
         {
             DemoConfig config = EnsureDemoConfig();
             UITheme theme = AssetDatabase.LoadAssetAtPath<UITheme>(ThemePath);
             UIConfig ui = AssetDatabase.LoadAssetAtPath<UIConfig>(UIConfigPath);
-            if (theme == null || ui == null) throw new InvalidOperationException("[Setup] Run SetupPhase8 first (UITheme, UIConfig).");
+            if (theme == null || ui == null) throw new InvalidOperationException("[Setup] Run SetupInterface first (UITheme, UIConfig).");
 
             var f = new UiFactory(theme, ui);
-            SetupPhase8.BuildPrefab(SongsPrefab, f, root => BuildSongs(f, root, config));
-            SetupPhase8.BuildPrefab(StandPrefab, f, root => BuildStand(f, root));
-            SetupPhase8.BuildPrefab(CuePrefab, f, root => BuildCue(f, root));
+            SetupInterface.BuildPrefab(SongsPrefab, f, root => BuildSongs(f, root, config));
+            SetupInterface.BuildPrefab(StandPrefab, f, root => BuildStand(f, root));
+            SetupInterface.BuildPrefab(CuePrefab, f, root => BuildCue(f, root));
             AssetDatabase.SaveAssets();
 
             BuildBootstrapScene();
             AssetDatabase.SaveAssets();
-            Debug.Log("[Setup] Songs feature complete.");
+            Debug.Log("[Setup] Songs complete.");
         }
 
-        /// <summary>The songs and DemoConfig's Songs, in the Songs panel's order (also used by SetupPhase16's GM-31 wiring).</summary>
+        /// <summary>The songs and DemoConfig's Songs, in the Songs panel's order.</summary>
         public static DemoConfig EnsureDemoConfig()
         {
             DemoSong[] songs = DemoSongBuilder.Build();
@@ -201,9 +201,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             };
             for (int i = 0; i < howTo.Length; i++)
             {
-                RectTransform number = f.Box(intro, $"Number{i}", 24f, 114f + 30f * i, V(24f, 24f), UITheme.Fade(t.Low, 0.16f), UITheme.Fade(t.Low, 0.8f), 4f);
+                RectTransform number = f.Box(intro, $"Badge{i + 1}", 24f, 114f + 30f * i, V(24f, 24f), UITheme.Fade(t.Low, 0.16f), UITheme.Fade(t.Low, 0.8f), 4f);
                 f.Text(number, "Text", (i + 1).ToString(), UiFont.Title, 14f, t.Ink, 0f, 0f, V(24f, 24f), TextAlignmentOptions.Center);
-                f.Text(intro, $"Step{i}", howTo[i], UiFont.Body, 16f, t.Ink, 60f, 116f + 30f * i, V(516f, 21f));
+                f.Text(intro, $"Instruction{i + 1}", howTo[i], UiFont.Body, 16f, t.Ink, 60f, 116f + 30f * i, V(516f, 21f));
             }
 
             UiButton notNow = IconButton(f, intro, "NotNow", UiButtonStyle.Ghost, 24f, 212f, 168f, UiIcon.Quit, "Not now", 18f);
@@ -277,10 +277,10 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             };
             for (int i = 0; i < tour.Length; i++)
             {
-                RectTransform number = f.Box(welcome, $"Number{i}", 24f, 114f + 30f * i, V(24f, 24f), UITheme.Fade(t.Presence, 0.16f),
+                RectTransform number = f.Box(welcome, $"Badge{i + 1}", 24f, 114f + 30f * i, V(24f, 24f), UITheme.Fade(t.Presence, 0.16f),
                     UITheme.Fade(t.Presence, 0.8f), 4f);
                 f.Text(number, "Text", (i + 1).ToString(), UiFont.Title, 14f, t.Ink, 0f, 0f, V(24f, 24f), TextAlignmentOptions.Center);
-                f.Text(welcome, $"Step{i}", tour[i], UiFont.Body, 16f, t.Ink, 60f, 116f + 30f * i, V(516f, 21f));
+                f.Text(welcome, $"Instruction{i + 1}", tour[i], UiFont.Body, 16f, t.Ink, 60f, 116f + 30f * i, V(516f, 21f));
             }
 
             UiButton skipTour = IconButton(f, welcome, "SkipTour", UiButtonStyle.Ghost, 24f, 212f, 180f, UiIcon.Quit, "Skip tour", 18f);
@@ -442,28 +442,33 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
         static void BuildBootstrapScene()
         {
-            Scene scene = SetupUtils.OpenOrCreateScene(SetupPhase0.BootstrapScenePath);
+            Scene scene = SetupUtils.OpenOrCreateScene(SetupProject.BootstrapScenePath);
 
             // Load assets only now: opening a scene in Single mode unloads unreferenced assets.
             var config = AssetDatabase.LoadAssetAtPath<DemoConfig>(DemoConfigPath);
             var strikes = AssetDatabase.LoadAssetAtPath<StrikeConfig>(StrikeConfigPath);
-            XROrigin origin = scene.GetRootGameObjects().Select(r => r.GetComponentInChildren<XROrigin>(true)).First(o => o != null);
+            XROrigin origin = SetupUtils.FindOrigin(scene);
             InstrumentView instrument = origin.GetComponentInChildren<InstrumentView>(true);
             InstrumentAnchor anchor = origin.GetComponentInChildren<InstrumentAnchor>(true);
             InstrumentGlobals globals = scene.GetRootGameObjects().Select(r => r.GetComponentInChildren<InstrumentGlobals>(true)).FirstOrDefault(g => g != null);
             GameObject uiRoot = SetupUtils.EnsureRootObject(scene, "UI");
             PanelRouter router = uiRoot.GetComponent<PanelRouter>();
             NoticeView notice = uiRoot.GetComponentInChildren<NoticeView>(true);
-            GameObject demoRoot = SetupUtils.EnsureRootObject(scene, "Demo");
-            DemoService demo = demoRoot.GetComponent<DemoService>();
-            if (instrument == null || anchor == null || globals == null || router == null || notice == null || demo == null || strikes == null)
+            VoicePool voices = SetupUtils.EnsureRootObject(scene, "Audio").GetComponent<VoicePool>();
+            if (instrument == null || anchor == null || globals == null || router == null || notice == null || voices == null || strikes == null)
             {
-                throw new InvalidOperationException("[Setup] Run SetupPhase8, SetupPhase9 and SetupPhase16 first.");
+                throw new InvalidOperationException("[Setup] Run SetupInstrument, SetupInterface and SetupMarimbaKit first.");
             }
 
-            SongsPanelView songs = SetupPhase8.Instance<SongsPanelView>(uiRoot, SongsPrefab);
-            LessonCueView cue = SetupPhase8.Instance<LessonCueView>(uiRoot, CuePrefab);
-            LessonStandView stand = SetupPhase8.Instance<LessonStandView>(anchor.gameObject, StandPrefab);
+            // GM-31: the DemoService plays a song through the instrument's voices.
+            GameObject demoRoot = SetupUtils.EnsureRootObject(scene, "Demo");
+            DemoService demo = SetupUtils.EnsureComponent<DemoService>(demoRoot);
+            SetupUtils.Wire(demo, "_voices", voices);
+            SetupUtils.Wire(demo, "_instrument", instrument);
+
+            SongsPanelView songs = SetupInterface.Instance<SongsPanelView>(uiRoot, SongsPrefab);
+            LessonCueView cue = SetupInterface.Instance<LessonCueView>(uiRoot, CuePrefab);
+            LessonStandView stand = SetupInterface.Instance<LessonStandView>(anchor.gameObject, StandPrefab);
             SetupUtils.Wire(cue, "_instrument", instrument);
             SetupUtils.Wire(stand, "_instrument", instrument);
             SetupUtils.Wire(router, "_songs", songs);

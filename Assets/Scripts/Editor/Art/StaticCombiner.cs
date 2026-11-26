@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 namespace UayBalam.NeonMarimba.Editor.Art
 {
     /// <summary>
-    /// Merges repeated static props into one mesh per batch (PRD PERF-03, Phase 10): the SRP Batcher takes precedence
+    /// Merges repeated static props into one mesh per batch (PRD PERF-03): the SRP Batcher takes precedence
     /// over GPU instancing and the player never leaves the deck, so the Editor merges placed copies into a few
     /// lightmapped meshes instead. Each copy's vertices go to the batch's space; its lightmap UVs (UV1, Blender's 0..1
     /// pack per asset) into its own cell of a <see cref="LightmapGrid"/>, so the merged UV1 never overlaps; its channel

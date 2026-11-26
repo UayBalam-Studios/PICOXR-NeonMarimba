@@ -6,7 +6,7 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.Tests
 {
     /// <summary>
-    /// GM-05's prediction (the Phase 12 experiment, StrikeConfig.PredictionSeconds): off by default; on, a head coming down
+    /// GM-05's prediction (a development experiment, StrikeConfig.PredictionSeconds): off by default; on, a head coming down
     /// at 1 m/s strikes one frame before it crosses, exactly once; a head that stops 2 cm above the bar never strikes.
     /// The Standard layout's naturals' hit plane is at y = 0.016.
     /// </summary>

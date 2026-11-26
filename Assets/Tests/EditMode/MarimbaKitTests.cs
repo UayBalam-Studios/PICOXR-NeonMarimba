@@ -10,7 +10,7 @@ using UnityEngine.SceneManagement;
 
 namespace UayBalam.NeonMarimba.Tests
 {
-    /// <summary>The marimba kit assembled on every size (GM-11b, PRD 5.7, Phase 9).</summary>
+    /// <summary>The marimba kit assembled on every size (GM-11b, PRD 5.7).</summary>
     public class MarimbaKitTests
     {
         const string KitPath = "Assets/Config/MarimbaKit.asset";
@@ -31,7 +31,7 @@ namespace UayBalam.NeonMarimba.Tests
             _config = ScriptableObject.CreateInstance<InstrumentConfig>();
             _visual = ScriptableObject.CreateInstance<MarimbaVisualConfig>();
             _kit = AssetDatabase.LoadAssetAtPath<MarimbaKit>(KitPath);
-            Assert.IsNotNull(_kit, "The kit is built by the setup (Phase 9).");
+            Assert.IsNotNull(_kit, "The kit is built by SetupMarimbaKit.");
             _modules = new MarimbaKitModules(_kit);
             _builder = new InstrumentMeshBuilder(_config, _visual, _modules);
         }
@@ -70,7 +70,7 @@ namespace UayBalam.NeonMarimba.Tests
         [Test]
         public void Bootstrap_MarimbaDrawCalls()
         {
-            Scene scene = EditorSceneManager.OpenScene(SetupPhase0.BootstrapScenePath, OpenSceneMode.Additive);
+            Scene scene = EditorSceneManager.OpenScene(SetupProject.BootstrapScenePath, OpenSceneMode.Additive);
             try
             {
                 int draws = 0;

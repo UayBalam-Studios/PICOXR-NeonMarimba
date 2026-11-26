@@ -4,7 +4,7 @@ namespace UayBalam.NeonMarimba.Config
 {
     /// <summary>
     /// Looper tunables (GM-26, GM-27): the loop-note scales the reactive engine and the bar glow use (GM-11, GM-13,
-    /// GM-16), the metronome's BPM range, and the looper's limits and timing (Phase 11).
+    /// GM-16), the metronome's BPM range, and the looper's limits and timing.
     /// </summary>
     [CreateAssetMenu(menuName = "NeonMarimba/Config/Looper Config", fileName = "LooperConfig")]
     public sealed class LooperConfig : ScriptableObject

@@ -20,7 +20,7 @@ namespace UayBalam.NeonMarimba.UI
     /// <summary>
     /// The session flow, plain C#: Safety → HeightSetup → Play on the first launch; later launches start in Play in the
     /// last world (GM-25), with the pause menu up (<see cref="MenuAtLaunch"/>, UI-05). The first run plays straight into
-    /// Selva Lacandona: the worlds are chosen from Pause › Choose a world and with B/Y (PRD v2.1), never as a first-run
+    /// Selva Lacandona: the worlds are chosen from Pause › Choose a world and with B/Y, never as a first-run
     /// step. The first state is known at construction, so views can read it in Start in any order.
     /// </summary>
     public sealed class GameFlow

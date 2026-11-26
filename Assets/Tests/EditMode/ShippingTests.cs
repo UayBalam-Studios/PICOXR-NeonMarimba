@@ -10,7 +10,7 @@ using UnityEditor;
 namespace UayBalam.NeonMarimba.Tests
 {
     /// <summary>
-    /// PRD v2.2: the build holds Bootstrap, Selva Lacandona, Tumba de Pakal and Kiosco de Jovel; world select and switching
+    /// The build holds Bootstrap, Selva Lacandona, Tumba de Pakal and Kiosco de Jovel; world select and switching
     /// are on, and the first run plays straight into Selva (GM-19, GM-25).
     /// </summary>
     public class ShippingTests

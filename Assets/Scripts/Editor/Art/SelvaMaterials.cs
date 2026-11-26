@@ -93,7 +93,7 @@ namespace UayBalam.NeonMarimba.Editor.Art
     }
 
     /// <summary>
-    /// The note tint (GM-18, follow-up 3): the slots Slots weights lean toward the hue of the notes just played by Amount
+    /// The note tint (GM-18): the slots Slots weights lean toward the hue of the notes just played by Amount
     /// and lift by SwellLift × the swell; with FillHeight > 0 the emission also rises from FillBase as you play (the
     /// temple). Slow (NoteTint), so large areas may use it (GM-15).
     /// </summary>
@@ -112,7 +112,7 @@ namespace UayBalam.NeonMarimba.Editor.Art
     }
 
     /// <summary>
-    /// One world's NM_Lit material (Phase 10; by area since v2.1): its texture set (in its area's Textures folder, or
+    /// One world's NM_Lit material (by area): its texture set (in its area's Textures folder, or
     /// another area's as "Area/Set"), emission mode, table rows and options.
     /// </summary>
     public sealed class SelvaMaterialSpec
@@ -143,8 +143,7 @@ namespace UayBalam.NeonMarimba.Editor.Art
     }
 
     /// <summary>
-    /// Builds a world's NM_Lit materials from their specs and the ReactiveMaterialTable (PRD 5.7, GM-18; Selva's in
-    /// Phase 10, the crypt's in Phase 15): the texture set's maps, the keywords, each slot's channel, safe channel (large
+    /// Builds a world's NM_Lit materials from their specs and the ReactiveMaterialTable (PRD 5.7, GM-18): the texture set's maps, the keywords, each slot's channel, safe channel (large
     /// areas, GM-15), colour, idle and peak from its row, and the row names in the material's <see cref="RowsTag"/> tag
     /// so tests can check every slot against its row. Emissive materials contribute to the lightmap bake. Idempotent.
     /// </summary>

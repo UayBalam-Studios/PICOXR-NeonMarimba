@@ -57,7 +57,7 @@ namespace UayBalam.NeonMarimba.Config
         [Header("Key color and mood (GM-13)")]
         public float ChordConfidenceThreshold = 0.70f;
         public float KeyHueTau = 0.8f;
-        [Tooltip("The key hue turns at most this fast (°/s): a colour channel moves at most 0.5 in 0.33 s, even across the wheel (GM-15, Phase 12's audit).")]
+        [Tooltip("The key hue turns at most this fast (°/s): a colour channel moves at most 0.5 in 0.33 s, even across the wheel (GM-15's flash audit).")]
         public float KeyHueMaxSpeed = 90f;
         public float KeySaturation = 0.85f;
         public float StartHue = 0f;
@@ -108,7 +108,7 @@ namespace UayBalam.NeonMarimba.Config
         [Tooltip("_NM_PulseShape.w: the world's idle glow × (1 + this × Intensity) while you play (slow, so flash-safe).")]
         public float IntensityLift = 1f;
 
-        [Header("Note tint (GM-18, follow-up 3)")]
+        [Header("Note tint (GM-18)")]
         [Tooltip("The tint remembers the notes of about this many seconds (s), the latest weighted most: a melody shows each note's colour, fast playing blends them.")]
         public float TintMemory = 0.4f;
         [Tooltip("The shown tint eases toward the notes' hue with this time constant (s).")]

@@ -12,7 +12,7 @@ using Is = UnityEngine.TestTools.Constraints.Is;
 namespace UayBalam.NeonMarimba.Tests
 {
     /// <summary>
-    /// PERF-05 (Phase 12's allocation audit): every per-frame and per-strike path not already covered elsewhere (the
+    /// PERF-05's allocation audit: every per-frame and per-strike path not already covered elsewhere (the
     /// strike detector, channels, ripples, the looper engine, the note tint and the drones have their own) allocates
     /// nothing over 1,000 calls after a warm-up.
     /// </summary>

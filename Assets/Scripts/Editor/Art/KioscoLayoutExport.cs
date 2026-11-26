@@ -40,7 +40,7 @@ namespace UayBalam.NeonMarimba.Editor.Art
             json.Entry("garland", LayoutJsonWriter.Fields(("az0", Layout.GarlandAzimuth.x), ("az1", Layout.GarlandAzimuth.y), ("y", Layout.GarlandHeight),
                 ("size", Layout.FlowerRadius), ("inset", Layout.GarlandInset)));
             json.List("flowers", Layout.FlowerCount, pc => LayoutJsonWriter.Point(Layout.Flower(pc), Layout.FlowerAzimuth(pc), 1f, pc));
-            // The garland-ring feature: every flower round the eave (the front's twelve, then the repeats'), kind its pitch class.
+            // Every flower round the eave (the front's twelve, then the repeats'), kind its pitch class.
             json.List("ringFlowers", Layout.RingFlowerCount, i => LayoutJsonWriter.Point(Layout.RingFlower(i), Layout.RingFlowerAzimuth(i), 1f,
                 Layout.RingFlowerPitchClass(i)));
             json.List("columns", 8, k => LayoutJsonWriter.Point(Layout.Column(k), Layout.ColumnAzimuth(k), 1f, k));

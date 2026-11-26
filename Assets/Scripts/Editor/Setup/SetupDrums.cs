@@ -12,21 +12,21 @@ using Object = UnityEngine.Object;
 namespace UayBalam.NeonMarimba.Editor.Setup
 {
     /// <summary>
-    /// Feature — Drum loops (GM-34, UI-08's BEAT row, AUD-05's kit). Idempotent:
-    /// - Synthesizes the kit's PH_Drum*.wav if missing (DrumSampleGenerator) and writes the four grooves
+    /// Drum loops (GM-34, UI-08's BEAT row, AUD-05's kit). Idempotent:
+    /// - Synthesizes the kit's Drum*.wav if missing (DrumSampleGenerator) and writes the four grooves
     ///   (DrumGrooveBuilder: Config/Drums/Groove_{Cumbia, Pop, Vals, Son}.asset).
     /// - Config/DrumConfig.asset: created with its defaults if missing; the grooves and the sounds' clips wired each run,
     ///   one sound per DrumVoice in its order, keeping tuned values.
     /// - Bootstrap: the Looper root gets ten 2D drum sources, and its LooperService the config and the sources.
-    /// The console's BEAT row is built with the console (SetupPhase11, which asks <see cref="EnsureDrumConfig"/> for the
-    /// grooves' names), and UIConfig version 7 makes the console a row taller.
+    /// The console's BEAT row is built with the console (SetupLooper, which asks <see cref="EnsureDrumConfig"/> for the
+    /// grooves' names).
     /// </summary>
     public static class SetupDrums
     {
         public const string DrumConfigPath = "Assets/Config/DrumConfig.asset";
         const int DrumSources = 10;
 
-        [MenuItem("Tools/NeonMarimba/Setup/Drum loops")]
+        [MenuItem("Tools/NeonMarimba/Setup/Drum Loops")]
         public static void Run()
         {
             EnsureDrumConfig();
@@ -85,7 +85,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
         static void BuildBootstrapScene()
         {
-            Scene scene = SetupUtils.OpenOrCreateScene(SetupPhase0.BootstrapScenePath);
+            Scene scene = SetupUtils.OpenOrCreateScene(SetupProject.BootstrapScenePath);
 
             // Load assets only now: opening a scene in Single mode unloads unreferenced assets.
             var config = AssetDatabase.LoadAssetAtPath<DrumConfig>(DrumConfigPath);
@@ -93,7 +93,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
             GameObject looperRoot = scene.GetRootGameObjects().FirstOrDefault(r => r.name == "Looper");
             LooperService service = looperRoot != null ? looperRoot.GetComponent<LooperService>() : null;
-            if (service == null) throw new InvalidOperationException("[Setup] Run SetupPhase11 first: no LooperService.");
+            if (service == null) throw new InvalidOperationException("[Setup] Run SetupLooper first: no LooperService.");
 
             GameObject drumsRoot = SetupUtils.EnsureChild(looperRoot, "Drums");
             var sources = new Object[DrumSources];

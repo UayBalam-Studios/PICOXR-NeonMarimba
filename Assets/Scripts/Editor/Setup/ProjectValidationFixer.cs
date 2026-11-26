@@ -19,7 +19,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         const int MaxPasses = 5;
 
         // PICO's keystore/key rules "fix" by opening a documentation URL; signing needs a human-made keystore.
-        // The texture compression rule accepts ASTC or ETC2 but its fix picks ETC2; SetupPhase0 sets ASTC (PRD 5.2).
+        // The texture compression rule accepts ASTC or ETC2 but its fix picks ETC2; SetupProject sets ASTC (PRD 5.2).
         static readonly string[] k_SkippedRules =
         {
             "Project Keystore needs to be set up.",
@@ -74,9 +74,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         /// <summary>Scene-only rules validate the open scene, so validate the Bootstrap scene.</summary>
         static void OpenBootstrapScene()
         {
-            if (System.IO.File.Exists(SetupPhase0.BootstrapScenePath))
+            if (System.IO.File.Exists(SetupProject.BootstrapScenePath))
             {
-                EditorSceneManager.OpenScene(SetupPhase0.BootstrapScenePath, OpenSceneMode.Single);
+                EditorSceneManager.OpenScene(SetupProject.BootstrapScenePath, OpenSceneMode.Single);
             }
         }
 

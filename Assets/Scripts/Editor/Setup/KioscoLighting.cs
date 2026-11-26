@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 namespace UayBalam.NeonMarimba.Editor.Setup
 {
     /// <summary>
-    /// Scenario_Kiosco's baked lighting (PRD 5.2, GM-35; the Kiosco feature, part 2) through <see cref="WorldLighting"/>:
+    /// Scenario_Kiosco's baked lighting (PRD 5.2, GM-35) through <see cref="WorldLighting"/>:
     /// KioscoConfig's lightmap density (Config/Lighting/KioscoLighting.lighting) and the bake on demand
     /// (KioscoLightingStamp.asset).
     /// </summary>

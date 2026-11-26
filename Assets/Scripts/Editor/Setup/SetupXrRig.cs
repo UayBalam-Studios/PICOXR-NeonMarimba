@@ -4,7 +4,6 @@ using ByteDance.PICO.XR;
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Core;
 using UayBalam.NeonMarimba.Instrument;
-using UayBalam.NeonMarimba.Scenarios.Common;
 using UayBalam.NeonMarimba.XR;
 using Unity.XR.CoreUtils;
 using UnityEditor;
@@ -12,6 +11,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.XR;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.XR.Interaction.Toolkit.UI;
@@ -19,23 +19,25 @@ using UnityEngine.XR.Interaction.Toolkit.UI;
 namespace UayBalam.NeonMarimba.Editor.Setup
 {
     /// <summary>
-    /// Phase 1: layers, config assets, NeonInput actions, the Bootstrap rig (XRI Starter XR Origin, PXR_Manager,
-    /// InstrumentAnchor, services, routers, fade, pause placeholder, EventSystem). The instrument itself is built by
-    /// SetupPhase2 (it replaced Phase 1's placeholder frame); the worlds by their own phases. Idempotent.
+    /// The XR rig: layers, the comfort, performance, placement and debug configs, the NeonInput actions, and the Bootstrap
+    /// scene with the XRI Starter XR Origin (PXR_Manager, head-tracked camera), the InstrumentAnchor, the services and
+    /// routers, the screen fade and the EventSystem. The instrument is built by <see cref="SetupInstrument"/>. Idempotent.
     /// </summary>
-    public static class SetupPhase1
+    public static class SetupXrRig
     {
         const string ConfigFolder = "Assets/Config";
         const string ComfortConfigPath = ConfigFolder + "/ComfortConfig.asset";
         const string PerformanceConfigPath = ConfigFolder + "/PerformanceConfig.asset";
         const string PlacementConfigPath = ConfigFolder + "/PlacementConfig.asset";
         const string DebugConfigPath = ConfigFolder + "/DebugConfig.asset";
-        const string InputActionsPath = "Assets/Input/NeonInput.inputactions";
-        const string PlaceholderFolder = "Assets/Art/Placeholder";
+        const string InputActionsPath = SetupUtils.InputActionsPath;
+        const string FadeMaterialPath = "Assets/Art/Materials/ScreenFade.mat";
         const string StarterRigFilter = "\"XR Origin (XR Rig)\" t:Prefab";
         const string UnlitShader = "Universal Render Pipeline/Unlit";
+        const string HmdPositionPath = "<XRHMD>/centerEyePosition";
+        const string HmdRotationPath = "<XRHMD>/centerEyeRotation";
 
-        [MenuItem("Tools/NeonMarimba/Setup/Phase 1 - XR Foundation")]
+        [MenuItem("Tools/NeonMarimba/Setup/XR Rig")]
         public static void Run()
         {
             SetupUtils.EnsureLayer("Instrument");
@@ -50,21 +52,26 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             AssetDatabase.SaveAssets();
 
             BuildBootstrapScene();
-
-            SetupUtils.SetBuildScenes(SetupPhase0.BootstrapScenePath);
             AssetDatabase.SaveAssets();
-            Debug.Log("[Setup] Phase 1 complete.");
+            Debug.Log("[Setup] XR rig complete.");
         }
 
         // ---------------------------------------------------------------- input
 
-        /// <summary>Creates NeonInput.inputactions (5.4, map "Play") once; afterwards only reports missing actions.</summary>
+        /// <summary>Every action of NeonInput's Play map.</summary>
+        static readonly string[] ActionNames =
+        {
+            "Pause", "LeftStick", "RecenterInstrument", "ScenarioPrev", "ScenarioNext", "LooperRec", "LooperUndo", "GripLeft",
+            "GripRight", "TriggerLeft", "TriggerRight", "GripLeftValue", "GripRightValue",
+        };
+
+        /// <summary>Creates NeonInput.inputactions (5.4, map "Play") if missing; otherwise only reports missing actions.</summary>
         static void EnsureInputActions()
         {
             if (File.Exists(InputActionsPath))
             {
                 InputActionAsset existing = InputActionAsset.FromJson(File.ReadAllText(InputActionsPath));
-                foreach (string name in new[] { "Pause", "LeftStick", "RecenterInstrument", "ScenarioPrev", "ScenarioNext", "LooperRec", "LooperUndo", "GripLeft", "GripRight" })
+                foreach (string name in ActionNames)
                 {
                     if (existing.FindAction($"Play/{name}") == null) Debug.LogError($"[Setup] {InputActionsPath} is missing Play/{name}.");
                 }
@@ -87,6 +94,12 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             play.AddAction("LooperUndo", InputActionType.Button, "<XRController>{LeftHand}/primaryButton");
             play.AddAction("GripLeft", InputActionType.Button, "<XRController>{LeftHand}/gripPressed");
             play.AddAction("GripRight", InputActionType.Button, "<XRController>{RightHand}/gripPressed");
+            // UI-03 places the marimba with either trigger.
+            play.AddAction("TriggerLeft", InputActionType.Button, "<XRController>{LeftHand}/triggerPressed");
+            play.AddAction("TriggerRight", InputActionType.Button, "<XRController>{RightHand}/triggerPressed");
+            // GM-05b: each grip's analog travel (the grip button alone misses grips held lightly).
+            play.AddAction("GripLeftValue", InputActionType.Value, "<XRController>{LeftHand}/grip", expectedControlLayout: "Axis");
+            play.AddAction("GripRightValue", InputActionType.Value, "<XRController>{RightHand}/grip", expectedControlLayout: "Axis");
 
             SetupUtils.EnsureFolder(Path.GetDirectoryName(InputActionsPath));
             File.WriteAllText(InputActionsPath, asset.ToJson());
@@ -94,20 +107,13 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             AssetDatabase.ImportAsset(InputActionsPath, ImportAssetOptions.ForceSynchronousImport);
         }
 
-        static InputActionReference ActionReference(string actionName)
-        {
-            InputActionReference reference = AssetDatabase.LoadAllAssetsAtPath(InputActionsPath)
-                .OfType<InputActionReference>()
-                .FirstOrDefault(r => r.action != null && r.action.name == actionName);
-            if (reference == null) Debug.LogError($"[Setup] No InputActionReference for '{actionName}' in {InputActionsPath}.");
-            return reference;
-        }
+        static InputActionReference ActionReference(string actionName) => SetupUtils.ActionReference(actionName);
 
         // ---------------------------------------------------------------- bootstrap
 
         static void BuildBootstrapScene()
         {
-            Scene scene = SetupUtils.OpenOrCreateScene(SetupPhase0.BootstrapScenePath);
+            Scene scene = SetupUtils.OpenOrCreateScene(SetupProject.BootstrapScenePath);
 
             // Load the configs only now: opening a scene in Single mode unloads unreferenced assets, so objects loaded
             // earlier would be wired as null.
@@ -116,6 +122,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             var placement = AssetDatabase.LoadAssetAtPath<PlacementConfig>(PlacementConfigPath);
             var debug = AssetDatabase.LoadAssetAtPath<DebugConfig>(DebugConfigPath);
 
+            // PICO Project Validation requires exactly one XR Origin holding the only MainCamera, with PXR_Manager on its
+            // root (XR-01).
             XROrigin origin = EnsureStarterRig(scene);
             if (origin == null) return;
 
@@ -128,7 +136,9 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             camera.farClipPlane = 1000f;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = Color.black;
+            SetupUtils.EnsureComponent<AudioListener>(camera.gameObject);
             SetupUtils.EnsureComponent<UniversalAdditionalCameraData>(camera.gameObject).renderPostProcessing = false;
+            EnsureHeadTracking(camera);
 
             // Camera Offset/InstrumentAnchor/Instrument (GM-03, XR-01).
             GameObject cameraOffset = origin.CameraFloorOffsetObject;
@@ -171,8 +181,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             Wire(playRouter, "_leftStick", ActionReference("LeftStick"));
             Wire(playRouter, "_recenterInstrument", ActionReference("RecenterInstrument"));
 
-            // The pause menu arrives in Phase 6 (SetupPhase6 builds the panels).
-
             // EventSystem with only XRUIInputModule.
             GameObject eventSystemGo = SetupUtils.EnsureRootObject(scene, "EventSystem");
             SetupUtils.EnsureComponent<EventSystem>(eventSystemGo);
@@ -187,21 +195,11 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             EditorSceneManager.SaveScene(scene);
         }
 
-        /// <summary>Removes the Phase 0 rig and cube; instantiates the Starter "XR Origin (XR Rig)" prefab once.</summary>
+        /// <summary>The Starter Assets' "XR Origin (XR Rig)" prefab, instantiated once at the origin (XR-02).</summary>
         static XROrigin EnsureStarterRig(Scene scene)
         {
             GameObject starterPrefab = SetupUtils.FindSingleAsset<GameObject>(StarterRigFilter);
             if (starterPrefab == null) return null;
-
-            foreach (GameObject root in scene.GetRootGameObjects())
-            {
-                bool isStarterInstance = PrefabUtility.GetCorrespondingObjectFromSource(root) == starterPrefab;
-                if (root.name == "PH_Cube" || (root.GetComponentInChildren<XROrigin>(true) != null && !isStarterInstance))
-                {
-                    Debug.Log($"[Setup] Removing Phase 0 object '{root.name}'.");
-                    Object.DestroyImmediate(root);
-                }
-            }
 
             foreach (GameObject root in scene.GetRootGameObjects())
             {
@@ -210,13 +208,39 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
             SceneManager.SetActiveScene(scene);
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(starterPrefab, scene);
-            instance.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); // XR-02
+            instance.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
             return instance.GetComponent<XROrigin>();
+        }
+
+        /// <summary>The camera's TrackedPoseDriver follows the HMD's position and rotation.</summary>
+        static void EnsureHeadTracking(Camera camera)
+        {
+            TrackedPoseDriver poseDriver = SetupUtils.EnsureComponent<TrackedPoseDriver>(camera.gameObject);
+            poseDriver.trackingType = TrackedPoseDriver.TrackingType.RotationAndPosition;
+            // XRI binds these already; only replace an action whose binding is missing, so reruns keep action ids.
+            if (!HasBinding(poseDriver.positionInput, HmdPositionPath))
+            {
+                poseDriver.positionInput = new InputActionProperty(
+                    new InputAction("Position", InputActionType.Value, HmdPositionPath, expectedControlType: "Vector3"));
+            }
+
+            if (!HasBinding(poseDriver.rotationInput, HmdRotationPath))
+            {
+                poseDriver.rotationInput = new InputActionProperty(
+                    new InputAction("Rotation", InputActionType.Value, HmdRotationPath, expectedControlType: "Quaternion"));
+            }
+        }
+
+        static bool HasBinding(InputActionProperty property, string path)
+        {
+            InputAction action = property.action;
+            if (action == null) return false;
+            return action.bindings.Any(binding => binding.path == path);
         }
 
         static Material EnsureFadeMaterial()
         {
-            Material material = SetupUtils.EnsureMaterial($"{PlaceholderFolder}/PH_Fade.mat", UnlitShader);
+            Material material = SetupUtils.EnsureMaterial(FadeMaterialPath, UnlitShader);
             if (material == null) return null;
 
             // URP Unlit, transparent, alpha blend, rendered on top (_Surface 1 = Transparent).

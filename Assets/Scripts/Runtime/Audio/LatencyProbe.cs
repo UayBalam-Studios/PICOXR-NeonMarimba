@@ -6,7 +6,7 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.Audio
 {
     /// <summary>
-    /// Development builds only (AUD-02, Phase 12): logs the audio output's buffering (DSP buffer × buffers / sample rate,
+    /// Development builds only (AUD-02): logs the audio output's buffering (DSP buffer × buffers / sample rate,
     /// the latency the mixer adds) and, after LatencyProbeStrikes live strikes, the most frames between a strike's
     /// detection and its voice's Play() — 0 expected, since VoicePool plays in the strike's frame. Disabled in release
     /// builds.

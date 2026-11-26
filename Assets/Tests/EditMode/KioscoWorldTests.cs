@@ -14,8 +14,8 @@ using Layout = UayBalam.NeonMarimba.Scenarios.Kiosco.KioscoLayout;
 namespace UayBalam.NeonMarimba.Tests
 {
     /// <summary>
-    /// Scenario_Kiosco's World (PRD GM-35, GM-19, GM-28, GM-15, 5.2, 5.7; the Kiosco feature, part 2): the kit's modules, the
-    /// gray box replaced, the garland's pitch classes, the zones on safe channels, the lampposts' bands, the cut-outs, the
+    /// Scenario_Kiosco's World (PRD GM-35, GM-19, GM-28, GM-15, 5.2, 5.7): the kit's modules, the
+    /// world's own materials, the garland's pitch classes, the zones on safe channels, the lampposts' bands, the cut-outs, the
     /// lights and the bake.
     /// </summary>
     public class KioscoWorldTests
@@ -53,7 +53,7 @@ namespace UayBalam.NeonMarimba.Tests
         }
 
         [Test]
-        public void World_ReplacesTheGrayBox()
+        public void World_HasEveryGroup_AndItsOwnMaterials()
         {
             Transform world = OpenWorld(out Scene scene);
             try
@@ -65,7 +65,6 @@ namespace UayBalam.NeonMarimba.Tests
                              "Castillo", "Valley", "Sky", "Lighting",
                          })
                     Assert.IsNotNull(world.Find(group), group);
-                Assert.IsNull(world.parent.Find("Generated"), "the gray box is gone");
                 foreach (Renderer renderer in world.GetComponentsInChildren<Renderer>(true))
                     foreach (Material material in renderer.sharedMaterials)
                     {

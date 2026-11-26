@@ -57,7 +57,7 @@ namespace UayBalam.NeonMarimba.Scenarios.Selva
 
         public static readonly int Seed = ScenarioDefinition.DefaultSeed(ScenarioId.Selva);
 
-        // Deck and ground (Phase 7's gray box keeps the disc until the deck art replaces it).
+        // Deck and ground.
         public const float DeckRadius = 3.5f;
         public const int DeckSegments = 96;
         public const float DeckTile = 0.8f;

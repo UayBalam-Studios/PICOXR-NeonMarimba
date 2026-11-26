@@ -20,17 +20,15 @@ using Object = UnityEngine.Object;
 namespace UayBalam.NeonMarimba.Editor.Setup
 {
     /// <summary>
-    /// Phase 11 — Looper and metronome (GM-26, GM-27, UI-08, AUD-05, XR-11, XR-13, XR-14). Idempotent:
-    /// - Generates PH_Click and PH_ClickAccent and the REC's sprites if missing; UITheme gets the new sprites.
-    /// - MarimbaVisualConfig: the console stand's bracket rises behind the console's center (only if still at its Phase 9
-    ///   or Phase 11 default); the stand view stands it under the console (StandBehind) with UIConfig wired.
+    /// The looper and the metronome (GM-26, GM-27, GM-34, UI-08, AUD-05, XR-11, XR-13, XR-14). Idempotent:
+    /// - Generates the metronome's clicks and the REC's sprites if missing; UITheme gets the sprites.
     /// - Builds Prefabs/UI/LooperConsole from the mockup "Looper console" (1 canvas unit = 1 mockup px, at
-    ///   UIConfig.LooperScale), with the PLAY/STOP tile the human chose and 54-unit targets (UI-01), and since GM-34 its
-    ///   BEAT row: Click and the drum loops, named from the grooves (<see cref="SetupDrums.EnsureDrumConfig"/>).
+    ///   UIConfig.LooperScale), with the PLAY/STOP tile and 54-unit targets (UI-01), and its BEAT row: Click and the drum
+    ///   loops, named from the grooves (<see cref="SetupDrums.EnsureDrumConfig"/>).
     /// - Bootstrap: a Looper root with LooperService (two 2D click sources) and LooperInputRouter (A, X); the console
     ///   under the InstrumentAnchor; the PanelRouter shows it; both XRPokeInteractors poke UIConfig.PokeDepthMm deep.
     /// </summary>
-    public static class SetupPhase11
+    public static class SetupLooper
     {
         public const string ConsolePrefab = "LooperConsole";
 
@@ -39,18 +37,15 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         const string LooperConfigPath = ConfigFolder + "/LooperConfig.asset";
         const string AudioConfigPath = ConfigFolder + "/AudioConfig.asset";
         const string FeedbackConfigPath = ConfigFolder + "/FeedbackConfig.asset";
-        const string VisualPath = ConfigFolder + "/MarimbaVisualConfig.asset";
         const int ClickSources = 2;
 
-        [MenuItem("Tools/NeonMarimba/Setup/Phase 11 - Looper")]
+        [MenuItem("Tools/NeonMarimba/Setup/Looper")]
         public static void Run()
         {
             UiSoundGenerator.GenerateIfMissing();
             UiSpriteGenerator.GenerateIfMissing();
-            UITheme theme = SetupPhase8.EnsureTheme();
+            UITheme theme = SetupInterface.EnsureTheme();
             var ui = Load<UIConfig>(UIConfigPath);
-            MigrateStand();
-            AssetDatabase.SaveAssets();
 
             DrumConfig drums = SetupDrums.EnsureDrumConfig();
             AssetDatabase.SaveAssets();
@@ -58,12 +53,12 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             string[] meters = new[] { "4/4" }.Concat(drums.Grooves.Select(g => g.Meter)).ToArray();
 
             var f = new UiFactory(theme, ui);
-            SetupPhase8.BuildPrefab(ConsolePrefab, f, root => BuildConsole(f, root, beats, meters));
+            SetupInterface.BuildPrefab(ConsolePrefab, f, root => BuildConsole(f, root, beats, meters));
             AssetDatabase.SaveAssets();
 
             BuildBootstrapScene();
             AssetDatabase.SaveAssets();
-            Debug.Log("[Setup] Phase 11 complete.");
+            Debug.Log("[Setup] Looper complete.");
         }
 
         static T Load<T>(string path) where T : Object
@@ -71,22 +66,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             var asset = AssetDatabase.LoadAssetAtPath<T>(path);
             if (asset == null) throw new InvalidOperationException($"[Setup] Missing {path}.");
             return asset;
-        }
-
-        /// <summary>
-        /// The Phase 9 stand's bracket was 5 cm above the bars, Phase 11's 8.5 cm under a console 10 cm up; the console now
-        /// stands like a monitor over the marimba, and the bracket sits behind its center.
-        /// </summary>
-        static void MigrateStand()
-        {
-            var visual = Load<MarimbaVisualConfig>(VisualPath);
-            if (!Mathf.Approximately(visual.StandHeight, 0.05f) && !Mathf.Approximately(visual.StandHeight, 0.085f)) return;
-
-            var defaults = ScriptableObject.CreateInstance<MarimbaVisualConfig>();
-            visual.StandHeight = defaults.StandHeight;
-            Object.DestroyImmediate(defaults);
-            EditorUtility.SetDirty(visual);
-            Debug.Log("[Setup] The looper stand's bracket moved behind the console.");
         }
 
         // ---------------------------------------------------------------- the console (UI-08, mockup "Looper console")
@@ -293,7 +272,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
         static void BuildBootstrapScene()
         {
-            Scene scene = SetupUtils.OpenOrCreateScene(SetupPhase0.BootstrapScenePath);
+            Scene scene = SetupUtils.OpenOrCreateScene(SetupProject.BootstrapScenePath);
 
             // Load assets only now: opening a scene in Single mode unloads unreferenced assets.
             var ui = Load<UIConfig>(UIConfigPath);
@@ -307,7 +286,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             InstrumentView instrument = origin.GetComponentInChildren<InstrumentView>(true);
             InstrumentAnchor anchor = origin.GetComponentInChildren<InstrumentAnchor>(true);
             VoicePool voices = SetupUtils.EnsureRootObject(scene, "Audio").GetComponent<VoicePool>();
-            if (voices == null) throw new InvalidOperationException("[Setup] Run SetupPhase2 first: no VoicePool.");
+            if (voices == null) throw new InvalidOperationException("[Setup] Run SetupInstrument first: no VoicePool.");
 
             // The looper: its service, its two click sources and the controller shortcuts.
             GameObject looperRoot = SetupUtils.EnsureRootObject(scene, "Looper");
@@ -338,17 +317,17 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             LooperInputRouter router = SetupUtils.EnsureComponent<LooperInputRouter>(looperRoot);
             SetupUtils.Wire(router, "_config", looperConfig);
             SetupUtils.Wire(router, "_looper", service);
-            SetupUtils.Wire(router, "_rec", SetupPhase8.ActionReference("LooperRec"));
-            SetupUtils.Wire(router, "_undo", SetupPhase8.ActionReference("LooperUndo"));
+            SetupUtils.Wire(router, "_rec", SetupInterface.ActionReference("LooperRec"));
+            SetupUtils.Wire(router, "_undo", SetupInterface.ActionReference("LooperUndo"));
 
             // The console beside the instrument (its view poses it), shown by the PanelRouter in Play; its stand under it.
-            var console = SetupPhase8.Instance<LooperConsoleView>(anchor.gameObject, ConsolePrefab);
+            var console = SetupInterface.Instance<LooperConsoleView>(anchor.gameObject, ConsolePrefab);
             LooperStandView stand = anchor.GetComponentInChildren<LooperStandView>(true);
-            if (stand == null) throw new InvalidOperationException("[Setup] Run SetupPhase9 first: no LooperStand.");
+            if (stand == null) throw new InvalidOperationException("[Setup] Run SetupMarimbaKit first: no LooperStand.");
             SetupUtils.Wire(stand, "_ui", ui);
             SetupUtils.Wire(console, "_router", router);
             PanelRouter panels = SetupUtils.EnsureRootObject(scene, "UI").GetComponent<PanelRouter>();
-            if (panels == null) throw new InvalidOperationException("[Setup] Run SetupPhase8 first: no PanelRouter.");
+            if (panels == null) throw new InvalidOperationException("[Setup] Run SetupInterface first: no PanelRouter.");
             SetupUtils.Wire(panels, "_looper", console);
 
             // XR-13: the mallet tips press console buttons UIConfig.PokeDepthMm deep.

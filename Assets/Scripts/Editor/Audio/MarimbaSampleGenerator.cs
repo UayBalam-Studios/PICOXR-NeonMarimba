@@ -7,17 +7,18 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.Editor.Audio
 {
     /// <summary>
-    /// Writes the 183 placeholder marimba clips (GM-10), PH_Marimba_&lt;midi&gt;_&lt;S|M|H&gt;.wav for MIDI 36–96, and
+    /// Writes the 183 marimba clips (GM-10), Marimba_&lt;midi&gt;_&lt;S|M|H&gt;.wav for MIDI 36–96, synthesized by
+    /// <see cref="ModalMarimbaSynth"/>, and
     /// applies the GM-10 import settings: mono, Decompress On Load, ADPCM, Preload Audio Data, preserved sample rate.
     /// Output is deterministic, so a rerun leaves the files unchanged.
     /// </summary>
     public static class MarimbaSampleGenerator
     {
-        public const string Folder = "Assets/Audio/Placeholder/Marimba";
+        public const string Folder = "Assets/Audio/Marimba";
         const string InstrumentConfigPath = "Assets/Config/InstrumentConfig.asset";
         static readonly char[] LayerLetters = { 'S', 'M', 'H' };
 
-        [MenuItem("Tools/NeonMarimba/Setup/Phase 2 - Generate Marimba Samples")]
+        [MenuItem("Tools/NeonMarimba/Generate/Marimba Samples")]
         public static void Run()
         {
             Directory.CreateDirectory(Folder);
@@ -39,14 +40,14 @@ namespace UayBalam.NeonMarimba.Editor.Audio
             Debug.Log($"[Setup] Generated {MarimbaSampleBank.ClipCount} marimba samples in {Folder}.");
         }
 
-        /// <summary>Generates the clips only if any is missing (used by Run All before SetupPhase2).</summary>
+        /// <summary>Generates the clips only if any is missing (SetupInstrument runs it first).</summary>
         public static void GenerateIfMissing()
         {
             if (!AllPresent()) Run();
         }
 
         public static string ClipPath(int midi, SampleLayer layer) =>
-            $"{Folder}/PH_Marimba_{midi}_{LayerLetters[(int)layer]}.wav";
+            $"{Folder}/Marimba_{midi}_{LayerLetters[(int)layer]}.wav";
 
         public static bool AllPresent()
         {

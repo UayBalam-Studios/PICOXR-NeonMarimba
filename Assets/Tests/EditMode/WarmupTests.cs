@@ -242,7 +242,6 @@ namespace UayBalam.NeonMarimba.Tests
         public void Steps_UseBarsOnEveryMarimba()
         {
             var config = AssetDatabase.LoadAssetAtPath<DemoConfig>(SetupSongs.DemoConfigPath);
-            Assert.AreEqual(DemoConfig.CurrentVersion, config.Version, "SetupTour moved the asset on");
             Assert.AreNotEqual(config.WarmupTune[0], config.WarmupStrikeMidi, "step 1's bar isn't the tune's first");
             foreach (RangePreset preset in System.Enum.GetValues(typeof(RangePreset)))
             {

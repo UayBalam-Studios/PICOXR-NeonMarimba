@@ -17,14 +17,13 @@ using Object = UnityEngine.Object;
 namespace UayBalam.NeonMarimba.Editor.Setup
 {
     /// <summary>
-    /// The playtest feature (a feature, not a numbered phase; PRD "Feature — Menus at eye level and the tour"). Idempotent:
+    /// Menus at eye level and the tour (PRD "Feature — Menus at eye level and the tour"). Idempotent:
     /// - The Menu layer, and the menu camera (UI-15): an overlay camera under the XR camera that draws only the Menu layer
     ///   over the world, stacked on the XR camera, whose culling leaves the Menu layer out. The PanelRouter turns it on
     ///   only while the pause menu, Options or Songs shows.
-    /// - The pause menu, Options, Songs and the tour card on the Menu layer (their prefabs; Phase 8 and SetupSongs build them
-    ///   on the UI layer, so this runs after them).
+    /// - The pause menu, Options, Songs and the tour card on the Menu layer (their prefabs; SetupInterface and SetupSongs
+    ///   build them on the UI layer, so this runs after them).
     /// - The TourCard prefab (UI-17) and the MenuHint prefab (UI-16), from the mockups' numbers.
-    /// - DemoConfig moved to version 2 (GM-31: no attract mode; GM-33's reachable soft, loud and roll steps).
     /// - In Bootstrap: the tour card and the menu hint under UI, wired to the PanelRouter and the WarmupService.
     /// </summary>
     public static class SetupTour
@@ -39,53 +38,32 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         /// <summary>The prefabs drawn over the world (UI-15).</summary>
         public static readonly string[] MenuPrefabs = { "PauseMenu", "OptionsPanel", SetupSongs.SongsPrefab, TourCardPrefab };
 
-        [MenuItem("Tools/NeonMarimba/Setup/Tour - Menus at Eye Level, Menu Hint and Tour")]
+        [MenuItem("Tools/NeonMarimba/Setup/Tour")]
         public static void Run()
         {
             int menuLayer = SetupUtils.EnsureLayer(MenuLayerName);
             if (menuLayer < 0) throw new InvalidOperationException("[Setup] No free layer for Menu.");
 
-            SetupPhase8.EnsureUIConfig();
-            MigrateDemoConfig();
+            SetupInterface.EnsureUIConfig();
             UITheme theme = AssetDatabase.LoadAssetAtPath<UITheme>(ThemePath);
             UIConfig ui = AssetDatabase.LoadAssetAtPath<UIConfig>(UIConfigPath);
-            if (theme == null || ui == null) throw new InvalidOperationException("[Setup] Run SetupPhase8 first (UITheme, UIConfig).");
+            if (theme == null || ui == null) throw new InvalidOperationException("[Setup] Run SetupInterface first (UITheme, UIConfig).");
 
             var f = new UiFactory(theme, ui);
-            SetupPhase8.BuildPrefab(TourCardPrefab, f, root => BuildTourCard(f, root));
-            SetupPhase8.BuildPrefab(MenuHintPrefab, f, root => BuildMenuHint(f, root));
+            SetupInterface.BuildPrefab(TourCardPrefab, f, root => BuildTourCard(f, root));
+            SetupInterface.BuildPrefab(MenuHintPrefab, f, root => BuildMenuHint(f, root));
             foreach (string prefab in MenuPrefabs) SetPrefabLayer(prefab, menuLayer);
             AssetDatabase.SaveAssets();
 
             BuildBootstrapScene(menuLayer);
             AssetDatabase.SaveAssets();
-            Debug.Log("[Setup] Tour feature complete.");
-        }
-
-        /// <summary>DemoConfig version 2: the tour's first bar, and soft, loud and roll steps within a beginner's reach.</summary>
-        static void MigrateDemoConfig()
-        {
-            var config = AssetDatabase.LoadAssetAtPath<DemoConfig>(SetupSongs.DemoConfigPath);
-            if (config == null) throw new InvalidOperationException("[Setup] Run SetupSongs first (DemoConfig).");
-            if (config.Version >= DemoConfig.CurrentVersion) return;
-
-            DemoConfig defaults = ScriptableObject.CreateInstance<DemoConfig>();
-            config.WarmupStrikeMidi = defaults.WarmupStrikeMidi;
-            config.WarmupSoftMax = defaults.WarmupSoftMax;
-            config.WarmupLoudMin = defaults.WarmupLoudMin;
-            config.WarmupRollStrikes = defaults.WarmupRollStrikes;
-            config.WarmupRollGap = defaults.WarmupRollGap;
-            Object.DestroyImmediate(defaults);
-            config.Version = DemoConfig.CurrentVersion;
-            EditorUtility.SetDirty(config);
-            AssetDatabase.SaveAssets();
-            Debug.Log("[Setup] DemoConfig moved to version 2 (the tour).");
+            Debug.Log("[Setup] Tour complete.");
         }
 
         /// <summary>Puts every object of an existing prefab on <paramref name="layer"/>, saving only when one changed.</summary>
         static void SetPrefabLayer(string name, int layer)
         {
-            string path = SetupPhase8.PrefabPath(name);
+            string path = SetupInterface.PrefabPath(name);
             GameObject root = PrefabUtility.LoadPrefabContents(path);
             try
             {
@@ -157,7 +135,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
         static void BuildBootstrapScene(int menuLayer)
         {
-            Scene scene = SetupUtils.OpenOrCreateScene(SetupPhase0.BootstrapScenePath);
+            Scene scene = SetupUtils.OpenOrCreateScene(SetupProject.BootstrapScenePath);
 
             XROrigin origin = scene.GetRootGameObjects().Select(r => r.GetComponentInChildren<XROrigin>(true)).First(o => o != null);
             GameObject uiRoot = SetupUtils.EnsureRootObject(scene, "UI");
@@ -166,12 +144,12 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             MalletRig left = origin.GetComponentsInChildren<MalletRig>(true).FirstOrDefault(m => m.Hand == Hand.Left);
             if (origin.Camera == null || router == null || warmup == null || left == null)
             {
-                throw new InvalidOperationException("[Setup] Run SetupPhase8 and SetupSongs first (PanelRouter, WarmupService, mallets).");
+                throw new InvalidOperationException("[Setup] Run SetupInterface and SetupSongs first (PanelRouter, WarmupService, mallets).");
             }
 
             Camera menuCamera = EnsureMenuCamera(origin.Camera, menuLayer);
-            TourCardView card = SetupPhase8.Instance<TourCardView>(uiRoot, TourCardPrefab);
-            MenuHintView hint = SetupPhase8.Instance<MenuHintView>(uiRoot, MenuHintPrefab);
+            TourCardView card = SetupInterface.Instance<TourCardView>(uiRoot, TourCardPrefab);
+            MenuHintView hint = SetupInterface.Instance<MenuHintView>(uiRoot, MenuHintPrefab);
             SetupUtils.Wire(hint, "_left", left);
             SetupUtils.Wire(router, "_tourCard", card);
             SetupUtils.Wire(router, "_menuCamera", menuCamera);

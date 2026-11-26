@@ -56,7 +56,7 @@ namespace UayBalam.NeonMarimba.Tests
         [Test]
         public void Bootstrap_EveryRayReachesEveryMenu()
         {
-            Scene scene = EditorSceneManager.OpenScene(Editor.Setup.SetupPhase0.BootstrapScenePath, OpenSceneMode.Additive);
+            Scene scene = EditorSceneManager.OpenScene(Editor.Setup.SetupProject.BootstrapScenePath, OpenSceneMode.Additive);
             try
             {
                 List<string> problems = Editor.Setup.SetupMenuRay.MissingRayLayers(scene);
@@ -72,8 +72,8 @@ namespace UayBalam.NeonMarimba.Tests
         public void EditorStartScene_IsBuildScene0()
         {
             // BootstrapSceneStartup opens and plays from this path.
-            Assert.AreEqual(EditorBuildSettings.scenes[0].path, Editor.Setup.SetupPhase0.BootstrapScenePath);
-            Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<SceneAsset>(Editor.Setup.SetupPhase0.BootstrapScenePath));
+            Assert.AreEqual(EditorBuildSettings.scenes[0].path, Editor.Setup.SetupProject.BootstrapScenePath);
+            Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<SceneAsset>(Editor.Setup.SetupProject.BootstrapScenePath));
         }
 
         static void CollectNullReferences(MonoBehaviour behaviour, List<string> missing)

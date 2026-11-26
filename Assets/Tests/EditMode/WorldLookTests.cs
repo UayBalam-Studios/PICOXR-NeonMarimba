@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace UayBalam.NeonMarimba.Tests
 {
-    /// <summary>PRD v2.2 (GM-18): each world brings its own fog and key light, read from its config on every switch.</summary>
+    /// <summary>GM-18: each world brings its own fog and key light, read from its config on every switch.</summary>
     public class WorldLookTests
     {
         [Test]
@@ -42,7 +42,7 @@ namespace UayBalam.NeonMarimba.Tests
             try
             {
                 Assert.IsTrue(WorldLook.TryRead(kiosco, out WorldLook look));
-                Assert.AreEqual(0.008f, look.FogDensity, 1e-6f, "the thin highland haze (the Kiosco realism feature; the standalone's was 0.011)");
+                Assert.AreEqual(0.008f, look.FogDensity, 1e-6f, "the thin highland haze (the standalone's was 0.011)");
                 Assert.AreEqual(new Vector3(0f, 4.2f, 0.2f), look.KeyLightPosition, "the chandelier over the marimba, z flipped");
                 Assert.IsInstanceOf<ILightPoolSource>(kiosco, "the plaza's channel-driven lights become pools");
                 LightPool[] pools = ((ILightPoolSource)kiosco).Pools;

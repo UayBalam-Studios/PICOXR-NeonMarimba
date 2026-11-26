@@ -9,15 +9,11 @@ namespace UayBalam.NeonMarimba.Editor.Audio
     /// <summary>
     /// The songs (GM-31, GM-32): each <see cref="SongArrangement"/> — La Cucaracha, La Golondrina, Sobre las Olas and Jarabe
     /// Tapatío, in the Songs panel's order — written into Assets/Config/Demo/Song_&lt;Name&gt;.asset with its lesson tune and
-    /// phrases. GM-31's DemoSong.asset is moved to Song_LaCucaracha.asset once (its id, and so every reference, stays).
-    /// Deterministic and idempotent.
+    /// phrases. Deterministic and idempotent.
     /// </summary>
     public static class DemoSongBuilder
     {
         public const string Folder = "Assets/Config/Demo";
-
-        /// <summary>GM-31's single song, before the songs had names.</summary>
-        public const string LegacySongPath = Folder + "/DemoSong.asset";
 
         /// <summary>The songs in the Songs panel's order.</summary>
         public static readonly SongArrangement[] Arrangements =
@@ -30,21 +26,13 @@ namespace UayBalam.NeonMarimba.Editor.Audio
 
         public static string SongPath(SongArrangement arrangement) => $"{Folder}/Song_{arrangement.AssetName}.asset";
 
-        /// <summary>La Cucaracha's asset (GM-31's demo song).</summary>
+        /// <summary>La Cucaracha's asset (the first song).</summary>
         public static string SongPath() => SongPath(Arrangements[0]);
 
-        [MenuItem("Tools/NeonMarimba/Setup/Songs - Build Songs")]
+        [MenuItem("Tools/NeonMarimba/Generate/Songs")]
         public static DemoSong[] Build()
         {
             SetupUtils.EnsureFolder(Folder);
-            string first = SongPath(Arrangements[0]);
-            if (AssetDatabase.LoadAssetAtPath<DemoSong>(LegacySongPath) != null && AssetDatabase.LoadAssetAtPath<DemoSong>(first) == null)
-            {
-                string error = AssetDatabase.MoveAsset(LegacySongPath, first);
-                if (!string.IsNullOrEmpty(error)) Debug.LogError($"[Setup] Moving {LegacySongPath}: {error}");
-                else Debug.Log($"[Setup] {LegacySongPath} is now {first}.");
-            }
-
             var songs = new DemoSong[Arrangements.Length];
             for (int i = 0; i < Arrangements.Length; i++) songs[i] = Write(Arrangements[i]);
             AssetDatabase.SaveAssets();

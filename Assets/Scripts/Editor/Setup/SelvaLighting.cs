@@ -7,13 +7,13 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 {
     /// <summary>
     /// Scenario_Selva's baked lighting (PRD 5.2) through <see cref="WorldLighting"/>: SelvaConfig's lightmap density and
-    /// the bake on demand. Its assets keep their Phase 10 paths (SelvaLighting.lighting, SelvaLightingStamp.asset).
+    /// the bake on demand (SelvaLighting.lighting, SelvaLightingStamp.asset).
     /// </summary>
     public static class SelvaLighting
     {
         public static readonly WorldLighting.Target Target = new()
         {
-            Name = "Selva", ScenePath = SetupPhase7.SelvaScenePath, ConfigPath = "Assets/Config/SelvaConfig.asset",
+            Name = "Selva", ScenePath = SetupSelva.SelvaScenePath, ConfigPath = "Assets/Config/SelvaConfig.asset",
             DefinitionPath = "Assets/Config/Scenarios/Selva.asset",
         };
 

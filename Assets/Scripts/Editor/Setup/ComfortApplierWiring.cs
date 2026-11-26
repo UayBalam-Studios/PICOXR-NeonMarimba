@@ -11,8 +11,8 @@ using UnityEngine.XR.Interaction.Toolkit.Locomotion.Turning;
 namespace UayBalam.NeonMarimba.Editor.Setup
 {
     /// <summary>
-    /// Wires <see cref="ComfortApplier"/> to the XRI Starter "XR Origin (XR Rig)" (structure confirmed in
-    /// docs/PROGRESS.md, Phase 1). Components are found by type name so the Starter sample's namespaces don't leak in.
+    /// Wires <see cref="ComfortApplier"/> to the XRI Starter "XR Origin (XR Rig)". Components are found by type name so
+    /// the Starter sample's namespaces don't leak in.
     /// </summary>
     static class ComfortApplierWiring
     {
@@ -57,12 +57,12 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             ContinuousTurnProvider continuousTurn = origin.GetComponentInChildren<ContinuousTurnProvider>(true);
             Object[] nearFar = origin.GetComponentsInChildren<NearFarInteractor>(true).Cast<Object>().ToArray();
 
-            SetupPhase1.Wire(applier, "_comfort", comfort);
-            SetupPhase1.Wire(applier, "_placement", placement);
-            SetupPhase1.Wire(applier, "_cameraOffset", origin.CameraFloorOffsetObject.transform);
-            SetupPhase1.Wire(applier, "_camera", origin.Camera.transform);
-            SetupPhase1.Wire(applier, "_snapTurn", snapTurn);
-            SetupPhase1.Wire(applier, "_continuousTurn", continuousTurn);
+            SetupXrRig.Wire(applier, "_comfort", comfort);
+            SetupXrRig.Wire(applier, "_placement", placement);
+            SetupXrRig.Wire(applier, "_cameraOffset", origin.CameraFloorOffsetObject.transform);
+            SetupXrRig.Wire(applier, "_camera", origin.Camera.transform);
+            SetupXrRig.Wire(applier, "_snapTurn", snapTurn);
+            SetupXrRig.Wire(applier, "_continuousTurn", continuousTurn);
             SetArray(applier, "_nearFarInteractors", nearFar);
             SetArray(applier, "_disabledObjects", disabledObjects.ToArray());
             SetArray(applier, "_disabledBehaviours", inputManagers);

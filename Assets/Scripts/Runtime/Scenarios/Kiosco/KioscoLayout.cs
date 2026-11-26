@@ -88,7 +88,7 @@ namespace UayBalam.NeonMarimba.Scenarios.Kiosco
         public const float GarlandInset = 0.2f;
 
         /// <summary>
-        /// The garland repeated round the eave (the Kiosco garland-ring feature), so its flowers close round the player: each
+        /// The garland repeated round the eave, so its flowers close round the player: each
         /// repeat is the front garland turned <c>Yaw</c> degrees clockwise about the kiosk's axis (whole faces, so its flowers
         /// land on the eave's chords as the front's do), its first <c>Count</c> flowers from C. Its left two thirds turned
         /// three faces hang C to G over the right side, after the front's B; the whole garland turned five faces hangs C to B
@@ -119,10 +119,10 @@ namespace UayBalam.NeonMarimba.Scenarios.Kiosco
         public const float CathedralHeight = 19f;
         public const float CathedralAtrium = 6f;
 
-        /// <summary>The castillo stands front-right, centred on the diagonal walk (azimuth 45°; the visual-quality pass moved it
-        /// off the planter's edge), facing the kiosk.</summary>
+        /// <summary>The castillo stands front-right, centred on the diagonal walk (azimuth 45°, clear of the planter's
+        /// edge), facing the kiosk.</summary>
         public static readonly Vector3 CastilloBase = new Vector3(19.5f, Floor, 19.5f);
-        /// <summary>A castillo on each of the other diagonal walks (the visual-quality pass), the same distance out: front-left,
+        /// <summary>A castillo on each of the other diagonal walks, the same distance out: front-left,
         /// back-left, back-right. They stand unlit, in cane; the front-right one fires in the Surge.</summary>
         public static readonly Vector3[] CastilloOthers =
         {
@@ -150,7 +150,7 @@ namespace UayBalam.NeonMarimba.Scenarios.Kiosco
         public const float StillRadius = 2.5f;
 
         /// <summary>
-        /// Where the player stands on the bandstand (the Kiosco realism feature): 1.5 m from the kiosk's centre toward the
+        /// Where the player stands on the bandstand: 1.5 m from the kiosk's centre toward the
         /// cathedral, so the front railing is about 2.9 m ahead and the plaza in view, every garland flower more than 2.5 m
         /// from the eyes. The layout stays in the kiosk's frame; the World stands at −PlayerSpot, so the player (the XR rig,
         /// and the marimba placed in front of it) is at the scene's origin.

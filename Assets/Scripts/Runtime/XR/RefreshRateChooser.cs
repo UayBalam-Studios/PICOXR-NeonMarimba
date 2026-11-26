@@ -1,6 +1,6 @@
 namespace UayBalam.NeonMarimba.XR
 {
-    /// <summary>Picks the display refresh rate to request (XR-12, PRD v1.1).</summary>
+    /// <summary>Picks the display refresh rate to request (XR-12).</summary>
     public static class RefreshRateChooser
     {
         /// <summary>

@@ -10,7 +10,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
     /// default icon, and every slot of Android's adaptive icon gets the export drawn at that slot's size (the background
     /// on layer 0, the foreground on layer 1). Android only: Unity 6.3 deprecates the legacy and round icon kinds in
     /// favour of the adaptive one, which every device the app runs on uses (API 26+; the app's minimum is 29).
-    /// Idempotent: it sets only what differs. Phase 0 runs it with the rest of the app's identity.
+    /// Idempotent: it sets only what differs. SetupProject runs it with the rest of the app's identity.
     /// </summary>
     public static class AppIconSetup
     {

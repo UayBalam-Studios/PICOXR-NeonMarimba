@@ -297,7 +297,7 @@ namespace UayBalam.NeonMarimba.Tests
             for (int i = 0; i < row.Count; i++) titles.Add(row.transform.Find($"Beat{i}/Body/Title").GetComponent<TMP_Text>().text);
             CollectionAssert.AreEqual(new[] { "Click", "Cumbia", "Pop", "Vals", "Son" }, titles);
 
-            Scene scene = EditorSceneManager.OpenScene(SetupPhase0.BootstrapScenePath, OpenSceneMode.Additive);
+            Scene scene = EditorSceneManager.OpenScene(SetupProject.BootstrapScenePath, OpenSceneMode.Additive);
             try
             {
                 LooperService service = scene.GetRootGameObjects().Select(r => r.GetComponentInChildren<LooperService>(true)).FirstOrDefault(s => s != null);

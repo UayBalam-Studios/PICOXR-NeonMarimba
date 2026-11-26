@@ -16,8 +16,8 @@ using Object = UnityEngine.Object;
 namespace UayBalam.NeonMarimba.Editor.Setup
 {
     /// <summary>
-    /// Builds Scenario_Selva's World from the Selva kit (PRD GM-20, 5.2, 5.7; Phase 10), group by group, each a child of
-    /// ScenarioRoot/World named as in <see cref="SetupPhase10"/>'s Replaces map: the kit's baked modules under their
+    /// Builds Scenario_Selva's World from the Selva kit (PRD GM-20, 5.2, 5.7), group by group, each a child of
+    /// ScenarioRoot/World named as in <see cref="SetupSelva"/>'s Replaces map: the kit's baked modules under their
     /// NM_Lit materials (<see cref="SelvaMaterials"/>), static and lightmapped unless noted, and the baked lights. Every
     /// object updates in place by name. Idempotent.
     /// </summary>
@@ -25,7 +25,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
     {
         const string Area = "Selva";
 
-        // ---- The world's audio reactions (GM-18, follow-up 2): motion (XR-06: amplitude in m, the furthest it moves),
+        // ---- The world's audio reactions (GM-18): motion (XR-06: amplitude in m, the furthest it moves),
         // travelling pulses and the equalizer, per material. The strikes drive them through the shader globals.
 
         /// <summary>Heliconias bounce on their own pitch class, the tips most.</summary>
@@ -68,7 +68,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         static readonly EqualizerSpec ScreenEqualizer = new EqualizerSpec
             { Rect = new Vector4(0.8778f, 0.9347f, 0.008f, 0.052f), Gain = 3f };
 
-        // ---- The note tint (follow-up 3): large areas lean toward the hue of the notes just played and lift with the swell.
+        // ---- The note tint: large areas lean toward the hue of the notes just played and lift with the swell.
 
         /// <summary>The temple takes the notes' colour most, and lights up from its base as you play (to its ~43 m).</summary>
         static readonly TintSpec TempleTint = new TintSpec

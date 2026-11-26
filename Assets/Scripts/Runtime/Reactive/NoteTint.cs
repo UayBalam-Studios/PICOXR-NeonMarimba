@@ -4,7 +4,7 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.Reactive
 {
     /// <summary>
-    /// The world's note tint (GM-18, follow-up 3): the hue of the notes just played (each note's colour at full
+    /// The world's note tint (GM-18): the hue of the notes just played (each note's colour at full
     /// brightness, the recent ones weighted most: a memory of TintMemory seconds), eased toward over TintTau; and the
     /// swell, how strongly large areas lean toward it and lift while you play (the overall energy × SwellGain, eased over
     /// SwellTau). A melody shows each note's colour; fast playing blends them, so large areas never flicker (GM-15: a test

@@ -7,7 +7,7 @@ using UnityEngine;
 namespace UayBalam.NeonMarimba.Tests
 {
     /// <summary>
-    /// The crypt's shader additions in their C# mirror (TECH-10, GM-30; Phase 15): the harmony, the light pools and NM_Glow's
+    /// The crypt's shader additions in their C# mirror (TECH-10, GM-30): the harmony, the light pools and NM_Glow's
     /// pitch-class lean, and the pools' globals.
     /// </summary>
     public class CryptEmissionTests
@@ -71,7 +71,7 @@ namespace UayBalam.NeonMarimba.Tests
 
         /// <summary>
         /// The bake renders with EditorGlobals.PushIdle's globals (the Meta pass, and the reflection probe, which captures every
-        /// static surface): it must set every global array NM_Common declares. Phase 16's first probe bake read an unset
+        /// static surface): it must set every global array NM_Common declares. The crypt's first probe bake read an unset
         /// _NM_Scope on the console's screen, and its non-finite values filled the whole cubemap.
         /// </summary>
         [Test]

@@ -77,7 +77,7 @@ namespace UayBalam.NeonMarimba.Instrument
         public bool GripHeld(int mallet) => _grip[mallet];
 
         /// <summary>
-        /// GM-05b (2026-11-24): the grip as the controller reports it. Held while its grip button reports pressed, or
+        /// GM-05b: the grip as the controller reports it. Held while its grip button reports pressed, or
         /// once the grip's travel reaches GripHoldValue, until it eases back under GripReleaseValue: the PICO grip button
         /// alone missed grips held lightly. Calls <see cref="SetGrip"/>.
         /// </summary>
@@ -151,7 +151,7 @@ namespace UayBalam.NeonMarimba.Instrument
             }
             else if (_config.PredictionSeconds > 0f && _armed[mallet])
             {
-                // Phase 8 experiment: also test where the head will be after PredictionSeconds.
+                // The prediction experiment: also test where the head will be after PredictionSeconds.
                 Vector3 predicted = p1 + (p1 - p0) / dt * _config.PredictionSeconds;
                 if (TryCross(p1, predicted, out bar, out row) &&
                     TryStrike(mallet, bar, row, p0.y - p1.y, dt, time, out hit))

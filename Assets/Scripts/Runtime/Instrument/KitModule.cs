@@ -227,7 +227,7 @@ namespace UayBalam.NeonMarimba.Instrument
         static KitModule Load(MarimbaKit kit, string name)
         {
             MarimbaKit.Module spec = kit.Find(name);
-            if (spec == null || spec.Mesh == null) throw new InvalidOperationException($"[Marimba] The kit has no module '{name}'. Run the setup (Phase 9).");
+            if (spec == null || spec.Mesh == null) throw new InvalidOperationException($"[Marimba] The kit has no module '{name}'. Run Tools/NeonMarimba/Setup/Marimba Kit.");
 
             return new KitModule(spec);
         }

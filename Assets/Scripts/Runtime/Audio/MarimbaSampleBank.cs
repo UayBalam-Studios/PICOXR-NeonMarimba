@@ -5,7 +5,7 @@ namespace UayBalam.NeonMarimba.Audio
 {
     /// <summary>
     /// The marimba samples (GM-09, GM-10): 61 notes (MIDI 36–96) × 3 layers, indexed (midi − 36) × 3 + layer. Filled
-    /// by SetupPhase2 from the generated PH_Marimba_&lt;midi&gt;_&lt;S|M|H&gt; clips.
+    /// by SetupInstrument from the generated Marimba_&lt;midi&gt;_&lt;S|M|H&gt; clips.
     /// </summary>
     [CreateAssetMenu(menuName = "NeonMarimba/Audio/Marimba Sample Bank", fileName = "MarimbaSampleBank")]
     public sealed class MarimbaSampleBank : ScriptableObject

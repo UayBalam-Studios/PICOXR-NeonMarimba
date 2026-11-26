@@ -114,7 +114,7 @@ namespace UayBalam.NeonMarimba.Editor.Art
             Shader.SetGlobalVectorArray(ShaderIds.Pools, pools);
             Shader.SetGlobalVectorArray(ShaderIds.PoolColors, poolColors);
             // A flat scope: the bake's reflection probe captures the console's screen, which reads it (an unset array poisoned
-            // Phase 16's first probe bake with non-finite values).
+            // the crypt's first probe bake with non-finite values).
             Shader.SetGlobalFloatArray(ShaderIds.Scope, new float[ScopeTrace.Points]);
         }
 

@@ -4,8 +4,11 @@ using System.IO;
 using System.Linq;
 using TMPro;
 using UayBalam.NeonMarimba.Config;
+using UayBalam.NeonMarimba.Core;
+using UayBalam.NeonMarimba.Editor.Audio;
 using UayBalam.NeonMarimba.Instrument;
 using UayBalam.NeonMarimba.Localization;
+using UayBalam.NeonMarimba.Persistence;
 using UayBalam.NeonMarimba.Scenarios.Common;
 using UayBalam.NeonMarimba.UI;
 using UayBalam.NeonMarimba.XR;
@@ -16,82 +19,68 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
+using UnityEngine.XR.Interaction.Toolkit.Interactors.Visuals;
 using UnityEngine.XR.Interaction.Toolkit.UI;
 using Object = UnityEngine.Object;
 
 namespace UayBalam.NeonMarimba.Editor.Setup
 {
     /// <summary>
-    /// Phase 8: the V2 interface (UI-01 – UI-03, UI-05 – UI-07, UI-09, UI-11, UI-12).
-    /// - Generates the chamfer sprites and the TMP fonts if missing; resets UITheme and UIConfig to their V2 defaults once
-    ///   (their Version field) and assigns the fonts, sprites and line icons.
-    /// - Adds Play/TriggerLeft and Play/TriggerRight to NeonInput if missing (the height setup's placement).
+    /// The interface (UI-01 – UI-03, UI-05 – UI-07, UI-09, UI-11, UI-12). Idempotent:
+    /// - Generates the shape sprites, the TMP fonts, the note-label atlas and the UI sounds if missing; UITheme gets the
+    ///   fonts, sprites and line icons.
     /// - Builds the panel prefabs under Prefabs/UI from the mockups' numbers (1 canvas unit = 1 mockup px): SafetyPanel,
     ///   HeightSetupPanel, ScenarioSelectPanel, PauseMenu (with Controls), OptionsPanel, Notice, TitleCard and
-    ///   ResonadorPanel. A Phase 6 prefab is cleared once (its canvas still has the V1 Base or Fill), then every rerun
-    ///   updates by name and changes nothing. Deletes the Phase 6 CalibrationPanel prefab and its ghost assets.
+    ///   ResonadorPanel; every rerun updates them by name and changes nothing.
     /// - In Bootstrap: places the panels under UI and the RESONADOR under the InstrumentAnchor, wires the PanelRouter and
-    ///   ScenarioService's title card, and removes the CalibrationPanel instance. Idempotent.
+    ///   ScenarioService's title card; adds the note labels (GM-28) to the instrument, the PersistenceDriver to
+    ///   GameServices, and the UI's press feedback and UiRayLineGate (XR-13).
     /// </summary>
-    public static class SetupPhase8
+    public static class SetupInterface
     {
-        public const string PrefabFolder = SetupPhase6.PrefabFolder;
+        public const string PrefabFolder = "Assets/Prefabs/UI";
 
         const string ConfigFolder = "Assets/Config";
         const string ThemePath = ConfigFolder + "/UITheme.asset";
         const string UIConfigPath = ConfigFolder + "/UIConfig.asset";
         const string PlacementConfigPath = ConfigFolder + "/PlacementConfig.asset";
+        const string FeedbackConfigPath = ConfigFolder + "/FeedbackConfig.asset";
         const string CatalogPath = ConfigFolder + "/ScenarioCatalog.asset";
-        const string InputActionsPath = "Assets/Input/NeonInput.inputactions";
+        const string LabelsMaterialPath = "Assets/Art/Materials/Marimba/Marimba_Labels.mat";
         const string IconsFolder = "Assets/Art/UI/Icons";
         const string MaterialsFolder = "Assets/Art/Materials/UI";
         const string GhostMaterialPath = MaterialsFolder + "/UI_HeightGhost.mat";
 
-        static readonly string[] Obsolete =
-        {
-            PrefabFolder + "/CalibrationPanel.prefab",
-            ScenarioSetupUtils.PlaceholderFolder + "/Meshes/PH_UI_CalibrationGhost.asset",
-            ScenarioSetupUtils.PlaceholderFolder + "/PH_UI_CalibrationGhostMat.mat",
-        };
-
         internal static string PrefabPath(string name) => $"{PrefabFolder}/{name}.prefab";
 
-        [MenuItem("Tools/NeonMarimba/Setup/Phase 8 - V2 Interface")]
+        [MenuItem("Tools/NeonMarimba/Setup/Interface")]
         public static void Run()
         {
             UiSpriteGenerator.GenerateIfMissing();
             UiFontBuilder.BuildIfMissing();
+            LabelAtlasBaker.BakeIfMissing();
+            UiSoundGenerator.GenerateIfMissing();
             UITheme theme = EnsureTheme();
             UIConfig ui = EnsureUIConfig();
-            EnsureTriggerActions();
             EnsureGhostMaterial(theme, ui);
+            EnsureLabelsMaterial(theme);
             AssetDatabase.SaveAssets();
 
             BuildPrefabs(new UiFactory(theme, ui));
             AssetDatabase.SaveAssets();
 
             BuildBootstrapScene();
-            DeleteObsolete(); // after the scene lost its CalibrationPanel instance
             AssetDatabase.SaveAssets();
-            Debug.Log("[Setup] Phase 8 complete.");
+            Debug.Log("[Setup] Interface complete.");
         }
 
         // ---------------------------------------------------------------- assets
 
-        /// <summary>UITheme with the V2 defaults (reset once) and its fonts, sprites and icons. Also used by Phase 6.</summary>
+        /// <summary>UITheme with its fonts, sprites and icons.</summary>
         public static UITheme EnsureTheme()
         {
             UITheme theme = SetupUtils.EnsureAsset<UITheme>(ThemePath);
-            if (theme.Version < UITheme.CurrentVersion)
-            {
-                UITheme defaults = ScriptableObject.CreateInstance<UITheme>();
-                EditorUtility.CopySerialized(defaults, theme);
-                Object.DestroyImmediate(defaults);
-                theme.name = Path.GetFileNameWithoutExtension(ThemePath);
-                theme.Version = UITheme.CurrentVersion;
-                Debug.Log("[Setup] UITheme reset to the V2 defaults.");
-            }
-
             theme.TitleFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(UiFontBuilder.TitlePath);
             theme.BodyFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(UiFontBuilder.BodyPath);
             theme.MonoFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(UiFontBuilder.MonoPath);
@@ -125,48 +114,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             return theme;
         }
 
-        internal static UIConfig EnsureUIConfig()
-        {
-            UIConfig ui = SetupUtils.EnsureAsset<UIConfig>(UIConfigPath);
-            if (ui.Version >= UIConfig.CurrentVersion) return ui;
-
-            UIConfig defaults = ScriptableObject.CreateInstance<UIConfig>();
-            EditorUtility.CopySerialized(defaults, ui);
-            Object.DestroyImmediate(defaults);
-            ui.name = Path.GetFileNameWithoutExtension(UIConfigPath);
-            ui.Version = UIConfig.CurrentVersion;
-            EditorUtility.SetDirty(ui);
-            Debug.Log("[Setup] UIConfig reset to the V2 layout.");
-            return ui;
-        }
-
-        /// <summary>UI-03 places the marimba with either trigger (5.4); added to the Play map once, keeping every action's id.</summary>
-        static void EnsureTriggerActions()
-        {
-            InputActionAsset asset = InputActionAsset.FromJson(File.ReadAllText(InputActionsPath));
-            InputActionMap play = asset.FindActionMap("Play", true);
-            bool changed = false;
-            if (play.FindAction("TriggerLeft") == null)
-            {
-                play.AddAction("TriggerLeft", InputActionType.Button, "<XRController>{LeftHand}/triggerPressed");
-                changed = true;
-            }
-
-            if (play.FindAction("TriggerRight") == null)
-            {
-                play.AddAction("TriggerRight", InputActionType.Button, "<XRController>{RightHand}/triggerPressed");
-                changed = true;
-            }
-
-            if (changed)
-            {
-                File.WriteAllText(InputActionsPath, asset.ToJson());
-                AssetDatabase.ImportAsset(InputActionsPath, ImportAssetOptions.ForceSynchronousImport);
-                Debug.Log("[Setup] Added Play/TriggerLeft and Play/TriggerRight to NeonInput.");
-            }
-
-            Object.DestroyImmediate(asset);
-        }
+        internal static UIConfig EnsureUIConfig() => SetupUtils.EnsureAsset<UIConfig>(UIConfigPath);
 
         /// <summary>The ghost bars (UI-03): flat Presence dashes.</summary>
         static void EnsureGhostMaterial(UITheme theme, UIConfig ui)
@@ -179,15 +127,18 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             ScenarioSetupUtils.SetFloat(material, "_Intensity", ui.GhostAlpha);
         }
 
-        static void DeleteObsolete()
+        /// <summary>The note labels' material (GM-28): NM_BarLabels on the label atlas, in the theme's ink.</summary>
+        static void EnsureLabelsMaterial(UITheme theme)
         {
-            foreach (string path in Obsolete)
+            Material material = SetupUtils.EnsureMaterial(LabelsMaterialPath, "NeonMarimba/NM_BarLabels");
+            var atlas = AssetDatabase.LoadAssetAtPath<Texture2D>(LabelAtlasBaker.AtlasPath);
+            if (material.GetTexture("_MainTex") != atlas)
             {
-                if (!File.Exists(path)) continue;
-
-                Debug.Log($"[Setup] Deleting {path}.");
-                AssetDatabase.DeleteAsset(path);
+                material.SetTexture("_MainTex", atlas);
+                EditorUtility.SetDirty(material);
             }
+
+            ScenarioSetupUtils.SetColor(material, "_Tint", theme.Ink);
         }
 
         // ---------------------------------------------------------------- prefabs
@@ -209,7 +160,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         }
 
         /// <summary>
-        /// Loads the prefab's contents (or starts a new root), clears a V1 canvas once, builds into it by name, and saves it
+        /// Loads the prefab's contents (or starts a new root), builds into it by name, and saves it
         /// in place (the root and its components keep their ids, so scene references stay). UI-18: with a string table it
         /// builds once per language (LocalizedPanelBaker.PassOrder, English last) and stores what differs in the root's
         /// LocalizedPanel.
@@ -221,13 +172,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             GameObject root = exists ? PrefabUtility.LoadPrefabContents(path) : new GameObject(name);
             try
             {
-                Transform canvas = root.transform.Find("Canvas");
-                if (canvas != null && (canvas.Find("Base") != null || canvas.Find("Fill") != null))
-                {
-                    Debug.Log($"[Setup] Clearing the V1 layout of {name}.");
-                    SetupUtils.ClearChildren(root);
-                }
-
                 Dictionary<string, Vector4>[] snapshots = null;
                 if (f.Localizes)
                 {
@@ -428,7 +372,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         }
 
         /// <summary>
-        /// Choose a world: the title, a line, one card per shipping world (v2.2: Selva Lacandona, Tumba de Pakal and Kiosco de
+        /// Choose a world: the title, a line, one card per shipping world (Selva Lacandona, Tumba de Pakal and Kiosco de
         /// Jovel; the cards fan out as more worlds ship), and Close.
         /// </summary>
         static void BuildSelect(UiFactory f, GameObject root, ScenarioCatalog catalog)
@@ -437,7 +381,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             UIConfig c = f.Config;
             Vector2 size = c.SelectSize;
             RectTransform canvas = f.CreateCanvas(root, "Canvas", size, c.CanvasScale, true);
-            if (canvas.Find("Face") != null) SetupUtils.ClearChildren(canvas.gameObject); // the first V2 layout had a panel face
             f.Text(canvas, "Title", "Choose a world", UiFont.Title, 47f, t.Ink, 0f, 24f, V(size.x, 52f), TextAlignmentOptions.Top, true);
 
             var shipping = new System.Collections.Generic.List<ScenarioDefinition>();
@@ -656,7 +599,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         static readonly string[,] ControlRows =
         {
             { "Play", "Swing a mallet" },
-            { "Drag across the bars", "Hold grip" }, // GM-05b: slides only while the grip is held (2026-11-24)
+            { "Drag across the bars", "Hold grip" }, // GM-05b: slides only while the grip is held
             { "Turn 45°", "Right stick" },
             { "Slide an octave", "Left stick ← →" },
             { "Raise or lower 1 cm", "Left stick ↑ ↓" },
@@ -668,8 +611,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         };
 
         /// <summary>
-        /// Both pause panels' height (mockup "Pause menu", v2.1 GM-31): the songs' row (GM-31's Play demo song, Songs since
-        /// GM-32) added a menu row (the last, Quit, at y 577, 72 tall, 55 below it) and a Controls row.
+        /// Both pause panels' height (mockup "Pause menu"): with the Songs row (GM-32) the last menu row, Quit, sits at y 577,
+        /// 72 tall, 55 above the bottom; the Controls page has a row for it too.
         /// </summary>
         const float PauseHeight = 704f;
 
@@ -708,8 +651,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 out TextMeshProUGUI worldsHint);
             UiButton adjust = MenuRow(f, face, "Adjust", UiButtonStyle.Secondary, 325f, UiIcon.Adjust, "Adjust instrument", "Redo height setup", out _);
             UiButton options = MenuRow(f, face, "Options", UiButtonStyle.Secondary, 409f, UiIcon.Options, "Options", "Practice, sound, comfort", out _);
-            Transform legacyDemo = face.Find("Demo"); // GM-31's Play demo song row, replaced by Songs (GM-32)
-            if (legacyDemo != null) Object.DestroyImmediate(legacyDemo.gameObject);
             UiButton songs = MenuRow(f, face, "Songs", UiButtonStyle.Secondary, 493f, UiIcon.Sound, "Songs", SongsHint, out _);
             UiButton quit = MenuRow(f, face, "Quit", UiButtonStyle.Ghost, 577f, UiIcon.Quit, "Quit", null, out _);
 
@@ -1159,27 +1100,36 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
         static void BuildBootstrapScene()
         {
-            Scene scene = SetupUtils.OpenOrCreateScene(SetupPhase0.BootstrapScenePath);
+            Scene scene = SetupUtils.OpenOrCreateScene(SetupProject.BootstrapScenePath);
 
             // Load assets only now: opening a scene in Single mode unloads unreferenced assets.
             var ui = AssetDatabase.LoadAssetAtPath<UIConfig>(UIConfigPath);
             var placement = AssetDatabase.LoadAssetAtPath<PlacementConfig>(PlacementConfigPath);
+            var feedback = AssetDatabase.LoadAssetAtPath<FeedbackConfig>(FeedbackConfigPath);
 
-            XROrigin origin = scene.GetRootGameObjects().Select(r => r.GetComponentInChildren<XROrigin>(true)).First(o => o != null);
+            XROrigin origin = SetupUtils.FindOrigin(scene);
             InstrumentView instrumentView = origin.GetComponentInChildren<InstrumentView>(true);
             InstrumentController instrumentController = origin.GetComponentInChildren<InstrumentController>(true);
             InstrumentAnchor anchor = origin.GetComponentInChildren<InstrumentAnchor>(true);
 
-            GameObject uiRoot = SetupUtils.EnsureRootObject(scene, "UI");
-            for (int i = uiRoot.transform.childCount - 1; i >= 0; i--)
-            {
-                // Also matches "CalibrationPanel (Missing Prefab …)" if the prefab went first.
-                GameObject child = uiRoot.transform.GetChild(i).gameObject;
-                if (!child.name.StartsWith("CalibrationPanel", StringComparison.Ordinal)) continue;
+            GameObject services = SetupUtils.EnsureRootObject(scene, "GameServices");
+            SetupUtils.Wire(services.GetComponent<GameBootstrap>(), "_origin", origin);
+            SetupUtils.EnsureComponent<PersistenceDriver>(services);
+            BuildLabels(instrumentView);
 
-                Debug.Log("[Setup] Removing the CalibrationPanel instance.");
-                Object.DestroyImmediate(child);
-            }
+            // UI press feedback: a 2D source that keeps playing while the game is paused.
+            GameObject uiRoot = SetupUtils.EnsureRootObject(scene, "UI");
+            AudioSource source = SetupUtils.EnsureComponent<AudioSource>(uiRoot);
+            source.playOnAwake = false;
+            source.loop = false;
+            source.spatialBlend = 0f;
+            source.reverbZoneMix = 0f;
+            source.ignoreListenerPause = true;
+            UiButtonFeedback buttonFeedback = SetupUtils.EnsureComponent<UiButtonFeedback>(uiRoot);
+            SetupUtils.Wire(buttonFeedback, "_source", source);
+            SetupUtils.Wire(buttonFeedback, "_press", AssetDatabase.LoadAssetAtPath<AudioClip>(UiSoundGenerator.UiPressPath));
+            SetupUtils.Wire(buttonFeedback, "_feedback", feedback);
+            BuildRayLineGate(uiRoot, origin);
 
             var safety = Instance<SafetyPanelView>(uiRoot, "SafetyPanel");
             var heightSetup = Instance<HeightSetupPanelView>(uiRoot, "HeightSetupPanel");
@@ -1204,13 +1154,51 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             SetupUtils.Wire(router, "_options", options);
             SetupUtils.Wire(router, "_resonador", resonador);
 
-            if (uiRoot.GetComponent<UiRayLineGate>() == null) Debug.LogError("[Setup] UI has no UiRayLineGate (Phase 6).");
-
             ScenarioService scenarios = SetupUtils.EnsureRootObject(scene, "Scenarios").GetComponent<ScenarioService>();
             SetupUtils.Wire(scenarios, "_titleCard", titleCard);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
+        }
+
+        /// <summary>The note labels (GM-28): a mesh renderer beside the bars, in instrument space, with NM_BarLabels.</summary>
+        static void BuildLabels(InstrumentView view)
+        {
+            var bars = (MeshFilter)new SerializedObject(view).FindProperty("_bars").objectReferenceValue;
+            GameObject labels = SetupUtils.EnsureChild(bars.transform.parent.gameObject, "Labels");
+            labels.layer = bars.gameObject.layer;
+            labels.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            labels.transform.localScale = Vector3.one;
+            MeshFilter filter = SetupUtils.EnsureComponent<MeshFilter>(labels);
+            SetupUtils.ConfigureUnlitRenderer(SetupUtils.EnsureComponent<MeshRenderer>(labels), AssetDatabase.LoadAssetAtPath<Material>(LabelsMaterialPath));
+            SetupUtils.Wire(view, "_labels", filter);
+        }
+
+        /// <summary>XR-13: each Near-Far Interactor's line shows only while it points at UI.</summary>
+        static void BuildRayLineGate(GameObject uiRoot, XROrigin origin)
+        {
+            var interactors = new List<Object>();
+            var visuals = new List<Object>();
+            var lines = new List<Object>();
+            foreach (NearFarInteractor interactor in origin.GetComponentsInChildren<NearFarInteractor>(true))
+            {
+                CurveVisualController visual = interactor.GetComponentInChildren<CurveVisualController>(true);
+                LineRenderer line = visual != null ? visual.GetComponent<LineRenderer>() : null;
+                if (line == null)
+                {
+                    Debug.LogWarning($"[Setup] {interactor.name} has no CurveVisualController line; its ray line isn't gated.");
+                    continue;
+                }
+
+                interactors.Add(interactor);
+                visuals.Add(visual);
+                lines.Add(line);
+            }
+
+            UiRayLineGate gate = SetupUtils.EnsureComponent<UiRayLineGate>(uiRoot);
+            ScenarioSetupUtils.WireArray(gate, "_interactors", interactors.ToArray());
+            ScenarioSetupUtils.WireArray(gate, "_visuals", visuals.ToArray());
+            ScenarioSetupUtils.WireArray(gate, "_lines", lines.ToArray());
         }
 
         /// <summary>The prefab's instance under <paramref name="parent"/>, created once and kept; returns its component.</summary>
@@ -1234,13 +1222,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             return instance.GetComponent<T>();
         }
 
-        internal static InputActionReference ActionReference(string actionName)
-        {
-            InputActionReference reference = AssetDatabase.LoadAllAssetsAtPath(InputActionsPath)
-                .OfType<InputActionReference>()
-                .FirstOrDefault(r => r.action != null && r.action.name == actionName);
-            if (reference == null) throw new InvalidOperationException($"[Setup] No InputActionReference for '{actionName}'.");
-            return reference;
-        }
+        internal static InputActionReference ActionReference(string actionName) => SetupUtils.ActionReference(actionName);
     }
 }

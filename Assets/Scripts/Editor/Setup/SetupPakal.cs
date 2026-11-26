@@ -2,28 +2,41 @@ using System;
 using System.Collections.Generic;
 using UayBalam.NeonMarimba.Config;
 using UayBalam.NeonMarimba.Editor.Art;
+using UayBalam.NeonMarimba.Editor.Audio;
 using UayBalam.NeonMarimba.Reactive;
+using UayBalam.NeonMarimba.Scenarios.Common;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using static UayBalam.NeonMarimba.Editor.Setup.ScenarioSetupUtils;
 using Layout = UayBalam.NeonMarimba.Scenarios.Pakal.PakalLayout;
+using Object = UnityEngine.Object;
 
 namespace UayBalam.NeonMarimba.Editor.Setup
 {
     /// <summary>
-    /// Phase 15 — Tumba de Pakal: the crypt (PRD GM-30, GM-15, TECH-10, 5.2, 5.7). Idempotent:
+    /// Tumba de Pakal, the crypt (PRD GM-30, GM-15, XR-06, AUD-03, TECH-10, 5.2, 5.7). Idempotent:
+    /// - PakalConfig (the crypt's fog, key light, ambient and baked lights) is the Pakal definition's World;
+    ///   ArtSource/pakal_layout.json from PakalLayout, for the Blender kit.
     /// - ReactiveMaterialTable: the crypt's rows, transcribed from the standalone's reactive groups (crypt.js's
     ///   extras.reactive: channel, idle and peak), added once (<see cref="NewRows"/>); large areas read safe channels (GM-15).
-    /// - Scenario_Pakal: the world under ScenarioRoot/World (<see cref="PakalWorldBuilder"/>), replacing Phase 14's gray box
-    ///   (ScenarioRoot/Generated goes; Phase 14 no longer builds it once the World exists). Its baked lights, probes and
-    ///   LightingSettings live in the scene; the bake runs on demand (<see cref="PakalLighting"/>): the setup only warns
-    ///   when the lightmaps are stale.
+    /// - AUD-03: the crypt's bed (<see cref="PakalBedGenerator"/>, generated once) is Tumba de Pakal's ambience.
+    /// - Scenario_Pakal: the ScenarioRoot, and the world under ScenarioRoot/World (<see cref="PakalWorldBuilder"/>: the
+    ///   crypt, its motion, drift, Surge and screens). Its baked lights, probes and LightingSettings live in the scene; the
+    ///   bake runs on demand (<see cref="PakalLighting"/>): the setup only warns when the lightmaps are stale. Then the
+    ///   scene goes in Build Settings.
     /// </summary>
-    public static class SetupPhase15
+    public static class SetupPakal
     {
+        public const string PakalScenePath = "Assets/Scenes/Scenario_Pakal.unity";
+        public const string PakalConfigPath = ConfigFolder + "/PakalConfig.asset";
+        public const string DefinitionPath = ConfigFolder + "/Scenarios/Pakal.asset";
         public const string WorldRoot = "World";
-        const string TablePath = "Assets/Config/ReactiveMaterialTable.asset";
+
+        const string ConfigFolder = "Assets/Config";
+        const string CatalogPath = ConfigFolder + "/ScenarioCatalog.asset";
+        const string TablePath = ConfigFolder + "/ReactiveMaterialTable.asset";
 
         static ReactiveMaterialTable.Entry Row(string name, int channel, float idle, float peak, string colour = "#FFFFFF",
             bool largeArea = false, float colourScale = 1f, int safeChannel = -2)
@@ -95,23 +108,30 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             Row("AR_PakalSky", None, 1.6f, 1.6f),
         };
 
-        [MenuItem("Tools/NeonMarimba/Setup/Phase 15 - Tumba de Pakal Crypt")]
+        [MenuItem("Tools/NeonMarimba/Setup/Tumba de Pakal")]
         public static void Run()
         {
-            var table = AssetDatabase.LoadAssetAtPath<ReactiveMaterialTable>(TablePath);
-            if (table == null) throw new InvalidOperationException($"[Setup] Missing {TablePath}. Run Phase 7 first.");
-            var config = AssetDatabase.LoadAssetAtPath<PakalConfig>(SetupPhase14.PakalConfigPath);
-            if (config == null) throw new InvalidOperationException($"[Setup] Missing {SetupPhase14.PakalConfigPath}. Run Phase 14 first.");
-            EditorUtility.SetDirty(config); // new fields serialize with their defaults
-            AddNewRows(table);
-            AssetDatabase.SaveAssets();
-            BuildWorld();
-            AssetDatabase.SaveAssets();
-            Debug.Log("[Setup] Phase 15 complete.");
-        }
+            var catalog = AssetDatabase.LoadAssetAtPath<ScenarioCatalog>(CatalogPath);
+            if (catalog == null || catalog.Get(ScenarioId.Pakal) == null)
+            {
+                throw new InvalidOperationException($"[Setup] Missing the Pakal definition in {CatalogPath}. Run SetupReactive first.");
+            }
 
-        /// <summary>True when Scenario_Pakal's World exists (Phase 14 then leaves its gray box out).</summary>
-        public static bool HasWorld(GameObject scenarioRoot) => scenarioRoot.transform.Find(WorldRoot) != null;
+            var table = AssetDatabase.LoadAssetAtPath<ReactiveMaterialTable>(TablePath);
+            if (table == null) throw new InvalidOperationException($"[Setup] Missing {TablePath}. Run SetupReactive first.");
+
+            var config = SetupUtils.EnsureAsset<PakalConfig>(PakalConfigPath);
+            SetupScenarios.SetWorld(catalog.Get(ScenarioId.Pakal), config);
+            PakalLayoutExport.Write();
+            AddNewRows(table);
+            BuildBed();
+            AssetDatabase.SaveAssets();
+
+            BuildWorld();
+            SetupScenarios.ApplyBuildScenes(AssetDatabase.LoadAssetAtPath<ScenarioCatalog>(CatalogPath));
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Setup] Tumba de Pakal complete.");
+        }
 
         static void AddNewRows(ReactiveMaterialTable table)
         {
@@ -127,20 +147,34 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             Debug.Log($"[Setup] ReactiveMaterialTable: {rows.Count} rows.");
         }
 
-        internal static void BuildWorld()
+        /// <summary>AUD-03: the crypt bed (generated once) is Tumba de Pakal's ambience.</summary>
+        static void BuildBed()
         {
-            Scene scene = SetupUtils.OpenOrCreateScene(SetupPhase14.PakalScenePath);
+            PakalBedGenerator.GenerateIfMissing();
+            var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(PakalBedGenerator.Path);
+            var definition = AssetDatabase.LoadAssetAtPath<ScenarioDefinition>(DefinitionPath);
+            if (clip == null || definition == null) throw new InvalidOperationException($"[Setup] Missing {PakalBedGenerator.Path} or {DefinitionPath}.");
+            SetupScenarios.SetAmbience(definition, clip);
+        }
+
+        static void BuildWorld()
+        {
+            Scene scene = SetupUtils.OpenOrCreateScene(PakalScenePath);
             SceneManager.SetActiveScene(scene);
             // Opening a scene in Single mode unloads unreferenced assets: load the configs again before wiring them.
-            var config = AssetDatabase.LoadAssetAtPath<PakalConfig>(SetupPhase14.PakalConfigPath);
+            var config = AssetDatabase.LoadAssetAtPath<PakalConfig>(PakalConfigPath);
             var table = AssetDatabase.LoadAssetAtPath<ReactiveMaterialTable>(TablePath);
+            var definition = AssetDatabase.LoadAssetAtPath<ScenarioDefinition>(DefinitionPath);
+
             GameObject root = SetupUtils.EnsureRootObject(scene, "ScenarioRoot");
+            ScenarioRoot scenarioRoot = SetupUtils.EnsureComponent<ScenarioRoot>(root);
+            SetupUtils.Wire(scenarioRoot, "_definition", definition);
+            WireArray(scenarioRoot, "_reactors", Array.Empty<Object>());
+
             GameObject world = SetupUtils.EnsureChild(root, WorldRoot);
             world.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
             PakalWorldBuilder.Build(world, config, table);
             PakalLighting.ApplySettings(scene, config);
-            Transform generated = root.transform.Find("Generated");
-            if (generated != null) UnityEngine.Object.DestroyImmediate(generated.gameObject);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);

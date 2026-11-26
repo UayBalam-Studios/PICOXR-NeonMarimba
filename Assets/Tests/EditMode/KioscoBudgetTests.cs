@@ -7,9 +7,9 @@ using UnityEngine.SceneManagement;
 namespace UayBalam.NeonMarimba.Tests
 {
     /// <summary>
-    /// PERF-02, PERF-09 for Scenario_Kiosco's World (GM-35, R27; the Kiosco feature, part 2): at most 300k triangles and 100
+    /// PERF-02, PERF-09 for Scenario_Kiosco's World (GM-35, R27): at most 300k triangles and 100
     /// draws in the worst view from the bandstand, 700k triangles in all, and the plaza's textures (Android formats,
-    /// mipmaps, the lightmaps) within 96 MB, so the whole build stays under its 320 MB (PRD v2.2).
+    /// mipmaps, the lightmaps) within 96 MB, so the whole build stays under its 320 MB.
     /// </summary>
     public class KioscoBudgetTests
     {

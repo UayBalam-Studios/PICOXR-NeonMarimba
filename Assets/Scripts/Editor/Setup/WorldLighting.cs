@@ -14,7 +14,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
     /// <summary>
     /// A world scene's baked lighting (PRD 5.2): its LightingSettings (Progressive GPU, the world's lightmap density,
     /// compressed, baked AO, no realtime GI) and the bake itself, run on demand: only when the hash of everything the bake
-    /// reads differs from the world's <see cref="LightingStamp"/>. The hash (formula 2, v2.1) covers the static renderers'
+    /// reads differs from the world's <see cref="LightingStamp"/>. The hash (formula 2) covers the static renderers'
     /// meshes, placement and lightmap scale, what NM_Lit's Meta pass reads from their materials (keywords, albedo and
     /// emissive maps, the idle colours: <see cref="MetaPassVersion"/>), the lights, the probes, the ambient, the settings
     /// and the configs EditorGlobals reads; so a shader property the bake doesn't read doesn't stale every world. Before a
@@ -82,11 +82,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         /// <summary>A hash of everything the scene's lightmaps, light probes and reflection probe are baked from (formula 2).</summary>
         public static string InputsHash(Scene scene, Target target) => Hash(scene, target, MetaState);
 
-        /// <summary>Phase 10's hash (formula 1): every material's and NM_Lit's import hashes. Kept to migrate a stamp once.</summary>
-        static string LegacyInputsHash(Scene scene, Target target) =>
-            Hash(scene, target, Dependency, Dependency(Shader.Find(LitShader)));
-
-        static string Hash(Scene scene, Target target, Func<Material, string> material, string shader = null)
+        static string Hash(Scene scene, Target target, Func<Material, string> material)
         {
             var text = new StringBuilder();
             LightingSettings settings = Lightmapping.GetLightingSettingsForScene(scene);
@@ -125,7 +121,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 }
             }
 
-            text.Append(shader ?? $"meta{MetaPassVersion}").Append(Dependency(AssetDatabase.LoadAssetAtPath<Object>(ReactiveConfigPath)))
+            text.Append($"meta{MetaPassVersion}").Append(Dependency(AssetDatabase.LoadAssetAtPath<Object>(ReactiveConfigPath)))
                 .Append(Dependency(AssetDatabase.LoadAssetAtPath<Object>(target.ConfigPath)));
             return Hash128.Compute(text.ToString()).ToString();
         }
@@ -173,27 +169,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                    stamp.InputsHash != InputsHash(scene, target);
         }
 
-        /// <summary>
-        /// A stamp from an older formula is rewritten in the current one when it still matches its own formula (the
-        /// lightmaps are current), so a formula change needs no rebake; otherwise it stays and the world reads stale.
-        /// </summary>
-        public static void MigrateStamp(Scene scene, Target target)
-        {
-            var stamp = AssetDatabase.LoadAssetAtPath<LightingStamp>(target.StampPath);
-            if (stamp == null || stamp.Formula == Formula) return;
-            if (stamp.Formula > 1 || stamp.InputsHash != LegacyInputsHash(scene, target))
-            {
-                Debug.LogWarning($"[Lighting] {target.Name}'s stamp (formula {stamp.Formula}) doesn't match its lightmaps: rebake it.");
-                return;
-            }
-
-            stamp.InputsHash = InputsHash(scene, target);
-            stamp.Formula = Formula;
-            EditorUtility.SetDirty(stamp);
-            AssetDatabase.SaveAssets();
-            Debug.Log($"[Lighting] {target.Name}'s stamp moved to formula {Formula} (what the bake reads); no rebake needed.");
-        }
-
         /// <summary>Bakes the world when its lighting is stale (or always, with <paramref name="force"/>); true if it baked.</summary>
         public static bool Bake(Target target, bool force)
         {
@@ -223,7 +198,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         }
 
         /// <summary>
-        /// Renders the scene's baked reflection probes again on their own, over what the full bake wrote. Phase 16: the crypt's
+        /// Renders the scene's baked reflection probes again on their own, over what the full bake wrote: the crypt's
         /// full GPU bake twice wrote its probe's +X face saturated (65504 in every texel), which washed every surface on the
         /// device toward white; a probe baked alone after it, with the same globals and lightmaps, came out clean.
         /// </summary>

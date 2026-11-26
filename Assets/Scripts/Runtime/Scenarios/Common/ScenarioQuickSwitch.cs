@@ -11,7 +11,7 @@ namespace UayBalam.NeonMarimba.Scenarios.Common
     /// <summary>
     /// Quick switch (GM-25, 5.4): hold B (next) or Y (previous) for QuickSwitchHoldSeconds; a tap does nothing. Plays
     /// the QuickSwitch haptic on the pressing hand when a switch starts. Only in Play, ignored while paused, and idle
-    /// while fewer than two worlds are in the build (PRD v2.0 ships one).
+    /// while fewer than two worlds are in the build.
     /// </summary>
     public sealed class ScenarioQuickSwitch : MonoBehaviour
     {

@@ -1,15 +1,23 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using Unity.XR.CoreUtils;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
+using Object = UnityEngine.Object;
 
 namespace UayBalam.NeonMarimba.Editor.Setup
 {
-    /// <summary>Idempotent helpers shared by the SetupPhaseN scripts (TECH-06).</summary>
+    /// <summary>Idempotent helpers shared by the setup scripts (TECH-06).</summary>
     public static class SetupUtils
     {
+        /// <summary>The game's input actions (5.4, map "Play"), built by <see cref="SetupXrRig"/>.</summary>
+        public const string InputActionsPath = "Assets/Input/NeonInput.inputactions";
+
         /// <summary>Creates an Assets/... folder (and its parents) if missing.</summary>
         public static void EnsureFolder(string path)
         {
@@ -121,6 +129,28 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             return null;
         }
 
+        /// <summary>The XR Origin in the scene (Bootstrap's rig, <see cref="SetupXrRig"/>); throws if there is none.</summary>
+        public static XROrigin FindOrigin(Scene scene)
+        {
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                var origin = root.GetComponentInChildren<XROrigin>(true);
+                if (origin != null) return origin;
+            }
+
+            throw new InvalidOperationException($"[Setup] {scene.name} has no XR Origin: run SetupXrRig first.");
+        }
+
+        /// <summary>The InputActionReference of Play/<paramref name="actionName"/> in NeonInput; throws if it's missing.</summary>
+        public static InputActionReference ActionReference(string actionName)
+        {
+            InputActionReference reference = AssetDatabase.LoadAllAssetsAtPath(InputActionsPath)
+                .OfType<InputActionReference>()
+                .FirstOrDefault(r => r.action != null && r.action.name == actionName);
+            if (reference == null) throw new InvalidOperationException($"[Setup] No InputActionReference for '{actionName}' in {InputActionsPath}.");
+            return reference;
+        }
+
         public static void ClearChildren(GameObject root)
         {
             for (int i = root.transform.childCount - 1; i >= 0; i--)
@@ -144,7 +174,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        /// <summary>Sets a serialized enum field by its value's index.</summary>
         /// <summary>Sets an enum field by its value (an enum with gaps, like ScenarioId, has no index for it).</summary>
         public static void WireEnum(Object target, string field, int value)
         {

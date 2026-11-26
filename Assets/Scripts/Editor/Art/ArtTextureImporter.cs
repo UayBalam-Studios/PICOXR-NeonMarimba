@@ -58,7 +58,7 @@ namespace UayBalam.NeonMarimba.Editor.Art
             var importer = (TextureImporter)assetImporter;
             importer.textureType = kind == MapKind.Normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
             importer.sRGBTexture = kind == MapKind.Albedo || kind == MapKind.AlbedoAlpha || kind == MapKind.Sky;
-            // A sky map's alpha is where NM_Sky's layered stars show (the Kiosco realism feature).
+            // A sky map's alpha is where NM_Sky's layered stars show.
             importer.alphaSource = kind == MapKind.AlbedoAlpha || kind == MapKind.Zones || kind == MapKind.Sky
                 ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
             importer.alphaIsTransparency = kind == MapKind.AlbedoAlpha;

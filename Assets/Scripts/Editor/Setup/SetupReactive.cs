@@ -16,45 +16,52 @@ using Object = UnityEngine.Object;
 namespace UayBalam.NeonMarimba.Editor.Setup
 {
     /// <summary>
-    /// Phase 3: the reactive engine. ReactiveConfig, LooperConfig (loop scales), the ScenarioDefinitions (Selva Lacandona
-    /// and Tumba de Pakal) and the ScenarioCatalog; and in Bootstrap ReactiveGlobals, DebugInputRouter and the
-    /// ReactiveDebugPanel. Objects are updated in place by name, so reruns change nothing. Idempotent. (Phase 3 also built
-    /// v1's Synth Horizon, removed from the project with the other v1 worlds.)
+    /// The reactive engine: ReactiveConfig, LooperConfig (loop scales), the ReactiveMaterialTable (seeded from the demo's
+    /// groups while it is empty; the worlds' setups add their rows), the three ScenarioDefinitions and the ScenarioCatalog;
+    /// and in Bootstrap ReactiveGlobals, DebugInputRouter and the ReactiveDebugPanel. Objects are updated in place by name,
+    /// so reruns change nothing. Idempotent.
     /// </summary>
-    public static class SetupPhase3
+    public static class SetupReactive
     {
         const string ConfigFolder = "Assets/Config";
         const string ReactiveConfigPath = ConfigFolder + "/ReactiveConfig.asset";
         const string LooperConfigPath = ConfigFolder + "/LooperConfig.asset";
         const string DebugConfigPath = ConfigFolder + "/DebugConfig.asset";
-        const string InstrumentConfigPath = ConfigFolder + "/InstrumentConfig.asset";
+        const string TablePath = ConfigFolder + "/ReactiveMaterialTable.asset";
+        const string TableSeedPath = "ArtSource/reactive_groups.json";
         const string CatalogPath = ConfigFolder + "/ScenarioCatalog.asset";
         const string ScenariosFolder = ConfigFolder + "/Scenarios";
-        const string InputActionsPath = "Assets/Input/NeonInput.inputactions";
 
-        [MenuItem("Tools/NeonMarimba/Setup/Phase 3 - Reactive")]
+        [MenuItem("Tools/NeonMarimba/Setup/Reactive")]
         public static void Run()
         {
             SetupUtils.EnsureAsset<ReactiveConfig>(ReactiveConfigPath);
             SetupUtils.EnsureAsset<LooperConfig>(LooperConfigPath);
-
-            // Re-save configs whose fields changed this phase (InstrumentConfig lost InitialKeyColor, DebugConfig gained
-            // the debug panel fields).
-            MarkDirty<InstrumentConfig>(InstrumentConfigPath);
-            MarkDirty<DebugConfig>(DebugConfigPath);
+            SeedReactiveTable();
 
             BuildScenarioDefinitions();
             AssetDatabase.SaveAssets();
             BuildBootstrapScene();
 
             AssetDatabase.SaveAssets();
-            Debug.Log("[Setup] Phase 3 complete.");
+            Debug.Log("[Setup] Reactive complete.");
         }
 
-        static void MarkDirty<T>(string path) where T : Object
+        [Serializable]
+        sealed class TableSeed
         {
-            var asset = AssetDatabase.LoadAssetAtPath<T>(path);
-            if (asset != null) EditorUtility.SetDirty(asset);
+            public ReactiveMaterialTable.Entry[] Entries;
+        }
+
+        /// <summary>The table, seeded from the demo's 81 groups only while it is empty, so tuning in the asset stays.</summary>
+        static void SeedReactiveTable()
+        {
+            var table = SetupUtils.EnsureAsset<ReactiveMaterialTable>(TablePath);
+            if (table.Entries != null && table.Entries.Length > 0) return;
+
+            var seed = JsonUtility.FromJson<TableSeed>(System.IO.File.ReadAllText(TableSeedPath));
+            table.Entries = seed.Entries;
+            EditorUtility.SetDirty(table);
         }
 
         // ---------------------------------------------------------------- scenario definitions (GM-19 – GM-24)
@@ -63,13 +70,13 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
         static void BuildScenarioDefinitions()
         {
-            // PRD v2.2: Selva Lacandona, Tumba de Pakal and Kiosco de Jovel ship (GM-19); v1's four worlds were removed from the project.
+            // Selva Lacandona, Tumba de Pakal and Kiosco de Jovel ship (GM-19).
             Define(ScenarioId.Selva, "Selva Lacandona", true, 0.5f, AudioReverbPreset.Forest,
                 "#05070C", "#1A0B2E", "#070D13", "#39F5E0", "#0A0612", "#3A0F2E", "#0B1410", "#FF2E97");
             // The crypt (GM-30): jade lines in minor, cinnabar in major, over the vault's dark stone; a few stars up the stairway.
             Define(ScenarioId.Pakal, "Tumba de Pakal", true, 0.3f, AudioReverbPreset.Cave,
                 "#030807", "#0C1A17", "#0A0C0B", "#1EF5A8", "#08050A", "#2A0E0A", "#100A08", "#FF3A1F");
-            // The plaza (GM-35, PRD v2.2): turquesa lines in minor over the añil highland night, cempasúchil in major over the
+            // The plaza (GM-35): turquesa lines in minor over the añil highland night, cempasúchil in major over the
             // town's warm glow; the open plaza echoes like a street (City).
             Define(ScenarioId.Kiosco, "Kiosco de Jovel", true, 0.45f, AudioReverbPreset.City,
                 "#04050E", "#1A2150", "#0E0D12", "#2EC8FF", "#0A0610", "#3A1A2A", "#140C0A", "#FF9A1F");
@@ -125,7 +132,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
         static void BuildBootstrapScene()
         {
-            Scene scene = SetupUtils.OpenOrCreateScene(SetupPhase0.BootstrapScenePath);
+            Scene scene = SetupUtils.OpenOrCreateScene(SetupProject.BootstrapScenePath);
 
             var reactive = AssetDatabase.LoadAssetAtPath<ReactiveConfig>(ReactiveConfigPath);
             var looper = AssetDatabase.LoadAssetAtPath<LooperConfig>(LooperConfigPath);
@@ -137,7 +144,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             SetupUtils.Wire(bootstrap, "_reactive", reactive);
             SetupUtils.Wire(bootstrap, "_looper", looper);
 
-            // Reactive root: ReactiveGlobals (Phase 3 starts in Selva; Phase 7 sets the boot world) and the dev Surge shortcut.
+            // Reactive root: ReactiveGlobals (SetupScenarios sets the boot world) and the dev Surge shortcut.
             GameObject reactiveRoot = SetupUtils.EnsureRootObject(scene, "Reactive");
             ReactiveGlobals globals = SetupUtils.EnsureComponent<ReactiveGlobals>(reactiveRoot);
             SetupUtils.Wire(globals, "_config", reactive);
@@ -148,6 +155,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             SetupUtils.Wire(debugInput, "_config", debug);
             SetupUtils.Wire(debugInput, "_gripLeft", ActionReference("GripLeft"));
             SetupUtils.Wire(debugInput, "_gripRight", ActionReference("GripRight"));
+            SetupUtils.Wire(debugInput, "_triggerLeft", ActionReference("TriggerLeft"));
+            SetupUtils.Wire(debugInput, "_triggerRight", ActionReference("TriggerRight"));
 
             // Debug panel: under Camera Offset, DebugPanelDistance ahead and DebugPanelAzimuth to the side.
             XROrigin origin = scene.GetRootGameObjects().Select(r => r.GetComponentInChildren<XROrigin>(true)).First(o => o != null);
@@ -171,13 +180,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             EditorSceneManager.SaveScene(scene);
         }
 
-        static InputActionReference ActionReference(string actionName)
-        {
-            InputActionReference reference = AssetDatabase.LoadAllAssetsAtPath(InputActionsPath)
-                .OfType<InputActionReference>()
-                .FirstOrDefault(r => r.action != null && r.action.name == actionName);
-            if (reference == null) throw new InvalidOperationException($"[Setup] No InputActionReference for '{actionName}'.");
-            return reference;
-        }
+        static InputActionReference ActionReference(string actionName) => SetupUtils.ActionReference(actionName);
     }
 }

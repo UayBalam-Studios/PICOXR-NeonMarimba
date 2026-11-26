@@ -2,14 +2,14 @@ using UnityEngine;
 
 namespace UayBalam.NeonMarimba.Config
 {
-    /// <summary>Display, performance, save-timing and development-probe tunables (XR-12, PERF-01, TECH-08, Phase 12).</summary>
+    /// <summary>Display, performance, save-timing and development-probe tunables (XR-12, PERF-01, TECH-08).</summary>
     [CreateAssetMenu(menuName = "NeonMarimba/Config/Performance Config", fileName = "PerformanceConfig")]
     public sealed class PerformanceConfig : ScriptableObject
     {
         [Tooltip("XR-12: requested display refresh rate (Hz) when the device supports it.")]
         public float DisplayRefreshRateHz = 90f;
 
-        [Tooltip("XR-12 (PRD v1.1): lowest acceptable fallback rate (Hz) when the requested one isn't supported.")]
+        [Tooltip("XR-12: lowest acceptable fallback rate (Hz) when the requested one isn't supported.")]
         public float MinRefreshRateHz = 72f;
 
         [Header("Saving (TECH-08, §5.6)")]
@@ -19,7 +19,7 @@ namespace UayBalam.NeonMarimba.Config
         [Tooltip("While playing, progress is written this often (s), and only if TotalNotes changed.")]
         public float SavePeriodSeconds = 60f;
 
-        [Header("Development builds (Phase 12)")]
+        [Header("Development builds")]
         [Tooltip("FrameTimeLogger logs the average and longest frame, and the frames over budget, this often (s).")]
         public float FrameTimeLogIntervalSeconds = 10f;
 

@@ -6,7 +6,7 @@ namespace UayBalam.NeonMarimba.Config
     /// <summary>
     /// The marimba kit's look (GM-11b): the per-vertex reactive emission (_NM_INLAY) of the bars' inlays, the charleo
     /// membranes, the mallet rims and the frame lights; the kit's placement on the layout; the contact ring and the
-    /// looper console stand. The frame lights' rows come from the ReactiveMaterialTable (synced by SetupPhase9).
+    /// looper console stand. The frame lights' rows come from the ReactiveMaterialTable (synced by SetupMarimbaKit).
     /// </summary>
     [CreateAssetMenu(menuName = "NeonMarimba/Config/Marimba Visual Config", fileName = "MarimbaVisualConfig")]
     public sealed class MarimbaVisualConfig : ScriptableObject

@@ -18,7 +18,7 @@ using Layout = UayBalam.NeonMarimba.Scenarios.Pakal.PakalLayout;
 namespace UayBalam.NeonMarimba.Tests
 {
     /// <summary>
-    /// The crypt in motion (PRD GM-30, XR-06, TECH-10; Phase 16): its sweeps under 2°/s, its bodies within 8 cm, nothing within
+    /// The crypt in motion (PRD GM-30, XR-06, TECH-10): its sweeps under 2°/s, its bodies within 8 cm, nothing within
     /// 2.5 m of the player moving, the lords' cones pumping on their channels toward the vault's middle, the drift, the
     /// Ascension Surge, Idle and the console's screens, as built in Scenario_Pakal.
     /// </summary>
@@ -27,7 +27,7 @@ namespace UayBalam.NeonMarimba.Tests
         const string ScenePath = "Assets/Scenes/Scenario_Pakal.unity";
         const string TablePath = "Assets/Config/ReactiveMaterialTable.asset";
 
-        static PakalConfig Config => AssetDatabase.LoadAssetAtPath<PakalConfig>(SetupPhase14.PakalConfigPath);
+        static PakalConfig Config => AssetDatabase.LoadAssetAtPath<PakalConfig>(SetupPakal.PakalConfigPath);
 
         static Material Material(string name) =>
             AssetDatabase.LoadAssetAtPath<Material>(SelvaMaterials.MaterialPath(PakalWorldBuilder.Area, name));
@@ -44,7 +44,7 @@ namespace UayBalam.NeonMarimba.Tests
             {
                 Transform world = null;
                 foreach (GameObject root in scene.GetRootGameObjects())
-                    world = world != null ? world : root.transform.Find(SetupPhase15.WorldRoot);
+                    world = world != null ? world : root.transform.Find(SetupPakal.WorldRoot);
                 Assert.IsNotNull(world, "Scenario_Pakal has its World");
                 check(world);
             }
@@ -334,7 +334,7 @@ namespace UayBalam.NeonMarimba.Tests
         }
 
         /// <summary>
-        /// The room answers every note (after Phase 16), within GM-15: ripples run on from the floor up the vault's stone, the
+        /// The room answers every note, within GM-15: ripples run on from the floor up the vault's stone, the
         /// large emissive surfaces lean toward the notes' colours (all four zones) and swell, the panels fill as you play, and
         /// light runs out along the LED lines.
         /// </summary>
@@ -385,7 +385,7 @@ namespace UayBalam.NeonMarimba.Tests
             Assert.AreEqual(-12f, 20f * Mathf.Log10(peak), 0.1f);
             BedSpectrum.AssertUnpitched(loop, PakalBedGenerator.SampleRate);
 
-            var definition = AssetDatabase.LoadAssetAtPath<ScenarioDefinition>(SetupPhase16.DefinitionPath);
+            var definition = AssetDatabase.LoadAssetAtPath<ScenarioDefinition>(SetupPakal.DefinitionPath);
             Assert.AreEqual(PakalBedGenerator.Path, AssetDatabase.GetAssetPath(definition.AmbienceClip), "AUD-03: the crypt's own bed");
         }
     }

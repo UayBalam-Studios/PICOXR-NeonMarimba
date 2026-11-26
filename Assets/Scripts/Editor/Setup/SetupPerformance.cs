@@ -19,35 +19,30 @@ using Object = UnityEngine.Object;
 namespace UayBalam.NeonMarimba.Editor.Setup
 {
     /// <summary>
-    /// Phase 12 — Performance and comfort (PERF-01 – PERF-09). Idempotent:
+    /// Performance and comfort (PERF-01 – PERF-09). Idempotent:
     /// - PICO: fixed foveated rendering at Med (PXR_ProjectSetting; PXR_Manager applies it once the display runs).
     /// - URP: no main-light shadows on Mobile_RPAsset (PERF-03: no realtime shadows; nothing casts them).
     /// - UI: the shape sprites and line icons packed in one uncompressed Sprite Atlas (UI_Atlas, Sprite Atlas V2), so a
     ///   panel draws in a few batches (PERF-07); the Sprite Packer mode is set to Sprite Atlas V2.
-    /// - The bloom experiment (never shipped): Assets/Settings/PH_BloomExperiment (URP Bloom, threshold 0.9, intensity 0.6,
-    ///   high-quality filtering off, half resolution) on a disabled global Volume in Bootstrap.
     /// - Bootstrap: a DevTools root with FrameTimeLogger, LatencyProbe and DevExperiments (each inert in release builds).
     /// </summary>
-    public static class SetupPhase12
+    public static class SetupPerformance
     {
-        public const string BloomProfilePath = "Assets/Settings/PH_BloomExperiment.asset";
-
         const string ConfigFolder = "Assets/Config";
         const string MobileRpAssetPath = "Assets/Settings/Mobile_RPAsset.asset";
         public const string UiAtlasPath = "Assets/Art/UI/UI_Atlas.spriteatlasv2";
         const string UiFolder = "Assets/Art/UI";
 
-        [MenuItem("Tools/NeonMarimba/Setup/Phase 12 - Performance")]
+        [MenuItem("Tools/NeonMarimba/Setup/Performance")]
         public static void Run()
         {
             ApplyFoveation();
             DisableMainLightShadows();
             EnsureUiAtlas();
-            VolumeProfile bloom = EnsureBloomProfile();
             AssetDatabase.SaveAssets();
-            BuildBootstrapScene(bloom);
+            BuildBootstrapScene();
             AssetDatabase.SaveAssets();
-            Debug.Log("[Setup] Phase 12 complete.");
+            Debug.Log("[Setup] Performance complete.");
         }
 
         static void ApplyFoveation()
@@ -64,7 +59,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         static void DisableMainLightShadows()
         {
             var asset = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(MobileRpAssetPath);
-            if (asset == null) throw new InvalidOperationException($"[Setup] Missing {MobileRpAssetPath}. Run Phase 0 first.");
+            if (asset == null) throw new InvalidOperationException($"[Setup] Missing {MobileRpAssetPath}.");
 
             var serialized = new SerializedObject(asset);
             SerializedProperty shadows = serialized.FindProperty("m_MainLightShadowsSupported");
@@ -139,53 +134,16 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             SpriteAtlasUtility.PackAtlases(new[] { AssetDatabase.LoadAssetAtPath<SpriteAtlas>(UiAtlasPath) }, EditorUserBuildSettings.activeBuildTarget);
         }
 
-        static VolumeProfile EnsureBloomProfile()
+        static void BuildBootstrapScene()
         {
-            var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(BloomProfilePath);
-            if (profile == null)
-            {
-                profile = ScriptableObject.CreateInstance<VolumeProfile>();
-                AssetDatabase.CreateAsset(profile, BloomProfilePath);
-            }
-
-            if (!profile.TryGet(out Bloom bloom))
-            {
-                bloom = profile.Add<Bloom>();
-                bloom.name = nameof(Bloom);
-                AssetDatabase.AddObjectToAsset(bloom, profile);
-            }
-
-            bool changed = Set(bloom.threshold, 0.9f) | Set(bloom.intensity, 0.6f) | Set(bloom.highQualityFiltering, false) |
-                           Set(bloom.downscale, BloomDownscaleMode.Half);
-            if (changed)
-            {
-                EditorUtility.SetDirty(bloom);
-                EditorUtility.SetDirty(profile);
-            }
-
-            return profile;
-        }
-
-        static bool Set<T>(VolumeParameter<T> parameter, T value)
-        {
-            if (parameter.overrideState && Equals(parameter.value, value)) return false;
-
-            parameter.Override(value);
-            return true;
-        }
-
-        static void BuildBootstrapScene(VolumeProfile bloom)
-        {
-            Scene scene = SetupUtils.OpenOrCreateScene(SetupPhase0.BootstrapScenePath);
+            Scene scene = SetupUtils.OpenOrCreateScene(SetupProject.BootstrapScenePath);
 
             // Load assets only now: opening a scene in Single mode unloads unreferenced assets.
             var performance = AssetDatabase.LoadAssetAtPath<PerformanceConfig>(ConfigFolder + "/PerformanceConfig.asset");
             var strike = AssetDatabase.LoadAssetAtPath<StrikeConfig>(ConfigFolder + "/StrikeConfig.asset");
-            bloom = AssetDatabase.LoadAssetAtPath<VolumeProfile>(BloomProfilePath);
 
-            XROrigin origin = scene.GetRootGameObjects().Select(r => r.GetComponentInChildren<XROrigin>(true)).First(o => o != null);
             VoicePool voices = SetupUtils.EnsureRootObject(scene, "Audio").GetComponent<VoicePool>();
-            if (voices == null) throw new InvalidOperationException("[Setup] Run SetupPhase2 first: no VoicePool.");
+            if (voices == null) throw new InvalidOperationException("[Setup] Run SetupInstrument first: no VoicePool.");
 
             GameObject tools = SetupUtils.EnsureRootObject(scene, "DevTools");
             FrameTimeLogger logger = SetupUtils.EnsureComponent<FrameTimeLogger>(tools);
@@ -195,17 +153,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             SetupUtils.Wire(probe, "_config", performance);
             SetupUtils.Wire(probe, "_voices", voices);
 
-            GameObject volumeObject = SetupUtils.EnsureChild(tools, "BloomExperiment");
-            Volume volume = SetupUtils.EnsureComponent<Volume>(volumeObject);
-            volume.isGlobal = true;
-            volume.priority = 10f;
-            volume.sharedProfile = bloom;
-            volume.enabled = false; // DevExperiments turns it on in a development build that asks for it
-
             DevExperiments experiments = SetupUtils.EnsureComponent<DevExperiments>(tools);
             SetupUtils.Wire(experiments, "_strike", strike);
-            SetupUtils.Wire(experiments, "_bloomVolume", volume);
-            SetupUtils.Wire(experiments, "_camera", origin.Camera);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);

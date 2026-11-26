@@ -219,7 +219,7 @@ namespace UayBalam.NeonMarimba.Tests
             BarSpec d4 = Bar(62);
 
             Step(Over(c4, 0.005f), 0f);
-            Assert.IsFalse(Step(Over(d4, 0.004f), Dt), "GM-05b (2026-11-24): without the grip a mallet only strikes");
+            Assert.IsFalse(Step(Over(d4, 0.004f), Dt), "GM-05b: without the grip a mallet only strikes");
         }
 
         [Test]

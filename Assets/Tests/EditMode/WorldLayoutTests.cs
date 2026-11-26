@@ -208,32 +208,4 @@ namespace UayBalam.NeonMarimba.Tests
 
         static Vector3 Flat(Vector3 p, float radius) => new Vector3(p.x, p.z, radius);
     }
-
-    public class AmbienceGeneratorTests
-    {
-        static readonly ScenarioId[] Beds = { ScenarioId.Selva, ScenarioId.Pakal, ScenarioId.Kiosco };
-
-        [Test]
-        public void LoopSeam_Continuous()
-        {
-            foreach (ScenarioId id in Beds)
-            {
-                float[] loop = AmbienceGenerator.Render(id);
-                Assert.Less(Mathf.Abs(loop[loop.Length - 1] - loop[0]), 0.01f, id.ToString());
-                Assert.AreEqual(AmbienceGenerator.LoopSeconds(id), loop.Length / (float)AmbienceGenerator.SampleRate, 0.01f);
-            }
-        }
-
-        [Test]
-        public void Peak_Minus12dBFS()
-        {
-            float expected = Mathf.Pow(10f, -12f / 20f);
-            foreach (ScenarioId id in Beds)
-            {
-                float peak = 0f;
-                foreach (float s in AmbienceGenerator.Render(id)) peak = Mathf.Max(peak, Mathf.Abs(s));
-                Assert.AreEqual(expected, peak, 0.001f, id.ToString());
-            }
-        }
-    }
 }

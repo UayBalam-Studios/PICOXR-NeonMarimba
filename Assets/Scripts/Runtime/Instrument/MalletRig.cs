@@ -47,7 +47,7 @@ namespace UayBalam.NeonMarimba.Instrument
         /// <summary>The controller's right; the visual clamp levels it (MalletVisualSolver.LevelAxis).</summary>
         public Vector3 PitchAxisWorld => transform.right;
 
-        /// <summary>Mallet angle in degrees (Options, Phase 6). Positive pitches the head down.</summary>
+        /// <summary>Mallet angle in degrees (Options). Positive pitches the head down.</summary>
         public float AngleDegrees
         {
             get => _model.AngleDegrees;
@@ -92,8 +92,7 @@ namespace UayBalam.NeonMarimba.Instrument
 
         /// <summary>
         /// The visual clamp: the mallet turned by <paramref name="degrees"/> about <paramref name="worldAxis"/> through the
-        /// grip (a level axis, MalletVisualSolver.LevelAxis, so the head never swings sideways; until 2026-11-24 it pitched
-        /// about the controller's own right). Set every frame it applies: the axis is the world's, and the controller turns
+        /// grip (a level axis, MalletVisualSolver.LevelAxis, so the head never swings sideways). Set every frame it applies: the axis is the world's, and the controller turns
         /// under it. 0 draws the mallet as tracked.
         /// </summary>
         public void SetVisualTurn(float degrees, Vector3 worldAxis)

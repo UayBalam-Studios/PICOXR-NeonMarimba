@@ -10,41 +10,46 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
+using static UayBalam.NeonMarimba.Editor.Setup.ScenarioSetupUtils;
 using Layout = UayBalam.NeonMarimba.Scenarios.Selva.SelvaLacandonaLayout;
+using Object = UnityEngine.Object;
 
 namespace UayBalam.NeonMarimba.Editor.Setup
 {
     /// <summary>
-    /// Phase 10 — Selva Lacandona (PRD GM-20, GM-17, GM-15, 5.2). Idempotent:
-    /// - SelvaConfig: the demo's fog colour replaces the first PRD's misread one (once).
-    /// - ReactiveMaterialTable: the pitch-class and note rows follow PitchColorMap (sonochromatic, GM-12) on every run.
-    /// - ReactiveMaterialTable: Phase 10's rows are added once (<see cref="NewRows"/>); brocade rows emit white, so the
-    ///   brocade keeps the weavers' colours (GM-20).
+    /// Selva Lacandona (PRD GM-20, GM-17, GM-15, 5.2). Idempotent:
+    /// - SelvaConfig is the Selva definition's World (its fog and key light follow it, GM-18).
+    /// - ReactiveMaterialTable: the pitch-class and note rows follow PitchColorMap (sonochromatic, GM-12) on every run;
+    ///   Selva's rows are added once (<see cref="NewRows"/>, tuning in the asset stays); brocade rows emit white, so the
+    ///   brocade keeps the weavers' colours (GM-20); the speaker rings answer every note.
     /// - ArtSource/selva_layout.json from SelvaLacandonaLayout, for the Blender kit.
-    /// - AUD-03: the night bed (SelvaBedGenerator, generated once) becomes Selva's ambience.
-    /// - Scenario_Selva: the world under ScenarioRoot/World, element group by group (<see cref="SelvaWorldBuilder"/>);
-    ///   Phase 7's gray box keeps each piece until the World replaces it (<see cref="ReplacedGrayBox"/>). The light
-    ///   probes, the reflection probe, the baked lights and the LightingSettings live here, in the world's scene (5.2);
-    ///   Bootstrap's probes from Phase 9 go. The bake itself runs on demand (<see cref="SelvaLighting"/>): the setup
-    ///   only warns when the lightmaps are stale.
+    /// - AUD-03: the night bed (SelvaBedGenerator, generated once) is Selva's ambience.
+    /// - Scenario_Selva: the ScenarioRoot, and the world under ScenarioRoot/World, element group by group
+    ///   (<see cref="SelvaWorldBuilder"/>), with the four Maya numeral stelae (the Blender stela, its NM_Lit material from
+    ///   the table). The light probes, the reflection probe, the baked lights and the LightingSettings live in the world's
+    ///   scene (5.2). The bake itself runs on demand (<see cref="SelvaLighting"/>): the setup only warns when the
+    ///   lightmaps are stale. Then the scene goes in Build Settings.
     /// </summary>
-    public static class SetupPhase10
+    public static class SetupSelva
     {
+        public const string SelvaScenePath = "Assets/Scenes/Scenario_Selva.unity";
         public const string WorldRoot = "World";
         const string ConfigFolder = "Assets/Config";
         const string SelvaConfigPath = ConfigFolder + "/SelvaConfig.asset";
         const string TablePath = ConfigFolder + "/ReactiveMaterialTable.asset";
-        const string ReactiveConfigPath = ConfigFolder + "/ReactiveConfig.asset";
+        const string CatalogPath = ConfigFolder + "/ScenarioCatalog.asset";
         const string DefinitionPath = ConfigFolder + "/Scenarios/Selva.asset";
-        const string LegacyBootstrapProbes = "MarimbaProbes";
+        const string ArtMaterialsFolder = "Assets/Art/Materials";
+        const string LitShader = "NeonMarimba/NM_Lit";
+        const string StelaRow = "AR_Stela_Glyphs";
 
         /// <summary>Rows whose emissive maps are brocade pictures in their own colours: the row's colour stays white.</summary>
         static readonly string[] BrocadeRows = { "AR_DeckRim" };
 
         /// <summary>
-        /// Phase 10's rows, added once (tuning in the asset stays): templates for the per-vertex channel materials (the
-        /// channel and its colour come per vertex: a heliconia's pitch class, a ceiba's band), the banners' brocade and the
-        /// temple's brocade friezes (a large area: its band's safe channel).
+        /// Selva's rows beyond the demo's seed: templates for the per-vertex channel materials (the channel and its colour
+        /// come per vertex: a heliconia's pitch class, a ceiba's band), the banners' brocade and the temple's brocade friezes
+        /// (a large area: its band's safe channel).
         /// </summary>
         static readonly ReactiveMaterialTable.Entry[] NewRows =
         {
@@ -63,67 +68,30 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 EmissionColor = Color.white, EmissionIdle = idle, EmissionPeak = peak, AlbedoIdle = Color.white, AlbedoPeak = Color.white,
             };
 
-        /// <summary>The gray-box pieces (Scenario_Selva/ScenarioRoot/Generated) each World child replaces.</summary>
-        static readonly Dictionary<string, string[]> Replaces = new()
-        {
-            { "Deck", new[] { "Deck" } },
-            { "Terrain", new[] { "Ground" } },
-            { "Sky", new[] { "Sky" } },
-            { "Foliage", new[] { "Heliconias" } },
-            { "Hardware", new[] { "HardwareMarkers" } },
-            { "Ceibas", new[] { "CeibaMarkers" } },
-            { "Temple", new[] { "Temple", "TempleEdges" } },
-            { "Crown", new[] { "Mandala" } },
-            { "Stelae", new[] { "Stelae" } },
-        };
-
-        [MenuItem("Tools/NeonMarimba/Setup/Phase 10 - Selva Lacandona")]
+        [MenuItem("Tools/NeonMarimba/Setup/Selva Lacandona")]
         public static void Run()
         {
-            SelvaConfig selva = MigrateSelvaConfig();
+            var catalog = AssetDatabase.LoadAssetAtPath<ScenarioCatalog>(CatalogPath);
+            if (catalog == null) throw new InvalidOperationException($"[Setup] Missing {CatalogPath}. Run SetupReactive first.");
             var table = AssetDatabase.LoadAssetAtPath<ReactiveMaterialTable>(TablePath);
-            if (table == null) throw new InvalidOperationException($"[Setup] Missing {TablePath}. Run Phase 7 first.");
+            if (table == null) throw new InvalidOperationException($"[Setup] Missing {TablePath}. Run SetupReactive first.");
+
+            SelvaConfig selva = SetupUtils.EnsureAsset<SelvaConfig>(SelvaConfigPath);
+            SetupScenarios.SetWorld(catalog.Get(ScenarioId.Selva), selva);
             AddNewRows(table);
             SyncPitchColors(table);
             WhiteBrocadeRows(table);
             SpeakerRingsOnEveryNote(table);
-            MigrateReactiveConfig();
+            ArtMeshBaker.Bake("Selva", "MayaStela");
+            BuildStelaMaterial(table);
             AssetDatabase.SaveAssets();
             SelvaLayoutExport.Write();
 
             BuildNightBed();
             BuildWorld(selva, table);
-            RemoveBootstrapProbes();
+            SetupScenarios.ApplyBuildScenes(AssetDatabase.LoadAssetAtPath<ScenarioCatalog>(CatalogPath));
             AssetDatabase.SaveAssets();
-            Debug.Log("[Setup] Phase 10 complete.");
-        }
-
-        /// <summary>Generated pieces of Phase 7's gray box that the World already replaces, so Phase 7 leaves them out.</summary>
-        public static HashSet<string> ReplacedGrayBox(GameObject scenarioRoot)
-        {
-            var replaced = new HashSet<string>();
-            Transform world = scenarioRoot.transform.Find(WorldRoot);
-            if (world == null) return replaced;
-
-            foreach (KeyValuePair<string, string[]> pair in Replaces)
-            {
-                if (world.Find(pair.Key) != null) replaced.UnionWith(pair.Value);
-            }
-
-            return replaced;
-        }
-
-        static SelvaConfig MigrateSelvaConfig()
-        {
-            SelvaConfig selva = SetupUtils.EnsureAsset<SelvaConfig>(SelvaConfigPath);
-            if (selva.FogColor == SelvaConfig.LegacyFogColor)
-            {
-                selva.FogColor = new Color32(0x35, 0x38, 0x3C, 0xFF);
-                Debug.Log("[Setup] SelvaConfig: the demo's fog colour (#35383C, exponential).");
-            }
-
-            EditorUtility.SetDirty(selva); // new fields serialize with their defaults
-            return selva;
+            Debug.Log("[Setup] Selva Lacandona complete.");
         }
 
         /// <summary>
@@ -184,8 +152,8 @@ namespace UayBalam.NeonMarimba.Editor.Setup
         }
 
         /// <summary>
-        /// Follow-up 3: the speaker rings answer every note (rms, held up by the overall energy) instead of only the low band
-        /// (the demo's table); moved once, from the seed's low band, so later tuning in the asset stays.
+        /// The speaker rings answer every note (rms, held up by the overall energy) instead of only the low band (the demo's
+        /// seed); a row moved to another channel in the asset stays.
         /// </summary>
         static void SpeakerRingsOnEveryNote(ReactiveMaterialTable table)
         {
@@ -197,23 +165,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
                 table.Entries[i] = entry;
                 EditorUtility.SetDirty(table);
             }
-        }
-
-        /// <summary>
-        /// Follow-up 3's stronger reactions: ReactiveConfig values still at follow-up 2's defaults take the new ones (a value
-        /// tuned to anything else stays).
-        /// </summary>
-        static void MigrateReactiveConfig()
-        {
-            var config = AssetDatabase.LoadAssetAtPath<ReactiveConfig>(ReactiveConfigPath);
-            if (config == null) throw new InvalidOperationException($"[Setup] Missing {ReactiveConfigPath}. Run Phase 3 first.");
-            var defaults = ScriptableObject.CreateInstance<ReactiveConfig>();
-            bool changed = false;
-            if (Mathf.Approximately(config.EnergyGain, 0.35f)) { config.EnergyGain = defaults.EnergyGain; changed = true; }
-            if (Mathf.Approximately(config.PulseLength, 1.4f)) { config.PulseLength = defaults.PulseLength; changed = true; }
-            if (Mathf.Approximately(config.IntensityLift, 0.8f)) { config.IntensityLift = defaults.IntensityLift; changed = true; }
-            UnityEngine.Object.DestroyImmediate(defaults);
-            if (changed) EditorUtility.SetDirty(config);
         }
 
         static void WhiteBrocadeRows(ReactiveMaterialTable table)
@@ -228,16 +179,58 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             }
         }
 
+        /// <summary>
+        /// The stela's NM_Lit material Assets/Art/Materials/Selva/AR_Stela_Glyphs.mat: the baked maps and its reactive table
+        /// row (linear colours are set as gamma, which Unity linearizes).
+        /// </summary>
+        static void BuildStelaMaterial(ReactiveMaterialTable table)
+        {
+            if (!table.TryGet(StelaRow, out ReactiveMaterialTable.Entry entry))
+            {
+                throw new InvalidOperationException($"[Setup] No '{StelaRow}' row in {TablePath}.");
+            }
+
+            string folder = $"{ArtMaterialsFolder}/Selva";
+            SetupUtils.EnsureFolder(folder);
+            Material material = SetupUtils.EnsureMaterial($"{folder}/{StelaRow}.mat", LitShader);
+            foreach ((string property, string map) in new[]
+                     {
+                         ("_BaseMap", "Albedo"), ("_NormalMap", "Normal"), ("_ORMMap", "ORM"), ("_EmissionMap", "Emissive"),
+                     })
+            {
+                string path = $"Assets/Art/Textures/Selva/MayaStela_{map}.png";
+                var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+                if (texture == null) throw new InvalidOperationException($"[Setup] Missing {path}. Build the art first (docs/ART_PIPELINE.md).");
+                if (material.GetTexture(property) != texture) material.SetTexture(property, texture);
+            }
+
+            SetFloat(material, "_Channel", entry.Channel);
+            SetFloat(material, "_SafeChannel", entry.LargeArea ? entry.SafeChannel : -1);
+            SetColor(material, "_EmissionColor", entry.EmissionColor.gamma);
+            SetFloat(material, "_EmissionIdle", entry.EmissionIdle);
+            SetFloat(material, "_EmissionPeak", entry.EmissionPeak);
+            SetColor(material, "_AlbedoIdle", entry.AlbedoIdle.gamma);
+            SetColor(material, "_AlbedoPeak", entry.AlbedoPeak.gamma);
+            SetKeyword(material, "_Lightmapped", "_NM_LIGHTMAP", true);
+            material.enableInstancing = true;
+        }
+
         // ---------------------------------------------------------------- the world (Scenario_Selva)
 
         static void BuildWorld(SelvaConfig selva, ReactiveMaterialTable table)
         {
-            Scene scene = SetupUtils.OpenOrCreateScene(SetupPhase7.SelvaScenePath);
+            Scene scene = SetupUtils.OpenOrCreateScene(SelvaScenePath);
             SceneManager.SetActiveScene(scene);
             // Opening a scene in Single mode unloads unreferenced assets: load the configs again before wiring them.
             selva = AssetDatabase.LoadAssetAtPath<SelvaConfig>(SelvaConfigPath);
             table = AssetDatabase.LoadAssetAtPath<ReactiveMaterialTable>(TablePath);
+            var definition = AssetDatabase.LoadAssetAtPath<ScenarioDefinition>(DefinitionPath);
+
             GameObject root = SetupUtils.EnsureRootObject(scene, "ScenarioRoot");
+            ScenarioRoot scenarioRoot = SetupUtils.EnsureComponent<ScenarioRoot>(root);
+            SetupUtils.Wire(scenarioRoot, "_definition", definition);
+            WireArray(scenarioRoot, "_reactors", Array.Empty<Object>());
+
             GameObject world = SetupUtils.EnsureChild(root, WorldRoot);
             world.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
 
@@ -253,18 +246,42 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             SelvaWorldBuilder.BuildTemple(world, selva, table);
             SelvaWorldBuilder.BuildCrown(world, selva, table);
             SelvaWorldBuilder.BuildDrones(world, table);
+            BuildStelae(world);
             SelvaWorldBuilder.BuildLights(world, selva, lenses);
             SelvaLighting.ApplySettings(scene, selva);
-            RemoveReplacedGrayBox(root);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
-            WorldLighting.MigrateStamp(scene, SelvaLighting.Target);
             if (SelvaLighting.IsStale(scene))
             {
                 Debug.LogWarning("[Setup] Scenario_Selva's lightmaps are stale: run Tools/NeonMarimba/Setup/Bake Selva Lighting " +
                                  "(or SelvaLighting.BakeLightingBatch in batch mode, without -nographics).");
+            }
+        }
+
+        /// <summary>The Maya numeral stelae (GM-20): the Blender stela at the layout's four places, its panel toward the deck.</summary>
+        static void BuildStelae(GameObject world)
+        {
+            GameObject stelae = SetupUtils.EnsureChild(world, "Stelae");
+            stelae.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(ArtMeshBaker.MeshPath("Selva", "MayaStela"));
+            var material = AssetDatabase.LoadAssetAtPath<Material>($"{ArtMaterialsFolder}/Selva/{StelaRow}.mat");
+            for (int i = 0; i < Layout.StelaAzimuths.Length; i++)
+            {
+                Layout.Placement placement = Layout.Stela(i);
+                GameObject go = SetupUtils.EnsureChild(stelae, $"Stela{i}");
+                go.transform.SetLocalPositionAndRotation(placement.Position, placement.FacingDeck);
+                go.transform.localScale = Vector3.one;
+                SetupUtils.EnsureComponent<MeshFilter>(go).sharedMesh = mesh;
+                var renderer = SetupUtils.EnsureComponent<MeshRenderer>(go);
+                renderer.sharedMaterial = material;
+                renderer.shadowCastingMode = ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+                renderer.lightProbeUsage = LightProbeUsage.BlendProbes;
+                renderer.reflectionProbeUsage = ReflectionProbeUsage.BlendProbes;
+                renderer.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;
+                GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.ContributeGI);
             }
         }
 
@@ -275,24 +292,7 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(SelvaBedGenerator.Path);
             var definition = AssetDatabase.LoadAssetAtPath<ScenarioDefinition>(DefinitionPath);
             if (clip == null || definition == null) throw new InvalidOperationException($"[Setup] Missing {SelvaBedGenerator.Path} or {DefinitionPath}.");
-            if (definition.AmbienceClip == clip) return;
-            var serialized = new SerializedObject(definition);
-            serialized.FindProperty(nameof(ScenarioDefinition.AmbienceClip)).objectReferenceValue = clip;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-            Debug.Log("[Setup] Selva's ambience is the night bed.");
-        }
-
-        /// <summary>Phase 7's gray-box pieces the World now replaces (Run All builds Phase 7 first).</summary>
-        static void RemoveReplacedGrayBox(GameObject root)
-        {
-            Transform generated = root.transform.Find("Generated");
-            if (generated == null) return;
-            HashSet<string> replaced = ReplacedGrayBox(root);
-            for (int i = generated.childCount - 1; i >= 0; i--)
-            {
-                GameObject piece = generated.GetChild(i).gameObject;
-                if (replaced.Contains(piece.name)) UnityEngine.Object.DestroyImmediate(piece);
-            }
+            SetupScenarios.SetAmbience(definition, clip);
         }
 
         /// <summary>
@@ -334,20 +334,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
             probe.resolution = 512;
             probe.mode = ReflectionProbeMode.Baked;
             probe.customBakedTexture = null;
-        }
-
-        static void RemoveBootstrapProbes()
-        {
-            Scene scene = SetupUtils.OpenOrCreateScene(SetupPhase0.BootstrapScenePath);
-            foreach (GameObject root in scene.GetRootGameObjects())
-            {
-                if (root.name != LegacyBootstrapProbes) continue;
-                UnityEngine.Object.DestroyImmediate(root);
-                EditorSceneManager.MarkSceneDirty(scene);
-                EditorSceneManager.SaveScene(scene);
-                Debug.Log("[Setup] Bootstrap's probes moved to the world (Scenario_Selva/World/Lighting).");
-                return;
-            }
         }
     }
 }

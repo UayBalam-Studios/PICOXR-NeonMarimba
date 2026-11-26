@@ -8,7 +8,7 @@ namespace UayBalam.NeonMarimba.Tests
     public class InstrumentPlacementTests
     {
         const float Tolerance = 0.0015f;
-        const float OctaveWidth = 7f * 0.056f; // InstrumentConfig.NaturalPitch (Phase 2)
+        const float OctaveWidth = 7f * 0.056f; // InstrumentConfig.NaturalPitch
 
         PlacementConfig _config;
         InstrumentPlacement _placement;

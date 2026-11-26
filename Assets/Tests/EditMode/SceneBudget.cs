@@ -148,7 +148,7 @@ namespace UayBalam.NeonMarimba.Tests
         /// </summary>
         public static (int draws, long triangles) Ui(GameObject prefab, out int runs)
         {
-            // A sprite packed in an atlas draws from the atlas: they share one texture (PERF-07, Phase 12).
+            // A sprite packed in an atlas draws from the atlas: they share one texture (PERF-07).
             var atlases = new List<UnityEngine.U2D.SpriteAtlas>();
             foreach (string guid in AssetDatabase.FindAssets("t:SpriteAtlas"))
             {

@@ -14,7 +14,7 @@ namespace UayBalam.NeonMarimba.Config
 
     /// <summary>
     /// The marimba kit (GM-11b, PRD 5.7): the baked Blender modules and how each one stretches, read from the kit's JSON
-    /// sidecars by SetupPhase9. InstrumentMeshBuilder assembles them per size; the module meshes are readable.
+    /// sidecars by SetupMarimbaKit. InstrumentMeshBuilder assembles them per size; the module meshes are readable.
     /// </summary>
     [CreateAssetMenu(menuName = "NeonMarimba/Config/Marimba Kit", fileName = "MarimbaKit")]
     public sealed class MarimbaKit : ScriptableObject
