@@ -12,7 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c43f4aa90768663479299b6748ed74c1, type: 3}
   m_Name: UITheme
   m_EditorClassIdentifier: 
-  Version: 2
   Void: {r: 0.019607844, g: 0.02745098, b: 0.047058824, a: 1}
   Low: {r: 1, g: 0.18039216, b: 0.5921569, a: 1}
   Lowmid: {r: 1, g: 0.47843137, b: 0.16470589, a: 1}

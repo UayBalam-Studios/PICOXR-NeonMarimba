@@ -805,8 +805,6 @@ namespace UayBalam.NeonMarimba.Editor.Setup
 
             // The preview: the whole marimba at the chosen size (GM-28), naturals along the bottom, accidentals along the top, low
             // on the left, bars shortening toward the high end. OptionsPanelView lays it out per size; the prefab shows Standard.
-            Transform oneOctave = page.Find("Preview");
-            if (oneOctave != null && oneOctave.Find("Bar0") != null) Object.DestroyImmediate(oneOctave.gameObject); // the one-octave preview
             RectTransform well = f.Box(page, "Preview", 301f, 429f, V(898f, 288f), t.Well, UITheme.Fade(t.Presence, 0.12f));
             TextMeshProUGUI sizeLine = f.Text(well, "PreviewLabel", ScalePreview.SizeLine(RangePreset.Standard), UiFont.Mono, 14f, t.Label, 23f, 14f,
                 V(600f, 18f), upper: true);
